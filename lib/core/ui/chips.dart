@@ -62,7 +62,8 @@ class _ChoiceBarState<V> extends State<ChoiceBar<V>> with SingleTickerProviderSt
     super.didUpdateWidget(old);
     final before = old.options.keys.toList().indexOf(old.value);
     if (before == _index) return;
-    _from = before.toDouble();
+    // With nothing chosen yet there is no thumb to slide from.
+    _from = (before < 0 ? _index : before).toDouble();
     context.calm ? _c.value = 1 : _c.forward(from: 0);
   }
 
@@ -83,6 +84,7 @@ class _ChoiceBarState<V> extends State<ChoiceBar<V>> with SingleTickerProviderSt
         child: AnimatedBuilder(
           animation: _c,
           builder: (context, child) {
+            if (_index < 0) return child!;
             // The leading edge runs ahead, the trailing edge springs after it.
             final lead = Curves.easeOutCubic.transform(_c.value);
             final trail = Moves.spring.transform(Curves.easeIn.transform(_c.value));

@@ -1,0 +1,75 @@
+import '../../../core/core.dart';
+import '../outpass/outpass_form.dart';
+
+/// Everything on campus that is in motion for this student, as a pile of
+/// slips. Most pressing first.
+class Desk extends StatelessWidget {
+  const Desk({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.campus;
+    final me = context.me;
+    final now = context.watchNow();
+    final pass = context.watch<OutpassStore>().activeOf(me.id);
+    final order = context.watch<CanteenStore>().liveOrderOf(me.id);
+    final loans = context.watch<LibraryStore>().openLoansOf(me.id);
+    final parcels = context.watch<GateStore>().parcelsFor(me.id);
+    final jobs = context.watch<JobStore>().raisedBy(me.id);
+    final bills = context.watch<FinanceStore>().dueFor(me.id);
+    final visits = context.watch<HealthStore>();
+    final events = context.watch<BoardStore>().upcoming;
+
+    void open(String kind, String id) => context.openLink(AppLink(kind, id));
+    Widget slip(String kind, String id, Widget child) => Press(key: ValueKey('$kind-$id'), onTap: () => open(kind, id), give: .98, child: SlipHero(id: '$kind-$id', child: child));
+
+    final visit = visits.of(me.id).where((v) => v.status == VisitStatus.booked || v.status == VisitStatus.waiting || v.status == VisitStatus.inRoom).firstOrNull;
+    final ahead = visit == null ? 0 : visits.queue.where((v) => v.token < visit.token).length;
+
+    return SlipPile(title: 'On your desk', top: 14, slips: [
+      if (order != null) slip(LinkKind.order, order.id, TokenSlip(order, compact: true)),
+      if (pass != null) slip(LinkKind.outpass, pass.id, OutpassSlip(pass, compact: true)),
+      if (visit != null)
+        slip(
+          LinkKind.visit,
+          visit.id,
+          SlipNote(
+            paper: Paper.mint,
+            icon: Icons.medical_services_rounded,
+            title: University.clinic,
+            line: switch (visit.status) {
+              VisitStatus.inRoom => 'Dr. Ao will see you now',
+              VisitStatus.waiting => ahead == 0 ? 'You are next' : '${Fmt.plural(ahead, 'person', 'people')} before you',
+              _ => Fmt.dayTime(visit.at, now),
+            },
+            figure: '${visit.token}',
+          ),
+        ),
+      for (final p in parcels.where((p) => p.waiting)) slip(LinkKind.parcel, p.id, ParcelSlip(p, showCode: true)),
+      for (final l in loans.where((l) => l.dueAt.difference(now).inDays <= 3))
+        slip(
+          LinkKind.loan,
+          l.id,
+          SlipNote(paper: Paper.mint, icon: Icons.menu_book_rounded, title: c.library.book(l.bookId).title, line: loanLine(l, now), urgent: l.daysLate(now) > 0),
+        ),
+      for (final j in jobs.where((j) => j.status == JobStatus.done || j.open)) slip(LinkKind.job, j.id, JobSlip(j, compact: true)),
+      for (final i in bills.where((i) => i.due.difference(now).inDays <= 7)) slip(LinkKind.invoice, i.id, InvoiceSlip(i, compact: true)),
+      for (final e in events.where((e) => e.going.contains(me.id) && e.start.difference(now).inHours < 36))
+        slip(LinkKind.event, e.id, SlipNote(paper: Paper.lilac, icon: Icons.confirmation_number_rounded, title: e.title, line: '${Fmt.dayTime(e.start, now)}, ${e.place}')),
+    ]);
+  }
+}
+
+/// Blank slips for everything you might need to ask for.
+class DeskPads extends StatelessWidget {
+  const DeskPads({super.key});
+
+  @override
+  Widget build(BuildContext context) => PadTray([
+        Pad('Outpass', icon: Icons.directions_walk_rounded, paper: Paper.canary, onTap: (sheet) => sheet.pushPaper(const OutpassForm(), paper: Paper.canary)),
+        Pad('Order food', icon: Icons.lunch_dining_rounded, paper: Paper.pink, onTap: (sheet) => sheet.openLink(const AppLink(LinkKind.order))),
+        Pad('See the doctor', icon: Icons.medical_services_rounded, paper: Paper.mint, onTap: (sheet) => sheet.openLink(const AppLink(LinkKind.visit))),
+        Pad('A repair', icon: Icons.handyman_rounded, paper: Paper.buff, onTap: (sheet) => sheet.openLink(const AppLink(LinkKind.job))),
+        Pad('A certificate', icon: Icons.workspace_premium_rounded, paper: Paper.white, onTap: (sheet) => sheet.openLink(const AppLink(LinkKind.paper))),
+      ]);
+}

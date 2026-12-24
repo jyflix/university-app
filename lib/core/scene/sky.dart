@@ -178,7 +178,7 @@ class SkyPainter extends CustomPainter {
 
   void _moon(Canvas canvas, Size size, SkyTone tone) {
     if (tone.night < .5) return;
-    final c = moonAt(size, hour, horizon: horizon);
+    final c = moonAt(size, hour, horizon: horizon, peak: peak);
     final fade = ((tone.night - .5) * 2).clamp(0.0, 1.0);
     const pale = Color(0xFFF6EFD9);
     final body = Path.combine(

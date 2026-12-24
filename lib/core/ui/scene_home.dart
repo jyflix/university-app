@@ -77,7 +77,7 @@ class SceneHome extends StatefulWidget {
   /// it before layout.
   static double heightOf(BuildContext context, [double height = 420]) {
     final size = MediaQuery.sizeOf(context);
-    return math.min(height, math.max(size.height * .5, 300));
+    return math.min(height, math.max(size.height * .54, 300));
   }
 
   @override
@@ -221,15 +221,19 @@ class SceneTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
         header: true,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          if (above != null) Text(above!, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.size(16).tint(ink.withValues(alpha: .86))),
-          const SizedBox(height: 3),
-          StretchText(line, style: T.hero.size(size).tint(ink)),
-          if (below != null) ...[
-            const SizedBox(height: 6),
-            Text(below!, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.body.size(16).weight(520).tint(ink.withValues(alpha: .88))),
-          ],
-        ]),
+        // Already large, and the picture below needs its room.
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.15,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            if (above != null) Text(above!, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.size(16).tint(ink.withValues(alpha: .86))),
+            const SizedBox(height: 3),
+            StretchText(line, style: T.hero.size(size).tint(ink)),
+            if (below != null) ...[
+              const SizedBox(height: 6),
+              Text(below!, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.body.size(16).weight(520).tint(ink.withValues(alpha: .88))),
+            ],
+          ]),
+        ),
       );
 }
 

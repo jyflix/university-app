@@ -23,7 +23,7 @@ Widget stage({required Campus campus, required Session session, required Widget 
           theme: campusTheme(session.role, brightness),
           builder: (context, page) => MediaQuery(
             data: MediaQuery.of(context).copyWith(disableAnimations: calm, textScaler: TextScaler.linear(textScale)),
-            child: Ambient(child: LinkScope(open: onLink ?? (_, _) {}, child: ToastHost(person: session.me, child: page!))),
+            child: Ambient(child: LinkScope(open: onLink ?? (_, _) {}, child: Material(type: MaterialType.transparency, child: ToastHost(person: session.me, child: page!)))),
           ),
           home: child,
         ),

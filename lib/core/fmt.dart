@@ -77,6 +77,12 @@ abstract final class Fmt {
     return s == 'Today' || s == 'Tomorrow' || s == 'Yesterday' ? s.toLowerCase() : s;
   }
 
+  /// The same after a noun: `today`, `on Friday`, `on Sat 18 Jul`.
+  static String onDay(DateTime d, DateTime now) {
+    final s = dayIn(d, now);
+    return s == s.toLowerCase() ? s : 'on $s';
+  }
+
   /// `Tomorrow, 4:00 pm`
   static String dayTime(DateTime d, DateTime now) => '${day(d, now)}, ${time(d)}';
 
