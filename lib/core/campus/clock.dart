@@ -21,6 +21,9 @@ class CampusClock extends ChangeNotifier {
   /// Hour of day as a fraction: 13.5 is half past one.
   double get hour => now.hour + now.minute / 60 + now.second / 3600;
 
+  /// After the last class and before the first light.
+  bool get dark => now.hour >= 17 || now.hour < 6;
+
   bool get followsDevice => _shift == Duration.zero;
 
   Duration get shift => _shift;

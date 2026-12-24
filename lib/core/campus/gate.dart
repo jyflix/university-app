@@ -210,13 +210,14 @@ class GateStore extends CampusStore {
       book.add(GateEntry(id: 'ge-s$i', personId: p.id, name: p.name, into: d.chance(.56), at: ago(m), gate: d.chance(.3) ? University.sideGate : University.mainGate));
       m += 2 + d.next(11);
     }
+    final dark = campus.clock.dark;
     visitors
       ..clear()
       ..addAll([
-        Visitor(id: 'vs-1', name: 'Dr. Radhika Menon', phone: '98450 55590', purpose: 'Guest lecture on compilers', hostId: Cast.teacher, expectedAt: now.add(const Duration(minutes: 25)), vehicle: 'KA 03 MN 4471', sent: true),
-        Visitor(id: 'vs-2', name: 'Suresh Kulkarni', phone: '98900 55512', purpose: 'Water purifier service', hostId: Cast.warden, expectedAt: now.add(const Duration(minutes: 70))),
-        Visitor(id: 'vs-3', name: 'Farida Khan', phone: '98110 55547', purpose: 'Meeting the registrar', hostId: Cast.admin, expectedAt: now.add(const Duration(minutes: 140)), vehicle: 'DL 8C 2210', sent: true),
-        Visitor(id: 'vs-4', name: 'Ajit Deshpande', phone: '98230 55571', purpose: 'Campus tour with family', hostId: Cast.admissions, expectedAt: ago(80), status: VisitorStatus.inside, inAt: ago(74), vehicle: 'MH 12 QT 9034'),
+        Visitor(id: 'vs-1', name: 'Dr. Radhika Menon', phone: '98450 55590', purpose: dark ? 'Staying at the guest house' : 'Guest lecture on compilers', hostId: Cast.teacher, expectedAt: now.add(const Duration(minutes: 25)), vehicle: 'KA 03 MN 4471', sent: true),
+        Visitor(id: 'vs-2', name: 'Suresh Kulkarni', phone: '98900 55512', purpose: dark ? 'Geyser on the third floor' : 'Water purifier service', hostId: Cast.warden, expectedAt: now.add(const Duration(minutes: 70))),
+        Visitor(id: 'vs-3', name: 'Farida Khan', phone: '98110 55547', purpose: dark ? 'Bringing the exam papers' : 'Meeting the registrar', hostId: Cast.admin, expectedAt: now.add(const Duration(minutes: 140)), vehicle: 'DL 8C 2210', sent: true),
+        Visitor(id: 'vs-4', name: 'Ajit Deshpande', phone: '98230 55571', purpose: dark ? 'Dinner with the family' : 'Campus tour with family', hostId: Cast.admissions, expectedAt: ago(80), status: VisitorStatus.inside, inAt: ago(74), vehicle: 'MH 12 QT 9034'),
         Visitor(id: 'vs-5', name: 'Rukhsar Bano', phone: '98390 55526', purpose: 'Vegetable delivery', hostId: Cast.cook, expectedAt: ago(260), status: VisitorStatus.left, inAt: ago(255), outAt: ago(218)),
       ]);
     parcels

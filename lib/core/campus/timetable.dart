@@ -392,7 +392,7 @@ class LeaveStore extends CampusStore {
         ),
         Leave(
           id: 'lv-2',
-          personId: 'p-vikram',
+          personId: 'p-vinay',
           from: t.add(const Duration(days: 1)),
           to: t.add(const Duration(days: 1)),
           reason: 'Daughter’s school admission',

@@ -367,7 +367,7 @@ class PeopleStore extends CampusStore {
       ('p-babu', 'Babu Reddy', null, Role.security, 'Guard, Banyan Gate', Face(skin: 4, hair: Hair.crop, hairTone: 2, wear: 4, beard: true)),
       ('p-lalita', 'Lalita Kumari', null, Role.security, 'Guard, Palash Gate', Face(skin: 3, hair: Hair.bun, wear: 4)),
       ('p-roshni', 'Roshni Das', null, Role.health, 'Nurse, Neem House', Face(skin: 2, hair: Hair.bun, hairTone: 1, wear: 7)),
-      ('p-vikram', 'Vinay Solanki', null, Role.facilities, 'Electrician', Face(skin: 3, hair: Hair.crop, wear: 5, beard: true)),
+      ('p-vinay', 'Vinay Solanki', null, Role.facilities, 'Electrician', Face(skin: 3, hair: Hair.crop, wear: 5, beard: true)),
       ('p-noor', 'Noor Fatima', null, Role.warden, 'Warden, Narmada House', Face(skin: 1, hair: Hair.scarf, wear: 3)),
       ('p-dilip', 'Dilip Mahato', null, Role.transport, 'Driver, Old Town route', Face(skin: 4, hair: Hair.side, hairTone: 2, wear: 4)),
       ('p-esther', 'Esther Lalrinpui', null, Role.transport, 'Driver, Station route', Face(skin: 1, hair: Hair.braid, wear: 4)),
