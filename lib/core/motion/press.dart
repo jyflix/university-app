@@ -1,0 +1,115 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import 'motion.dart';
+
+/// Makes anything pressable. It gives a little under the finger and springs
+/// back. Use it instead of `GestureDetector` for every tap target.
+class Press extends StatefulWidget {
+  const Press({super.key, required this.child, required this.onTap, this.onLongPress, this.give = .965, this.label, this.selected, this.tilt = false});
+
+  final Widget child;
+
+  /// Null shows the child as disabled to assistive technology.
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  /// Size while pressed.
+  final double give;
+
+  /// Spoken name, when the child has no readable text of its own.
+  final String? label;
+
+  /// For toggles and tabs.
+  final bool? selected;
+
+  /// Leans towards the finger, like a card on a desk.
+  final bool tilt;
+
+  @override
+  State<Press> createState() => _PressState();
+}
+
+class _PressState extends State<Press> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 90), reverseDuration: const Duration(milliseconds: 420));
+  Offset _at = Offset.zero;
+  bool _focused = false;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _down(TapDownDetails d) {
+    final box = context.findRenderObject()! as RenderBox;
+    _at = Offset(d.localPosition.dx / box.size.width * 2 - 1, d.localPosition.dy / box.size.height * 2 - 1);
+    if (!context.calm) _c.forward();
+  }
+
+  void _activate() {
+    Buzz.tick(context);
+    widget.onTap?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onTap != null;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      selected: widget.selected,
+      label: widget.label,
+      child: FocusableActionDetector(
+        enabled: enabled,
+        mouseCursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
+        onShowFocusHighlight: (v) => setState(() => _focused = v),
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+        },
+        actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => _activate())},
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: enabled ? _down : null,
+          onTapUp: enabled ? (_) => _c.reverse() : null,
+          onTapCancel: enabled ? () => _c.reverse() : null,
+          onTap: enabled ? _activate : null,
+          onLongPress: widget.onLongPress,
+          dragStartBehavior: DragStartBehavior.down,
+          child: AnimatedBuilder(
+            animation: _c,
+            child: widget.child,
+            builder: (context, child) {
+              final forward = _c.status == AnimationStatus.forward || _c.status == AnimationStatus.completed;
+              final t = forward ? Curves.easeOut.transform(_c.value) : 1 - Moves.bouncy.transform(1 - _c.value);
+              Widget out = child!;
+              if (t != 0) {
+                final m = Matrix4.identity();
+                if (widget.tilt) {
+                  m
+                    ..setEntry(3, 2, .0012)
+                    ..rotateX(-_at.dy * .09 * t)
+                    ..rotateY(_at.dx * .09 * t);
+                }
+                m.scaleByDouble(1 - (1 - widget.give) * t, 1 - (1 - widget.give) * t, 1, 1);
+                out = Transform(alignment: Alignment.center, transform: m, child: out);
+              }
+              return _focused ? _ring(out) : out;
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _ring(Widget child) => DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: DefaultTextStyle.of(context).style.color ?? const Color(0xFF000000), width: 2),
+        ),
+        child: child,
+      );
+}
