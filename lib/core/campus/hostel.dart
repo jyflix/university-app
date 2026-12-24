@@ -1,0 +1,674 @@
+import 'inbox.dart';
+import 'link.dart';
+import 'people.dart';
+import 'store.dart';
+import 'university.dart';
+
+enum PassKind {
+  outing('Day outing'),
+  home('Going home'),
+  urgent('Urgent');
+
+  const PassKind(this.label);
+  final String label;
+}
+
+enum PassStatus { requested, consented, approved, out, returned, declined, cancelled }
+
+/// The canary slip. One pass travels through four pairs of hands: the student
+/// fills it in, the guardian signs, the warden stamps, the gate punches it.
+class Outpass {
+  Outpass({
+    required this.id,
+    required this.studentId,
+    required this.kind,
+    required this.reason,
+    required this.destination,
+    required this.leaveAt,
+    required this.backBy,
+    required this.requestedAt,
+    this.status = PassStatus.requested,
+    this.consentAt,
+    this.approvedAt,
+    this.outAt,
+    this.inAt,
+    this.declinedBy,
+    this.declineReason,
+  });
+
+  final String id;
+  final String studentId;
+  final PassKind kind;
+  final String reason;
+  final String destination;
+  final DateTime leaveAt;
+  final DateTime backBy;
+  final DateTime requestedAt;
+  PassStatus status;
+
+  /// Guardian signed.
+  DateTime? consentAt;
+
+  /// Warden stamped.
+  DateTime? approvedAt;
+
+  /// Punched at the gate on the way out and on the way in.
+  DateTime? outAt;
+  DateTime? inAt;
+  Role? declinedBy;
+  String? declineReason;
+
+  /// The code the gate reads.
+  String get code => 'GP-${1000 + stableHash(id) % 9000}';
+
+  bool get active =>
+      status != PassStatus.returned && status != PassStatus.declined && status != PassStatus.cancelled;
+
+  bool lateAt(DateTime now) =>
+      status == PassStatus.out ? now.isAfter(backBy) : (inAt != null && inAt!.isAfter(backBy));
+
+  /// Whoever has to act next, or null when nobody does.
+  Role? get waitingOn => switch (status) {
+        PassStatus.requested => Role.guardian,
+        PassStatus.consented => Role.warden,
+        PassStatus.approved => Role.security,
+        PassStatus.out => Role.security,
+        _ => null,
+      };
+}
+
+class OutpassStore extends CampusStore {
+  @override
+  String get key => 'outpass';
+
+  final List<Outpass> all = [];
+
+  Outpass byId(String id) => all.firstWhere((p) => p.id == id);
+  Outpass? byCode(String code) {
+    final c = code.trim().toUpperCase();
+    for (final p in all) {
+      if (p.code == c || p.code.substring(3) == c) return p;
+    }
+    return null;
+  }
+
+  List<Outpass> of(String studentId) => [for (final p in all) if (p.studentId == studentId) p];
+  Outpass? activeOf(String studentId) {
+    for (final p in all) {
+      if (p.studentId == studentId && p.active) return p;
+    }
+    return null;
+  }
+
+  List<Outpass> withStatus(PassStatus s) => [for (final p in all) if (p.status == s) p];
+  List<Outpass> get late => [for (final p in all) if (p.status == PassStatus.out && p.lateAt(now)) p];
+
+  Outpass request({
+    required String studentId,
+    required PassKind kind,
+    required String reason,
+    required String destination,
+    required DateTime leaveAt,
+    required DateTime backBy,
+  }) {
+    final p = Outpass(
+      id: campus.nextId('op'),
+      studentId: studentId,
+      kind: kind,
+      reason: reason,
+      destination: destination,
+      leaveAt: leaveAt,
+      backBy: backBy,
+      requestedAt: now,
+    );
+    all.insert(0, p);
+    final who = campus.people.byId(studentId);
+    if (who.guardianId != null) {
+      campus.inbox.send(
+        to: who.guardianId!,
+        glyph: InboxGlyph.pass,
+        title: '${who.first} asked to go out',
+        body: '$reason. It needs your signature.',
+        link: AppLink(LinkKind.outpass, p.id),
+      );
+    }
+    commit();
+    return p;
+  }
+
+  void consent(String id) {
+    final p = byId(id);
+    if (p.status != PassStatus.requested) return;
+    p
+      ..status = PassStatus.consented
+      ..consentAt = now;
+    final who = campus.people.byId(p.studentId);
+    campus.inbox.sendRole(Role.warden,
+        glyph: InboxGlyph.pass,
+        title: 'Outpass for ${who.name}, room ${who.room}',
+        body: 'Signed by a guardian. It needs your stamp.',
+        link: AppLink(LinkKind.outpass, id));
+    campus.inbox.send(
+        to: p.studentId,
+        glyph: InboxGlyph.pass,
+        title: 'Your guardian signed the outpass',
+        body: 'It is with the warden now.',
+        link: AppLink(LinkKind.outpass, id));
+    commit();
+  }
+
+  void approve(String id) {
+    final p = byId(id);
+    if (p.status != PassStatus.consented && p.status != PassStatus.requested) return;
+    p
+      ..status = PassStatus.approved
+      ..approvedAt = now;
+    final who = campus.people.byId(p.studentId);
+    campus.inbox.send(
+        to: p.studentId,
+        glyph: InboxGlyph.pass,
+        title: 'Outpass approved',
+        body: 'Show ${p.code} at ${University.mainGate}.',
+        link: AppLink(LinkKind.outpass, id));
+    if (who.guardianId != null) {
+      campus.inbox.send(
+          to: who.guardianId!,
+          glyph: InboxGlyph.pass,
+          title: 'The warden approved ${who.first}’s outpass',
+          body: 'You will hear from us when ${who.first} leaves and returns.',
+          link: AppLink(LinkKind.outpass, id));
+    }
+    commit();
+  }
+
+  void decline(String id, {required Role by, required String reason}) {
+    final p = byId(id);
+    p
+      ..status = PassStatus.declined
+      ..declinedBy = by
+      ..declineReason = reason;
+    campus.inbox.send(
+        to: p.studentId,
+        glyph: InboxGlyph.pass,
+        title: by == Role.guardian ? 'Your guardian said no this time' : 'The warden declined your outpass',
+        body: reason,
+        link: AppLink(LinkKind.outpass, id));
+    commit();
+  }
+
+  void cancel(String id) {
+    byId(id).status = PassStatus.cancelled;
+    commit();
+  }
+
+  /// First punch: the student walks out of the gate.
+  void punchOut(String id) {
+    final p = byId(id);
+    if (p.status != PassStatus.approved) return;
+    p
+      ..status = PassStatus.out
+      ..outAt = now;
+    campus.gate.log(personId: p.studentId, into: false, note: p.code);
+    _tellGuardian(p, 'left campus');
+    commit();
+  }
+
+  /// Second punch: the student is back.
+  void punchIn(String id) {
+    final p = byId(id);
+    if (p.status != PassStatus.out) return;
+    p
+      ..status = PassStatus.returned
+      ..inAt = now;
+    campus.gate.log(personId: p.studentId, into: true, note: p.code);
+    campus.hostel.setPresence(p.studentId, Presence.campus);
+    _tellGuardian(p, p.lateAt(now) ? 'is back, later than planned' : 'is back on campus');
+    commit();
+  }
+
+  void _tellGuardian(Outpass p, String what) {
+    final who = campus.people.byId(p.studentId);
+    if (who.guardianId == null) return;
+    campus.inbox.send(
+        to: who.guardianId!,
+        glyph: InboxGlyph.pass,
+        title: '${who.first} $what',
+        body: '${University.mainGate}, just now.',
+        link: AppLink(LinkKind.outpass, p.id));
+  }
+
+  @override
+  void seed() {
+    final t = campus.clock.today;
+    DateTime at(int day, int hour, [int minute = 0]) => DateTime(t.year, t.month, t.day + day, hour, minute);
+    final saturday = t.add(Duration(days: (DateTime.saturday - t.weekday + 7) % 7 == 0 ? 7 : (DateTime.saturday - t.weekday + 7) % 7));
+    all
+      ..clear()
+      ..addAll([
+        Outpass(id: 'op-2', studentId: Cast.student, kind: PassKind.home, reason: 'Weekend at home', destination: 'Old Town, Vanagiri', leaveAt: saturday.add(const Duration(hours: 14)), backBy: saturday.add(const Duration(days: 1, hours: 20)), requestedAt: now.subtract(const Duration(minutes: 40))),
+        Outpass(id: 'op-3', studentId: 's-26', kind: PassKind.outing, reason: 'Passport appointment', destination: 'Passport office, Civil Lines', leaveAt: at(1, 9, 30), backBy: at(1, 16), requestedAt: now.subtract(const Duration(hours: 4)), consentAt: now.subtract(const Duration(hours: 2)), status: PassStatus.consented),
+        Outpass(id: 'op-4', studentId: 's-41', kind: PassKind.home, reason: 'Sister’s engagement', destination: 'Nashik', leaveAt: at(2, 8), backBy: at(4, 19), requestedAt: now.subtract(const Duration(hours: 9)), consentAt: now.subtract(const Duration(minutes: 50)), status: PassStatus.consented),
+        Outpass(id: 'op-5', studentId: 's-7', kind: PassKind.outing, reason: 'Eye check-up', destination: 'Vasan clinic, Station Road', leaveAt: now.subtract(const Duration(minutes: 10)), backBy: now.add(const Duration(hours: 4)), requestedAt: now.subtract(const Duration(hours: 26)), consentAt: now.subtract(const Duration(hours: 25)), approvedAt: now.subtract(const Duration(hours: 20)), status: PassStatus.approved),
+        Outpass(id: 'op-6', studentId: 's-58', kind: PassKind.outing, reason: 'Books from the old market', destination: 'Old Town, Vanagiri', leaveAt: now.add(const Duration(minutes: 15)), backBy: now.add(const Duration(hours: 5)), requestedAt: now.subtract(const Duration(hours: 22)), consentAt: now.subtract(const Duration(hours: 21)), approvedAt: now.subtract(const Duration(hours: 19)), status: PassStatus.approved),
+        Outpass(id: 'op-7', studentId: 's-33', kind: PassKind.outing, reason: 'Lunch with an uncle', destination: 'Lake Road', leaveAt: now.subtract(const Duration(hours: 3)), backBy: now.add(const Duration(hours: 2)), requestedAt: now.subtract(const Duration(hours: 30)), consentAt: now.subtract(const Duration(hours: 28)), approvedAt: now.subtract(const Duration(hours: 24)), outAt: now.subtract(const Duration(hours: 3)), status: PassStatus.out),
+        Outpass(id: 'op-8', studentId: 's-19', kind: PassKind.outing, reason: 'Movie with friends', destination: 'City Centre', leaveAt: now.subtract(const Duration(hours: 6)), backBy: now.subtract(const Duration(minutes: 50)), requestedAt: now.subtract(const Duration(hours: 40)), consentAt: now.subtract(const Duration(hours: 38)), approvedAt: now.subtract(const Duration(hours: 30)), outAt: now.subtract(const Duration(hours: 6)), status: PassStatus.out),
+        Outpass(id: 'op-1', studentId: Cast.student, kind: PassKind.outing, reason: 'Dentist', destination: 'Civil Lines', leaveAt: at(-9, 15), backBy: at(-9, 19), requestedAt: at(-10, 11), consentAt: at(-10, 12, 20), approvedAt: at(-10, 18, 5), outAt: at(-9, 15, 12), inAt: at(-9, 18, 31), status: PassStatus.returned),
+        Outpass(id: 'op-0', studentId: Cast.student, kind: PassKind.home, reason: 'Diwali at home', destination: 'Old Town, Vanagiri', leaveAt: at(-40, 14), backBy: at(-36, 20), requestedAt: at(-44, 10), consentAt: at(-44, 13), approvedAt: at(-43, 9, 40), outAt: at(-40, 14, 25), inAt: at(-36, 19, 2), status: PassStatus.returned),
+      ]);
+    notifyListeners();
+  }
+
+  @override
+  Json toJson() => {
+        'all': [
+          for (final p in all)
+            {
+              'id': p.id,
+              'who': p.studentId,
+              'k': p.kind.name,
+              'why': p.reason,
+              'where': p.destination,
+              'l': toMs(p.leaveAt),
+              'b': toMs(p.backBy),
+              'r': toMs(p.requestedAt),
+              's': p.status.name,
+              'c': toMs(p.consentAt),
+              'a': toMs(p.approvedAt),
+              'o': toMs(p.outAt),
+              'i': toMs(p.inAt),
+              'db': p.declinedBy?.name,
+              'dr': p.declineReason,
+            },
+        ],
+      };
+
+  @override
+  void fromJson(Json json) {
+    all
+      ..clear()
+      ..addAll(listOf(
+          json['all'],
+          (j) => Outpass(
+                id: j['id'] as String,
+                studentId: j['who'] as String,
+                kind: enumOf(PassKind.values, j['k'], PassKind.outing),
+                reason: j['why'] as String,
+                destination: j['where'] as String,
+                leaveAt: fromMs(j['l'])!,
+                backBy: fromMs(j['b'])!,
+                requestedAt: fromMs(j['r'])!,
+                status: enumOf(PassStatus.values, j['s'], PassStatus.requested),
+                consentAt: fromMs(j['c']),
+                approvedAt: fromMs(j['a']),
+                outAt: fromMs(j['o']),
+                inAt: fromMs(j['i']),
+                declinedBy: j['db'] == null ? null : enumOf(Role.values, j['db'], Role.warden),
+                declineReason: j['dr'] as String?,
+              )));
+    notifyListeners();
+  }
+}
+
+/// Where a hostel resident is right now.
+enum Presence { room, campus, out, late }
+
+class HostelStore extends CampusStore {
+  @override
+  String get key => 'hostel';
+
+  static const floors = 5;
+  static const roomsPerFloor = 8;
+
+  final Map<String, Presence> _presence = {};
+  final Map<String, bool> _roll = {};
+  DateTime? rollClosedAt;
+
+  static String roomNo(int floor, int index) => '${floor}0${index + 1}';
+
+  List<Person> get residents => [for (final p in campus.people.all) if (p.room != null) p];
+
+  /// Combines the outpass book with what the warden has seen.
+  Presence presenceOf(String studentId) {
+    final pass = campus.outpass.activeOf(studentId);
+    if (pass != null && pass.status == PassStatus.out) {
+      return pass.lateAt(now) ? Presence.late : Presence.out;
+    }
+    return _presence[studentId] ?? Presence.campus;
+  }
+
+  int countOf(Presence p) => residents.where((r) => presenceOf(r.id) == p).length;
+
+  void setPresence(String studentId, Presence p) {
+    _presence[studentId] = p;
+    commit();
+  }
+
+  // Night roll call.
+  bool? rollOf(String studentId) => _roll[studentId];
+  int get rollCounted => _roll.length;
+  bool get rollOpen => rollClosedAt == null;
+
+  void tick(String studentId, {required bool present}) {
+    if (!rollOpen) return;
+    _roll[studentId] = present;
+    if (present) _presence[studentId] = Presence.room;
+    commit();
+  }
+
+  void untick(String studentId) {
+    _roll.remove(studentId);
+    commit();
+  }
+
+  /// Marks everyone who should be in their room as present.
+  void tickEveryoneIn() {
+    for (final r in residents) {
+      if (presenceOf(r.id) == Presence.room) _roll.putIfAbsent(r.id, () => true);
+    }
+    commit();
+  }
+
+  void closeRoll() {
+    rollClosedAt = now;
+    final missing = [
+      for (final r in residents)
+        if (_roll[r.id] == false && presenceOf(r.id) != Presence.out) r,
+    ];
+    if (missing.isNotEmpty) {
+      campus.inbox.sendRole(Role.security,
+          glyph: InboxGlyph.hostel,
+          title: '${missing.length} not in at roll call',
+          body: missing.map((m) => '${m.name}, ${m.room}').join('; '));
+    }
+    commit();
+  }
+
+  void reopenRoll() {
+    rollClosedAt = null;
+    commit();
+  }
+
+  @override
+  void seed() {
+    _presence.clear();
+    _roll.clear();
+    rollClosedAt = null;
+    final h = campus.clock.hour;
+    // Rooms are full at night, mostly empty during classes.
+    final inRoom = switch (h) {
+      < 6 || >= 22 => .93,
+      < 9 => .7,
+      < 17 => .22,
+      < 20 => .45,
+      _ => .72,
+    };
+    for (final r in residents) {
+      final d = Dice(stableHash(r.id) + 17);
+      _presence[r.id] = d.chance(inRoom) ? Presence.room : Presence.campus;
+    }
+    notifyListeners();
+  }
+
+  @override
+  Json toJson() => {
+        'p': {for (final e in _presence.entries) e.key: e.value.name},
+        'roll': _roll,
+        'closed': toMs(rollClosedAt),
+      };
+
+  @override
+  void fromJson(Json json) {
+    _presence
+      ..clear()
+      ..addAll({
+        for (final e in (json['p'] as Map).entries) e.key as String: enumOf(Presence.values, e.value, Presence.campus),
+      });
+    _roll
+      ..clear()
+      ..addAll((json['roll'] as Map).cast<String, bool>());
+    rollClosedAt = fromMs(json['closed']);
+    notifyListeners();
+  }
+}
+
+enum JobStatus { raised, assigned, started, done, confirmed }
+
+enum JobKind {
+  water('Water'),
+  power('Power'),
+  furniture('Furniture'),
+  network('Wi-Fi'),
+  cleaning('Cleaning'),
+  other('Something else');
+
+  const JobKind(this.label);
+  final String label;
+}
+
+/// A repair, from the first complaint to the last bolt.
+class Job {
+  Job({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.detail,
+    required this.place,
+    required this.raisedBy,
+    required this.raisedAt,
+    this.placeId = 'kaveri',
+    this.urgent = false,
+    this.status = JobStatus.raised,
+    this.assigneeId,
+    this.startedAt,
+    this.doneAt,
+    this.fixNote,
+    this.rating,
+  });
+  final String id;
+  final JobKind kind;
+  final String title;
+  final String detail;
+
+  /// Human place, for example `Kaveri 304`.
+  final String place;
+
+  /// Building on the campus map.
+  final String placeId;
+  final String raisedBy;
+  final DateTime raisedAt;
+  bool urgent;
+  JobStatus status;
+  String? assigneeId;
+  DateTime? startedAt;
+  DateTime? doneAt;
+  String? fixNote;
+  int? rating;
+
+  bool get open => status != JobStatus.done && status != JobStatus.confirmed;
+
+  Role? get waitingOn => switch (status) {
+        JobStatus.raised => Role.warden,
+        JobStatus.assigned || JobStatus.started => Role.facilities,
+        JobStatus.done => Role.student,
+        JobStatus.confirmed => null,
+      };
+}
+
+class JobStore extends CampusStore {
+  @override
+  String get key => 'jobs';
+
+  final List<Job> all = [];
+
+  /// Spare parts on the shelf.
+  final Map<String, int> parts = {};
+
+  Job byId(String id) => all.firstWhere((j) => j.id == id);
+  List<Job> raisedBy(String personId) => [for (final j in all) if (j.raisedBy == personId) j];
+  List<Job> assignedTo(String personId) => [for (final j in all) if (j.assigneeId == personId) j];
+  List<Job> withStatus(JobStatus s) => [for (final j in all) if (j.status == s) j];
+  List<Job> get openJobs => [for (final j in all) if (j.open) j];
+
+  Job raise({
+    required JobKind kind,
+    required String title,
+    required String detail,
+    required String place,
+    required String by,
+    String placeId = 'kaveri',
+    bool urgent = false,
+  }) {
+    final j = Job(
+      id: campus.nextId('jb'),
+      kind: kind,
+      title: title,
+      detail: detail,
+      place: place,
+      placeId: placeId,
+      raisedBy: by,
+      raisedAt: now,
+      urgent: urgent,
+    );
+    all.insert(0, j);
+    campus.inbox.sendRole(Role.warden,
+        glyph: InboxGlyph.job, title: '$title, $place', body: detail, link: AppLink(LinkKind.job, j.id));
+    commit();
+    return j;
+  }
+
+  void assign(String id, String personId, {bool? urgent}) {
+    final j = byId(id);
+    j
+      ..status = JobStatus.assigned
+      ..assigneeId = personId;
+    if (urgent != null) j.urgent = urgent;
+    campus.inbox.send(
+        to: personId,
+        glyph: InboxGlyph.job,
+        title: j.urgent ? 'Urgent: ${j.title}' : j.title,
+        body: j.place,
+        link: AppLink(LinkKind.job, id));
+    commit();
+  }
+
+  void start(String id) {
+    byId(id)
+      ..status = JobStatus.started
+      ..startedAt = now;
+    commit();
+  }
+
+  void finish(String id, {String note = '', Map<String, int> used = const {}}) {
+    final j = byId(id)
+      ..status = JobStatus.done
+      ..doneAt = now
+      ..fixNote = note;
+    used.forEach((name, n) => parts[name] = ((parts[name] ?? 0) - n).clamp(0, 999));
+    campus.inbox.send(
+        to: j.raisedBy,
+        glyph: InboxGlyph.job,
+        title: '${j.title} is fixed',
+        body: 'Tell us how it went.',
+        link: AppLink(LinkKind.job, id));
+    commit();
+  }
+
+  void confirm(String id, int rating) {
+    byId(id)
+      ..status = JobStatus.confirmed
+      ..rating = rating;
+    commit();
+  }
+
+  void reopen(String id) {
+    byId(id)
+      ..status = JobStatus.assigned
+      ..doneAt = null;
+    commit();
+  }
+
+  void restock(String part, int n) {
+    parts[part] = (parts[part] ?? 0) + n;
+    commit();
+  }
+
+  double get averageRating {
+    final rated = [for (final j in all) if (j.rating != null) j.rating!];
+    return rated.isEmpty ? 0 : rated.reduce((a, b) => a + b) / rated.length;
+  }
+
+  @override
+  void seed() {
+    DateTime ago(int minutes) => now.subtract(Duration(minutes: minutes));
+    all
+      ..clear()
+      ..addAll([
+        Job(id: 'jb-1', kind: JobKind.water, title: 'Leaking tap', detail: 'Drips all night and the drain is slow.', place: 'Kaveri 304', raisedBy: 's-39', raisedAt: ago(70)),
+        Job(id: 'jb-2', kind: JobKind.network, title: 'No Wi-Fi in the corner room', detail: 'Signal drops every few minutes near the window.', place: 'Kaveri 508', raisedBy: 's-79', raisedAt: ago(200)),
+        Job(id: 'jb-3', kind: JobKind.power, title: 'Fan makes a grinding noise', detail: 'Worse at speed 4 and 5.', place: 'Kaveri 206', raisedBy: Cast.student, raisedAt: ago(1500), status: JobStatus.assigned, assigneeId: Cast.fixer),
+        Job(id: 'jb-4', kind: JobKind.water, title: 'Water cooler not cooling', detail: 'Second floor, next to the stairs.', place: 'Banyan Block', placeId: 'banyan', raisedBy: Cast.teacher, raisedAt: ago(400), urgent: true, status: JobStatus.assigned, assigneeId: Cast.fixer),
+        Job(id: 'jb-5', kind: JobKind.power, title: 'Reading lamp out', detail: 'Desk 14 by the window.', place: 'Peepal Library', placeId: 'library', raisedBy: Cast.librarian, raisedAt: ago(600), status: JobStatus.started, assigneeId: Cast.fixer, startedAt: ago(35)),
+        Job(id: 'jb-6', kind: JobKind.furniture, title: 'Broken bench', detail: 'One leg is loose near the serving counter.', place: 'Annapurna Canteen', placeId: 'canteen', raisedBy: Cast.cook, raisedAt: ago(2600), status: JobStatus.done, assigneeId: Cast.fixer, startedAt: ago(1500), doneAt: ago(1420), fixNote: 'New bolt and bracket.'),
+        Job(id: 'jb-7', kind: JobKind.water, title: 'Geyser not heating', detail: 'Third floor bathroom.', place: 'Kaveri 3rd floor', raisedBy: 's-44', raisedAt: ago(5200), status: JobStatus.confirmed, assigneeId: 'p-vikram', startedAt: ago(4300), doneAt: ago(4100), fixNote: 'Replaced the element.', rating: 5),
+        Job(id: 'jb-8', kind: JobKind.cleaning, title: 'Pigeon nest above the stairs', detail: 'Moved with care, please.', place: 'Kaveri 5th floor', raisedBy: 's-71', raisedAt: ago(8800), status: JobStatus.confirmed, assigneeId: Cast.fixer, startedAt: ago(7600), doneAt: ago(7300), fixNote: 'Nest moved to the neem tree.', rating: 4),
+      ]);
+    parts
+      ..clear()
+      ..addAll({'Tap washer': 24, 'LED tube': 11, 'Fan capacitor': 3, 'Door hinge': 16, 'Network cable, 5 m': 7, 'Geyser element': 2, 'Bolts, box': 9});
+    notifyListeners();
+  }
+
+  @override
+  Json toJson() => {
+        'parts': parts,
+        'all': [
+          for (final j in all)
+            {
+              'id': j.id,
+              'k': j.kind.name,
+              't': j.title,
+              'd': j.detail,
+              'p': j.place,
+              'pid': j.placeId,
+              'by': j.raisedBy,
+              'at': toMs(j.raisedAt),
+              'u': j.urgent,
+              's': j.status.name,
+              'a': j.assigneeId,
+              'st': toMs(j.startedAt),
+              'dn': toMs(j.doneAt),
+              'n': j.fixNote,
+              'r': j.rating,
+            },
+        ],
+      };
+
+  @override
+  void fromJson(Json json) {
+    parts
+      ..clear()
+      ..addAll((json['parts'] as Map).cast<String, int>());
+    all
+      ..clear()
+      ..addAll(listOf(
+          json['all'],
+          (j) => Job(
+                id: j['id'] as String,
+                kind: enumOf(JobKind.values, j['k'], JobKind.other),
+                title: j['t'] as String,
+                detail: j['d'] as String,
+                place: j['p'] as String,
+                placeId: j['pid'] as String,
+                raisedBy: j['by'] as String,
+                raisedAt: fromMs(j['at'])!,
+                urgent: j['u'] as bool,
+                status: enumOf(JobStatus.values, j['s'], JobStatus.raised),
+                assigneeId: j['a'] as String?,
+                startedAt: fromMs(j['st']),
+                doneAt: fromMs(j['dn']),
+                fixNote: j['n'] as String?,
+                rating: j['r'] as int?,
+              )));
+    notifyListeners();
+  }
+}

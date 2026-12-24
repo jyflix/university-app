@@ -1,0 +1,29 @@
+name: campus
+description: "Gulmohar University campus app: one campus, thirteen roles."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+  provider: ^6.1.6
+  qr: ^4.0.1
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: Anek
+      fonts:
+        - asset: assets/fonts/AnekLatin.ttf

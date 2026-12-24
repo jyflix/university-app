@@ -1,0 +1,176 @@
+import 'inbox.dart';
+import 'link.dart';
+import 'people.dart';
+import 'store.dart';
+
+enum VisitStatus { booked, waiting, inRoom, done, cancelled }
+
+/// A visit to Neem House, from booking to the written note.
+class Visit {
+  Visit({required this.id, required this.personId, required this.reason, required this.at, required this.token, this.status = VisitStatus.booked, this.note, this.medicines = const [], this.restDays = 0, this.temperature, this.seenAt});
+  final String id;
+  final String personId;
+  final String reason;
+  final DateTime at;
+  final int token;
+  VisitStatus status;
+  String? note;
+  List<String> medicines;
+  int restDays;
+  double? temperature;
+  DateTime? seenAt;
+}
+
+class HealthStore extends CampusStore {
+  @override
+  String get key => 'health';
+
+  final List<Visit> visits = [];
+
+  /// Strips or bottles left on the shelf.
+  final Map<String, int> shelf = {};
+  static const lowStock = 10;
+
+  Visit visit(String id) => visits.firstWhere((v) => v.id == id);
+  List<Visit> of(String personId) => [for (final v in visits) if (v.personId == personId) v];
+  List<Visit> withStatus(VisitStatus s) => [for (final v in visits) if (v.status == s) v]..sort((a, b) => a.token.compareTo(b.token));
+  List<Visit> get queue => withStatus(VisitStatus.waiting);
+  Visit? get inRoom => withStatus(VisitStatus.inRoom).firstOrNull;
+  List<String> get runningLow => [for (final e in shelf.entries) if (e.value < lowStock) e.key];
+  int get seenToday => visits.where((v) => v.status == VisitStatus.done && v.seenAt != null && sameDay(v.seenAt!, now)).length;
+
+  Visit book({required String personId, required String reason, required DateTime at}) {
+    final token = visits.where((v) => sameDay(v.at, at)).fold(0, (m, v) => v.token > m ? v.token : m) + 1;
+    final v = Visit(id: campus.nextId('vt'), personId: personId, reason: reason, at: at, token: token);
+    visits.insert(0, v);
+    campus.inbox.sendRole(Role.health,
+        glyph: InboxGlyph.health,
+        title: '${campus.people.byId(personId).name} booked a visit',
+        body: reason,
+        link: AppLink(LinkKind.visit, v.id));
+    commit();
+    return v;
+  }
+
+  void cancel(String id) {
+    visit(id).status = VisitStatus.cancelled;
+    commit();
+  }
+
+  void arrive(String id) {
+    visit(id).status = VisitStatus.waiting;
+    commit();
+  }
+
+  /// Brings the next person in. Does nothing while the room is taken.
+  Visit? callNext([String? id]) {
+    if (inRoom != null) return null;
+    final next = id == null ? queue.firstOrNull : visit(id);
+    if (next == null) return null;
+    next.status = VisitStatus.inRoom;
+    campus.inbox.send(
+        to: next.personId,
+        glyph: InboxGlyph.health,
+        title: 'Token ${next.token}, please come in',
+        body: 'Neem House, room 1.',
+        link: AppLink(LinkKind.visit, next.id));
+    commit();
+    return next;
+  }
+
+  void finish(String id, {required String note, List<String> medicines = const [], int restDays = 0, double? temperature}) {
+    final v = visit(id)
+      ..status = VisitStatus.done
+      ..note = note
+      ..medicines = medicines
+      ..restDays = restDays
+      ..temperature = temperature
+      ..seenAt = now;
+    for (final m in medicines) {
+      if (shelf.containsKey(m)) shelf[m] = (shelf[m]! - 1).clamp(0, 999);
+    }
+    final p = campus.people.byId(v.personId);
+    campus.inbox.send(
+        to: v.personId,
+        glyph: InboxGlyph.health,
+        title: 'Your note from Neem House',
+        body: note,
+        link: AppLink(LinkKind.visit, id));
+    if (p.guardianId != null) {
+      campus.inbox.send(
+          to: p.guardianId!,
+          glyph: InboxGlyph.health,
+          title: '${p.first} saw the doctor',
+          body: restDays > 0 ? '$note Rest for $restDays ${restDays == 1 ? 'day' : 'days'}.' : note,
+          link: AppLink(LinkKind.visit, id));
+    }
+    if (restDays > 0 && p.section == 'CS-2A') {
+      campus.inbox.send(
+          to: Cast.teacher,
+          glyph: InboxGlyph.health,
+          title: '${p.name} is on rest for $restDays ${restDays == 1 ? 'day' : 'days'}',
+          body: 'Signed by ${campus.people.persona(Role.health).styled}.',
+          link: AppLink(LinkKind.visit, id));
+    }
+    commit();
+  }
+
+  void restock(String medicine, int n) {
+    shelf[medicine] = (shelf[medicine] ?? 0) + n;
+    commit();
+  }
+
+  @override
+  void seed() {
+    DateTime ago(int m) => now.subtract(Duration(minutes: m));
+    final t = campus.clock.today;
+    visits
+      ..clear()
+      ..addAll([
+        Visit(id: 'vt-1', personId: 's-9', reason: 'Fever since last night', at: ago(18), token: 7, status: VisitStatus.waiting),
+        Visit(id: 'vt-2', personId: 's-45', reason: 'Sprained wrist', at: ago(11), token: 8, status: VisitStatus.waiting),
+        Visit(id: 'vt-3', personId: 's-70', reason: 'Allergy, itchy eyes', at: now.add(const Duration(minutes: 35)), token: 9),
+        Visit(id: 'vt-4', personId: 'p-anjali', reason: 'Blood pressure check', at: now.add(const Duration(minutes: 70)), token: 10),
+        Visit(id: 'vt-5', personId: 's-31', reason: 'Stomach ache', at: ago(75), token: 6, status: VisitStatus.done, note: 'Mild food upset. Plain food and water.', medicines: const ['ORS sachet'], seenAt: ago(60)),
+        Visit(id: 'vt-6', personId: 's-17', reason: 'Headache', at: ago(110), token: 5, status: VisitStatus.done, note: 'Lack of sleep. Rest and a glass of water every hour.', medicines: const ['Paracetamol 500'], restDays: 1, seenAt: ago(98), temperature: 37.1),
+        Visit(id: 'vt-7', personId: Cast.student, reason: 'Sore throat', at: DateTime(t.year, t.month, t.day - 21, 17), token: 4, status: VisitStatus.done, note: 'Viral. Warm water, no cold drinks for a week.', medicines: const ['Lozenges'], temperature: 37.6, seenAt: DateTime(t.year, t.month, t.day - 21, 17, 20)),
+      ]);
+    shelf
+      ..clear()
+      ..addAll({'Paracetamol 500': 64, 'Lozenges': 28, 'ORS sachet': 42, 'Cetirizine 10': 9, 'Antacid': 31, 'Crepe bandage': 14, 'Antiseptic, 100 ml': 6, 'Ibuprofen 400': 22});
+    notifyListeners();
+  }
+
+  @override
+  Json toJson() => {
+        'shelf': shelf,
+        'visits': [
+          for (final v in visits)
+            {'id': v.id, 'who': v.personId, 'r': v.reason, 'at': toMs(v.at), 't': v.token, 's': v.status.name, 'n': v.note, 'm': v.medicines, 'd': v.restDays, 'c': v.temperature, 'x': toMs(v.seenAt)},
+        ],
+      };
+
+  @override
+  void fromJson(Json json) {
+    shelf
+      ..clear()
+      ..addAll((json['shelf'] as Map).cast<String, int>());
+    visits
+      ..clear()
+      ..addAll(listOf(
+          json['visits'],
+          (j) => Visit(
+              id: j['id'] as String,
+              personId: j['who'] as String,
+              reason: j['r'] as String,
+              at: fromMs(j['at'])!,
+              token: j['t'] as int,
+              status: enumOf(VisitStatus.values, j['s'], VisitStatus.booked),
+              note: j['n'] as String?,
+              medicines: (j['m'] as List).cast<String>(),
+              restDays: j['d'] as int,
+              temperature: (j['c'] as num?)?.toDouble(),
+              seenAt: fromMs(j['x']))));
+    notifyListeners();
+  }
+}

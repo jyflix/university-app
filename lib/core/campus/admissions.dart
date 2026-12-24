@@ -1,0 +1,278 @@
+import 'inbox.dart';
+import 'link.dart';
+import 'people.dart';
+import 'store.dart';
+import 'university.dart';
+import 'canteen.dart';
+
+/// Applicants grow: an enquiry is a seed, an enrolment is a bloom.
+enum Stage {
+  enquiry('Enquiry', 'Seed'),
+  applied('Applied', 'Sprout'),
+  verified('Verified', 'Sapling'),
+  offered('Offered', 'Bud'),
+  enrolled('Enrolled', 'Bloom');
+
+  const Stage(this.label, this.growth);
+  final String label;
+  final String growth;
+
+  Stage? get next => index + 1 < values.length ? values[index + 1] : null;
+}
+
+class Programme {
+  const Programme(this.id, this.name, this.short, this.seats, this.taken);
+  final String id;
+  final String name;
+  final String short;
+  final int seats;
+
+  /// Seats filled before today's list.
+  final int taken;
+}
+
+/// The buff file kept for every applicant.
+class Applicant {
+  Applicant({required this.id, required this.name, required this.programmeId, required this.city, required this.phone, required this.score, required this.source, required this.since, required this.face, this.stage = Stage.enquiry, this.withdrawn = false, Map<String, bool>? papers, List<String>? notes, this.interviewAt, this.admissionNo})
+      : papers = papers ?? {for (final p in AdmissionStore.paperNames) p: false},
+        notes = notes ?? [];
+  final String id;
+  final String name;
+  final String programmeId;
+  final String city;
+  final String phone;
+
+  /// Entrance score out of 100.
+  final int score;
+  final String source;
+  final DateTime since;
+  final Face face;
+  Stage stage;
+  bool withdrawn;
+  final Map<String, bool> papers;
+  final List<String> notes;
+  DateTime? interviewAt;
+  String? admissionNo;
+
+  int get papersIn => papers.values.where((v) => v).length;
+  bool get papersComplete => papersIn == papers.length;
+}
+
+class AdmissionStore extends CampusStore {
+  @override
+  String get key => 'admissions';
+
+  static const programmes = [
+    Programme('cse', 'B.Tech Computer Science', 'CSE', 120, 96),
+    Programme('ece', 'B.Tech Electronics', 'ECE', 90, 58),
+    Programme('des', 'B.Des Product Design', 'Design', 40, 31),
+    Programme('eco', 'B.A. Economics', 'Economics', 60, 37),
+    Programme('bio', 'B.Sc. Botany', 'Botany', 45, 19),
+  ];
+
+  static const paperNames = ['Class 12 marksheet', 'Entrance scorecard', 'Photo ID', 'Transfer certificate', 'Photographs'];
+
+  final List<Applicant> all = [];
+
+  /// People waiting at the counter: token number and what they came for.
+  final List<(int, String)> counter = [];
+  int serving = 0;
+  int _lastToken = 0;
+
+  Applicant byId(String id) => all.firstWhere((a) => a.id == id);
+  Programme programme(String id) => programmes.firstWhere((p) => p.id == id);
+  List<Applicant> at(Stage s) => [for (final a in all) if (a.stage == s && !a.withdrawn) a];
+  int count(Stage s) => at(s).length;
+  int filled(String programmeId) =>
+      programme(programmeId).taken +
+      all.where((a) => a.programmeId == programmeId && a.stage == Stage.enrolled && !a.withdrawn).length;
+  int get enrolledToday => all.where((a) => a.stage == Stage.enrolled && a.admissionNo != null).length;
+
+  /// What still blocks the next stage, or null when the file may move on.
+  String? blocker(Applicant a) => switch (a.stage) {
+        Stage.applied when !a.papersComplete => '${a.papers.length - a.papersIn} papers still missing',
+        Stage.verified when a.interviewAt == null => 'No interview yet',
+        Stage.enrolled => 'Already enrolled',
+        _ => null,
+      };
+
+  Applicant enquire({required String name, required String programmeId, required String city, required String phone, required String source, int score = 0}) {
+    final a = Applicant(id: campus.nextId('ap'), name: name, programmeId: programmeId, city: city, phone: phone, source: source, score: score, since: now, face: Face.seeded(name.length * 131 + city.length));
+    all.insert(0, a);
+    commit();
+    return a;
+  }
+
+  bool advance(String id) {
+    final a = byId(id);
+    final next = a.stage.next;
+    if (next == null || blocker(a) != null) return false;
+    a.stage = next;
+    if (next == Stage.enrolled) _enrol(a);
+    commit();
+    return true;
+  }
+
+  void _enrol(Applicant a) {
+    final p = programme(a.programmeId);
+    a.admissionNo = 'GU-${now.year}-${1000 + stableHash(a.id) % 9000}';
+    final person = campus.people.enrol(name: a.name, title: '1st year, ${p.short}');
+    campus.finance.raise(
+      studentId: person.id,
+      title: 'Admission fee',
+      lines: const [InvoiceLine('Admission', 15000), InvoiceLine('Caution deposit', 5000)],
+      due: dateOnly(now).add(const Duration(days: 10)),
+    );
+    campus.inbox.sendRole(Role.admin,
+        glyph: InboxGlyph.admission,
+        title: '${a.name} joined ${University.short}',
+        body: '${p.name}. ${p.seats - filled(p.id)} seats left.',
+        link: AppLink(LinkKind.applicant, a.id));
+  }
+
+  void stepBack(String id) {
+    final a = byId(id);
+    if (a.stage.index == 0 || a.stage == Stage.enrolled) return;
+    a.stage = Stage.values[a.stage.index - 1];
+    commit();
+  }
+
+  void setPaper(String id, String paper, {required bool received}) {
+    byId(id).papers[paper] = received;
+    commit();
+  }
+
+  void schedule(String id, DateTime at) {
+    byId(id).interviewAt = at;
+    commit();
+  }
+
+  void note(String id, String text) {
+    byId(id).notes.insert(0, text);
+    commit();
+  }
+
+  void withdraw(String id) {
+    byId(id).withdrawn = true;
+    commit();
+  }
+
+  void takeToken(String why) {
+    counter.add((++_lastToken, why));
+    commit();
+  }
+
+  /// Calls the next person to the counter.
+  void callNext() {
+    if (counter.isEmpty) return;
+    serving = counter.removeAt(0).$1;
+    commit();
+  }
+
+  @override
+  void seed() {
+    const cities = ['Manali', 'Kochi', 'Indore', 'Jaipur', 'Guwahati', 'Nagpur', 'Mysuru', 'Patna', 'Surat', 'Shillong', 'Madurai', 'Ranchi'];
+    const names = [
+      'Aditi Bhatt', 'Farhan Akhtar Mir', 'Geeta Soren', 'Harsh Vardhan', 'Irfan Lone', 'Jaya Subramanian', 'Kunal Baruah', 'Lobsang Dorje',
+      'Mitali Joshi', 'Naveen Kumar', 'Oviya Selvam', 'Parth Trivedi', 'Ritika Chawla', 'Sameer Wani', 'Tanvi Kelkar', 'Utkarsh Singh',
+      'Varun Nambiar', 'Wasim Raza', 'Yamini Rao', 'Zubin Mistry', 'Bhavesh Solanki', 'Charu Rawat', 'Deepa Oraon', 'Elvin Fernandes',
+      'Gurleen Kaur', 'Hemant Ghosh',
+    ];
+    const sources = ['Website', 'School visit', 'Phone call', 'Friend', 'Education fair'];
+    final stages = [
+      for (final (s, n) in const [(Stage.enquiry, 9), (Stage.applied, 7), (Stage.verified, 5), (Stage.offered, 3), (Stage.enrolled, 2)])
+        for (var i = 0; i < n; i++) s,
+    ];
+    all.clear();
+    for (final (i, name) in names.indexed) {
+      final d = Dice(i * 61 + 5);
+      final s = stages[i];
+      final papers = {
+        for (final p in paperNames) p: s.index >= Stage.verified.index || (s == Stage.applied && d.chance(i.isEven ? .95 : .55)),
+      };
+      all.add(Applicant(
+        id: 'ap-s$i',
+        name: name,
+        programmeId: programmes[d.next(programmes.length)].id,
+        city: cities[i % cities.length],
+        phone: '97${20 + i}0 555${10 + i * 3 % 90}',
+        score: 58 + d.next(40),
+        source: sources[d.next(sources.length)],
+        since: now.subtract(Duration(minutes: 50 + i * 410)),
+        face: Face.seeded(900 + i),
+        stage: s,
+        papers: papers,
+        interviewAt: s.index >= Stage.offered.index
+            ? now.subtract(Duration(days: 2 + i % 4))
+            : (s == Stage.verified && i.isEven ? dateOnly(now).add(Duration(days: 1, hours: 11 + i % 4)) : null),
+        admissionNo: s == Stage.enrolled ? 'GU-${now.year}-${1000 + i * 37}' : null,
+        notes: d.chance(.4) ? [d.pick(const ['Asked about hostel seats.', 'Parents want to visit on a weekend.', 'Has a district swimming medal.', 'Comparing with one other university.'])] : null,
+      ));
+    }
+    counter
+      ..clear()
+      ..addAll(const [(24, 'Document check'), (25, 'Fee question'), (26, 'New enquiry'), (27, 'Hostel form')]);
+    serving = 23;
+    _lastToken = 27;
+    notifyListeners();
+  }
+
+  @override
+  Json toJson() => {
+        'serving': serving,
+        'last': _lastToken,
+        'counter': [for (final c in counter) [c.$1, c.$2]],
+        'all': [
+          for (final a in all)
+            {
+              'id': a.id,
+              'n': a.name,
+              'p': a.programmeId,
+              'c': a.city,
+              'ph': a.phone,
+              'sc': a.score,
+              'src': a.source,
+              'at': toMs(a.since),
+              'f': [a.face.skin, a.face.hair.name, a.face.hairTone, a.face.wear, a.face.glasses, a.face.beard],
+              's': a.stage.name,
+              'w': a.withdrawn,
+              'd': a.papers,
+              'nt': a.notes,
+              'i': toMs(a.interviewAt),
+              'no': a.admissionNo,
+            },
+        ],
+      };
+
+  @override
+  void fromJson(Json json) {
+    serving = json['serving'] as int;
+    _lastToken = json['last'] as int;
+    counter
+      ..clear()
+      ..addAll([for (final c in json['counter'] as List) (c[0] as int, c[1] as String)]);
+    all
+      ..clear()
+      ..addAll(listOf(json['all'], (j) {
+        final f = j['f'] as List;
+        return Applicant(
+          id: j['id'] as String,
+          name: j['n'] as String,
+          programmeId: j['p'] as String,
+          city: j['c'] as String,
+          phone: j['ph'] as String,
+          score: j['sc'] as int,
+          source: j['src'] as String,
+          since: fromMs(j['at'])!,
+          face: Face(skin: f[0] as int, hair: enumOf(Hair.values, f[1], Hair.crop), hairTone: f[2] as int, wear: f[3] as int, glasses: f[4] as bool, beard: f[5] as bool),
+          stage: enumOf(Stage.values, j['s'], Stage.enquiry),
+          withdrawn: j['w'] as bool,
+          papers: (j['d'] as Map).cast<String, bool>(),
+          notes: (j['nt'] as List).cast<String>(),
+          interviewAt: fromMs(j['i']),
+          admissionNo: j['no'] as String?,
+        );
+      }));
+    notifyListeners();
+  }
+}
