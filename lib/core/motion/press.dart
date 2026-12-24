@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'motion.dart';
+import 'touch_room.dart';
 
 /// Makes anything pressable. It gives a little under the finger and springs
 /// back. Use it instead of `GestureDetector` for every tap target.
@@ -65,49 +66,51 @@ class _PressState extends State<Press> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      selected: widget.selected,
-      label: widget.label,
-      hint: widget.hint,
-      child: FocusableActionDetector(
+    return TouchRoom(
+      child: Semantics(
+        button: true,
         enabled: enabled,
-        mouseCursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
-        onShowFocusHighlight: (v) => setState(() => _focused = v),
-        shortcuts: const {
-          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
-          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
-        },
-        actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => _activate())},
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: enabled ? _down : null,
-          onTapUp: enabled ? (_) => _c.reverse() : null,
-          onTapCancel: enabled ? () => _c.reverse() : null,
-          onTap: enabled ? _activate : null,
-          onLongPress: widget.onLongPress,
-          dragStartBehavior: DragStartBehavior.down,
-          child: AnimatedBuilder(
-            animation: _c,
-            child: widget.child,
-            builder: (context, child) {
-              final forward = _c.status == AnimationStatus.forward || _c.status == AnimationStatus.completed;
-              final t = forward ? Curves.easeOut.transform(_c.value) : 1 - Moves.bouncy.transform(1 - _c.value);
-              Widget out = child ?? widget.builder!(context, t.clamp(0.0, 1.0));
-              if (t != 0) {
-                final m = Matrix4.identity();
-                if (widget.tilt) {
-                  m
-                    ..setEntry(3, 2, .0012)
-                    ..rotateX(-_at.dy * .09 * t)
-                    ..rotateY(_at.dx * .09 * t);
+        selected: widget.selected,
+        label: widget.label,
+        hint: widget.hint,
+        child: FocusableActionDetector(
+          enabled: enabled,
+          mouseCursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
+          onShowFocusHighlight: (v) => setState(() => _focused = v),
+          shortcuts: const {
+            SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+            SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+          },
+          actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => _activate())},
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: enabled ? _down : null,
+            onTapUp: enabled ? (_) => _c.reverse() : null,
+            onTapCancel: enabled ? () => _c.reverse() : null,
+            onTap: enabled ? _activate : null,
+            onLongPress: widget.onLongPress,
+            dragStartBehavior: DragStartBehavior.down,
+            child: AnimatedBuilder(
+              animation: _c,
+              child: widget.child,
+              builder: (context, child) {
+                final forward = _c.status == AnimationStatus.forward || _c.status == AnimationStatus.completed;
+                final t = forward ? Curves.easeOut.transform(_c.value) : 1 - Moves.bouncy.transform(1 - _c.value);
+                Widget out = child ?? widget.builder!(context, t.clamp(0.0, 1.0));
+                if (t != 0) {
+                  final m = Matrix4.identity();
+                  if (widget.tilt) {
+                    m
+                      ..setEntry(3, 2, .0012)
+                      ..rotateX(-_at.dy * .09 * t)
+                      ..rotateY(_at.dx * .09 * t);
+                  }
+                  m.scaleByDouble(1 - (1 - widget.give) * t, 1 - (1 - widget.give) * t, 1, 1);
+                  out = Transform(alignment: Alignment.center, transform: m, child: out);
                 }
-                m.scaleByDouble(1 - (1 - widget.give) * t, 1 - (1 - widget.give) * t, 1, 1);
-                out = Transform(alignment: Alignment.center, transform: m, child: out);
-              }
-              return _focused ? _ring(out) : out;
-            },
+                return _focused ? _ring(out) : out;
+              },
+            ),
           ),
         ),
       ),

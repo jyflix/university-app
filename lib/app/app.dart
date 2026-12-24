@@ -1,4 +1,5 @@
 import '../core/core.dart';
+import '../core/motion/touch_room.dart';
 import '../features/shared/me/emergency.dart';
 import '../features/shared/shared_module.dart';
 import 'curtain.dart';
@@ -145,20 +146,22 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
                   disableAnimations: media.disableAnimations || session.calm,
                   textScaler: media.textScaler.clamp(minScaleFactor: .9, maxScaleFactor: 1.4),
                 ),
-                child: WideFrame(
-                  role: session.role,
-                  child: Ambient(
-                    child: LinkScope(
-                      open: _open,
-                      travel: _travel,
-                      deeds: session.role == null ? const [] : moduleFor(session.role!).deeds,
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: EmergencyHost(
-                          key: _emergency,
-                          child: Curtain(
-                            key: _curtain,
-                            child: ToastHost(person: session.role == null ? null : session.me, onScreen: _onTop, child: page!),
+                child: TouchHost(
+                  child: WideFrame(
+                    role: session.role,
+                    child: Ambient(
+                      child: LinkScope(
+                        open: _open,
+                        travel: _travel,
+                        deeds: session.role == null ? const [] : moduleFor(session.role!).deeds,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: EmergencyHost(
+                            key: _emergency,
+                            child: Curtain(
+                              key: _curtain,
+                              child: ToastHost(person: session.role == null ? null : session.me, onScreen: _onTop, child: page!),
+                            ),
                           ),
                         ),
                       ),

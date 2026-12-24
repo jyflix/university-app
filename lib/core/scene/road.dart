@@ -205,6 +205,7 @@ class _RoadViewState extends State<RoadView> with SingleTickerProviderStateMixin
             label: '${widget.route.name} route, ${(widget.progress * 100).round()} percent driven',
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
               onTapUp: widget.onStop == null ? null : _tap,
               onVerticalDragUpdate: widget.movable ? _push : null,
               onVerticalDragEnd: widget.movable

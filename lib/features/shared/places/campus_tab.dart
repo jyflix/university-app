@@ -122,6 +122,7 @@ class _CampusTabState extends State<CampusTab> with TickerProviderStateMixin {
           _camera.value = _frame(size, bar);
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
             onTapUp: (d) => _tap(d.localPosition, size),
             onHorizontalDragUpdate: (d) {
               final id = CampusView.placeAt(d.localPosition, _camera.value);

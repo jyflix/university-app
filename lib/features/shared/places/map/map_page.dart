@@ -183,6 +183,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
           Sky(hour: life.hour, dim: dim, horizon: .5, peak: .1),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
             onScaleStart: (_) => _mover.grab(),
             onScaleUpdate: (d) {
               _mover.drag(d.localFocalPoint, d.focalPointDelta, d.scale / _spread);
