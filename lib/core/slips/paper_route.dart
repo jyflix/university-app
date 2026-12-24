@@ -65,8 +65,9 @@ class PaperRoute<R> extends MaterialPageRoute<R> {
 extension PaperNavigation on BuildContext {
   /// Opens [page] out of the widget this context belongs to.
   Future<R?> pushPaper<R>(Widget page, {required Paper paper}) {
+    final navigator = Navigator.of(this);
     final box = findRenderObject()! as RenderBox;
-    return Navigator.of(this).push<R>(PaperRoute(builder: (_) => page, paper: paper, from: box.localToGlobal(Offset.zero) & box.size));
+    return navigator.push<R>(PaperRoute(builder: (_) => page, paper: paper, from: box.localToGlobal(Offset.zero, ancestor: navigator.context.findRenderObject()) & box.size));
   }
 }
 

@@ -5,6 +5,7 @@ import 'curtain.dart';
 import 'registry.dart';
 import 'role_shell.dart';
 import 'welcome/garden.dart';
+import 'wide_frame.dart';
 
 class CampusApp extends StatefulWidget {
   const CampusApp({super.key, required this.campus, required this.session, this.alive = true});
@@ -129,16 +130,19 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
                   disableAnimations: media.disableAnimations || session.calm,
                   textScaler: media.textScaler.clamp(minScaleFactor: .9, maxScaleFactor: 1.4),
                 ),
-                child: Ambient(
-                  child: LinkScope(
-                    open: _open,
-                    travel: _travel,
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: EmergencyHost(
-                        child: Curtain(
-                          key: _curtain,
-                          child: ToastHost(person: session.role == null ? null : session.me, child: page!),
+                child: WideFrame(
+                  role: session.role,
+                  child: Ambient(
+                    child: LinkScope(
+                      open: _open,
+                      travel: _travel,
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: EmergencyHost(
+                          child: Curtain(
+                            key: _curtain,
+                            child: ToastHost(person: session.role == null ? null : session.me, child: page!),
+                          ),
                         ),
                       ),
                     ),

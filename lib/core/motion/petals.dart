@@ -74,7 +74,9 @@ abstract final class PetalBurst {
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
     final box = context.findRenderObject() as RenderBox?;
-    final from = at ?? (box == null || !box.hasSize ? Offset.zero : box.localToGlobal(box.size.center(Offset.zero)));
+    final screen = at ?? (box == null || !box.hasSize ? Offset.zero : box.localToGlobal(box.size.center(Offset.zero)));
+    // On a tablet the app does not start at the edge of the screen.
+    final from = (overlay.context.findRenderObject()! as RenderBox).globalToLocal(screen);
     late final OverlayEntry entry;
     entry = OverlayEntry(
       builder: (_) => IgnorePointer(
