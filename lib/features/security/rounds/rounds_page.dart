@@ -1,0 +1,131 @@
+import '../../../core/core.dart';
+import '../alerts/alert_view.dart';
+import '../alerts/broadcast_page.dart';
+import 'report_form.dart';
+import 'torch_walk.dart';
+
+/// The round across campus. An SOS takes its place until it is sorted.
+class RoundsPage extends StatelessWidget {
+  const RoundsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final safety = context.watch<SafetyStore>();
+    final alert = safety.openAlerts.firstOrNull;
+    if (alert != null) return AlertHome(alert, more: safety.openAlerts.length - 1);
+    return const _Round();
+  }
+}
+
+class _Round extends StatelessWidget {
+  const _Round();
+  static const _ink = Color(0xFFFFF4E2);
+
+  @override
+  Widget build(BuildContext context) {
+    final safety = context.watch<SafetyStore>();
+    final now = context.watchNow();
+    final h = context.hues;
+    final next = safety.patrol.where((c) => c.taggedAt == null).firstOrNull;
+    final short = MediaQuery.sizeOf(context).height < 740;
+    final headline = SceneTitle(
+      next == null ? 'All seven done' : '${next.name} next',
+      above: short ? null : (next == null ? 'Rounds' : 'Round, ${safety.patrolDone} of ${safety.patrol.length} done'),
+      below: next == null ? 'The campus is quiet. Tea is allowed.' : 'Shine on a place and hold to tag it',
+      ink: _ink,
+      size: 28,
+    );
+    return SceneHome(
+      title: 'Rounds',
+      height: 455,
+      ink: _ink,
+      headline: IgnorePointer(child: headline),
+      scene: TorchWalk(clear: SceneTitle.clearOf(context, headline), patrol: safety.patrol, onTag: (c) => _tag(context, c)),
+      children: [
+        const SizedBox(height: 12),
+        if (next != null)
+          CampusButton('Tag ${next.name}', icon: Icons.flashlight_on_rounded, onTap: () => _tag(context, next))
+        else
+          CampusButton('Start a new round', icon: Icons.restart_alt_rounded, onTap: () {
+            Buzz.tap(context);
+            safety.newPatrol();
+          }),
+        const SizedBox(height: 12),
+        for (final (i, c) in safety.patrol.indexed) _Stop(c, i + 1, isNext: c == next, now: now, rule: i < safety.patrol.length - 1),
+        SectionHead('Incidents', action: 'Report one', onAction: () => context.push(const ReportForm())),
+        if (safety.incidents.isEmpty) Text('Nothing to report. That is a good week.', style: T.body.tint(h.inkSoft)),
+        for (final (i, x) in safety.incidents.indexed) _IncidentRow(x, now: now, rule: i < safety.incidents.length - 1),
+        const SectionHead('If it is serious'),
+        CampusRow(
+          leading: SizedBox.square(dimension: 44, child: DecoratedBox(decoration: ShapeDecoration(color: h.badWash, shape: Corners.soft(15)), child: Icon(Icons.campaign_rounded, color: h.bad))),
+          title: safety.emergency == null ? 'Warn the whole campus' : 'A warning is running',
+          sub: safety.emergency?.message ?? 'One message on every phone at once',
+          trailing: Icon(Icons.chevron_right_rounded, color: h.inkFaint),
+          onTap: () => context.push(const BroadcastPage()),
+          rule: false,
+        ),
+      ],
+    );
+  }
+
+  static void _tag(BuildContext context, Checkpoint c) {
+    final safety = context.campus.safety..tag(c.id);
+    if (safety.patrolDone < safety.patrol.length) return;
+    PetalBurst.fire(context, RoleLook.of(Role.security).flower, at: Offset(MediaQuery.sizeOf(context).width / 2, 300), count: 30);
+  }
+}
+
+class _Stop extends StatelessWidget {
+  const _Stop(this.stop, this.number, {required this.isNext, required this.now, required this.rule});
+  final Checkpoint stop;
+  final int number;
+  final bool isNext;
+  final DateTime now;
+  final bool rule;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.hues;
+    final done = stop.taggedAt != null;
+    return DecoratedBox(
+      decoration: BoxDecoration(border: rule ? Border(bottom: BorderSide(color: h.line)) : null),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 46),
+        child: Row(children: [
+          SizedBox(width: 34, child: Text('$number', style: T.figureSmall.size(17).tint(done ? h.inkFaint : h.bloomText))),
+          Expanded(child: Text(stop.name, style: T.body.size(16.5).weight(isNext ? 700 : 520).tint(done ? h.inkSoft : h.ink))),
+          const SizedBox(width: 10),
+          Swap(child: Text(done ? Fmt.time(stop.taggedAt!) : (isNext ? 'Next' : ''), key: ValueKey(stop.taggedAt ?? isNext), style: done ? T.figureSmall.size(15).tint(h.inkSoft) : T.label.tint(h.bloomText))),
+        ]),
+      ),
+    );
+  }
+}
+
+class _IncidentRow extends StatelessWidget {
+  const _IncidentRow(this.incident, {required this.now, required this.rule});
+  final Incident incident;
+  final DateTime now;
+  final bool rule;
+
+  @override
+  Widget build(BuildContext context) {
+    final by = context.campus.people.byId(incident.byId);
+    return CampusRow(
+      leading: FaceAvatar.of(by),
+      title: incident.title,
+      sub: '${incident.place}, ${Fmt.ago(incident.at, now)}',
+      onTap: () => showCampusSheet<void>(
+        context,
+        title: incident.title,
+        lead: '${incident.place}, ${Fmt.dayTimeIn(incident.at, now)}',
+        builder: (context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (incident.detail.isNotEmpty) Text(incident.detail, style: T.body.size(17)),
+          const SizedBox(height: 10),
+          CampusRow(leading: FaceAvatar.of(by), title: by.id == context.me.id ? 'You wrote this down' : '${by.styled} wrote this down', sub: by.title, rule: false),
+        ]),
+      ),
+      rule: rule,
+    );
+  }
+}

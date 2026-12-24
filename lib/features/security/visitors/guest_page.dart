@@ -1,0 +1,107 @@
+import '../../../core/core.dart';
+import '../gate/callers.dart';
+import '../gate/gate_words.dart';
+import '../gate/scene/banyan.dart';
+import '../gate/scene/gate_scene.dart';
+
+/// One guest at the gate: let them in, see them out, or turn them away.
+class GuestPage extends StatefulWidget {
+  const GuestPage(this.id, {super.key});
+  final String id;
+
+  @override
+  State<GuestPage> createState() => _GuestPageState();
+}
+
+class _GuestPageState extends State<GuestPage> {
+  final _scroll = ScrollController();
+  Caller? _passing;
+  Caller? _away;
+
+  /// The pass comes out of the printer once, right after they are let in.
+  bool _print = false;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _pass(Visitor v) {
+    final caller = Caller.guest(v);
+    setState(() {
+      _passing = caller;
+      _print = !caller.out;
+    });
+    if (_scroll.hasClients) _scroll.animateTo(0, duration: context.motion(const Duration(milliseconds: 380)) + const Duration(milliseconds: 1), curve: Moves.ease);
+    Buzz.thud(context);
+    caller.out ? context.campus.gate.checkOut(v.id) : context.campus.gate.checkIn(v.id);
+  }
+
+  Future<void> _turnAway(Visitor v, Person host) async {
+    final gate = context.campus.gate;
+    final caller = Caller.guest(v);
+    final yes = await confirm(context, title: 'Turn ${v.short} away?', line: 'The bar stays down and the pass is no longer good. Call ${host.first} first if you are not sure.', yes: 'Turn away', no: 'Keep waiting');
+    if (!yes || !mounted) return;
+    setState(() => _away = caller);
+    gate.turnAway(v.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final gate = context.watch<GateStore>();
+    final now = context.watchNow();
+    final v = gate.visitors.where((v) => v.id == widget.id).firstOrNull;
+    if (v == null) return const GonePage(title: 'Visitor', line: 'This pass was taken back.', action: 'See all visitors', link: AppLink(LinkKind.visitor));
+    final host = context.campus.people.find(v.hostId) ?? context.campus.people.persona(Role.admin);
+    final words = wordsForGuest(context, v, now);
+    final headline = gateTitle(context, line: words.line, above: 'Visitor ${v.code}', below: words.below);
+    final caller = Caller.guest(v);
+    final waits = v.status == VisitorStatus.expected || v.status == VisitorStatus.inside;
+    return ScenePage(
+      title: v.name,
+      height: 430,
+      picture: 200,
+      ink: BanyanCrown.ink,
+      headline: IgnorePointer(child: headline),
+      controller: _scroll,
+      scene: (context, clear) => GateScene(
+        clear: clear,
+        callers: [if (_passing == null && _away == null && waits) caller],
+        passing: _passing,
+        sentAway: _away,
+        alarm: v.status == VisitorStatus.turnedAway,
+        onThrough: (_) => setState(() => _passing = null),
+        onRattle: () => say(context, 'The bar opens when you let them ${caller.out ? 'out' : 'in'}', icon: Icons.lock_rounded),
+      ),
+      footer: switch (v.status) {
+        _ when _passing != null => CampusButton(_passing!.out ? 'The bar is up' : 'Printing the pass', onTap: null),
+        VisitorStatus.expected => Column(mainAxisSize: MainAxisSize.min, children: [
+            CampusButton('Let ${v.short} in', icon: Icons.door_front_door_rounded, onTap: () => _pass(v)),
+            const SizedBox(height: 6),
+            CampusButton('Turn away', tone: Tone.ghost, onTap: () => _turnAway(v, host)),
+          ]),
+        VisitorStatus.inside => CampusButton('See ${v.short} out', icon: Icons.logout_rounded, onTap: () => _pass(v)),
+        _ => null,
+      },
+      children: [
+        const SizedBox(height: 18),
+        if (_print) PrintOut(child: VisitorSlip(v)) else SlipHero(id: '${LinkKind.visitor}-${v.id}', child: VisitorSlip(v)),
+        const SizedBox(height: 14),
+        CampusRow(
+          leading: FaceAvatar.of(host),
+          title: host.styled,
+          sub: v.status == VisitorStatus.expected ? 'Expects them ${Fmt.dayTimeIn(v.expectedAt, now)}' : 'Is meeting them',
+          trailing: RoundButton(Icons.call_rounded, label: 'Call ${host.name}', onTap: () => context.call(host)),
+          onTap: () => context.showPerson(host),
+        ),
+        CampusRow(
+          leading: SizedBox(width: 44, child: Icon(Icons.phone_iphone_rounded, color: context.hues.inkSoft)),
+          title: v.phone,
+          sub: v.sent ? '${v.short} has the pass on the phone' : 'The pass is on paper only',
+          rule: false,
+        ),
+      ],
+    );
+  }
+}

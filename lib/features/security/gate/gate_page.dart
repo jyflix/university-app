@@ -1,0 +1,220 @@
+import '../../../core/core.dart';
+import '../alerts/alert_strip.dart';
+import '../scene_shell.dart';
+import 'book_page.dart';
+import 'callers.dart';
+import 'gate_ticket.dart';
+import 'gate_words.dart';
+import 'late.dart';
+import 'ledger.dart';
+import 'punch_tool.dart';
+import 'read_page.dart';
+import 'scene/gate_scene.dart';
+
+/// The gate at the present hour. Whoever is next stands at the bar and their
+/// pass lies below: punch it, and the bar goes up.
+class GatePage extends StatefulWidget {
+  const GatePage({super.key});
+
+  @override
+  State<GatePage> createState() => _GatePageState();
+}
+
+class _GatePageState extends State<GatePage> {
+  final _scroll = ScrollController();
+
+  /// Called to the bar before their turn.
+  String? _picked;
+
+  /// On the way through while the bar is up.
+  Caller? _passing;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _pass(Caller caller) {
+    final campus = context.campus;
+    final id = caller.link.id!;
+    setState(() => _passing = caller);
+    if (_scroll.hasClients && _scroll.offset > 0) _scroll.animateTo(0, duration: context.motion(Moves.brisk), curve: Moves.ease);
+    if (caller.link.kind == LinkKind.visitor) {
+      Buzz.thud(context);
+      campus.gate.checkIn(id);
+    } else if (caller.out) {
+      campus.outpass.punchOut(id);
+    } else {
+      final p = campus.outpass.byId(id);
+      if (p.lateAt(campus.clock.now) && !campus.wardenKnows(p)) campus.tellWarden(p);
+      campus.outpass.punchIn(id);
+    }
+  }
+
+  void _through(Caller _) => setState(() {
+        _passing = null;
+        _picked = null;
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    context.watch<OutpassStore>();
+    final gate = context.watch<GateStore>();
+    final now = context.watchNow();
+    final campus = context.campus;
+    final waiting = [for (final c in callersNow(campus)) if (c.key != _passing?.key) c];
+    final first = waiting.indexWhere((c) => c.key == _picked);
+    if (first > 0) waiting.insert(0, waiting.removeAt(first));
+    final at = _passing ?? waiting.firstOrNull;
+    final (words, stuck) = _say(context, at, now);
+    final headline = gateTitle(context, line: words.line, above: '${University.mainGate}, ${Fmt.time(now)}', below: words.below);
+    return SceneShell(
+      title: 'Gate',
+      height: 455,
+      controller: _scroll,
+      headline: headline,
+      scene: (clear) => GateScene(
+        clear: clear,
+        callers: waiting.take(3).toList(),
+        passing: _passing,
+        alarm: stuck,
+        entry: gate.book.firstOrNull,
+        onThrough: _through,
+        onPick: (c) {
+          Buzz.tap(context);
+          setState(() => _picked = c.key);
+        },
+        onRattle: () => say(context, at == null ? 'Nobody is waiting' : 'The bar opens when you ${at.paper == Paper.canary ? 'punch the pass' : 'let them in'}', icon: Icons.lock_rounded),
+      ),
+      children: [
+        const AlertStrip(),
+        const SizedBox(height: 10),
+        Swap(
+          alignment: Alignment.topCenter,
+          child: KeyedSubtree(key: ValueKey(at?.key), child: at == null ? const _Quiet() : _Next(at, busy: _passing != null, stuck: stuck, onPass: () => _pass(at))),
+        ),
+        const SizedBox(height: 14),
+        const _Codes(),
+        const _OutNow(),
+        const _Book(),
+      ],
+    );
+  }
+
+  (({String line, String below}), bool) _say(BuildContext context, Caller? c, DateTime now) {
+    final campus = context.campus;
+    if (c == null) return ((line: 'The gate is quiet', below: campus.gate.inToday + campus.gate.outToday == 0 ? 'Nobody has come through today' : '${campus.gate.inToday} came in today, ${campus.gate.outToday} went out'), false);
+    if (c.link.kind == LinkKind.visitor) {
+      final v = campus.gate.visitor(c.link.id!);
+      if (_passing != null) return ((line: '${v.short} is in', below: '${campus.people.find(v.hostId)?.styled ?? 'The office'} has been told'), false);
+      return (wordsForGuest(context, v, now), false);
+    }
+    final p = campus.outpass.byId(c.link.id!);
+    final who = campus.people.byId(p.studentId);
+    if (_passing != null) return ((line: c.out ? '${who.first} is off' : '${who.first} is in', below: c.out ? dueBack(p, now) : latenessOf(p, now) ?? 'In time'), false);
+    return (wordsForPass(p, who, now), snagOf(p, who, now) != null || p.lateAt(now));
+  }
+}
+
+/// The slip of whoever is at the bar, and what lets them through.
+class _Next extends StatelessWidget {
+  const _Next(this.caller, {required this.busy, required this.stuck, required this.onPass});
+  final Caller caller;
+  final bool busy;
+  final bool stuck;
+  final VoidCallback onPass;
+
+  @override
+  Widget build(BuildContext context) {
+    final campus = context.campus;
+    final now = context.watchNow();
+    final id = caller.link.id!;
+    if (caller.link.kind == LinkKind.visitor) {
+      final v = campus.gate.visitor(id);
+      return Column(children: [
+        Press(onTap: () => context.openLink(caller.link), give: .985, child: SlipHero(id: '${LinkKind.visitor}-$id', child: SizedBox(width: double.infinity, child: VisitorSlip(v, compact: true)))),
+        const SizedBox(height: 14),
+        CampusButton('Let ${caller.short} in', icon: Icons.door_front_door_rounded, onTap: busy ? null : onPass),
+      ]);
+    }
+    final p = campus.outpass.byId(id);
+    final who = campus.people.byId(p.studentId);
+    final locked = !busy && snagOf(p, who, now) != null;
+    return PunchDesk(
+      pass: Press(onTap: () => context.openLink(caller.link), give: .985, hint: 'Opens the whole pass', child: GateTicket(p)),
+      idle: busy,
+      hole: (slip) => GateTicket.holeOf(context, slip, out: caller.out),
+      locked: locked,
+      onLocked: () => context.openLink(caller.link),
+      onBite: onPass,
+      hint: busy ? 'Punched. The bar comes down by itself.' : locked ? 'The punch is locked. Tap the pass to see what helps.' : (caller.out ? 'Push the punch into the pass, or tap it. The bar opens.' : '${stuck ? 'Late, so ${campus.people.persona(Role.warden).first} gets a note. ' : ''}Punch them in.'),
+      label: caller.out ? 'Punch ${caller.name} out' : 'Punch ${caller.name} in',
+    );
+  }
+}
+
+class _Quiet extends StatelessWidget {
+  const _Quiet();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Text('Nobody is due in the next half hour. If somebody comes up with a pass, type its code or scan it.', style: T.body.size(16.5).tint(context.hues.inkSoft)),
+      );
+}
+
+/// Two ways to find the pass of somebody who is not expected.
+class _Codes extends StatelessWidget {
+  const _Codes();
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Expanded(child: CampusButton('Type code', icon: Icons.dialpad_rounded, tone: Tone.quiet, onTap: () => context.push(const ReadPage()))),
+        const SizedBox(width: 10),
+        Expanded(child: CampusButton('Scan pass', icon: Icons.qr_code_scanner_rounded, tone: Tone.quiet, onTap: () => context.push(const ReadPage(scan: true)))),
+      ]);
+}
+
+class _OutNow extends StatelessWidget {
+  const _OutNow();
+
+  @override
+  Widget build(BuildContext context) {
+    final campus = context.campus;
+    context.watch<InboxStore>();
+    final out = outNow(campus);
+    final now = context.watchNow();
+    final untold = [for (final p in out) if (p.lateAt(now) && !campus.wardenKnows(p)) p];
+    final warden = campus.people.persona(Role.warden).first;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionHead(
+        'Out on a pass',
+        action: untold.isEmpty ? null : 'Tell $warden',
+        onAction: () {
+          untold.forEach(campus.tellWarden);
+          Buzz.tap(context);
+          say(context, '$warden knows about ${untold.length == 1 ? campus.people.byId(untold.first.studentId).first : '${untold.length} people'}', icon: Icons.send_rounded, paper: Paper.canary);
+        },
+      ),
+      if (out.isEmpty) Text('Everybody with a pass is back.', style: T.body.tint(context.hues.inkSoft)),
+      for (final (i, p) in out.indexed) OutRow(p, rule: i < out.length - 1),
+    ]);
+  }
+}
+
+/// The last lines of the gate book.
+class _Book extends StatelessWidget {
+  const _Book();
+
+  @override
+  Widget build(BuildContext context) {
+    final gate = context.watch<GateStore>();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionHead('Gate book', action: 'Whole book', onAction: () => context.push(const BookPage())),
+      Text(gate.inToday + gate.outToday == 0 ? 'The page for today is still blank.' : '${Fmt.plural(gate.inToday, 'person', 'people')} came in today and ${gate.outToday} went out.', style: T.body.tint(context.hues.inkSoft)),
+      const SizedBox(height: 14),
+      if (gate.book.isNotEmpty) Press(onTap: () => context.push(const BookPage()), give: .985, label: 'Open the gate book', child: Ledger(gate.book.take(5).toList())),
+    ]);
+  }
+}

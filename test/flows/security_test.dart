@@ -1,0 +1,205 @@
+import 'package:campus/app/app.dart';
+import 'package:campus/core/core.dart';
+import 'package:campus/features/security/alerts/broadcast_page.dart';
+import 'package:campus/features/security/gate/callers.dart';
+import 'package:campus/features/security/gate/gate_page.dart';
+import 'package:campus/features/security/gate/late.dart';
+import 'package:campus/features/security/gate/pass_page.dart';
+import 'package:campus/features/security/gate/read_page.dart';
+import 'package:campus/features/security/parcels/parcel_page.dart';
+import 'package:campus/features/security/rounds/rounds_page.dart';
+import 'package:campus/features/security/visitors/guest_page.dart';
+import 'package:campus/features/security/visitors/visitors_page.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/shots.dart';
+import '../support/stage.dart';
+
+void main() {
+  setUpAll(loadFonts);
+
+  Future<Campus> open(WidgetTester tester, Widget page, {bool calm = false, void Function(Campus c)? before}) async {
+    usePhone(tester, size: const Size(390, 1500));
+    final t = testCampus(role: Role.security);
+    before?.call(t.campus);
+    await tester.pumpWidget(stage(campus: t.campus, session: t.session, calm: calm, child: page));
+    await settle(tester, const Duration(seconds: 1));
+    return t.campus;
+  }
+
+  Finder said(String label) => find.bySemanticsLabel(label);
+
+  testWidgets('a push on the punch lets the next one out', (tester) async {
+    final campus = await open(tester, const GatePage());
+    final first = callersNow(campus).first;
+    expect(find.text('${first.short} is leaving'), findsWidgets);
+    await tester.drag(said('Punch ${first.name} out'), const Offset(0, -90));
+    await settle(tester, const Duration(seconds: 1));
+    expect(campus.outpass.byId(first.link.id!).status, PassStatus.out);
+    expect(find.text('${first.short} is off'), findsWidgets);
+    // The bar comes down and the next one steps up.
+    await settle(tester, const Duration(seconds: 5));
+    expect(find.text('${callersNow(campus).first.short} is early'), findsWidgets);
+    // The punch does not close on a pass that is too early.
+    final next = callersNow(campus).first;
+    await tester.tap(said('Punch ${next.name} out'));
+    await settle(tester);
+    expect(campus.outpass.byId(next.link.id!).status, PassStatus.approved);
+  });
+
+  testWidgets('calm: no walk, same result', (tester) async {
+    final campus = await open(tester, const GatePage(), calm: true);
+    final first = callersNow(campus).first;
+    await tester.tap(said('Punch ${first.name} out'));
+    await settle(tester, const Duration(milliseconds: 300));
+    expect(campus.outpass.byId(first.link.id!).status, PassStatus.out);
+    expect(find.text('${callersNow(campus).first.short} is early'), findsWidgets);
+  });
+
+  testWidgets('somebody late is punched in and the warden hears of it', (tester) async {
+    final campus = await open(tester, const PassPage('op-8', here: true));
+    final pass = campus.outpass.byId('op-8');
+    expect(campus.wardenKnows(pass), isFalse);
+    await tester.tap(find.text('Punch in and open'));
+    await settle(tester, const Duration(seconds: 5));
+    expect(pass.status, PassStatus.returned);
+    expect(campus.wardenKnows(pass), isTrue);
+    expect(find.textContaining('late'), findsWidgets);
+  });
+
+  testWidgets('a pass without a stamp stays shut', (tester) async {
+    final campus = await open(tester, const PassPage('op-3'));
+    expect(find.text('No stamp yet'), findsWidgets);
+    expect(find.text('Punch out and open'), findsNothing);
+    expect(campus.outpass.byId('op-3').status, PassStatus.consented);
+  });
+
+  testWidgets('early out needs a long press', (tester) async {
+    final campus = await open(tester, const PassPage('op-6'));
+    final g = await tester.startGesture(tester.getCenter(find.textContaining('Hold to let')));
+    await settle(tester, const Duration(milliseconds: 1400));
+    await g.up();
+    await settle(tester, const Duration(seconds: 5));
+    expect(campus.outpass.byId('op-6').status, PassStatus.out);
+  });
+
+  testWidgets('a code opens its pass, a wrong one does not', (tester) async {
+    final campus = await open(tester, const ReadPage());
+    Future<void> type(String code) async {
+      for (final d in code.split('')) {
+        await tester.tap(said(d).last);
+        await settle(tester, const Duration(milliseconds: 200));
+      }
+      await settle(tester, const Duration(seconds: 1));
+    }
+
+    await type('0000');
+    expect(find.textContaining('No pass has 0000'), findsOneWidget);
+    await type(campus.gate.visitor('vs-1').code.substring(3));
+    expect(find.byType(GuestPage), findsOneWidget);
+  });
+
+  testWidgets('a guest is let in, seen out, and another turned away', (tester) async {
+    final campus = await open(tester, const GuestPage('vs-1'));
+    await tester.tap(find.text('Let Dr. Menon in'));
+    await settle(tester, const Duration(seconds: 6));
+    expect(campus.gate.visitor('vs-1').status, VisitorStatus.inside);
+    await tester.tap(find.text('See Dr. Menon out'));
+    await settle(tester, const Duration(seconds: 6));
+    expect(campus.gate.visitor('vs-1').status, VisitorStatus.left);
+
+    final other = await open(tester, const GuestPage('vs-2'));
+    await tester.tap(find.text('Turn away'));
+    await settle(tester, const Duration(seconds: 1));
+    await tester.tap(find.text('Turn away').last);
+    await settle(tester, const Duration(seconds: 3));
+    expect(other.gate.visitor('vs-2').status, VisitorStatus.turnedAway);
+  });
+
+  testWidgets('a pass pulled off its hook lets the guest in', (tester) async {
+    final campus = await open(tester, const VisitorsPage());
+    await tester.drag(find.text('Suresh'), const Offset(0, 90));
+    await settle(tester);
+    expect(campus.gate.visitor('vs-2').status, VisitorStatus.inside);
+    expect(find.text('2 guests to come'), findsWidgets);
+  });
+
+  testWidgets('a parcel needs the right four digits', (tester) async {
+    final campus = await open(tester, const ParcelPage('pc-1'));
+    final otp = campus.gate.parcel('pc-1').otp;
+    Future<void> type(String code) async {
+      for (final d in code.split('')) {
+        await tester.tap(said(d).last);
+        await settle(tester, const Duration(milliseconds: 200));
+      }
+      await settle(tester, const Duration(seconds: 1));
+    }
+
+    await type(otp == '1111' ? '2222' : '1111');
+    expect(campus.gate.parcel('pc-1').waiting, isTrue);
+    expect(find.textContaining('That is not the code'), findsOneWidget);
+    await type(otp);
+    expect(campus.gate.parcel('pc-1').waiting, isFalse);
+  });
+
+  testWidgets('light held on a checkpoint tags it', (tester) async {
+    usePhone(tester);
+    final t = testCampus(role: Role.security);
+    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: const RoundsPage()));
+    await settle(tester, const Duration(seconds: 1));
+    expect(t.campus.safety.patrolDone, 2);
+    final g = await tester.startGesture(const Offset(300, 305));
+    await settle(tester, const Duration(milliseconds: 1200));
+    await g.up();
+    await settle(tester);
+    expect(t.campus.safety.patrol.firstWhere((c) => c.id == 'library').taggedAt, isNotNull);
+    await tester.tap(find.text('Tag Banyan Block'));
+    await settle(tester);
+    expect(t.campus.safety.patrolDone, 4);
+  });
+
+  testWidgets('an SOS takes over the round until it is sorted', (tester) async {
+    final campus = await open(tester, const RoundsPage(), before: (c) => c.safety.raise(personId: Cast.student, place: 'Peepal Library'));
+    expect(find.text('Ira needs help'), findsWidgets);
+    await tester.tap(find.text('I am on my way'));
+    await settle(tester);
+    expect(campus.safety.alerts.first.responderId, Cast.guard);
+    final g = await tester.startGesture(tester.getCenter(find.text('Hold when it is sorted')));
+    await settle(tester, const Duration(milliseconds: 1400));
+    await g.up();
+    await settle(tester);
+    expect(campus.safety.openAlerts, isEmpty);
+    expect(find.text('Banyan Block next'), findsWidgets);
+  });
+
+  testWidgets('a warning goes out after a hold and is taken back', (tester) async {
+    final campus = await open(tester, const BroadcastPage());
+    await tester.tap(find.text('Storm'));
+    await settle(tester, const Duration(milliseconds: 400));
+    final g = await tester.startGesture(tester.getCenter(find.text('Hold to send to every phone')));
+    await settle(tester, const Duration(milliseconds: 1800));
+    await g.up();
+    await settle(tester);
+    expect(campus.safety.emergency?.message, startsWith('Storm'));
+    await tester.tap(find.text('Stand down'));
+    await settle(tester, const Duration(seconds: 1));
+    await tester.tap(find.text('Stand down').last);
+    await settle(tester);
+    expect(campus.safety.emergency, isNull);
+  });
+
+  testWidgets('people from the book walk by and the tabs carry badges', (tester) async {
+    usePhone(tester);
+    final t = testCampus(role: Role.security);
+    await tester.pumpWidget(CampusApp(campus: t.campus, session: t.session, alive: false));
+    await settle(tester);
+    for (var i = 0; i < 5; i++) {
+      t.campus.gate.log(personId: 's-${20 + i}', into: i.isEven);
+      await settle(tester, const Duration(milliseconds: 900));
+    }
+    t.campus.safety.raise(personId: Cast.student, place: 'Bus Bay');
+    await settle(tester, const Duration(seconds: 8));
+    expect(find.text('SOS from Ira Sen'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+}
