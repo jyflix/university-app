@@ -79,4 +79,24 @@ void main() {
       await shoot(tester, 'curtain_${ms.toString().padLeft(4, '0')}', dpr: 1);
     }
   });
+
+  testWidgets('small phone, large text', (tester) async {
+    await loadFonts();
+    usePhone(tester, size: const Size(360, 640), inset: const EdgeInsets.only(top: 24));
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final t = testCampus();
+    await tester.pumpWidget(RepaintBoundary(key: shotKey, child: CampusApp(campus: t.campus, session: t.session, alive: false)));
+    await settle(tester, const Duration(milliseconds: 4600));
+    await shoot(tester, 'small_opening', dpr: 1);
+    await tester.tap(find.text('Meet them'));
+    await settle(tester);
+    for (final (i, role) in Role.values.indexed) {
+      if (i > 0) {
+        await tester.fling(find.byType(PageView), const Offset(-300, 0), 900);
+        await settle(tester, const Duration(milliseconds: 1500));
+      }
+      if (i % 3 == 0 || role == Role.admissions || role == Role.facilities) await shoot(tester, 'small_garden_${i.toString().padLeft(2, '0')}_${role.name}', dpr: 1);
+    }
+  });
 }

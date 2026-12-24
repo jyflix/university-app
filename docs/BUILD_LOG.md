@@ -4,12 +4,15 @@ Working notes for resuming the build. Removed when the app ships.
 
 - Toolchain: Flutter 3.50.4 in /opt/flutter-sdk/flutter (re-download from storage.googleapis.com if the container was recycled). Import `package:material_ui/material_ui.dart`, never `package:flutter/material.dart`.
 - Android SDK host (dl.google.com) is blocked until the user allows it. Ask last, with update_environment.
+- Screens are built in two waves of parallel builders. Each area only writes in its own folder under lib/features, with pictures in test/shots/<area>_test.dart and flows in test/flows/<area>_test.dart.
 
 ## Status
 
 - [x] Campus domain in lib/core/campus with flow tests
-- [ ] Design system, motion kit, slips, scenes, faces
-- [ ] Welcome, role picker, Student (quality reference)
-- [ ] Other twelve roles and shared screens (parallel agents)
-- [ ] Review and polish
-- [ ] Icons, splash, README, preview, Android build
+- [x] Design system, motion kit, slips, scenes, faces
+- [x] Opening, role garden, app shell, tablet frame, app icon, splash
+- [x] Student: Today and outpass (the reference for everything else)
+- [ ] Wave one: study, living, errands, places, me, requests, teacher, guardian (running)
+- [ ] Wave two: cafeteria, security, warden, admin, admissions, librarian, movement (transport and facilities), office (accounts and health)
+- [ ] Review and polish: test/app/every_screen_test.dart and test/app/every_link_test.dart must pass for every role
+- [ ] README, video, preview, Android build

@@ -35,11 +35,13 @@ class _Plan {
   double get strip => small ? 58 : 66;
   double get wordsBottom => stripBottom + strip + (small ? 4 : 12);
   double get words => (small ? 126 : 138) * scale;
-  double get top => pad.top + 58;
+  double get top => pad.top + 10 + 50 * scale;
+
+  /// The top of the role's name, which nothing above may cross.
+  double get wordsTop => size.height - wordsBottom - words;
 
   (Offset, double) get flower {
-    final bottom = size.height - wordsBottom - words;
-    final room = bottom - top;
+    final room = wordsTop - top;
     final r = math.min(size.width * .47, room * .5);
     return (Offset(size.width * .5, top + room * .5), r);
   }
@@ -315,7 +317,8 @@ class _RolePage extends StatelessWidget {
     return Stack(children: [
       Positioned(
         right: math.max(12, plan.size.width - at.dx - r * 1.02),
-        top: at.dy + r * .56,
+        // Hangs near the lower petals, clear of the name below.
+        bottom: plan.size.height - math.min(at.dy + r * .84, plan.wordsTop - 12),
         child: Transform.rotate(
           alignment: Alignment.topLeft,
           angle: .07 - off * .9,
