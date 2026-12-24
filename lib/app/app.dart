@@ -1,4 +1,5 @@
 import '../core/core.dart';
+import '../features/shared/me/emergency.dart';
 import '../features/shared/shared_module.dart';
 import 'curtain.dart';
 import 'registry.dart';
@@ -134,9 +135,11 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
                     travel: _travel,
                     child: Material(
                       type: MaterialType.transparency,
-                      child: Curtain(
-                        key: _curtain,
-                        child: ToastHost(person: session.role == null ? null : session.me, child: page!),
+                      child: EmergencyHost(
+                        child: Curtain(
+                          key: _curtain,
+                          child: ToastHost(person: session.role == null ? null : session.me, child: page!),
+                        ),
                       ),
                     ),
                   ),
