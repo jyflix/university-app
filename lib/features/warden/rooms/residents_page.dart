@@ -1,0 +1,92 @@
+import '../../../core/core.dart';
+import '../house/house_look.dart';
+import '../round/roll_call.dart';
+import 'room_page.dart';
+
+/// Everyone in the house, floor by floor, with a search over names, rooms and
+/// phones.
+class ResidentsPage extends StatefulWidget {
+  const ResidentsPage({super.key});
+
+  @override
+  State<ResidentsPage> createState() => _ResidentsPageState();
+}
+
+class _ResidentsPageState extends State<ResidentsPage> {
+  String _query = '';
+
+  /// 0 is the whole house.
+  int _floor = 0;
+
+  bool _fits(Person p, String? guardian) {
+    if (_floor > 0 && !p.room!.startsWith('$_floor')) return false;
+    final q = _query.trim().toLowerCase();
+    return q.isEmpty || p.name.toLowerCase().contains(q) || p.room!.startsWith(q) || p.phone.replaceAll(' ', '').contains(q.replaceAll(' ', '')) || (guardian?.toLowerCase().contains(q) ?? false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    context.watch<HostelStore>();
+    context.watch<OutpassStore>();
+    context.watchNow();
+    final c = context.campus;
+    final floors = <int, List<Person>>{};
+    for (final p in [...c.hostel.residents]..sort((a, b) => a.room!.compareTo(b.room!))) {
+      if (_fits(p, c.people.find(p.guardianId)?.name)) (floors[int.parse(p.room![0])] ??= []).add(p);
+    }
+    return CampusPage(
+      title: 'Residents',
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: Gap.page),
+          sliver: SliverList.list(children: [
+            SearchField(hint: 'Name, room or phone', onChanged: (q) => setState(() => _query = q)),
+            const SizedBox(height: 14),
+            ChoiceWrap(
+              scroll: true,
+              options: {0: 'All floors', for (var f = 1; f <= HostelStore.floors; f++) f: floorName(f)},
+              isOn: (f) => f == _floor,
+              onTap: (f) => setState(() => _floor = f),
+            ),
+            if (floors.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyState(title: 'Nobody by that name', line: 'Try a room number, like 304, or fewer letters.', action: 'Show everyone', onAction: () => setState(() => _floor = 0))),
+          ]),
+        ),
+        for (final MapEntry(key: floor, value: people) in floors.entries)
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: Gap.page),
+            sliver: SliverList.builder(
+              itemCount: people.length + 1,
+              itemBuilder: (context, i) => i == 0 ? SectionHead(floorName(floor), trailing: Text('${people.length}', style: T.figureSmall.tint(context.hues.inkSoft))) : _Row(people[i - 1], first: i == 1 || people[i - 2].room != people[i - 1].room, rule: i < people.length),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row(this.person, {required this.first, required this.rule});
+  final Person person;
+
+  /// First of the room: the number is written once.
+  final bool first;
+  final bool rule;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.campus, p = person;
+    final guardian = c.people.find(p.guardianId);
+    return CampusRow(
+      leading: Row(mainAxisSize: MainAxisSize.min, children: [
+        SizedBox(width: 42, child: first ? Text(p.room!, textScaler: TextScaler.noScaling, style: T.figure.size(20)) : null),
+        FaceAvatar.of(p, size: 44, ring: c.hostel.presenceOf(p.id) == Presence.late ? context.hues.warn : null),
+      ]),
+      title: p.name,
+      sub: '${whereIs(c, p)}\n${p.phone}${guardian == null ? '' : ', guardian ${guardian.name}'}',
+      subLines: 3,
+      trailing: RoundButton(Icons.call_rounded, label: 'Call ${p.first}', onTap: () => context.call(p)),
+      onTap: () => context.push(RoomPage(p.room!)),
+      rule: rule,
+    );
+  }
+}

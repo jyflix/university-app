@@ -1,0 +1,99 @@
+import '../../../core/core.dart';
+import 'roll_call.dart';
+
+/// The one thing to do next during the round, on the lawn below the house.
+class RoundFooter extends StatelessWidget {
+  const RoundFooter(this.roll, {super.key, required this.asleep, required this.onClose});
+  final RollCall roll;
+  final bool asleep;
+  final VoidCallback onClose;
+
+  /// Room a single button needs.
+  static const plain = 54.0;
+
+  void _everyone(BuildContext context) {
+    Buzz.thud(context);
+    context.campus.hostel.tickEveryoneIn();
+  }
+
+  void _rest(BuildContext context) {
+    Buzz.tap(context);
+    final hostel = context.campus.hostel;
+    for (final p in hostel.residents) {
+      if (hostel.presenceOf(p.id) != Presence.out && hostel.rollOf(p.id) == null) hostel.tick(p.id, present: false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hostel = context.campus.hostel;
+    final waiting = [for (final p in hostel.residents) if (hostel.presenceOf(p.id) != Presence.out && hostel.rollOf(p.id) == null) p];
+    final somebody = waiting.any((p) => hostel.presenceOf(p.id) == Presence.room);
+    final step = asleep ? 'asleep' : (roll.done ? 'done' : (somebody ? 'count' : 'rest'));
+    return Swap(
+      alignment: Alignment.bottomCenter,
+      child: Column(key: ValueKey(step), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: switch (step) {
+        'count' => [CampusButton('Everyone who is in', icon: Icons.done_all_rounded, tone: Tone.quiet, onTap: () => _everyone(context))],
+        'rest' => [
+            Text('${namesOf(waiting)} did not answer', textAlign: TextAlign.center, maxLines: 2, style: T.body.weight(560).tint(Colors.white)),
+            const SizedBox(height: 10),
+            CampusButton(waiting.length == 1 ? 'Mark as not in' : 'Mark all ${waiting.length} as not in', tone: Tone.quiet, onTap: () => _rest(context)),
+          ],
+        'done' => [
+            if (roll.missing.isNotEmpty) ...[MissingSlip(roll.missing), const SizedBox(height: 12)],
+            CampusButton('Good night', icon: Icons.nightlight_round, onTap: onClose),
+          ],
+        _ => [
+            if (roll.missing.isNotEmpty) ...[
+              Handoff(to: Role.security, doing: 'to look out for ${roll.missing.length == 1 ? roll.missing.first.first : 'them'}', link: const AppLink(LinkKind.outpass)),
+              const SizedBox(height: 12),
+            ],
+            CampusButton('Done', tone: Tone.quiet, onTap: () => Navigator.of(context).maybePop()),
+          ],
+      }),
+    );
+  }
+}
+
+/// Who did not answer, with a way to reach each of them before the lights go
+/// out.
+class MissingSlip extends StatelessWidget {
+  const MissingSlip(this.missing, {super.key});
+  final List<Person> missing;
+
+  @override
+  Widget build(BuildContext context) {
+    final guard = context.campus.people.persona(Role.security);
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .32),
+      child: Slip(
+        paper: Paper.white,
+        padding: const EdgeInsets.fromLTRB(16, 13, 10, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          Text('Not in tonight', style: T.heading.tint(Hues.slipInk)),
+          Text('${guard.first} gets ${missing.length == 1 ? 'this name' : 'these names'} when you say good night.', style: T.small.tint(Hues.slipInkSoft)),
+          const SizedBox(height: 4),
+          Flexible(
+            child: ListView(shrinkWrap: true, padding: EdgeInsets.zero, children: [
+              for (final p in missing)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(children: [
+                    FaceAvatar.of(p, size: 40),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${p.first}, ${p.room}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead.tint(Hues.slipInk)),
+                        Text(whereIs(context.campus, p), maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.tint(Hues.slipInkSoft)),
+                      ]),
+                    ),
+                    RoundButton(Icons.call_rounded, label: 'Call ${p.first}', onTap: () => context.call(p), fill: const Color(0x14241C30), ink: Hues.slipInk),
+                  ]),
+                ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}

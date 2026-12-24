@@ -1,0 +1,128 @@
+import '../../../core/core.dart';
+import '../../shared/requests/repairs/job_form.dart';
+import 'crew_scene.dart';
+import 'job_card.dart';
+import 'job_deck.dart';
+
+/// Repairs of the house: new cards to give out, the ones being worked on, and
+/// how the finished ones were rated.
+class RepairsPage extends StatefulWidget {
+  const RepairsPage({super.key, this.pushed = false});
+
+  /// Opened over the tabs, with a way back.
+  final bool pushed;
+
+  @override
+  State<RepairsPage> createState() => _RepairsPageState();
+}
+
+class _RepairsPageState extends State<RepairsPage> {
+  final _scene = GlobalKey();
+  int? _over;
+
+  @override
+  Widget build(BuildContext context) {
+    final jobs = context.watch<JobStore>();
+    final crew = crewOf(context.campus);
+    final raised = [...jobs.withStatus(JobStatus.raised)]..sort((a, b) => a.urgent != b.urgent ? (a.urgent ? -1 : 1) : a.raisedAt.compareTo(b.raisedAt));
+    final going = [for (final j in jobs.all) if (j.status == JobStatus.assigned || j.status == JobStatus.started) j];
+    final fixed = [for (final j in jobs.all) if (j.status == JobStatus.done) j];
+    final n = raised.length;
+    final headline = SceneTitle(
+      switch (n) { 0 => 'All given out', 1 => 'One new card', _ => '$n new cards' },
+      above: 'Repairs',
+      below: n == 0 ? (going.isEmpty ? 'Nothing is broken right now' : '${going.length} being worked on') : 'Pull a card up to whoever should fix it',
+      ink: Colors.white,
+      size: MediaQuery.sizeOf(context).height < 720 ? 28 : 34,
+    );
+    Widget scene(double clear) => KeyedSubtree(key: _scene, child: CrewScene(crew: crew, clear: clear, reaching: _over));
+    final children = [
+      const SizedBox(height: 16),
+      if (n > 0)
+        JobDeck(
+          jobs: raised,
+          crew: crew,
+          over: (at) => _layout(context, headline, crew.length)?.at(_local(at)),
+          onOver: (i) => setState(() => _over = i),
+          handOf: (i) => _global(_layout(context, headline, crew.length)!.hand(i)),
+          onGive: (job, to, urgent) => _give(context, job, to, urgent),
+        )
+      else
+        Text('Nobody has reported anything new. When they do, the card lies here.', style: T.body.size(16.5).tint(context.hues.inkSoft)),
+      SlipList(LinkKind.job, title: 'Being fixed', [for (final j in going) (j.id, JobSlip(j, compact: true))]),
+      SlipList(LinkKind.job, title: 'Fixed, not checked yet', [for (final j in fixed) (j.id, JobSlip(j, compact: true))]),
+      const SectionHead('The crew'),
+      for (final (i, p) in crew.indexed) _CrewRow(p, rule: i < crew.length - 1),
+      _Rated([for (final j in jobs.all) if (j.rating != null) j]),
+      const SizedBox(height: 26),
+      Builder(builder: (sheet) => CampusButton('Report something broken', icon: Icons.handyman_rounded, tone: Tone.quiet, onTap: () => sheet.pushPaper(const JobForm(), paper: Paper.buff))),
+    ];
+    if (widget.pushed) return ScenePage(title: 'Repairs', headline: headline, edge: SceneEdge.flat, scene: (_, clear) => scene(clear), children: children);
+    return SceneHome(title: 'Repairs', headline: IgnorePointer(child: headline), edge: SceneEdge.flat, scene: scene(SceneTitle.clearOf(context, headline)), children: children);
+  }
+
+  RenderBox? get _box => _scene.currentContext?.findRenderObject() as RenderBox?;
+  Offset _local(Offset at) => _box?.globalToLocal(at) ?? Offset.zero;
+  Offset _global(Offset at) => _box?.localToGlobal(at) ?? Offset.zero;
+  CrewLayout? _layout(BuildContext context, Widget headline, int crew) => switch (_box?.size) {
+        final size? => CrewLayout(size, SceneTitle.clearOf(context, headline), crew),
+        _ => null,
+      };
+
+  void _give(BuildContext context, Job job, Person to, bool urgent) {
+    context.campus.jobs.assign(job.id, to.id, urgent: urgent);
+    say(context, '${to.first} has the card for ${job.place}', icon: Icons.handyman_rounded, paper: Paper.buff);
+  }
+}
+
+class _CrewRow extends StatelessWidget {
+  const _CrewRow(this.person, {required this.rule});
+  final Person person;
+  final bool rule;
+
+  @override
+  Widget build(BuildContext context) {
+    final mine = context.campus.jobs.assignedTo(person.id);
+    final open = mine.where((j) => j.open).length;
+    final marks = [for (final j in mine) ?j.rating];
+    final mean = marks.isEmpty ? null : marks.reduce((a, b) => a + b) / marks.length;
+    return CampusRow(
+      leading: FaceAvatar.of(person, size: 46),
+      title: person.name,
+      sub: '${person.title}. ${open == 0 ? 'Free now' : Fmt.plural(open, 'open card')}',
+      trailing: mean == null
+          ? null
+          : Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(mean.toStringAsFixed(mean == mean.roundToDouble() ? 0 : 1), style: T.figure),
+              const SizedBox(width: 3),
+              Text('of 5', style: T.small.tint(context.hues.inkSoft)),
+            ]),
+      onTap: () => context.showPerson(person),
+      rule: rule,
+    );
+  }
+}
+
+/// Finished repairs with the mark somebody gave them.
+class _Rated extends StatelessWidget {
+  const _Rated(this.jobs);
+  final List<Job> jobs;
+
+  @override
+  Widget build(BuildContext context) {
+    if (jobs.isEmpty) return const SizedBox.shrink();
+    final people = context.campus.people;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SectionHead('What people thought'),
+      for (final (i, j) in jobs.take(5).indexed)
+        CampusRow(
+          leading: SizedBox(width: 56, child: Center(child: ThingPicture(j, height: j.kind.wide > 120 ? 36 : 44))),
+          title: '${j.title}, ${j.place}',
+          sub: '${PetalRating.words[j.rating!]}, says ${people.byId(j.raisedBy).first} about ${people.find(j.assigneeId)?.first ?? 'the crew'}',
+          trailing: SizedBox.square(dimension: 48, child: FittedBox(child: PetalRating(value: j.rating!, size: 60))),
+          onTap: () => context.openLink(AppLink(LinkKind.job, j.id)),
+          rule: i < jobs.length - 1 && i < 4,
+        ),
+    ]);
+  }
+}
