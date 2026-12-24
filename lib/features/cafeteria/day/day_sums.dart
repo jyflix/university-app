@@ -1,0 +1,38 @@
+import '../../../core/core.dart';
+
+/// What one plate of thrown-away food weighs, near enough.
+const plateKilos = .3;
+
+/// Most the mess wants to throw away on one day.
+const wasteGoal = 10.0;
+
+const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const _longDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+/// Minutes from paying to the bell, over everything that got ready today. Null
+/// before the first one did.
+double? averageWait(CanteenStore canteen, DateTime now) {
+  final waits = [for (final o in canteen.orders) if (o.readyAt != null && sameDay(o.placedAt, now)) o.readyAt!.difference(o.placedAt).inSeconds / 60];
+  return waits.isEmpty ? null : waits.reduce((a, b) => a + b) / waits.length;
+}
+
+int ratingsToday(CanteenStore canteen, DateTime now) => canteen.orders.where((o) => o.rating != null && sameDay(o.placedAt, now)).length;
+
+/// The day that threw away most.
+int worstDay(List<double> waste) {
+  var worst = 0;
+  for (final (i, kg) in waste.indexed) {
+    if (kg > waste[worst]) worst = i;
+  }
+  return worst;
+}
+
+String kilos(num kg) => '${kg.toStringAsFixed(1)} kg';
+
+/// One thing to do about it.
+String wasteAdvice(List<double> waste) {
+  final i = worstDay(waste), kg = waste[i];
+  if (kg <= wasteGoal) return 'Every day stayed under the goal. Keep cooking like this.';
+  final fewer = ((kg - wasteGoal) / plateKilos).ceil();
+  return 'Cook $fewer plates fewer on ${_longDays[i]} and it meets the goal. ${kilos(kg)} went to waste then, about ${(kg / plateKilos).round()} plates at 300 g each.';
+}
