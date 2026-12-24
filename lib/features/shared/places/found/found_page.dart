@@ -31,7 +31,15 @@ class FoundPage extends StatelessWidget {
             Buzz.thud(context);
             board.claim(id, me.id);
           }),
-        _ when me.role == Role.security => CampusButton('Hand it to ${owner!.first}', icon: Icons.handshake_rounded, onTap: () => board.handBack(id)),
+        _ when me.role == Role.security => Column(mainAxisSize: MainAxisSize.min, children: [
+            CampusButton('Hand it to ${owner!.first}', icon: Icons.handshake_rounded, onTap: () => board.handBack(id)),
+            const SizedBox(height: 6),
+            CampusButton('Not ${owner.first}’s, back on the shelf', tone: Tone.ghost, onTap: () {
+              Buzz.tap(context);
+              board.reject(id);
+              say(context, '${owner.first} knows it is not theirs', icon: Icons.undo_rounded, paper: Paper.canary);
+            }),
+          ]),
         _ => null,
       },
       slivers: [

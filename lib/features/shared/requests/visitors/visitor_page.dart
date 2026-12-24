@@ -106,7 +106,7 @@ class _VisitorPageState extends State<VisitorPage> {
       const SizedBox(height: 26),
       Trail([
         if (!self) TrailStep('Pass sent', sub: v.sent || v.status != VisitorStatus.expected ? 'With the code ${v.code}' : 'Not yet', done: v.sent || v.status != VisitorStatus.expected, who: people.find(v.hostId)),
-        away ? TrailStep('Turned away', sub: 'Ask ${guard.first} what was missing', done: true, stopped: true, who: guard) : TrailStep(came ? 'Came in' : 'Comes in', sub: v.inAt != null ? Fmt.dayTime(v.inAt!, now) : '${guard.first} checks the code', done: came, who: guard),
+        away ? TrailStep('Turned away', sub: v.outAt == null ? 'Ask ${guard.first} what was missing' : '${Fmt.dayTime(v.outAt!, now)}. Ask ${guard.first} what was missing.', done: true, stopped: true, who: guard) : TrailStep(came ? 'Came in' : 'Comes in', sub: v.inAt != null ? Fmt.dayTime(v.inAt!, now) : '${guard.first} checks the code', done: came, who: guard),
         if (!away) TrailStep(v.status == VisitorStatus.left ? 'Went home' : 'Goes home', sub: v.outAt != null ? Fmt.dayTime(v.outAt!, now) : 'The gate notes the time', done: v.status == VisitorStatus.left, who: guard),
       ]),
       if (v.status == VisitorStatus.expected || v.status == VisitorStatus.inside) ...[

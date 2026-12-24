@@ -77,7 +77,7 @@ class PottingSceneState extends State<PottingScene> with SingleTickerProviderSta
   MovingPot get _pot => _motion.pots[widget.a.id]!;
 
   void _grab() {
-    _finger = Pull(widget.a, _pot.unit * _pot.look.tall);
+    _finger = Pull(widget.a, _pot.unit * _pot.look.tall, held: widget.a.holds(context.campus.clock.now) != null);
     _motion.grab(widget.a.id);
     Buzz.tick(context);
   }
@@ -123,7 +123,7 @@ class PottingSceneState extends State<PottingScene> with SingleTickerProviderSta
         Sky(hour: widget.light.hour, dim: widget.light.dark ? .22 : 0, sun: false, clouds: 2, horizon: .9),
         RepaintBoundary(child: CustomPaint(painter: _TablePainter(widget.light, widget.clear, table))),
         RepaintBoundary(
-          child: CustomPaint(painter: _PlantPainter(widget.light, _motion, Ambient.of(context), _marks, a, hint: widget.hint && free && a.need == null && !context.calm)),
+          child: CustomPaint(painter: _PlantPainter(widget.light, _motion, Ambient.of(context), _marks, a, hint: widget.hint && free && a.holds(now) == null && !context.calm)),
         ),
         Positioned(
           left: soil.dx - 70 * unit,

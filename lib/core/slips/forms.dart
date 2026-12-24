@@ -461,7 +461,7 @@ class VisitorSlip extends StatelessWidget {
       VisitorStatus.expected => null,
       VisitorStatus.inside => RubberStamp('INSIDE', sub: v.inAt == null ? null : Fmt.time(v.inAt!).toUpperCase(), size: 21),
       VisitorStatus.left => RubberStamp('LEFT', sub: v.outAt == null ? null : Fmt.time(v.outAt!).toUpperCase(), size: 21),
-      VisitorStatus.turnedAway => const RubberStamp('TURNED AWAY', color: Hues.stampRed, size: 18),
+      VisitorStatus.turnedAway => RubberStamp('TURNED AWAY', sub: v.outAt == null ? null : Fmt.time(v.outAt!).toUpperCase(), color: Hues.stampRed, size: 18),
     };
     return Stamped(
       key: ValueKey(v.id),
@@ -476,7 +476,7 @@ class VisitorSlip extends StatelessWidget {
         bottom: compact ? SlipEdge.plain : SlipEdge.cut,
         padding: compact ? const EdgeInsets.fromLTRB(15, 13, 15, 14) : const EdgeInsets.fromLTRB(18, 16, 18, 20),
         child: compact
-            ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(v.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead.weight(700)),
                 Text('${v.purpose}, for ${host?.first ?? 'the office'}. ${Fmt.time(v.expectedAt)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.weight(540).tint(Hues.slipInkSoft)),
               ])
@@ -574,6 +574,7 @@ class LeaveSlip extends StatelessWidget {
           SlipField('Dates', l.days == 1 ? Fmt.date(l.from) : '${Fmt.date(l.from)} to ${Fmt.date(l.to)}'),
           const SizedBox(height: 8),
           SlipField('Reason', l.reason, maxLines: 3),
+          if (l.declineReason != null) ...[const SizedBox(height: 8), Text('“${l.declineReason}”', style: T.body.weight(560).tint(Hues.stampRed))],
           const SizedBox(height: 8),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Expanded(child: SlipField(who.role == Role.teacher ? 'Classes taken by' : 'Work covered by', people.find(l.coverId)?.styled ?? (who.role == Role.teacher ? 'The office decides' : 'Nobody needed'))),
@@ -626,6 +627,7 @@ class PaperSlip extends StatelessWidget {
               Text(r.kind.label, textAlign: TextAlign.center, style: T.title.size(23)),
               const SizedBox(height: 10),
               Text(body, textAlign: TextAlign.center, style: T.body),
+              if (r.declineReason != null) ...[const SizedBox(height: 10), Text('“${r.declineReason}”', textAlign: TextAlign.center, style: T.body.weight(560).tint(Hues.stampRed))],
               const SizedBox(height: 16),
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

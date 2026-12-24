@@ -32,9 +32,11 @@ class _GardenPageState extends State<GardenPage> {
     super.dispose();
   }
 
-  /// Whoever is best to begin with: an interview is done or planned, then
-  /// offers, then anybody.
-  static Applicant? _first(AdmissionStore store) => store.at(Stage.verified).where((a) => a.need == null).firstOrNull ?? store.at(Stage.offered).firstOrNull ?? store.all.where((a) => !a.withdrawn).firstOrNull;
+  /// Whoever is best to begin with: somebody who can have an offer, then those
+  /// who have one, then anybody.
+  static Applicant? _first(AdmissionStore store, DateTime now) => _ready(store, now).firstOrNull ?? store.at(Stage.offered).firstOrNull ?? store.all.where((a) => !a.withdrawn).firstOrNull;
+
+  static Iterable<Applicant> _ready(AdmissionStore store, DateTime now) => store.at(Stage.verified).where((a) => a.holds(now) == null);
 
   bool _moveOn(String id) {
     final store = context.campus.admissions;
@@ -75,7 +77,7 @@ class _GardenPageState extends State<GardenPage> {
 
   void _open(String id) {
     final a = context.campus.admissions.byId(id);
-    context.push(FilePage(id, spot: a.need == null ? null : (a.stage == Stage.verified ? FileSpot.interview : FileSpot.papers)));
+    context.push(FilePage(id, spot: a.holds(context.campus.clock.now) == null ? null : (a.stage == Stage.verified ? FileSpot.interview : FileSpot.papers)));
   }
 
   @override
@@ -83,7 +85,7 @@ class _GardenPageState extends State<GardenPage> {
     final store = context.watch<AdmissionStore>();
     final now = context.watchNow();
     final light = GreenhouseLight.of(context, now);
-    final picked = store.all.where((a) => a.id == _picked && !a.withdrawn).firstOrNull ?? _first(store);
+    final picked = store.all.where((a) => a.id == _picked && !a.withdrawn).firstOrNull ?? _first(store, now);
     final (line, below) = _say(store, now);
     // On a short screen the plants need the room more than the words do.
     final short = MediaQuery.sizeOf(context).height < 720 || MediaQuery.textScalerOf(context).scale(10) > 12;
@@ -112,7 +114,7 @@ class _GardenPageState extends State<GardenPage> {
         const SizedBox(height: 4),
         GrowthRail(counts: {for (final s in Stage.values) s: store.count(s)}, here: _here, onGo: (s) => _house.currentState?.walkTo(s)),
         const SizedBox(height: 22),
-        if (picked != null) InHand(picked, onMoveOn: () => _grow(picked.id), onRemind: () => _remind(picked), onOpen: () => _open(picked.id)),
+        if (picked != null) InHand(picked, onMoveOn: () => _grow(picked.id), onRemind: () => _remind(picked), onTalked: () => talked(context, picked), onOpen: () => _open(picked.id)),
         ..._waiting(store, now),
         SectionHead('Seats', trailing: _Legend()),
         SeatBeds(onOpen: (p) => context.push(FilesPage(programmeId: p.id))),
@@ -122,7 +124,7 @@ class _GardenPageState extends State<GardenPage> {
   }
 
   (String, String) _say(AdmissionStore store, DateTime now) {
-    final offers = store.count(Stage.offered), ready = store.at(Stage.verified).where((a) => a.need == null).length;
+    final offers = store.count(Stage.offered), ready = _ready(store, now).length;
     int left(Programme p) => p.seats - store.filled(p.id);
     final tight = AdmissionStore.programmes.reduce((a, b) => left(b) < left(a) ? b : a);
     return (

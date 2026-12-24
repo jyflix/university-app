@@ -47,13 +47,21 @@ extension ApplicantWords on Applicant {
         Stage.enrolled => '$first is one of us',
       };
 
-  /// What holds the file back, short enough for a tag: `Needs the photo ID`.
+  /// What the desk has to get before the file can move on, short enough for a
+  /// tag: `Needs the photo ID`.
   String? get need => switch (stage) {
         Stage.applied when missing.length == 1 => 'Needs the ${inSentence(missing.first)}',
         Stage.applied when missing.isNotEmpty => 'Needs ${missing.length} papers',
         Stage.verified when interviewAt == null => 'Needs an interview time',
         _ => null,
       };
+
+  /// Why the file cannot move on right now, or null when it can. Something is
+  /// missing, or the interview is still to come.
+  String? holds(DateTime now) => need ?? (talksLater(now) ? 'Interview ${Fmt.dayTimeIn(interviewAt!, now)}' : null);
+
+  /// Nothing is missing, the applicant only has to come.
+  bool talksLater(DateTime now) => stage == Stage.verified && (interviewAt?.isAfter(now) ?? false);
 
   /// One line on where the file stands.
   String line(DateTime now) => switch (stage) {
@@ -64,7 +72,7 @@ extension ApplicantWords on Applicant {
         Stage.applied => '$papersIn of 5 papers are in.',
         Stage.verified when interviewAt == null => 'Papers in order. No interview yet.',
         Stage.verified when interviewAt!.isAfter(now) => 'Interview ${Fmt.dayTimeIn(interviewAt!, now)}.',
-        Stage.verified => 'Interviewed ${Fmt.onDay(interviewAt!, now)}.',
+        Stage.verified => 'Interviewed ${Fmt.dayIn(interviewAt!, now)}.',
         Stage.offered => 'The offer is out. No answer yet.',
         Stage.enrolled => admissionNo ?? 'Enrolled.',
       };
@@ -75,6 +83,13 @@ extension ApplicantWords on Applicant {
 
 /// `Photo ID` becomes `photo ID`.
 String inSentence(String paper) => paper[0].toLowerCase() + paper.substring(1);
+
+/// The interview took place sooner than planned.
+void talked(BuildContext context, Applicant a) {
+  context.campus.admissions.interviewed(a.id);
+  Buzz.tap(context);
+  say(context, 'Noted. ${a.first} can have an offer now.', icon: Icons.forum_rounded, paper: Paper.buff);
+}
 
 /// Writes to somebody about what is missing, and keeps a note of it. Nothing
 /// leaves this phone.

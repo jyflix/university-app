@@ -60,14 +60,11 @@ List<Caller> callersNow(Campus campus) {
 /// Why the bar stays down for a pass, in one line, and what helps.
 typedef Snag = ({String line, String why});
 
-/// Leaving a little before the time on the pass is fine.
-const _grace = Duration(minutes: 10);
-
 /// Null when the pass is good.
 Snag? snagOf(Outpass p, Person who, DateTime now) => switch (p.status) {
       PassStatus.requested => (line: 'No signature yet', why: 'A guardian signs it first, then the warden stamps it.'),
       PassStatus.consented => (line: 'No stamp yet', why: 'Signed at home. The warden’s stamp is missing.'),
-      PassStatus.approved when now.isBefore(p.leaveAt.subtract(_grace)) => (line: '${who.first} is early', why: sameDay(p.leaveAt, now) ? 'The pass starts at ${Fmt.time(p.leaveAt)}.' : 'The pass is for ${Fmt.dayTimeIn(p.leaveAt, now)}.'),
+      PassStatus.approved when p.earlyAt(now) => (line: '${who.first} is early', why: sameDay(p.leaveAt, now) ? 'The pass starts at ${Fmt.time(p.leaveAt)}.' : 'The pass is for ${Fmt.dayTimeIn(p.leaveAt, now)}.'),
       PassStatus.approved when now.isAfter(p.backBy) => (line: 'This pass is over', why: 'It ran until ${Fmt.dayTimeIn(p.backBy, now)}. ${who.first} needs a new one.'),
       PassStatus.declined => (line: 'Declined', why: p.declineReason ?? 'It was turned down. ${who.first} stays in.'),
       PassStatus.cancelled => (line: 'Called off', why: '${who.first} took this request back.'),

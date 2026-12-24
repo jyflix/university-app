@@ -29,10 +29,11 @@ class _OutpassFormState extends State<OutpassForm> {
   static const _outings = ['Old Town', 'Civil Lines', 'Lakeside market', 'Railway station'];
   static const _reasons = ['Dentist', 'Shopping', 'Family visit', 'Bank work'];
 
-  /// The next quarter of an hour that leaves time to get a signature, and two
-  /// hours or more to be out. Late in the evening that is tomorrow.
+  /// The next quarter of an hour, and two hours or more to be out. Late in the
+  /// evening that is tomorrow. The gate lets people out a little before the
+  /// time, so a pass that is signed and stamped quickly works right away.
   static ({DateTime day, int leave, int back}) _likelyTimes(DateTime now) {
-    final soon = ((now.hour * 60 + now.minute + 45) / 15).ceil() * 15;
+    final soon = ((now.hour * 60 + now.minute + 5) / 15).ceil() * 15;
     if (soon > 19 * 60) return (day: DateTime(now.year, now.month, now.day + 1), leave: 9 * 60, back: 19 * 60);
     final leave = math.max(soon, 6 * 60);
     return (day: dateOnly(now), leave: leave, back: math.max(leave + 120, 19 * 60));

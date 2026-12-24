@@ -1,3 +1,4 @@
+import '../fmt.dart';
 import 'inbox.dart';
 import 'link.dart';
 import 'people.dart';
@@ -197,29 +198,42 @@ class TimetableStore extends CampusStore {
     return d;
   }
 
-  void cancel(ClassSession s) => _change(s, SlotChange(slotId: s.slot.id, date: s.date, cancelled: true),
-      '${s.course.name} is cancelled', '${s.room} is free at that hour.');
+  // The students of a class hear about every change to it. So do its teachers,
+  // unless they made the change themselves: [by] is whoever did, if not them.
 
-  void substitute(ClassSession s, String teacherId) => _change(
-      s,
-      SlotChange(slotId: s.slot.id, date: s.date, substituteId: teacherId),
-      '${campus.people.byId(teacherId).styled} is taking ${s.course.name}',
-      'Same room, same time.');
+  void cancel(ClassSession s, {String? by}) => _change(s, by, cancelled: true, title: '${s.course.name} is cancelled', body: '${_when(s)}. Nobody has to be in ${s.room}.');
 
-  void moveRoom(ClassSession s, String room) => _change(s, SlotChange(slotId: s.slot.id, date: s.date, room: room),
-      '${s.course.name} moved to $room', 'Same time as before.');
+  /// Somebody else takes the class. If it had moved to another room, it stays
+  /// there.
+  void substitute(ClassSession s, String teacherId, {String? by}) =>
+      _change(s, by, teacherId: teacherId, title: '${campus.people.byId(teacherId).styled} is taking ${s.course.name}', body: '${_when(s)}, in ${s.room}.');
 
-  void restore(ClassSession s) {
-    _changes.remove(SlotChange(slotId: s.slot.id, date: s.date).key);
+  /// Another room at the same time. If somebody stands in, they still do.
+  void moveRoom(ClassSession s, String room, {String? by}) => _change(s, by, room: room, title: '${s.course.name} moved to $room', body: '${_when(s)}, as planned.');
+
+  /// Everything as the timetable has it.
+  void restore(ClassSession s, {String? by}) {
+    if (_changes.remove(s.id) == null) return;
+    _tell(s, by, '${s.course.name} is back as planned', '${_when(s)}, in ${s.slot.room}.');
     commit();
   }
 
-  void _change(ClassSession s, SlotChange change, String title, String body) {
-    _changes[change.key] = change;
-    if (s.slot.section == 'CS-2A') {
-      campus.inbox.send(to: Cast.student, glyph: InboxGlyph.classes, title: title, body: body);
-    }
+  String _when(ClassSession s) => Fmt.dayTime(s.start, now);
+
+  void _change(ClassSession s, String? by, {bool cancelled = false, String? teacherId, String? room, required String title, required String body}) {
+    final before = _changes[s.id];
+    _changes[s.id] = SlotChange(slotId: s.slot.id, date: s.date, cancelled: cancelled, substituteId: teacherId ?? before?.substituteId, room: room ?? before?.room);
+    _tell(s, by, title, body);
     commit();
+  }
+
+  void _tell(ClassSession s, String? by, String title, String body) {
+    void send(String to, String body) => campus.inbox.send(to: to, glyph: InboxGlyph.classes, title: title, body: body, link: AppLink(LinkKind.register, s.id));
+    if (s.slot.section == campus.people.byId(Cast.student).section) send(Cast.student, body);
+    if (by == null) return;
+    for (final teacher in {s.course.teacherId, s.teacherId}) {
+      if (teacher != by) send(teacher, '${s.slot.section}. $body');
+    }
   }
 
   @override
@@ -272,6 +286,7 @@ class Leave {
     required this.askedAt,
     this.status = LeaveStatus.pending,
     this.decidedAt,
+    this.declineReason,
     this.coverId,
   });
   final String id;
@@ -282,6 +297,7 @@ class Leave {
   final DateTime askedAt;
   LeaveStatus status;
   DateTime? decidedAt;
+  String? declineReason;
 
   /// Colleague who takes the classes, if one was named.
   String? coverId;
@@ -334,10 +350,11 @@ class LeaveStore extends CampusStore {
     return leave;
   }
 
-  void decide(String id, {required bool approve}) {
-    final leave = byId(id);
-    leave
+  /// Grants the leave, or says no and why.
+  void decide(String id, {required bool approve, String? reason}) {
+    final leave = byId(id)
       ..status = approve ? LeaveStatus.approved : LeaveStatus.declined
+      ..declineReason = approve ? null : reason
       ..decidedAt = now;
     if (approve) {
       for (var d = leave.from; !d.isAfter(leave.to); d = DateTime(d.year, d.month, d.day + 1)) {
@@ -353,7 +370,7 @@ class LeaveStore extends CampusStore {
       to: leave.personId,
       glyph: InboxGlyph.leave,
       title: approve ? 'Your leave is approved' : 'Your leave was declined',
-      body: leave.reason,
+      body: leave.declineReason ?? leave.reason,
       link: AppLink(LinkKind.leave, leave.id),
     );
     commit();
@@ -408,6 +425,7 @@ class LeaveStore extends CampusStore {
               'at': toMs(l.askedAt),
               'st': l.status.name,
               'dec': toMs(l.decidedAt),
+              'no': l.declineReason,
               'cover': l.coverId,
             },
         ],
@@ -428,6 +446,7 @@ class LeaveStore extends CampusStore {
                 askedAt: fromMs(j['at'])!,
                 status: enumOf(LeaveStatus.values, j['st'], LeaveStatus.pending),
                 decidedAt: fromMs(j['dec']),
+                declineReason: j['no'] as String?,
                 coverId: j['cover'] as String?,
               )));
     notifyListeners();

@@ -25,7 +25,7 @@ class PaperPage extends StatelessWidget {
       lead: switch (r.status) {
         PaperStatus.asked => 'It lies on ${registrar.styled}’s desk in the Clock Tower.',
         PaperStatus.sealed => 'Drag it sideways and the gold catches the light.',
-        PaperStatus.refused => '${registrar.styled} said no.',
+        PaperStatus.refused => r.declineReason == null ? '${registrar.styled} said no.' : '${registrar.styled} said no, and why.',
       },
       footer: sealed ? CampusButton('Share', icon: Icons.ios_share_rounded, onTap: () => _share(context, r)) : null,
       children: [
@@ -43,7 +43,7 @@ class PaperPage extends StatelessWidget {
         const SizedBox(height: 20),
         if (r.status == PaperStatus.asked) ...[Handoff(to: Role.admin, doing: 'to seal it', link: AppLink(LinkKind.paper, r.id)), const SizedBox(height: 14)],
         if (refused) ...[
-          Text('Visit the Clock Tower office to talk about it, or ask again.', style: T.body.tint(h.inkSoft)),
+          Text('Put that right and ask again, or visit the Clock Tower office to talk about it.', style: T.body.tint(h.inkSoft)),
           const SizedBox(height: 16),
           Builder(builder: (button) => CampusButton('Ask again', icon: Icons.edit_rounded, onTap: () => button.pushPaper(PaperForm(r.kind), paper: Paper.white))),
           const SizedBox(height: 14),

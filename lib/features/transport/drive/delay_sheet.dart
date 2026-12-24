@@ -19,6 +19,12 @@ Future<void> reportLate(BuildContext context, BusRoute route) {
     lead: 'Riders and their families hear it right away.',
     builder: (sheet) => _Late(
       from: transit.trip(route.id).delay,
+      onCaughtUp: () {
+        Navigator.pop(sheet);
+        transit.clearDelay(route.id);
+        Buzz.tap(context);
+        say(context, 'Riders know: on time again', icon: Icons.campaign_rounded, paper: Paper.canary);
+      },
       onSend: (minutes, why) {
         Navigator.pop(sheet);
         transit.reportDelay(route.id, minutes, why);
@@ -30,8 +36,11 @@ Future<void> reportLate(BuildContext context, BusRoute route) {
 }
 
 class _Late extends StatefulWidget {
-  const _Late({required this.from, required this.onSend});
+  const _Late({required this.from, required this.onCaughtUp, required this.onSend});
+
+  /// Minutes late that the riders know of already.
   final int from;
+  final VoidCallback onCaughtUp;
   final void Function(int minutes, String why) onSend;
 
   @override
@@ -76,6 +85,10 @@ class _LateState extends State<_Late> {
         ],
       ]),
       const SizedBox(height: 10),
+      if (widget.from > 0) ...[
+        CampusButton('We have caught up', icon: Icons.check_rounded, tone: Tone.quiet, onTap: widget.onCaughtUp),
+        const SizedBox(height: 4),
+      ],
       for (final (i, (why, icon)) in _reasons.indexed)
         Press(
           onTap: () => widget.onSend(_minutes, why),
@@ -88,6 +101,7 @@ class _LateState extends State<_Late> {
               Icon(icon, size: 28, color: h.bloomText),
               const SizedBox(width: 16),
               Expanded(child: Text(why, style: T.heading.size(20))),
+              const SizedBox(width: 12),
               Icon(Icons.send_rounded, size: 22, color: h.inkFaint),
             ]),
           ),

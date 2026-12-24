@@ -1,12 +1,12 @@
 import '../../../core/core.dart';
 
-/// Asks why a paper is refused. The answer goes to the student as a message.
+/// Asks why a paper is refused. The answer is written on the paper.
 Future<void> showRefuse(BuildContext context, PaperRequest request) {
   final who = context.campus.people.byId(request.studentId);
   return showCampusSheet<void>(
     context,
     title: 'Why not?',
-    lead: '${who.first} gets your answer as a message and can ask again.',
+    lead: '${who.first} reads your answer on the paper and can ask again.',
     builder: (_) => _Reasons(request, page: Navigator.of(context).context),
   );
 }
@@ -35,10 +35,9 @@ class _ReasonsState extends State<_Reasons> {
   }
 
   void _refuse() {
-    final c = context.campus, me = context.me, r = widget.request;
-    final who = c.people.byId(r.studentId);
-    c.papers.decide(r.id, seal: false);
-    c.chat.send(c.chat.between(me.id, who.id).id, me.id, 'About your ${r.kind.label.toLowerCase()}: ${_why.replaceAll(RegExp(r'\.$'), '')}.');
+    final r = widget.request;
+    final who = context.campus.people.byId(r.studentId);
+    context.campus.papers.decide(r.id, seal: false, reason: _why);
     Navigator.pop(context);
     say(widget.page, '${who.first} knows why', icon: Icons.reply_rounded);
   }

@@ -16,7 +16,7 @@ Future<void> showClass(BuildContext context, ClassSession s) {
 
 /// Moves a class and says who was told.
 void moveClass(BuildContext context, ClassSession s, String room) {
-  context.campus.timetable.moveRoom(s, room);
+  context.campus.timetable.moveRoom(s, room, by: context.me.id);
   say(context, '${s.slot.section} goes to $room', icon: Icons.meeting_room_rounded, paper: Paper.buff);
 }
 
@@ -66,12 +66,10 @@ class _ClassSheetState extends State<_ClassSheet> {
       if (begun)
         Padding(padding: const EdgeInsets.only(top: 10), child: Text(s.cancelled ? 'It did not take place.' : (s.end.isAfter(now) ? 'It is on right now, so it stays where it is.' : 'It is over.'), style: T.body.tint(h.inkSoft)))
       else ...[
-        if (!s.cancelled && !s.substituted) ...[
+        if (!s.cancelled) ...[
           _choice(context, _Change.room, Icons.meeting_room_rounded, 'Move it to another room', 'Same time. $told'),
           Fold(open: _open == _Change.room, child: _rooms(context, table, s)),
-        ],
-        if (!s.cancelled && s.room == s.slot.room) ...[
-          _choice(context, _Change.teacher, Icons.swap_horiz_rounded, 'Let somebody else take it', 'Same room, same time.'),
+          _choice(context, _Change.teacher, Icons.swap_horiz_rounded, 'Let somebody else take it', 'Same room, same time. $told'),
           Fold(open: _open == _Change.teacher, child: _teachers(context, s)),
         ],
         if (!s.cancelled)
@@ -89,7 +87,7 @@ class _ClassSheetState extends State<_ClassSheet> {
             sub: 'As the timetable had it: ${s.slot.room} with ${c.people.byId(s.course.teacherId).styled}',
             rule: false,
             onTap: () => _then(() {
-              table.restore(s);
+              table.restore(s, by: page.me.id);
               say(page, 'Back as it was, in ${s.slot.room}', icon: Icons.undo_rounded, paper: Paper.buff);
             }),
           ),
@@ -128,7 +126,7 @@ class _ClassSheetState extends State<_ClassSheet> {
       onPick: (id) => setState(() => _pick = id),
       button: who == null ? 'Pick somebody' : 'Give it to ${who.first}',
       onDone: () => _then(() {
-        c.timetable.substitute(s, who!.id);
+        c.timetable.substitute(s, who!.id, by: page.me.id);
         c.chat.send(c.chat.between(page.me.id, who.id).id, page.me.id, 'Can you take ${s.course.name} for ${s.slot.section} ${Fmt.onDay(s.date, c.clock.now)} at ${Fmt.time(s.start)}? It is in ${s.room}.');
         say(page, '${who.styled} takes ${s.slot.section}', icon: Icons.swap_horiz_rounded, paper: Paper.buff);
       }),
@@ -139,7 +137,7 @@ class _ClassSheetState extends State<_ClassSheet> {
         final page = widget.page;
         final yes = await confirm(page, title: 'Cancel ${s.course.name}?', line: '$count people lose this class. You can put it back until it would have started.', yes: 'Cancel the class');
         if (!yes || !page.mounted) return;
-        page.campus.timetable.cancel(s);
+        page.campus.timetable.cancel(s, by: page.me.id);
         say(page, '${s.slot.section} knows it is cancelled', icon: Icons.event_busy_rounded, paper: Paper.buff);
       });
 }

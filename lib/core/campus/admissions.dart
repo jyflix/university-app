@@ -1,3 +1,4 @@
+import '../fmt.dart';
 import 'inbox.dart';
 import 'link.dart';
 import 'people.dart';
@@ -99,6 +100,7 @@ class AdmissionStore extends CampusStore {
   String? blocker(Applicant a) => switch (a.stage) {
         Stage.applied when !a.papersComplete => '${a.papers.length - a.papersIn} papers still missing',
         Stage.verified when a.interviewAt == null => 'No interview yet',
+        Stage.verified when a.interviewAt!.isAfter(now) => 'The interview is ${Fmt.dayTimeIn(a.interviewAt!, now)}',
         Stage.enrolled => 'Already enrolled',
         _ => null,
       };
@@ -154,6 +156,9 @@ class AdmissionStore extends CampusStore {
     byId(id).interviewAt = at;
     commit();
   }
+
+  /// They came sooner than planned, or it was done on the phone.
+  void interviewed(String id) => schedule(id, now);
 
   void note(String id, String text) {
     byId(id).notes.insert(0, text);
@@ -218,9 +223,11 @@ class AdmissionStore extends CampusStore {
         face: Face.seeded(900 + i),
         stage: s,
         papers: papers,
-        interviewAt: s.index >= Stage.offered.index
-            ? now.subtract(Duration(days: 2 + i % 4))
-            : (s == Stage.verified && i.isEven ? dateOnly(now).add(Duration(days: 1, hours: 11 + i % 4)) : null),
+        interviewAt: switch (s) {
+          Stage.offered || Stage.enrolled => now.subtract(Duration(days: 2 + i % 4)),
+          Stage.verified => _interview(i),
+          _ => null,
+        },
         admissionNo: s == Stage.enrolled ? 'GU-${now.year}-${1000 + i * 37}' : null,
         notes: d.chance(.4) ? [d.pick(const ['Asked about hostel seats.', 'Parents want to visit on a weekend.', 'Has a district swimming medal.', 'Comparing with one other university.'])] : null,
       ));
@@ -232,6 +239,24 @@ class AdmissionStore extends CampusStore {
     errand = 'New enquiry';
     _lastToken = 27;
     notifyListeners();
+  }
+
+  /// Two of the five have been to the Clock Tower, two come tomorrow, and one
+  /// has no time yet.
+  DateTime? _interview(int i) {
+    // Nobody is asked to come on a Sunday.
+    DateTime on(int days, int hour) {
+      final t = campus.clock.today;
+      final day = DateTime(t.year, t.month, t.day + days);
+      return DateTime(day.year, day.month, day.day + (day.weekday == DateTime.sunday ? days.sign : 0), hour);
+    }
+
+    return switch (i) {
+      16 => on(-1, 11),
+      17 => null,
+      20 => on(-2, 15),
+      _ => on(1, 11 + i % 4),
+    };
   }
 
   @override

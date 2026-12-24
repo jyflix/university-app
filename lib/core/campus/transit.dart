@@ -195,6 +195,17 @@ class TransitStore extends CampusStore {
     commit();
   }
 
+  /// The bus has caught up.
+  void clearDelay(String routeId) {
+    final t = trip(routeId);
+    if (t.delay == 0) return;
+    t
+      ..delay = 0
+      ..delayWhy = '';
+    _tellRiders(routeId, '${route(routeId).name} bus is on time again', 'The times at the stops hold.');
+    commit();
+  }
+
   void park(String routeId) {
     _trips[routeId] = Trip(routeId: routeId);
     commit();

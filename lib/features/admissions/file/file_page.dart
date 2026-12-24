@@ -59,7 +59,7 @@ class _FilePageState extends State<FilePage> {
 
   void _moveOn(Applicant a) {
     setState(() => _learned = true);
-    if (a.need != null) return _goTo(a.stage == Stage.verified ? FileSpot.interview : FileSpot.papers);
+    if (a.holds(context.campus.clock.now) != null) return _goTo(a.stage == Stage.verified ? FileSpot.interview : FileSpot.papers);
     if (a.stage == Stage.verified) {
       context.push(OfferPage(a.id));
       return;
@@ -120,7 +120,7 @@ class _FilePageState extends State<FilePage> {
         fresh: widget.fresh,
         hint: !_learned,
         onMoveOn: () => _moveOn(a),
-        onRefused: () => say(context, a.need ?? (flower ? 'It is in flower already' : 'This file is closed'), icon: Icons.priority_high_rounded, paper: Paper.buff),
+        onRefused: () => say(context, a.holds(now) ?? (flower ? 'It is in flower already' : 'This file is closed'), icon: Icons.priority_high_rounded, paper: Paper.buff),
       ),
       footer: a.withdrawn || flower ? null : _action(context, a, now),
       children: [
@@ -157,14 +157,14 @@ class _FilePageState extends State<FilePage> {
 
   Widget _action(BuildContext context, Applicant a, DateTime now) => Swap(
         child: KeyedSubtree(
-          key: ValueKey((a.stage, a.need == null, a.remindedToday(now))),
-          child: a.need == null
-              ? CampusButton(a.moveOn, icon: a.stage == Stage.verified ? Icons.mail_rounded : Icons.arrow_upward_rounded, onTap: () => _moveOn(a))
-              : a.stage == Stage.verified
-                  ? CampusButton('Find a time for the interview', icon: Icons.event_rounded, onTap: () => _goTo(FileSpot.interview))
-                  : a.remindedToday(now)
-                      ? const CampusButton('Reminded today', icon: Icons.check_rounded, onTap: null)
-                      : CampusButton('Remind ${a.first}', icon: Icons.water_drop_rounded, onTap: () => _remind(a)),
+          key: ValueKey((a.stage, a.holds(now) == null, a.remindedToday(now))),
+          child: switch (a) {
+            _ when a.holds(now) == null => CampusButton(a.moveOn, icon: a.stage == Stage.verified ? Icons.mail_rounded : Icons.arrow_upward_rounded, onTap: () => _moveOn(a)),
+            _ when a.talksLater(now) => CampusButton('We have talked', icon: Icons.forum_rounded, onTap: () => talked(context, a)),
+            Applicant(stage: Stage.verified) => CampusButton('Find a time for the interview', icon: Icons.event_rounded, onTap: () => _goTo(FileSpot.interview)),
+            _ when a.remindedToday(now) => const CampusButton('Reminded today', icon: Icons.check_rounded, onTap: null),
+            _ => CampusButton('Remind ${a.first}', icon: Icons.water_drop_rounded, onTap: () => _remind(a)),
+          },
         ),
       );
 }

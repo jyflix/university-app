@@ -40,7 +40,7 @@ class VisitorsPage extends StatelessWidget {
         _People('Gone', [
           for (final v in gate.visitors)
             if ((v.status == VisitorStatus.left || v.status == VisitorStatus.turnedAway) && now.difference(v.outAt ?? v.expectedAt).inHours < 30) v,
-        ], sub: (v) => v.status == VisitorStatus.left ? 'Left at ${Fmt.time(v.outAt ?? now)}' : 'Turned away'),
+        ], sub: (v) => '${v.status == VisitorStatus.left ? 'Left' : 'Turned away'} at ${Fmt.time(v.outAt ?? now)}'),
       ],
     );
   }

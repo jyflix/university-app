@@ -4,10 +4,11 @@ import '../words.dart';
 /// The file of the plant you have picked: who it is, where it stands, and the
 /// one thing to do next.
 class InHand extends StatelessWidget {
-  const InHand(this.a, {super.key, required this.onMoveOn, required this.onRemind, required this.onOpen});
+  const InHand(this.a, {super.key, required this.onMoveOn, required this.onRemind, required this.onTalked, required this.onOpen});
   final Applicant a;
   final VoidCallback onMoveOn;
   final VoidCallback onRemind;
+  final VoidCallback onTalked;
   final VoidCallback onOpen;
 
   @override
@@ -17,7 +18,7 @@ class InHand extends StatelessWidget {
     final programme = context.campus.admissions.programme(a.programmeId);
     final flower = a.stage == Stage.enrolled;
     final waits = a.need != null;
-    final reminded = waits && a.remindedToday(now);
+    final reminded = waits && a.remindedToday(now), talks = a.talksLater(now);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Press(
         onTap: onOpen,
@@ -45,12 +46,14 @@ class InHand extends StatelessWidget {
           flex: 3,
           child: Swap(
             child: KeyedSubtree(
-              key: ValueKey((a.stage, waits, reminded)),
+              key: ValueKey((a.stage, waits, reminded, talks)),
               child: flower
                   ? CampusButton('Open the file', tone: Tone.quiet, onTap: onOpen)
                   : waits
                       ? CampusButton(reminded ? 'Reminded today' : 'Remind ${a.first}', icon: reminded ? Icons.check_rounded : Icons.water_drop_rounded, onTap: reminded ? null : onRemind)
-                      : CampusButton(a.moveOn, icon: Icons.arrow_upward_rounded, onTap: onMoveOn),
+                      : talks
+                          ? CampusButton('We have talked', icon: Icons.forum_rounded, onTap: onTalked)
+                          : CampusButton(a.moveOn, icon: Icons.arrow_upward_rounded, onTap: onMoveOn),
             ),
           ),
         ),

@@ -7,9 +7,9 @@ import '../words.dart';
 import 'plant_brush.dart';
 
 /// A finger that pulls a plant up. The tip of the plant follows it until the
-/// next stage is reached. A file that lacks something only stretches a little.
+/// next stage is reached. A file that cannot move on only stretches a little.
 class Pull {
-  Pull(this.a, this.scale) : growth = a.stage.level;
+  Pull(this.a, this.scale, {required bool held}) : growth = a.stage.level, free = !held && a.stage.next != null;
   final Applicant a;
 
   /// Pixels on the screen for one unit of the plant.
@@ -17,7 +17,8 @@ class Pull {
   double growth;
   double _pulled = 0;
 
-  bool get free => a.need == null && a.stage.next != null;
+  /// Whether the file can move on at all.
+  final bool free;
 
   /// Far enough: letting go now does it.
   bool get ripe => free ? growth - a.stage.level > .6 : _pulled > 26;

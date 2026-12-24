@@ -119,7 +119,7 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
   }
 
   void _grab(Applicant a) {
-    _finger = Pull(a, _plan!.spots[a.id]!.unit * _motion.pots[a.id]!.look.tall);
+    _finger = Pull(a, _plan!.spots[a.id]!.unit * _motion.pots[a.id]!.look.tall, held: a.holds(context.campus.clock.now) != null);
     _motion.grab(a.id);
     Buzz.tick(context);
     widget.onPick(a.id);
@@ -156,7 +156,7 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
     _motion.shakeHead(a.id);
     _hideTag?.cancel();
     _hideTag = Timer(const Duration(seconds: 5), () => setState(() => _tag = null));
-    setState(() => _tag = (a.id, a.need ?? 'In flower already'));
+    setState(() => _tag = (a.id, a.holds(context.campus.clock.now) ?? 'In flower already'));
   }
 
   void water(String id) => context.calm ? null : _motion.water(id);
@@ -193,14 +193,14 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
       final walk = _walk ??= ScrollController(initialScrollOffset: plan.walkTo(start))..addListener(_walked);
       if (_here == null) _begin(plan, plan.walkTo(start));
       final light = widget.light;
-      final ready = [for (final a in all) if (a.stage.index > 0 && a.stage != Stage.enrolled && a.need == null) a.id];
+      final ready = [for (final a in all) if (a.stage.index > 0 && a.stage != Stage.enrolled && a.holds(now) == null) a.id];
       return Stack(fit: StackFit.expand, children: [
         Sky(hour: light.hour, dim: light.dark ? .22 : 0, sun: false, clouds: 2, horizon: .86),
         RepaintBoundary(child: CustomPaint(painter: OutsidePainter(plan, light, walk))),
         RepaintBoundary(child: CustomPaint(painter: HousePainter(plan, light, walk, _signs, blooms: widget.stages[Stage.enrolled]?.length ?? 0))),
         RepaintBoundary(
           child: CustomPaint(
-            painter: PotsPainter(plan, light, _motion, walk, time, {for (final a in all) a.id: _name(a)}, picked: widget.picked, ready: ready, hint: widget.hint && !context.calm && _of(widget.picked ?? '')?.need == null),
+            painter: PotsPainter(plan, light, _motion, walk, time, {for (final a in all) a.id: _name(a)}, picked: widget.picked, ready: ready, hint: widget.hint && !context.calm && _of(widget.picked ?? '')?.holds(now) == null),
           ),
         ),
         SingleChildScrollView(

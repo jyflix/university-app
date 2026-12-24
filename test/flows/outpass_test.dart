@@ -29,8 +29,8 @@ void main() {
   }
 
   for (final (now, leaves, back) in [
-    (DateTime(2026, 7, 14, 10, 20), DateTime(2026, 7, 14, 11, 15), DateTime(2026, 7, 14, 19)),
-    (DateTime(2026, 7, 14, 18, 5), DateTime(2026, 7, 14, 19), DateTime(2026, 7, 14, 21)),
+    (DateTime(2026, 7, 14, 10, 20), DateTime(2026, 7, 14, 10, 30), DateTime(2026, 7, 14, 19)),
+    (DateTime(2026, 7, 14, 18, 35), DateTime(2026, 7, 14, 18, 45), DateTime(2026, 7, 14, 20, 45)),
     (DateTime(2026, 7, 14, 23, 30), DateTime(2026, 7, 15, 9), DateTime(2026, 7, 15, 19)),
     (DateTime(2026, 7, 14, 1), DateTime(2026, 7, 14, 6), DateTime(2026, 7, 14, 19)),
   ]) {

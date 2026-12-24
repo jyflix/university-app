@@ -22,6 +22,7 @@ class FilesPage extends StatefulWidget {
 /// A part of the drawer, behind its own divider.
 enum _Part {
   stuck('Something is missing'),
+  talks('An interview is planned'),
   ready('Ready for the next step'),
   done('In flower'),
   gone('Withdrawn');
@@ -29,7 +30,13 @@ enum _Part {
   const _Part(this.title);
   final String title;
 
-  static _Part of(Applicant a) => a.withdrawn ? gone : (a.need != null ? stuck : (a.stage == Stage.enrolled ? done : ready));
+  static _Part of(Applicant a, DateTime now) => switch (a) {
+        Applicant(withdrawn: true) => gone,
+        Applicant(stage: Stage.enrolled) => done,
+        _ when a.need != null => stuck,
+        _ when a.talksLater(now) => talks,
+        _ => ready,
+      };
 }
 
 class _FilesPageState extends State<FilesPage> {
@@ -47,7 +54,7 @@ class _FilesPageState extends State<FilesPage> {
   bool _fits(Applicant a) {
     final q = _query.text.trim().toLowerCase();
     return (_stage == null || (a.stage == _stage && !a.withdrawn)) &&
-        (!_stuck || _Part.of(a) == _Part.stuck) &&
+        (!_stuck || (a.need != null && !a.withdrawn)) &&
         (_programme == null || a.programmeId == _programme) &&
         (q.isEmpty || a.name.toLowerCase().contains(q) || a.city.toLowerCase().contains(q) || a.phone.replaceAll(' ', '').contains(q.replaceAll(' ', '')) || (a.admissionNo ?? '').toLowerCase().contains(q));
   }
@@ -68,9 +75,10 @@ class _FilesPageState extends State<FilesPage> {
     final h = context.hues;
     final store = context.watch<AdmissionStore>();
     final open = store.all.where((a) => !a.withdrawn).length;
-    final stuck = store.all.where((a) => _Part.of(a) == _Part.stuck).length;
+    final now = context.watchNow();
+    final stuck = store.all.where((a) => _Part.of(a, now) == _Part.stuck).length;
     final found = store.all.where(_fits).toList();
-    final parts = {for (final p in _Part.values) p: [for (final a in found) if (_Part.of(a) == p) a]..sort(_order)}..removeWhere((_, files) => files.isEmpty);
+    final parts = {for (final p in _Part.values) p: [for (final a in found) if (_Part.of(a, now) == p) a]..sort(_order)}..removeWhere((_, files) => files.isEmpty);
     return CampusPage(
       title: 'Files',
       lead: stuck == 0 ? 'All $open open files can move on.' : '$stuck of $open open files are waiting for something.',

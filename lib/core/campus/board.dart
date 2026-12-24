@@ -145,6 +145,21 @@ class BoardStore extends CampusStore {
     commit();
   }
 
+  /// Somebody asked for it who is not the owner. It goes back on the shelf.
+  void reject(String id) {
+    final f = foundItem(id);
+    final who = f.claimedBy;
+    if (who == null || f.returned) return;
+    f.claimedBy = null;
+    campus.inbox.send(
+        to: who,
+        glyph: InboxGlyph.parcel,
+        title: 'The ${f.what.toLowerCase()} is not yours',
+        body: 'It is back on the shelf. Show the gate something that proves it if you are sure.',
+        link: AppLink(LinkKind.found, id));
+    commit();
+  }
+
   void handBack(String id) {
     foundItem(id).returned = true;
     commit();
@@ -436,7 +451,7 @@ enum PaperStatus { asked, sealed, refused }
 
 /// A document a student asks the registrar for.
 class PaperRequest {
-  PaperRequest({required this.id, required this.studentId, required this.kind, required this.why, required this.at, this.status = PaperStatus.asked, this.decidedAt});
+  PaperRequest({required this.id, required this.studentId, required this.kind, required this.why, required this.at, this.status = PaperStatus.asked, this.decidedAt, this.declineReason});
   final String id;
   final String studentId;
   final PaperKind kind;
@@ -444,6 +459,7 @@ class PaperRequest {
   final DateTime at;
   PaperStatus status;
   DateTime? decidedAt;
+  String? declineReason;
   String get serial => 'GU/REG/${1000 + stableHash(id) % 9000}';
 }
 
@@ -475,15 +491,17 @@ class PaperStore extends CampusStore {
     commit();
   }
 
-  void decide(String id, {required bool seal}) {
+  /// Seals the paper, or says no and why.
+  void decide(String id, {required bool seal, String? reason}) {
     final p = byId(id)
       ..status = seal ? PaperStatus.sealed : PaperStatus.refused
+      ..declineReason = seal ? null : reason
       ..decidedAt = now;
     campus.inbox.send(
         to: p.studentId,
         glyph: InboxGlyph.paper,
         title: seal ? '${p.kind.label} is ready' : '${p.kind.label} was refused',
-        body: seal ? 'Sealed by the registrar. It is in your papers.' : 'Visit the Clock Tower office to talk about it.',
+        body: seal ? 'Sealed by the registrar. It is in your papers.' : p.declineReason ?? 'Visit the Clock Tower office to talk about it.',
         link: AppLink(LinkKind.paper, id));
     commit();
   }
@@ -505,7 +523,7 @@ class PaperStore extends CampusStore {
   Json toJson() => {
         'all': [
           for (final p in all)
-            {'id': p.id, 'who': p.studentId, 'k': p.kind.name, 'w': p.why, 'at': toMs(p.at), 's': p.status.name, 'd': toMs(p.decidedAt)},
+            {'id': p.id, 'who': p.studentId, 'k': p.kind.name, 'w': p.why, 'at': toMs(p.at), 's': p.status.name, 'd': toMs(p.decidedAt), 'no': p.declineReason},
         ],
       };
 
@@ -522,7 +540,8 @@ class PaperStore extends CampusStore {
               why: j['w'] as String,
               at: fromMs(j['at'])!,
               status: enumOf(PaperStatus.values, j['s'], PaperStatus.asked),
-              decidedAt: fromMs(j['d']))));
+              decidedAt: fromMs(j['d']),
+              declineReason: j['no'] as String?)));
     notifyListeners();
   }
 }

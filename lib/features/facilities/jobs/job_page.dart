@@ -71,7 +71,7 @@ class _JobPageState extends State<JobPage> {
       picture: 236,
       scene: (context, clear) => Bench(key: _bench, clear: clear, job: job, mine: mine, onTight: () => _finish(job)),
       footer: switch (job.status) {
-        JobStatus.raised => CampusButton('Take it', icon: Icons.front_hand_rounded, onTap: () => store.assign(job.id, context.me.id)),
+        JobStatus.raised => CampusButton('Take it', icon: Icons.front_hand_rounded, onTap: () => store.take(job.id, context.me.id)),
         JobStatus.assigned when mine => CampusButton('Start', icon: Icons.handyman_rounded, onTap: () {
             Buzz.tap(context);
             store.start(job.id);

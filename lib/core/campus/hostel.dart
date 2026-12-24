@@ -1,3 +1,4 @@
+import '../fmt.dart';
 import 'inbox.dart';
 import 'link.dart';
 import 'people.dart';
@@ -82,6 +83,10 @@ class Outpass {
 
   bool lateAt(DateTime now) =>
       status == PassStatus.out ? now.isAfter(backBy) : (inAt != null && inAt!.isAfter(backBy));
+
+  /// Leaving a little before the time on the pass is fine.
+  static const grace = Duration(minutes: 20);
+  bool earlyAt(DateTime now) => now.isBefore(leaveAt.subtract(grace));
 
   /// Whoever has to act next, or null when nobody does.
   Role? get waitingOn => switch (status) {
@@ -223,11 +228,19 @@ class OutpassStore extends CampusStore {
   void punchOut(String id) {
     final p = byId(id);
     if (p.status != PassStatus.approved) return;
+    final early = p.earlyAt(now);
     p
       ..status = PassStatus.out
       ..outAt = now;
-    campus.gate.log(personId: p.studentId, into: false, note: p.code);
+    campus.gate.log(personId: p.studentId, into: false, note: early ? '${p.code}, early' : p.code);
     _tellGuardian(p, 'left campus');
+    if (early) {
+      campus.inbox.sendRole(Role.warden,
+          glyph: InboxGlyph.pass,
+          title: '${campus.people.byId(p.studentId).name} left early',
+          body: 'Out at ${Fmt.time(now)}. The pass starts ${Fmt.dayTimeIn(p.leaveAt, now)}.',
+          link: AppLink(LinkKind.outpass, id));
+    }
     commit();
   }
 
@@ -267,7 +280,7 @@ class OutpassStore extends CampusStore {
         Outpass(id: 'op-3', studentId: 's-26', kind: PassKind.outing, reason: 'Passport appointment', destination: 'Passport office, Civil Lines', leaveAt: at(1, 9, 30), backBy: at(1, 16), requestedAt: now.subtract(const Duration(hours: 4)), consentAt: now.subtract(const Duration(hours: 2)), status: PassStatus.consented),
         Outpass(id: 'op-4', studentId: 's-41', kind: PassKind.home, reason: 'Sister’s engagement', destination: 'Nashik', leaveAt: at(2, 8), backBy: at(4, 19), requestedAt: now.subtract(const Duration(hours: 9)), consentAt: now.subtract(const Duration(minutes: 50)), status: PassStatus.consented),
         Outpass(id: 'op-5', studentId: 's-7', kind: PassKind.outing, reason: 'Eye check-up', destination: 'Vasan clinic, Station Road', leaveAt: now.subtract(const Duration(minutes: 10)), backBy: now.add(const Duration(hours: 4)), requestedAt: now.subtract(const Duration(hours: 26)), consentAt: now.subtract(const Duration(hours: 25)), approvedAt: now.subtract(const Duration(hours: 20)), status: PassStatus.approved),
-        Outpass(id: 'op-6', studentId: 's-58', kind: PassKind.outing, reason: 'Books from the old market', destination: 'Old Town, Vanagiri', leaveAt: now.add(const Duration(minutes: 15)), backBy: now.add(const Duration(hours: 5)), requestedAt: now.subtract(const Duration(hours: 22)), consentAt: now.subtract(const Duration(hours: 21)), approvedAt: now.subtract(const Duration(hours: 19)), status: PassStatus.approved),
+        Outpass(id: 'op-6', studentId: 's-58', kind: PassKind.outing, reason: 'Books from the old market', destination: 'Old Town, Vanagiri', leaveAt: now.add(const Duration(minutes: 35)), backBy: now.add(const Duration(hours: 5)), requestedAt: now.subtract(const Duration(hours: 22)), consentAt: now.subtract(const Duration(hours: 21)), approvedAt: now.subtract(const Duration(hours: 19)), status: PassStatus.approved),
         Outpass(id: 'op-7', studentId: 's-33', kind: PassKind.outing, reason: 'Lunch with an uncle', destination: 'Lake Road', leaveAt: now.subtract(const Duration(hours: 3)), backBy: now.add(const Duration(hours: 2)), requestedAt: now.subtract(const Duration(hours: 30)), consentAt: now.subtract(const Duration(hours: 28)), approvedAt: now.subtract(const Duration(hours: 24)), outAt: now.subtract(const Duration(hours: 3)), status: PassStatus.out),
         Outpass(id: 'op-8', studentId: 's-19', kind: PassKind.outing, reason: 'Movie with friends', destination: 'City Centre', leaveAt: now.subtract(const Duration(hours: 6)), backBy: now.subtract(const Duration(minutes: 50)), requestedAt: now.subtract(const Duration(hours: 40)), consentAt: now.subtract(const Duration(hours: 38)), approvedAt: now.subtract(const Duration(hours: 30)), outAt: now.subtract(const Duration(hours: 6)), status: PassStatus.out),
         Outpass(id: 'op-1', studentId: Cast.student, kind: PassKind.outing, reason: 'Dentist', destination: 'Civil Lines', leaveAt: at(-9, 15), backBy: at(-9, 19), requestedAt: at(-10, 11), consentAt: at(-10, 12, 20), approvedAt: at(-10, 18, 5), outAt: at(-9, 15, 12), inAt: at(-9, 18, 31), status: PassStatus.returned),
@@ -582,12 +595,9 @@ class JobStore extends CampusStore {
     return j;
   }
 
+  /// Gives the job to somebody, who hears about it.
   void assign(String id, String personId, {bool? urgent}) {
     final j = byId(id);
-    j
-      ..status = JobStatus.assigned
-      ..assigneeId = personId
-      ..assignedAt = now;
     if (urgent != null) j.urgent = urgent;
     campus.inbox.send(
         to: personId,
@@ -595,6 +605,15 @@ class JobStore extends CampusStore {
         title: j.urgent ? 'Urgent: ${j.title}' : j.title,
         body: j.place,
         link: AppLink(LinkKind.job, id));
+    take(id, personId);
+  }
+
+  /// Somebody picks the job up by themselves.
+  void take(String id, String personId) {
+    byId(id)
+      ..status = JobStatus.assigned
+      ..assigneeId = personId
+      ..assignedAt = now;
     commit();
   }
 

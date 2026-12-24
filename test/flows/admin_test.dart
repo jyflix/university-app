@@ -45,8 +45,6 @@ void main() {
     await settle(tester, const Duration(seconds: 2));
   }
 
-  String lastWord(Campus c, String to) => c.chat.between(Cast.admin, to).lines.last.text;
-
   group('the clock room', () {
     testWidgets('a slip pulled out of the teeth opens its decision', (tester) async {
       await open(tester, const PulsePage());
@@ -97,7 +95,7 @@ void main() {
       await tap(tester, find.text('A bill is still open'));
       await tap(tester, find.text('Refuse and tell them'));
       expect(c.papers.byId('pp-1').status, PaperStatus.refused);
-      expect(lastWord(c, c.papers.byId('pp-1').studentId), contains('A bill is still open'));
+      expect(c.papers.byId('pp-1').declineReason, 'A bill is still open');
     });
   });
 
@@ -128,7 +126,8 @@ void main() {
       await tap(tester, find.text('Decline'));
       await tap(tester, find.text('It is an exam week'));
       expect(c.leave.byId('lv-1').status, LeaveStatus.declined);
-      expect(lastWord(c, 'p-nusrat'), contains('It is an exam week'));
+      expect(find.text('“It is an exam week”'), findsOneWidget);
+      expect(find.text('The classes stay as they are.'), findsOneWidget);
       expect(friday(c).teacherId, 'p-nusrat');
     });
   });
@@ -150,6 +149,20 @@ void main() {
       await tap(tester, find.text('Open'));
       await tap(tester, find.text('Put it back'));
       expect(later(c).room, before);
+    });
+
+    testWidgets('gets a colleague and another room, one after the other', (tester) async {
+      final c = await open(tester, door());
+      await tap(tester, find.text('Open'));
+      await tap(tester, find.text('Let somebody else take it'));
+      await tap(tester, find.text('Prof. Thomas Varghese'));
+      await tap(tester, find.text('Give it to Thomas'));
+      expect(later(c).teacherId, 'p-thomas');
+      await tap(tester, find.text('Open'));
+      await tap(tester, find.text('Move it to another room'));
+      await tap(tester, find.text('Seminar 2'));
+      await tap(tester, find.text('Move to Seminar 2'));
+      expect((later(c).teacherId, later(c).room), ('p-thomas', 'Seminar 2'));
     });
 
     testWidgets('is cancelled after a question', (tester) async {

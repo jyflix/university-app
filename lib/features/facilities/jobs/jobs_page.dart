@@ -27,7 +27,7 @@ class _JobsPageState extends State<JobsPage> {
 
   void _take(Job j) {
     Buzz.thud(context);
-    context.campus.jobs.assign(j.id, context.me.id);
+    context.campus.jobs.take(j.id, context.me.id);
   }
 
   void _pick(Job? j) {

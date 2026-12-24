@@ -128,6 +128,11 @@ void main() {
       await tester.tap(find.text('Cattle on the road'));
       await settle(tester);
       expect(c.transit.trip(_r).delay, 10);
+      await tester.tap(find.text('Running late'));
+      await settle(tester);
+      await tester.tap(find.text('We have caught up'));
+      await settle(tester);
+      expect(c.transit.trip(_r).delay, 0);
       while (c.transit.trip(_r).status == TripStatus.running) {
         final leg = c.transit.trip(_r).leg;
         await tester.tap(find.textContaining('We are at'));

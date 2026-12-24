@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:campus/core/campus/admissions.dart';
+import 'package:campus/core/campus/board.dart';
 import 'package:campus/core/campus/campus.dart';
 import 'package:campus/core/campus/canteen.dart';
 import 'package:campus/core/campus/classroom.dart';
@@ -55,6 +56,21 @@ void main() {
       c.outpass.punchIn(p.id);
       expect(p.status, PassStatus.returned);
       expect(c.hostel.presenceOf(Cast.student), Presence.campus);
+    });
+
+    test('leaving far too early is written down and the warden hears of it', () {
+      final c = campusAt(tuesday);
+      final soon = c.outpass.byId('op-5'), later = c.outpass.byId('op-6');
+      expect(soon.earlyAt(tuesday), isFalse);
+      c.outpass.punchOut(soon.id);
+      expect(c.gate.book.first.note, soon.code);
+      expect(c.inbox.of(Cast.warden).where((i) => i.title.endsWith('left early')), isEmpty);
+      expect(later.earlyAt(tuesday), isTrue);
+      expect(later.earlyAt(later.leaveAt.subtract(Outpass.grace)), isFalse);
+      c.outpass.punchOut(later.id);
+      expect(c.gate.book.first.note, '${later.code}, early');
+      expect(c.inbox.of(Cast.warden).first.title, endsWith('left early'));
+      expect(c.inbox.of(Cast.warden).first.link!.id, later.id);
     });
 
     test('a student past the time counts as late', () {
@@ -142,6 +158,54 @@ void main() {
     expect(thu.every((s) => s.teacherId == 'p-arvind'), isTrue);
   });
 
+  test('a no comes with its reason, on the paper and in the inbox', () {
+    final c = campusAt(tuesday);
+    c.leave.decide('lv-1', approve: false, reason: 'It is an exam week');
+    expect(c.leave.byId('lv-1').declineReason, 'It is an exam week');
+    expect(c.inbox.of('p-nusrat').first.body, 'It is an exam week');
+    expect(c.timetable.teacherDay('p-nusrat', c.leave.byId('lv-1').from).every((s) => s.change == null), isTrue);
+
+    final p = c.papers.ask(Cast.student, PaperKind.idCard, 'Lost it');
+    c.papers.decide(p.id, seal: false, reason: 'A bill is still open');
+    expect(p.declineReason, 'A bill is still open');
+    expect(c.inbox.of(Cast.student).first.body, 'A bill is still open');
+  });
+
+  test('a class can move and have a cover at once, and everybody in it hears', () {
+    final c = campusAt(tuesday);
+    ClassSession lecture() => c.timetable.sessionById('a11@2026-7-15')!;
+    expect(lecture().teacherId, Cast.teacher);
+    c.timetable.substitute(lecture(), 'p-thomas', by: Cast.admin);
+    c.timetable.moveRoom(lecture(), 'Seminar 1', by: Cast.admin);
+    expect((lecture().teacherId, lecture().room, lecture().cancelled), ('p-thomas', 'Seminar 1', false));
+    expect(c.inbox.of(Cast.student).first.title, 'Data Structures moved to Seminar 1');
+    expect(c.inbox.of(Cast.student).first.body, startsWith('Tomorrow, 11:10 am'));
+    expect(c.inbox.of(Cast.teacher).first.body, startsWith('CS-2A. Tomorrow'));
+    expect(c.inbox.of('p-thomas').first.title, 'Data Structures moved to Seminar 1');
+
+    c.timetable.restore(lecture());
+    expect(lecture().change, isNull);
+    expect(c.inbox.of(Cast.student).first.title, 'Data Structures is back as planned');
+    final told = c.inbox.of(Cast.student).length;
+    c.timetable.restore(lecture());
+    expect(c.inbox.of(Cast.student), hasLength(told), reason: 'nothing to put back');
+
+    c.timetable.cancel(lecture());
+    expect(c.inbox.of(Cast.teacher).first.title, isNot(contains('is cancelled')), reason: 'they did it themselves');
+  });
+
+  test('lost things: the wrong person is told, and the thing can be asked for again', () {
+    final c = campusAt(tuesday);
+    c.board.claim('fd-5', Cast.student);
+    c.board.reject('fd-5');
+    expect(c.board.foundItem('fd-5').claimedBy, isNull);
+    expect(c.inbox.of(Cast.student).first.title, 'The left earbud is not yours');
+    c.board.claim('fd-5', Cast.teacher);
+    c.board.handBack('fd-5');
+    c.board.reject('fd-5');
+    expect(c.board.foundItem('fd-5').claimedBy, Cast.teacher, reason: 'handed over is handed over');
+  });
+
   test('marking work tells the student and the guardian', () {
     final c = campusAt(tuesday);
     c.work.submit('w-2', Cast.student, fileName: 'stack.pdf');
@@ -170,13 +234,29 @@ void main() {
     }
     expect(c.admissions.advance(a.id), isTrue);
     expect(c.admissions.advance(a.id), isFalse);
-    c.admissions.schedule(a.id, tuesday);
+    c.admissions.schedule(a.id, tuesday.add(const Duration(days: 1)));
+    expect(c.admissions.blocker(a), 'The interview is tomorrow at 10:20 am');
+    expect(c.admissions.advance(a.id), isFalse, reason: 'nobody has talked to them');
+    c.admissions.interviewed(a.id);
     expect(c.admissions.advance(a.id), isTrue);
     final people = c.people.all.length;
     expect(c.admissions.advance(a.id), isTrue);
     expect(a.stage, Stage.enrolled);
     expect(a.admissionNo, isNotNull);
     expect(c.people.all.length, people + 1);
+  });
+
+  test('somebody can have an offer from the start, whatever the day', () {
+    for (var d = 0; d < 7; d++) {
+      for (final hour in [1, 8, 13, 22]) {
+        final c = campusAt(DateTime(2026, 7, 13 + d, hour));
+        final waiting = c.admissions.at(Stage.verified);
+        expect(waiting.where((a) => c.admissions.blocker(a) == null), isNotEmpty, reason: 'day $d, hour $hour');
+        expect(waiting.where((a) => a.interviewAt?.isAfter(c.clock.now) ?? false), isNotEmpty);
+        expect(waiting.where((a) => a.interviewAt == null), isNotEmpty);
+        expect(waiting.where((a) => a.interviewAt?.weekday == DateTime.sunday), isEmpty);
+      }
+    }
   });
 
   test('library: renewals stop at two and at a waiting reader', () {
@@ -217,6 +297,35 @@ void main() {
     expect(p.waiting, isFalse);
   });
 
+  test('a guest who is turned away leaves a time, and the host hears', () {
+    final c = campusAt(tuesday);
+    c.gate.turnAway('vs-2');
+    expect(c.gate.visitor('vs-2').outAt, tuesday);
+    expect(c.inbox.of(Cast.warden).first.title, 'Suresh Kulkarni was turned away');
+  });
+
+  test('a bus that caught up says so once', () {
+    final c = campusAt(tuesday);
+    c.transit.reportDelay('r-lake', 10, 'Cattle on the road');
+    expect(c.inbox.of(Cast.student).first.title, contains('10 min late'));
+    c.transit.clearDelay('r-lake');
+    expect(c.transit.trip('r-lake').delay, 0);
+    expect(c.inbox.of(Cast.student).first.title, contains('on time again'));
+    final told = c.inbox.of(Cast.student).length;
+    c.transit.clearDelay('r-lake');
+    expect(c.inbox.of(Cast.student), hasLength(told));
+  });
+
+  test('a job somebody takes themselves does not ring for them', () {
+    final c = campusAt(tuesday);
+    final before = c.inbox.of(Cast.fixer).length;
+    c.jobs.take('jb-1', Cast.fixer);
+    expect((c.jobs.byId('jb-1').status, c.jobs.byId('jb-1').assigneeId), (JobStatus.assigned, Cast.fixer));
+    expect(c.inbox.of(Cast.fixer), hasLength(before));
+    c.jobs.assign('jb-2', Cast.fixer, urgent: true);
+    expect(c.inbox.of(Cast.fixer).first.title, startsWith('Urgent: '));
+  });
+
   test('jobs go from complaint to stars', () {
     final c = campusAt(tuesday);
     final j = c.jobs.raise(kind: JobKind.power, title: 'Dead socket', detail: '', place: 'Kaveri 206', by: Cast.student);
@@ -246,6 +355,10 @@ void main() {
     c.canteen.place(Cast.student, {'chai': 2});
     c.finance.pay('iv-3', method: 'Card');
     c.safety.broadcast('Drill at noon', Cast.admin);
+    c.leave.decide('lv-1', approve: false, reason: 'It is an exam week');
+    c.papers.decide('pp-1', seal: false, reason: 'A bill is still open');
+    c.gate.turnAway('vs-2');
+    c.timetable.substitute(c.timetable.sessionById('a11@2026-7-15')!, 'p-thomas');
     c.admissions.enquire(name: 'A B', programmeId: 'des', city: 'Leh', phone: '1', source: 'Friend');
     final offered = c.admissions.at(Stage.offered).first;
     c.admissions.advance(offered.id);

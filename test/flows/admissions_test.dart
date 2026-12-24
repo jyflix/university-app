@@ -49,6 +49,16 @@ void main() {
     expect(store.byId('ap-s16').stage, Stage.offered);
   });
 
+  testWidgets('nobody gets an offer before the interview', (tester) async {
+    final campus = await open(tester, const FilePage('ap-s18'));
+    final a = campus.admissions.byId('ap-s18');
+    expect(a.interviewAt!.isAfter(campus.clock.now), isTrue);
+    expect(find.text('Send the offer'), findsNothing);
+    await tester.tap(find.text('We have talked'));
+    await settle(tester, const Duration(seconds: 1));
+    expect(find.text('Send the offer'), findsOneWidget);
+  });
+
   testWidgets('papers come in, the file is verified, an interview is set', (tester) async {
     final campus = await open(tester, const FilePage('ap-s13'));
     final a = campus.admissions.byId('ap-s13');

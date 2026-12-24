@@ -134,7 +134,7 @@ class _Next extends StatelessWidget {
     if (caller.link.kind == LinkKind.visitor) {
       final v = campus.gate.visitor(id);
       return Column(children: [
-        Press(onTap: () => context.openLink(caller.link), give: .985, child: SlipHero(id: '${LinkKind.visitor}-$id', child: SizedBox(width: double.infinity, child: VisitorSlip(v, compact: true)))),
+        Press(onTap: () => context.openLink(caller.link), give: .985, child: SlipHero(id: '${LinkKind.visitor}-$id', child: VisitorSlip(v, compact: true))),
         const SizedBox(height: 14),
         CampusButton('Let ${caller.short} in', icon: Icons.door_front_door_rounded, onTap: busy ? null : onPass),
       ]);

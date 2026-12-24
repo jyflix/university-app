@@ -69,7 +69,13 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
           LeaveStatus.declined => '${who.first} stays',
         },
         above: days,
-        below: who.role != Role.teacher ? '${who.title}, no classes to cover.' : (open == 0 && plan.settled.isEmpty ? 'No class is touched.' : waiting ? '${Fmt.plural(open, 'class', 'classes')} would stand open.' : (cover == null ? 'The classes on those days are cancelled.' : '${cover.styled} steps in.')),
+        below: switch (l.status) {
+          _ when who.role != Role.teacher => '${who.title}, no classes to cover.',
+          LeaveStatus.declined => 'The classes stay as they are.',
+          _ when open == 0 && plan.settled.isEmpty => 'No class is touched.',
+          LeaveStatus.pending => '${Fmt.plural(open, 'class', 'classes')} would stand open.',
+          LeaveStatus.approved => cover == null ? 'The classes on those days are cancelled.' : '${cover.styled} steps in.',
+        },
         ink: light.ink,
         size: MediaQuery.sizeOf(context).width < 380 ? 27 : 31,
       ),
@@ -138,16 +144,14 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
     final why = await showCampusSheet<String>(
       context,
       title: 'Why not these days?',
-      lead: '${who.first} gets your answer as a message.',
+      lead: '${who.first} reads your answer on the letter.',
       builder: (sheet) => Column(children: [
         for (final (i, w) in const ['Too many people are away', 'It is an exam week', 'Nobody can take over', 'Let us find another day'].indexed)
           CampusRow(title: w, rule: i < 3, trailing: Icon(Icons.chevron_right_rounded, color: sheet.hues.inkFaint), onTap: () => Navigator.pop(sheet, w)),
       ]),
     );
     if (why == null || !context.mounted) return;
-    final c = context.campus, me = context.me;
-    c.leave.decide(l.id, approve: false);
-    c.chat.send(c.chat.between(me.id, who.id).id, me.id, 'I cannot give you leave ${Fmt.onDay(l.from, c.clock.now)}. $why.');
+    context.campus.leave.decide(l.id, approve: false, reason: why);
     _show();
   }
 }

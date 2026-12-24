@@ -30,7 +30,7 @@ void main() {
   Finder said(String label) => find.bySemanticsLabel(label);
 
   testWidgets('a push on the punch lets the next one out', (tester) async {
-    final campus = await open(tester, const GatePage());
+    final campus = await open(tester, const GatePage(), before: (c) => c.gate.visitors.clear());
     final first = callersNow(campus).first;
     expect(find.text('${first.short} is leaving'), findsWidgets);
     await tester.drag(said('Punch ${first.name} out'), const Offset(0, -90));
@@ -48,7 +48,7 @@ void main() {
   });
 
   testWidgets('calm: no walk, same result', (tester) async {
-    final campus = await open(tester, const GatePage(), calm: true);
+    final campus = await open(tester, const GatePage(), calm: true, before: (c) => c.gate.visitors.clear());
     final first = callersNow(campus).first;
     await tester.tap(said('Punch ${first.name} out'));
     await settle(tester, const Duration(milliseconds: 300));

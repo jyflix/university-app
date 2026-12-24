@@ -47,6 +47,8 @@ class Visitor {
   bool sent;
   VisitorStatus status;
   DateTime? inAt;
+
+  /// When they left, or were turned away.
   DateTime? outAt;
 
   String get code => 'VP-${1000 + stableHash(id) % 9000}';
@@ -156,8 +158,17 @@ class GateStore extends CampusStore {
     commit();
   }
 
+  /// The bar stays down. [Visitor.outAt] is then when they were sent away.
   void turnAway(String visitorId) {
-    visitor(visitorId).status = VisitorStatus.turnedAway;
+    final v = visitor(visitorId)
+      ..status = VisitorStatus.turnedAway
+      ..outAt = now;
+    campus.inbox.send(
+        to: v.hostId,
+        glyph: InboxGlyph.visitor,
+        title: '${v.name} was turned away',
+        body: 'At ${University.mainGate}, ${Fmt.time(now)}. Call the gate if that was a mistake.',
+        link: AppLink(LinkKind.visitor, v.id));
     commit();
   }
 
