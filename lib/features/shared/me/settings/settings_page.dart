@@ -143,10 +143,7 @@ class _Hours extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(Gap.page, 6, Gap.page, 0),
       child: Row(children: [
-        if (context.calm)
-          home
-        else
-          AnimatedSize(duration: Moves.brisk, curve: Moves.ease, child: home),
+        Resize(alignment: Alignment.center, child: home),
         for (final (name, hour) in _picks)
           Padding(
             padding: const EdgeInsets.only(right: 8),

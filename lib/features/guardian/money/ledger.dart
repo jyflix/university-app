@@ -29,7 +29,7 @@ class SendLine extends StatelessWidget {
                     CampusButton('Take it out again', tone: Tone.ghost, onTap: fill.empty),
                   ]),
           );
-          return context.calm ? line : AnimatedSize(duration: Moves.brisk, curve: Moves.ease, alignment: Alignment.topCenter, child: line);
+          return Resize(child: line);
         },
       );
 }

@@ -135,9 +135,7 @@ class _MailRowState extends State<MailRow> with TickerProviderStateMixin {
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text(i.title, style: T.lead.tint(ink)),
                               const SizedBox(height: 2),
-                              AnimatedSize(
-                                duration: context.motion(Moves.brisk),
-                                curve: Moves.ease,
+                              Resize(
                                 alignment: Alignment.topLeft,
                                 child: Text(i.body, maxLines: _whole ? null : 2, overflow: _whole ? null : TextOverflow.ellipsis, style: T.small.tint(soft)),
                               ),
