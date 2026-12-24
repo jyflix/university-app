@@ -14,6 +14,7 @@ Working notes for resuming the build. Removed when the app ships.
 - [x] Student: Today and outpass (the reference for everything else)
 - [x] Wave one: study, living, errands, places, me, requests, teacher, guardian
 - [x] Shared pieces moved into lib/core (scene pages, trails, figures, props, handwriting, person links)
-- [ ] Wave two (running, workflow run wf_0a785de3-4a3): cafeteria, security, warden, admin, admissions, librarian, movement (transport and facilities), office (accounts and health)
-- [ ] Review and polish: test/app/every_screen_test.dart and test/app/every_link_test.dart must pass for every role
+- [x] Wave two: cafeteria, security, warden, admin, admissions, librarian, movement (transport and facilities), office (accounts and health)
+- [x] Wave two integrated: reports worked in, every link, screen and sentence of the search checked for every role
+- [ ] Review and polish: seven area reviewers, then whole flows across roles, then motion, tablets and code
 - [ ] README, video, preview, Android build
