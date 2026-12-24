@@ -36,7 +36,7 @@ class ToastHost extends StatefulWidget {
   State<ToastHost> createState() => _ToastHostState();
 }
 
-/// Confirms something that just happened: `Sent to Meera Nair`.
+/// Confirms something that just happened: `Sent to Meera Kurup`.
 void say(BuildContext context, String text, {IconData icon = Icons.check_rounded, Paper paper = Paper.white}) =>
     context.findAncestorStateOfType<_ToastHostState>()?._show(_Note(title: text, icon: icon, tone: paper));
 

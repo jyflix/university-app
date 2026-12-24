@@ -116,7 +116,7 @@ class InboxStore extends CampusStore {
     add(Cast.warden, 70, InboxGlyph.job, 'Leaking tap in room 304', 'Reported this morning.', const AppLink(LinkKind.job, 'jb-1'));
     add(Cast.guard, 30, InboxGlyph.visitor, 'Three visitors expected today', 'One is a guest lecturer.',
         const AppLink(LinkKind.visitor));
-    add(Cast.admin, 300, InboxGlyph.leave, 'Dr. Nusrat Jahan asked for leave', '2 days. Statistics conference in Kochi.',
+    add(Cast.admin, 300, InboxGlyph.leave, 'Dr. Nusrat Alam asked for leave', '2 days. Statistics conference in Kochi.',
         const AppLink(LinkKind.leave, 'lv-1'));
     add(Cast.admissions, 55, InboxGlyph.admission, 'New enquiry from Manali', 'B.Tech Computer Science.',
         const AppLink(LinkKind.applicant));

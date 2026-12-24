@@ -179,7 +179,7 @@ class GateStore extends CampusStore {
         Visitor(id: 'vs-1', name: 'Dr. Radhika Menon', phone: '98450 55590', purpose: 'Guest lecture on compilers', hostId: Cast.teacher, expectedAt: now.add(const Duration(minutes: 25)), vehicle: 'KA 03 MN 4471'),
         Visitor(id: 'vs-2', name: 'Suresh Kulkarni', phone: '98900 55512', purpose: 'Water purifier service', hostId: Cast.warden, expectedAt: now.add(const Duration(minutes: 70))),
         Visitor(id: 'vs-3', name: 'Farida Khan', phone: '98110 55547', purpose: 'Meeting the registrar', hostId: Cast.admin, expectedAt: now.add(const Duration(minutes: 140)), vehicle: 'DL 8C 2210'),
-        Visitor(id: 'vs-4', name: 'Anil Deshmukh', phone: '98230 55571', purpose: 'Campus tour with family', hostId: Cast.admissions, expectedAt: ago(80), status: VisitorStatus.inside, inAt: ago(74), vehicle: 'MH 12 QT 9034'),
+        Visitor(id: 'vs-4', name: 'Ajit Deshpande', phone: '98230 55571', purpose: 'Campus tour with family', hostId: Cast.admissions, expectedAt: ago(80), status: VisitorStatus.inside, inAt: ago(74), vehicle: 'MH 12 QT 9034'),
         Visitor(id: 'vs-5', name: 'Rukhsar Bano', phone: '98390 55526', purpose: 'Vegetable delivery', hostId: Cast.cook, expectedAt: ago(260), status: VisitorStatus.left, inAt: ago(255), outAt: ago(218)),
       ]);
     parcels

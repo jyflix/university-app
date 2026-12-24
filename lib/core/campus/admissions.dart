@@ -173,9 +173,9 @@ class AdmissionStore extends CampusStore {
   void seed() {
     const cities = ['Manali', 'Kochi', 'Indore', 'Jaipur', 'Guwahati', 'Nagpur', 'Mysuru', 'Patna', 'Surat', 'Shillong', 'Madurai', 'Ranchi'];
     const names = [
-      'Aditi Bhatt', 'Farhan Akhtar Mir', 'Geeta Soren', 'Harsh Vardhan', 'Irfan Lone', 'Jaya Subramanian', 'Kunal Baruah', 'Lobsang Dorje',
+      'Aditi Bhatt', 'Faisal Mir', 'Geeta Soren', 'Harshit Verma', 'Irfan Lone', 'Jaya Subramanian', 'Kunal Baruah', 'Lobsang Dorje',
       'Mitali Joshi', 'Naveen Kumar', 'Oviya Selvam', 'Parth Trivedi', 'Ritika Chawla', 'Sameer Wani', 'Tanvi Kelkar', 'Utkarsh Singh',
-      'Varun Nambiar', 'Wasim Raza', 'Yamini Rao', 'Zubin Mistry', 'Bhavesh Solanki', 'Charu Rawat', 'Deepa Oraon', 'Elvin Fernandes',
+      'Varun Nambiar', 'Wasim Ansari', 'Yamini Rao', 'Zubin Mistry', 'Bhavesh Solanki', 'Charu Rawat', 'Deepa Oraon', 'Elvin Fernandes',
       'Gurleen Kaur', 'Hemant Ghosh',
     ];
     const sources = ['Website', 'School visit', 'Phone call', 'Friend', 'Education fair'];

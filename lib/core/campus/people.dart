@@ -272,7 +272,7 @@ class PeopleStore extends CampusStore {
     ));
     add(Person(
       id: Cast.warden,
-      name: 'Meera Nair',
+      name: 'Meera Kurup',
       role: Role.warden,
       title: 'Warden, Kaveri House',
       face: const Face(skin: 3, hair: Hair.long, hairTone: 0, wear: 2, bindi: true),
@@ -281,7 +281,7 @@ class PeopleStore extends CampusStore {
     ));
     add(Person(
       id: Cast.admin,
-      name: 'Farhan Qureshi',
+      name: 'Farhan Naqvi',
       honorific: 'Dr.',
       role: Role.admin,
       title: 'Registrar',
@@ -300,7 +300,7 @@ class PeopleStore extends CampusStore {
     ));
     add(Person(
       id: Cast.librarian,
-      name: 'Leela Fernandes',
+      name: 'Leela Pinto',
       role: Role.librarian,
       title: 'Chief librarian, Peepal Library',
       face: const Face(skin: 2, hair: Hair.curls, hairTone: 2, wear: 3, glasses: true),
@@ -319,7 +319,7 @@ class PeopleStore extends CampusStore {
     ));
     add(Person(
       id: Cast.accounts,
-      name: 'Priya Agarwal',
+      name: 'Priya Bansal',
       role: Role.accounts,
       title: 'Accounts officer',
       face: const Face(skin: 1, hair: Hair.braid, hairTone: 1, wear: 6),
@@ -347,15 +347,15 @@ class PeopleStore extends CampusStore {
     ));
 
     const more = [
-      ('p-arvind', 'Arvind Joshi', 'Prof.', Role.teacher, 'Professor, Computer Science', Face(skin: 2, hair: Hair.bald, hairTone: 2, wear: 4, glasses: true, beard: true)),
-      ('p-nusrat', 'Nusrat Jahan', 'Dr.', Role.teacher, 'Assistant professor, Mathematics', Face(skin: 1, hair: Hair.scarf, wear: 1, glasses: true)),
-      ('p-thomas', 'Thomas Kurian', 'Prof.', Role.teacher, 'Professor, Economics', Face(skin: 3, hair: Hair.side, hairTone: 2, wear: 5, beard: true)),
-      ('p-anjali', 'Anjali Rao', 'Dr.', Role.teacher, 'Assistant professor, English', Face(skin: 2, hair: Hair.bob, hairTone: 1, wear: 6)),
+      ('p-arvind', 'Arvind Bhosale', 'Prof.', Role.teacher, 'Professor, Computer Science', Face(skin: 2, hair: Hair.bald, hairTone: 2, wear: 4, glasses: true, beard: true)),
+      ('p-nusrat', 'Nusrat Alam', 'Dr.', Role.teacher, 'Assistant professor, Mathematics', Face(skin: 1, hair: Hair.scarf, wear: 1, glasses: true)),
+      ('p-thomas', 'Thomas Varghese', 'Prof.', Role.teacher, 'Professor, Economics', Face(skin: 3, hair: Hair.side, hairTone: 2, wear: 5, beard: true)),
+      ('p-anjali', 'Anjali Shenoy', 'Dr.', Role.teacher, 'Assistant professor, English', Face(skin: 2, hair: Hair.bob, hairTone: 1, wear: 6)),
       ('p-devika', 'Devika Pillai', null, Role.cafeteria, 'Cook, Annapurna Canteen', Face(skin: 3, hair: Hair.cap, wear: 7)),
       ('p-babu', 'Babu Reddy', null, Role.security, 'Guard, Banyan Gate', Face(skin: 4, hair: Hair.crop, hairTone: 2, wear: 4, beard: true)),
       ('p-lalita', 'Lalita Kumari', null, Role.security, 'Guard, Palash Gate', Face(skin: 3, hair: Hair.bun, wear: 4)),
       ('p-roshni', 'Roshni Das', null, Role.health, 'Nurse, Neem House', Face(skin: 2, hair: Hair.bun, hairTone: 1, wear: 7)),
-      ('p-vikram', 'Vikram Solanki', null, Role.facilities, 'Electrician', Face(skin: 3, hair: Hair.crop, wear: 5, beard: true)),
+      ('p-vikram', 'Vinay Solanki', null, Role.facilities, 'Electrician', Face(skin: 3, hair: Hair.crop, wear: 5, beard: true)),
       ('p-noor', 'Noor Fatima', null, Role.warden, 'Warden, Narmada House', Face(skin: 1, hair: Hair.scarf, wear: 3)),
       ('p-dilip', 'Dilip Mahato', null, Role.transport, 'Driver, Old Town route', Face(skin: 4, hair: Hair.side, hairTone: 2, wear: 4)),
       ('p-esther', 'Esther Lalrinpui', null, Role.transport, 'Driver, Station route', Face(skin: 1, hair: Hair.braid, wear: 4)),
