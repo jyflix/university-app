@@ -1,6 +1,7 @@
 import '../../core/core.dart';
 import 'jobs/job_page.dart';
 import 'jobs/jobs_page.dart';
+import 'jobs/order.dart';
 import 'store/store_page.dart';
 
 /// The technician: repairs all over campus, and the store of spare parts.
@@ -21,4 +22,17 @@ final facilitiesModule = RoleModule(
     AppLink(kind: LinkKind.job, :final id?) => JobPage(id),
     _ => null,
   },
+  deeds: [
+    Deed('Go on with my next job', icon: Icons.handyman_rounded, words: 'repair fix work start bolt list round today', go: _nextJob),
+    Deed('Pick up a free job', icon: Icons.front_hand_rounded, words: 'take new repair waiting open request', go: (row) => row.openLink(const AppLink(LinkKind.job))),
+    Deed('Look for a spare part', icon: Icons.inventory_2_rounded, words: 'store drawer stock washer tube hinge bolt cable count restock', go: (row) => row.push(const StorePage())),
+  ],
 );
+
+/// The one in your hands, or the one to walk to next.
+void _nextJob(BuildContext row) {
+  final campus = row.campus;
+  final mine = campus.jobs.assignedTo(row.me.id).where((j) => j.open);
+  final job = mine.where((j) => j.status == JobStatus.started).firstOrNull ?? inOrder(mine, whereabouts(campus.jobs, row.me.id, campus.clock.now)).firstOrNull;
+  row.openLink(AppLink(LinkKind.job, job?.id));
+}

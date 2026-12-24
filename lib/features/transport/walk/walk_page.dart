@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/physics.dart';
@@ -14,7 +15,10 @@ import 'fuel_gauge.dart';
 /// part to say whether it is fine. It is the Bus tab of a driver, and one tap
 /// away from the wheel.
 class WalkPage extends StatefulWidget {
-  const WalkPage({super.key});
+  const WalkPage({super.key, this.toFuel = false});
+
+  /// Goes straight down to the pump.
+  final bool toFuel;
 
   @override
   State<WalkPage> createState() => _WalkPageState();
@@ -27,6 +31,8 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
   late final _turn = AnimationController.unbounded(vsync: this, value: (_at?.side.turn ?? 0) + .13);
   late final AnimationController _poke = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..addListener(() => _part.value = (part: _part.value.part, t: _poke.value));
   final _part = ValueNotifier<Poke>((part: null, t: 0));
+  final _fuel = GlobalKey();
+  Timer? _toPump;
 
   /// A little past square, so that you see it is a real thing.
   static const _slant = .13;
@@ -34,7 +40,14 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
   TransitStore get _transit => context.campus.transit;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.toFuel) _toPump = Timer(const Duration(milliseconds: 550), () => Scrollable.ensureVisible(_fuel.currentContext!, alignment: .4, duration: context.motion(Moves.settle), curve: Moves.ease));
+  }
+
+  @override
   void dispose() {
+    _toPump?.cancel();
     _turn.dispose();
     _poke.dispose();
     _part.dispose();
@@ -146,7 +159,7 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
               : CheckCard(key: ValueKey(at), check: at, state: trip.checks[at.name], repair: at.jobIn(jobs, _route.bus), onFine: () => _fine(at), onWrong: (f) => _wrong(at, f)),
         ),
       ),
-      const SectionHead('Fuel'),
+      SectionHead('Fuel', key: _fuel),
       FuelGauge(litres: transit.fuel[_route.id] ?? 0, onFill: (l) => transit.refuel(_route.id, l)),
       const SizedBox(height: 10),
       Text('The pump is only played here. No fuel moves.', textAlign: TextAlign.center, style: T.small.tint(context.hues.inkSoft)),
