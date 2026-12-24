@@ -2,6 +2,7 @@ import '../../core/core.dart';
 import 'ask/ask_page.dart';
 import 'ask/poll_page.dart';
 import 'marking/marking_tab.dart';
+import 'marking/post_form.dart';
 import 'marking/work_page.dart';
 import 'people/class_tab.dart';
 import 'register/register_page.dart';
@@ -23,6 +24,12 @@ final teacherModule = RoleModule(
     AppLink(kind: LinkKind.poll) => const AskPage(),
     _ => null,
   },
+  deeds: [
+    Deed('Take the register', icon: Icons.how_to_reg_rounded, words: 'attendance mark present absent late class roll call', go: (row) => row.openLink(const AppLink(LinkKind.register))),
+    Deed('Ask the class', icon: Icons.record_voice_over_rounded, words: 'poll question quiz vote answer hands understand', go: (row) => row.openLink(const AppLink(LinkKind.poll))),
+    Deed('Mark work', icon: Icons.edit_note_rounded, words: 'grade marks assignment homework correct feedback score', go: (row) => row.openLink(const AppLink(LinkKind.work))),
+    Deed('Set new work', icon: Icons.post_add_rounded, words: 'assignment homework give post due deadline', go: (row) => row.pushPaper(const PostWorkForm(), paper: Paper.white)),
+  ],
 );
 
 int _toMark(BuildContext context) {

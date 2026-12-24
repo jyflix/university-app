@@ -4,18 +4,22 @@ import 'package:provider/provider.dart';
 import '../campus/link.dart';
 import '../campus/people.dart';
 import '../campus/session.dart';
+import 'module.dart';
 
 /// Lets any widget open any item on campus without knowing which screen shows
 /// it. The app shell decides, because a pass looks different to a student and
 /// to a warden.
 class LinkScope extends InheritedWidget {
-  const LinkScope({super.key, required this.open, this.travel, required super.child});
+  const LinkScope({super.key, required this.open, this.travel, this.deeds = const [], required super.child});
   final void Function(BuildContext context, AppLink link) open;
 
   /// Moves to another role behind a flower that fills the screen. Null goes
   /// back to the garden where roles are picked. [from] and [radius] name a
   /// flower already on screen that should do the covering.
   final void Function(Role? role, {AppLink? open, Offset? from, double radius})? travel;
+
+  /// What the role signed in can do, for the search.
+  final List<Deed> deeds;
 
   static LinkScope? maybeOf(BuildContext context) => context.getInheritedWidgetOfExactType<LinkScope>();
 

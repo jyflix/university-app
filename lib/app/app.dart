@@ -151,6 +151,7 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
                     child: LinkScope(
                       open: _open,
                       travel: _travel,
+                      deeds: session.role == null ? const [] : moduleFor(session.role!).deeds,
                       child: Material(
                         type: MaterialType.transparency,
                         child: EmergencyHost(

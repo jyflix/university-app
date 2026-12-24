@@ -1,8 +1,41 @@
 import '../../../../core/core.dart';
+import '../../deeds.dart';
 import '../events/poster.dart';
 import '../map/place_now.dart';
 import '../people/people_page.dart';
 import '../people/person_sheet.dart';
+
+const _hint = 'What do you need?';
+
+/// Words around the one that matters.
+const _small = {
+  'i', 'im', 'i’m', 'my', 'me', 'we', 'our', 'is', 'are', 'am', 'was', 'be', 'the', 'a', 'an', 'to', 'of', 'in', 'on', 'at', 'for', 'and', 'or', 'it', 'not', 'no', 'with', 'from', 'this', 'that', 'there', //
+  'want', 'need', 'would', 'like', 'please', 'can', 'could', 'do', 'does', 'did', 'get', 'have', 'has', 'where', 'how', 'when', 'what', 'who', 'some', 'something', 'someone', 'about',
+};
+
+/// What somebody typed without the small words, so that a whole sentence can
+/// be asked: `my fan is broken` is about `fan` and `broken`.
+List<String> keywords(String typed) {
+  final all = [for (final w in typed.toLowerCase().split(RegExp('[^a-z0-9’]+'))) if (w.isNotEmpty) w];
+  final strong = [for (final w in all) if (!_small.contains(w)) w];
+  return strong.isEmpty ? all : strong;
+}
+
+/// The deeds that answer [asked], best first.
+List<Deed> answers(List<Deed> deeds, List<String> asked) {
+  final out = <(int, int, Deed)>[];
+  for (final (i, d) in deeds.indexed) {
+    final title = keywords(d.title), words = d.words.split(' ');
+    var score = 0;
+    for (final w in asked) {
+      bool hits(String x) => x.startsWith(w) || x.length > 3 && w.startsWith(x);
+      score += title.any(hits) ? 3 : words.any(hits) ? 2 : 0;
+    }
+    if (score > 0) out.add((-score, i, d));
+  }
+  out.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
+  return [for (final (_, _, d) in out) d];
+}
 
 /// Looks like a search field on the Campus tab, and opens the search page.
 class SearchDoor extends StatelessWidget {
@@ -27,7 +60,7 @@ class SearchDoor extends StatelessWidget {
             child: Row(children: [
               Icon(Icons.search_rounded, color: h.inkSoft),
               const SizedBox(width: 11),
-              Expanded(child: Text('People, dishes, books', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body.size(16.5).tint(h.inkSoft))),
+              Expanded(child: Text(_hint, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body.size(16.5).tint(h.inkSoft))),
             ]),
           ),
         ),
@@ -128,22 +161,39 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     final h = context.hues;
-    final q = _field.text.trim().toLowerCase();
+    final asked = keywords(_field.text);
+    final q = asked.join(' ');
     final me = context.me;
+    final deeds = [...?LinkScope.maybeOf(context)?.deeds, ...sharedDeeds(me.role)];
+    final fitting = q.isEmpty ? const <Deed>[] : answers(deeds, asked).take(4).toList();
     final people = q.isEmpty
         ? const <Person>[]
         : _best(context.campus.people.all.where((p) => mayFind(me, p)), q, (p) => p.name, (p) => p.title);
     final groups = q.isEmpty ? const <(String, List<_Hit>)>[] : _things(q);
-    final none = people.isEmpty && groups.every((g) => g.$2.isEmpty);
+    final none = fitting.isEmpty && people.isEmpty && groups.every((g) => g.$2.isEmpty);
     return CampusPage(
       title: 'Search',
       children: [
-        SearchField(hint: 'People, dishes, books', controller: _field, autofocus: true, onChanged: (_) => setState(() {})),
+        SearchField(hint: _hint, controller: _field, autofocus: true, onChanged: (_) => setState(() {})),
         if (q.isEmpty)
-          _Ideas(onAsk: _ask)
+          _Ideas(deeds: deeds, onAsk: _ask)
         else if (none)
           const EmptyState(title: 'Nothing on campus matches', line: 'Check the spelling, or try one word of it.')
         else ...[
+          if (fitting.isNotEmpty) ...[
+            const SectionHead('Things to do'),
+            for (final (i, d) in fitting.indexed)
+              Builder(
+                key: ValueKey(d.title),
+                builder: (row) => CampusRow(
+                  leading: SizedBox(width: 34, child: Icon(d.icon, size: 24, color: h.bloomText)),
+                  title: d.title,
+                  trailing: Icon(Icons.chevron_right_rounded, color: h.inkFaint),
+                  onTap: () => d.go(row),
+                  rule: i < fitting.length - 1,
+                ),
+              ),
+          ],
           if (people.isNotEmpty) ...[
             const SectionHead('People'),
             for (final (i, p) in people.take(4).indexed) PersonRow(p, key: ValueKey(p.id), rule: i < people.length - 1 && i < 3),
@@ -170,9 +220,10 @@ class _SearchPageState extends State<SearchPage> {
   Widget _more(String text, VoidCallback onTap) => Align(alignment: Alignment.centerLeft, child: CampusButton(text, tone: Tone.ghost, small: true, wide: false, onTap: onTap));
 }
 
-/// What people look for around this time of day.
+/// What to do, and what people look for around this time of day.
 class _Ideas extends StatelessWidget {
-  const _Ideas({required this.onAsk});
+  const _Ideas({required this.deeds, required this.onAsk});
+  final List<Deed> deeds;
   final ValueChanged<String> onAsk;
 
   @override
@@ -184,6 +235,10 @@ class _Ideas extends StatelessWidget {
     final book = c.library.books.where((b) => c.library.available(b.id) > 0).firstOrNull;
     final near = [for (final id in const ['canteen', 'library', 'clinic', 'bus']) University.place(id)];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SectionHead('Things to do'),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final d in deeds.take(7)) Builder(builder: (pill) => ChoicePill(d.title, icon: d.icon, on: false, onTap: () => d.go(pill))),
+      ]),
       const SectionHead('Right now'),
       for (final (i, p) in near.indexed)
         CampusRow(
