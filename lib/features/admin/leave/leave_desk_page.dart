@@ -1,0 +1,200 @@
+import '../../../core/core.dart';
+import 'cover.dart';
+import 'leave_scene.dart';
+
+/// A leave letter on the registrar's desk: who asks, which classes it leaves
+/// open, who could take them, and what is decided.
+class LeaveDeskPage extends StatefulWidget {
+  const LeaveDeskPage(this.id, {super.key});
+  final String id;
+
+  @override
+  State<LeaveDeskPage> createState() => _LeaveDeskPageState();
+}
+
+class _LeaveDeskPageState extends State<LeaveDeskPage> {
+  final _scroll = ScrollController();
+
+  /// Who takes the classes. Null until somebody chose, then `(id)` or `(null)`
+  /// for nobody.
+  (String?,)? _pick;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _grant(CoverPlan plan, String? cover) {
+    plan.grant(context.me, cover);
+    _show();
+  }
+
+  /// Brings the stamp into view.
+  void _show() {
+    if (!_scroll.hasClients) return;
+    const to = 150.0;
+    context.calm ? _scroll.jumpTo(to) : _scroll.animateTo(to, duration: Moves.settle, curve: Moves.ease);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<LeaveStore>();
+    context.watch<TimetableStore>();
+    final now = context.watchNow();
+    final l = store.all.where((x) => x.id == widget.id).firstOrNull;
+    if (l == null) return const GonePage(title: 'Leave', line: 'This letter was taken back.', action: 'See the other letters', link: AppLink(LinkKind.leave));
+    final people = context.campus.people;
+    final who = people.byId(l.personId), plan = CoverPlan(context.campus, l);
+    final waiting = l.status == LeaveStatus.pending;
+    final coverId = waiting ? (_pick == null ? l.coverId ?? plan.best : _pick!.$1) : l.coverId;
+    final cover = people.find(coverId);
+    final light = IndoorLight.of(context);
+    final days = l.days == 1 ? Fmt.date(l.from) : '${Fmt.date(l.from)} to ${Fmt.date(l.to)}';
+    final open = plan.classes.length;
+    final next = store.pending.where((x) => x.id != l.id).firstOrNull;
+
+    return ScenePage(
+      title: 'Leave for ${who.first}',
+      ink: light.ink,
+      edge: SceneEdge.flat,
+      height: 380,
+      share: .44,
+      picture: 186,
+      controller: _scroll,
+      headline: SceneTitle(
+        switch (l.status) {
+          LeaveStatus.pending => '${who.first} asks for ${l.days == 1 ? 'a day' : Fmt.plural(l.days, 'day')}',
+          LeaveStatus.approved => '${who.first} may go',
+          LeaveStatus.declined => '${who.first} stays',
+        },
+        above: days,
+        below: who.role != Role.teacher ? '${who.title}, no classes to cover.' : (open == 0 && plan.settled.isEmpty ? 'No class is touched.' : waiting ? '${Fmt.plural(open, 'class', 'classes')} would stand open.' : (cover == null ? 'The classes on those days are cancelled.' : '${cover.styled} steps in.')),
+        ink: light.ink,
+        size: MediaQuery.sizeOf(context).width < 380 ? 27 : 31,
+      ),
+      scene: (context, clear) => LeaveScene(asker: who, cover: l.status == LeaveStatus.declined || who.role != Role.teacher ? null : cover, gone: l.status == LeaveStatus.approved, board: _board(plan, who, now), clear: clear),
+      footer: waiting ? _decide(context, plan, l, cover) : _after(context, next),
+      children: [
+        const SizedBox(height: 22),
+        LeaveSlip(l),
+        const SizedBox(height: 12),
+        Text('${who.first} has ${store.balance(who.id)} of 12 days left this year.', style: T.small.tint(context.hues.inkSoft)),
+        if (waiting && plan.classes.isNotEmpty) ...[
+          SectionHead(open == 1 ? 'The class it touches' : 'The classes it touches'),
+          for (final (i, s) in plan.classes.indexed) _ClassLine(s, now: now, rule: i < open - 1, fate: _fate(plan, cover, s)),
+          const SectionHead('Who could take over'),
+          for (final p in plan.teachers) _CoverRow(p, line: plan.line(p), on: p.id == coverId, onTap: plan.classes.any((s) => plan.canTake(p, s)) ? () => _choose(p.id) : null),
+          _CoverRow(null, line: '${open == 1 ? 'It is' : 'They are'} cancelled and the students are told', on: coverId == null, onTap: () => _choose(null)),
+        ],
+        if (l.status == LeaveStatus.approved && plan.settled.isNotEmpty) ...[
+          const SectionHead('What happens to the classes'),
+          for (final (i, s) in plan.settled.indexed) _ClassLine(s, now: now, rule: i < plan.settled.length - 1, fate: s.cancelled ? null : people.find(s.teacherId)),
+          const SizedBox(height: 14),
+          Text('It is in the students’ Today already.', style: T.body.tint(context.hues.inkSoft)),
+          if (plan.settled.any((s) => s.slot.section == people.byId(Cast.student).section)) ...[
+            const SizedBox(height: 14),
+            const Handoff(to: Role.student, doing: 'to read about it', link: AppLink(LinkKind.inbox)),
+          ],
+        ],
+      ],
+    );
+  }
+
+  void _choose(String? id) {
+    Buzz.tick(context);
+    setState(() => _pick = (id,));
+  }
+
+  static Person? _fate(CoverPlan plan, Person? cover, ClassSession s) => cover != null && plan.canTake(cover, s) ? cover : null;
+
+  static (String, String) _board(CoverPlan plan, Person who, DateTime now) {
+    final s = plan.classes.firstOrNull ?? plan.settled.firstOrNull;
+    if (s == null) return (who.role == Role.teacher ? 'No class' : who.title, 'Away ${Fmt.onDay(plan.leave.from, now)}');
+    return (s.course.name, '${s.slot.section}, ${Fmt.weekdayShort(s.start)} ${Fmt.timeShort(s.start)}');
+  }
+
+  Widget _decide(BuildContext context, CoverPlan plan, Leave l, Person? cover) {
+    final takes = cover != null && plan.classes.any((s) => plan.canTake(cover, s));
+    return Row(children: [
+      Expanded(flex: 2, child: CampusButton('Decline', tone: Tone.quiet, onTap: () => _decline(context, l))),
+      const SizedBox(width: 10),
+      Expanded(
+        flex: 3,
+        child: CampusButton(
+          plan.classes.isEmpty ? 'Grant it' : (takes ? 'Grant, ${cover.first} steps in' : 'Grant and cancel'),
+          onTap: () => _grant(plan, takes ? cover.id : null),
+        ),
+      ),
+    ]);
+  }
+
+  Widget _after(BuildContext context, Leave? next) => next == null
+      ? CampusButton('Back', tone: Tone.quiet, onTap: () => Navigator.of(context).maybePop())
+      : CampusButton('Next, ${context.campus.people.byId(next.personId).styled}', onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => LeaveDeskPage(next.id))));
+
+  Future<void> _decline(BuildContext context, Leave l) async {
+    final who = context.campus.people.byId(l.personId);
+    final why = await showCampusSheet<String>(
+      context,
+      title: 'Why not these days?',
+      lead: '${who.first} gets your answer as a message.',
+      builder: (sheet) => Column(children: [
+        for (final (i, w) in const ['Too many people are away', 'It is an exam week', 'Nobody can take over', 'Let us find another day'].indexed)
+          CampusRow(title: w, rule: i < 3, trailing: Icon(Icons.chevron_right_rounded, color: sheet.hues.inkFaint), onTap: () => Navigator.pop(sheet, w)),
+      ]),
+    );
+    if (why == null || !context.mounted) return;
+    final c = context.campus, me = context.me;
+    c.leave.decide(l.id, approve: false);
+    c.chat.send(c.chat.between(me.id, who.id).id, me.id, 'I cannot give you leave ${Fmt.onDay(l.from, c.clock.now)}. $why.');
+    _show();
+  }
+}
+
+/// One class and what becomes of it: somebody's face, or cancelled.
+class _ClassLine extends StatelessWidget {
+  const _ClassLine(this.s, {required this.now, required this.rule, required this.fate});
+  final ClassSession s;
+  final DateTime now;
+  final bool rule;
+  final Person? fate;
+
+  @override
+  Widget build(BuildContext context) => CampusRow(
+        leading: SizedBox(width: 46, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(Fmt.timeShort(s.start), style: T.figure.size(19).tint(context.hues.ink)))),
+        title: '${s.course.name}, ${s.slot.section}',
+        sub: '${Fmt.day(s.date, now)}, ${s.room}',
+        rule: rule,
+        trailing: Swap(
+          alignment: Alignment.centerRight,
+          child: fate == null ? const Pill('Cancelled', key: ValueKey('off'), tone: PillTone.warn, icon: Icons.close_rounded) : Pill(fate!.first, key: ValueKey(fate!.id), tone: PillTone.good, icon: Icons.check_rounded),
+        ),
+      );
+}
+
+/// Somebody who could step in. Without a person, the choice to do without.
+class _CoverRow extends StatelessWidget {
+  const _CoverRow(this.who, {required this.line, required this.on, required this.onTap});
+  final Person? who;
+  final String line;
+  final bool on;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.hues, p = who;
+    return Semantics(
+      selected: on,
+      child: CampusRow(
+        leading: p == null ? const GlyphDisc(Icons.event_busy_rounded) : FaceAvatar.of(p),
+        title: p?.styled ?? 'Nobody',
+        sub: line,
+        faint: onTap == null,
+        rule: p != null,
+        onTap: onTap,
+        trailing: onTap == null ? null : Icon(on ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded, color: on ? h.bloomText : h.inkFaint),
+      ),
+    );
+  }
+}

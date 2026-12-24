@@ -1,0 +1,136 @@
+import 'dart:math' as math;
+
+import '../../../core/core.dart';
+import '../pulse/clock/room_light.dart';
+import '../pulse/clock/room_paint.dart';
+import '../pulse/clock/train.dart';
+import 'pot.dart';
+
+/// One applicant's file, to read. Its pot stands on the sill of the clock room
+/// as far as it has grown.
+class ApplicantPage extends StatelessWidget {
+  const ApplicantPage(this.id, {super.key});
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<AdmissionStore>();
+    final now = context.watchNow();
+    final a = store.all.where((x) => x.id == id).firstOrNull;
+    if (a == null) return const GonePage(title: 'Applicant', line: 'This file is not in the cabinet any more.', action: 'See all files', link: AppLink(LinkKind.applicant));
+    final programme = store.programme(a.programmeId);
+    const ink = Color(0xFFFFF4E2);
+    return ScenePage(
+      title: a.name,
+      ink: ink,
+      edge: SceneEdge.flat,
+      height: 380,
+      share: .46,
+      headline: SceneTitle(a.name, above: programme.name, below: _stands(store, a, now), ink: ink),
+      scene: (context, clear) => _Sill(a, clear: clear, hour: now.hour + now.minute / 60),
+      children: [
+        const SizedBox(height: 22),
+        Slip(
+          paper: Paper.buff,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SlipHead(title: 'Applicant file', number: a.admissionNo ?? a.id.toUpperCase(), issuer: 'Admissions'),
+            const SizedBox(height: 14),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              FaceAvatar(a.face, seed: stableHash(a.id), size: 72, radius: 6),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SlipField('Programme', programme.name, strong: true),
+                  const SizedBox(height: 8),
+                  SlipField('From', a.city),
+                ]),
+              ),
+            ]),
+            const SizedBox(height: 10),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: SlipField('Entrance score', a.score == 0 ? 'Not known yet' : '${a.score} of 100')),
+              const SizedBox(width: 16),
+              Expanded(child: SlipField('Heard of us', a.source)),
+            ]),
+            const SizedBox(height: 16),
+            Text('Papers, ${a.papersIn} of ${a.papers.length}', style: T.label.tint(Hues.slipInk)),
+            const SizedBox(height: 4),
+            for (final MapEntry(key: paper, value: there) in a.papers.entries)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(children: [
+                  Icon(there ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, size: 20, color: there ? const Color(0xFF1C6B3A) : Hues.slipInkSoft),
+                  const SizedBox(width: 9),
+                  Expanded(child: Text(paper, style: T.body.tint(there ? Hues.slipInk : Hues.slipInkSoft))),
+                  if (!there) Text('Missing', style: T.small.tint(Hues.slipInkSoft)),
+                ]),
+              ),
+            for (final n in a.notes) Padding(padding: const EdgeInsets.only(top: 10), child: SlipField('Note', n, maxLines: 4)),
+          ]),
+        ),
+        const SectionHead('Where it stands'),
+        Trail(_steps(context, store, a, now)),
+        if (!a.withdrawn && a.stage != Stage.enrolled) ...[
+          const SizedBox(height: 20),
+          Handoff(to: Role.admissions, doing: 'to move the file on', link: AppLink(LinkKind.applicant, a.id)),
+        ],
+      ],
+    );
+  }
+
+  static String _stands(AdmissionStore store, Applicant a, DateTime now) {
+    if (a.withdrawn) return 'Withdrawn. The pot stays empty.';
+    if (a.stage == Stage.enrolled) return 'Enrolled as ${a.admissionNo}.';
+    return switch (store.blocker(a)) {
+      final why? => '${a.stage.label}. $why.',
+      null => '${a.stage.label}. Ready for the next step.',
+    };
+  }
+
+  static List<TrailStep> _steps(BuildContext context, AdmissionStore store, Applicant a, DateTime now) {
+    final tashi = context.campus.people.persona(Role.admissions);
+    final sit = a.interviewAt;
+    bool past(Stage s) => a.stage.index >= s.index;
+    return [
+      TrailStep('Asked about ${store.programme(a.programmeId).short}', sub: '${Fmt.day(a.since, now)}, ${a.source.toLowerCase()}', done: true, icon: Icons.waving_hand_rounded),
+      TrailStep('Applied', sub: past(Stage.applied) ? '${a.papersIn} of ${a.papers.length} papers are in' : 'Has not sent the form yet', done: past(Stage.applied), icon: Icons.edit_document),
+      TrailStep('Papers checked', sub: past(Stage.verified) ? 'All of them are in order' : (store.blocker(a) ?? 'The counter looks at them next'), done: past(Stage.verified), who: tashi),
+      TrailStep('Seat offered', sub: past(Stage.offered) ? (sit == null ? 'After the interview' : 'Interview ${Fmt.onDay(sit, now)}') : (sit == null ? 'Needs an interview first' : 'Interview ${Fmt.dayTimeIn(sit, now)}'), done: past(Stage.offered), who: tashi),
+      a.withdrawn
+          ? const TrailStep('Withdrawn', sub: 'They will not join this year', done: true, stopped: true, icon: Icons.close_rounded)
+          : TrailStep('Enrolled', sub: a.admissionNo ?? 'Gets a number and a card', done: past(Stage.enrolled), icon: Icons.school_rounded),
+    ];
+  }
+}
+
+/// Five pots, one for each stage. Those ahead are still empty.
+class _Sill extends StatelessWidget {
+  const _Sill(this.a, {required this.clear, required this.hour});
+  final Applicant a;
+  final double clear;
+  final double hour;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final light = RoomLight(hour, dark: context.hues.dark);
+        final plan = TrainPlan(box.biggest, clear, clear);
+        return Stack(fit: StackFit.expand, children: [
+          RepaintBoundary(child: CustomPaint(painter: RoomPainter(plan, light, bare: true))),
+          LivePaint((canvas, size, time) {
+            final shelf = size.height - math.max(34, (size.height - clear) * .16);
+            final p = Paint();
+            canvas
+              ..drawRect(Rect.fromLTRB(0, shelf, size.width, shelf + 12), p..color = light.wood)
+              ..drawRect(Rect.fromLTRB(0, shelf + 9, size.width, shelf + 12), p..color = light.woodDark)
+              ..drawRect(Rect.fromLTRB(0, shelf + 12, size.width, shelf + 18), p..color = const Color(0x33150A1E));
+            final step = (size.width - 40) / Stage.values.length, room = shelf - clear;
+            for (final s in Stage.values) {
+              final now = s == a.stage, ahead = s.index > a.stage.index;
+              // Every plant has to fit under the headline.
+              final h = math.min(step * (now ? .98 : .74), room / (s.index < 2 ? 1.5 : 2.5));
+              paintPot(canvas, Offset(20 + step * (s.index + .5), shelf), h, s, on: light.on, ghost: ahead, dry: a.withdrawn, sway: math.sin(time * .9 + s.index) * .05);
+            }
+          }, of: (a.id, a.stage, a.withdrawn, light, clear, box.biggest)),
+        ]);
+      });
+}

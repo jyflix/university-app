@@ -1,0 +1,279 @@
+import 'dart:math' as math;
+
+import 'package:flutter/scheduler.dart';
+
+import '../../../core/core.dart';
+import 'names.dart';
+
+/// Everyone at the university as flowers on a pond, one for each role. The
+/// area of a flower follows the number of people. Tap one to see who they are;
+/// a finger drawn through the water pushes them about.
+class Pond extends StatefulWidget {
+  const Pond({super.key, required this.counts, required this.chosen, required this.onRole, required this.hour});
+  final Map<Role, int> counts;
+  final Role? chosen;
+  final ValueChanged<Role> onRole;
+  final double hour;
+
+  @override
+  State<Pond> createState() => _PondState();
+}
+
+class _PondState extends State<Pond> with SingleTickerProviderStateMixin {
+  /// Where each flower floats, as a share of the width and height.
+  static const _homes = {
+    Role.student: Offset(.29, .37),
+    Role.teacher: Offset(.68, .13),
+    Role.guardian: Offset(.89, .1),
+    Role.security: Offset(.88, .29),
+    Role.transport: Offset(.66, .355),
+    Role.warden: Offset(.87, .49),
+    Role.cafeteria: Offset(.645, .565),
+    Role.health: Offset(.4, .695),
+    Role.facilities: Offset(.87, .67),
+    Role.admissions: Offset(.62, .765),
+    Role.accounts: Offset(.15, .78),
+    Role.librarian: Offset(.84, .865),
+    Role.admin: Offset(.4, .855),
+  };
+
+  late final Ticker _ticker = createTicker(_float);
+  final _moved = ValueNotifier(0);
+  final _off = {for (final r in Role.values) r: Offset.zero};
+  final _speed = {for (final r in Role.values) r: Offset.zero};
+  Offset? _finger;
+  Duration _last = Duration.zero;
+  Size _size = Size.zero;
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _moved.dispose();
+    super.dispose();
+  }
+
+  double _radius(Role r) {
+    final most = math.min(_size.width * .255, 104.0);
+    return most * math.sqrt((widget.counts[r] ?? 0) / math.max(1, widget.counts[Role.student] ?? 1));
+  }
+
+  Offset _home(Role r) => Offset(_homes[r]!.dx * _size.width, _homes[r]!.dy * _size.height);
+
+  void _stir(PointerEvent e) {
+    if (context.calm) return;
+    _finger = e.localPosition;
+    if (!_ticker.isActive) {
+      _last = Duration.zero;
+      _ticker.start();
+    }
+  }
+
+  void _float(Duration at) {
+    final dt = math.min(.032, (at - _last).inMicroseconds / 1e6);
+    _last = at;
+    var still = _finger == null;
+    for (final r in Role.values) {
+      var push = _off[r]! * -26.0 - _speed[r]! * 3.4;
+      if (_finger case final f?) {
+        final away = _home(r) + _off[r]! - f, near = _radius(r) + 46;
+        // The heavy one hardly moves.
+        if (away.distance < near && away.distance > .1) push += away / away.distance * (near - away.distance) * (r == Role.student ? 5 : 46);
+      }
+      _speed[r] = _speed[r]! + push * dt;
+      _off[r] = _off[r]! + _speed[r]! * dt;
+      if (_off[r]!.distance > .3 || _speed[r]!.distance > 1) still = false;
+    }
+    if (still) _ticker.stop();
+    _moved.value++;
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 456,
+        child: LayoutBuilder(builder: (context, box) {
+          _size = box.biggest;
+          final water = _Water(widget.hour, dark: context.hues.dark);
+          return Listener(
+            onPointerDown: _stir,
+            onPointerMove: _stir,
+            onPointerUp: (_) => _finger = null,
+            onPointerCancel: (_) => _finger = null,
+            child: Stack(clipBehavior: Clip.none, children: [
+              Positioned.fill(child: LivePaint(water.paint, of: water)),
+              for (final MapEntry(key: role, value: count) in widget.counts.entries)
+                if (count > 0)
+                  Positioned(
+                    left: _home(role).dx - _reach(role),
+                    top: _home(role).dy - _radius(role) - 12,
+                    width: _reach(role) * 2,
+                    child: ValueListenableBuilder(
+                      valueListenable: _moved,
+                      builder: (context, _, child) => Transform.translate(offset: _off[role]!, child: child),
+                      child: _Floating(role, count, radius: _radius(role), water: water, chosen: widget.chosen == null ? null : widget.chosen == role, onTap: () => widget.onRole(role)),
+                    ),
+                  ),
+            ]),
+          );
+        }),
+      );
+
+  /// Half the width of what can be tapped: the flower, or its name.
+  double _reach(Role r) => math.max(44, _radius(r) + 10);
+}
+
+/// One flower on its leaf, with its name and number.
+class _Floating extends StatelessWidget {
+  const _Floating(this.role, this.count, {required this.radius, required this.water, required this.chosen, required this.onTap});
+  final Role role;
+  final int count;
+  final double radius;
+  final _Water water;
+
+  /// Null while no flower is chosen.
+  final bool? chosen;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = RoleLook.of(role);
+    return Press(
+      selected: chosen ?? false,
+      label: '${groupOf(role)}, $count',
+      onTap: () {
+        Buzz.tick(context);
+        onTap();
+      },
+      give: .94,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        SizedBox(
+          height: radius * 2 + 24,
+          width: double.infinity,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: chosen == false ? .3 : 1),
+            duration: context.motion(Moves.settle),
+            curve: Moves.ease,
+            builder: (context, open, _) => LivePaint((canvas, size, time) {
+              canvas.translate(size.width / 2, size.height / 2);
+              final turn = stableHash(role.name) % 628 / 100;
+              water.leaf(canvas, radius + 9, turn, bright: chosen ?? false);
+              paintBlossom(canvas, radius, look.flower, open: open, spin: turn + math.sin(time * .5 + turn) * .05);
+            }, of: (water, radius, open, chosen, role)),
+          ),
+        ),
+        MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.1,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text.rich(
+              TextSpan(text: '${groupOf(role)} ', children: [TextSpan(text: '$count', style: T.label.tint(_Water.foam))]),
+              maxLines: 1,
+              style: T.small.weight(560).tint(_Water.foam),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// The pond by the hour: teal by day, copper light at dusk, deep at night.
+@immutable
+class _Water {
+  const _Water(this.hour, {required this.dark});
+  final double hour;
+  final bool dark;
+
+  static const foam = Color(0xFFF6FFF6);
+
+  SkyTone get _sky => SkyTone.at(hour, dim: dark ? .3 : 0);
+  double get _night => math.max(_sky.night, dark ? .6 : 0);
+  Color _lit(Color day, Color night) => Color.lerp(day, night, _night)!;
+
+  Color get _deep => _lit(const Color(0xFF12616B), const Color(0xFF0E2B40));
+  Color get _shallow => _lit(const Color(0xFF1B727A), const Color(0xFF143850));
+
+  void leaf(Canvas canvas, double r, double turn, {required bool bright}) {
+    final p = Paint(), notch = turn + 1;
+    Path pad(double r) => Path()
+      ..moveTo(math.cos(notch) * r * .25, math.sin(notch) * r * .25)
+      ..arcTo(Rect.fromCircle(center: Offset.zero, radius: r), notch + .2, math.pi * 2 - .4, false)
+      ..close();
+    canvas.drawPath(pad(r).shift(const Offset(0, 4)), p..color = const Color(0x3806202B));
+    if (bright) canvas.drawPath(pad(r + 4), p..color = foam);
+    canvas.drawPath(pad(r), p..color = _lit(const Color(0xFF3F9A5B), const Color(0xFF23614C)));
+    final vein = Paint()
+      ..color = _lit(const Color(0xFF63B573), const Color(0xFF35795B))
+      ..strokeWidth = 1.4;
+    for (var i = 1; i < 9; i++) {
+      final a = notch + i * math.pi * 2 / 9;
+      canvas.drawLine(Offset.zero, Offset(math.cos(a), math.sin(a)) * r * .9, vein);
+    }
+  }
+
+  void paint(Canvas canvas, Size size, double time) {
+    final w = size.width, h = size.height, p = Paint();
+    // The bank dips in and out at both ends of the pond.
+    Path shore(double inset) {
+      final path = Path()..moveTo(0, 9 + inset);
+      for (var x = 0.0; x <= w; x += 6) {
+        path.lineTo(x, 9 + inset + math.sin(x / 47) * 6 + math.sin(x / 19 + 1) * 2);
+      }
+      for (var x = w; x >= 0; x -= 6) {
+        path.lineTo(x, h - 9 - inset + math.sin(x / 53 + 2) * 6 + math.sin(x / 21) * 2);
+      }
+      return path..close();
+    }
+
+    canvas
+      ..drawPath(shore(0), p..color = _lit(const Color(0xFF8CCB9B), const Color(0xFF1D4A45)))
+      ..save()
+      ..clipPath(shore(7))
+      ..drawRect(Offset.zero & size, p..color = _shallow)
+      ..drawOval(Rect.fromCenter(center: Offset(w * .3, h * .38), width: w * 1.1, height: h * .8), p..color = _deep)
+      ..drawOval(Rect.fromCenter(center: Offset(w * .86, h * .74), width: w * .9, height: h * .6), p..color = _deep);
+    final glint = Color.lerp(_shallow, _sky.low, .34)!;
+    final d = Dice(31);
+    for (var i = 0; i < 26; i++) {
+      final long = 16 + d.unit() * 34, y = h * d.unit(), x = (w + 120) * d.unit() - 60 + math.sin(time * .35 + i) * 9;
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, y, long, 2), const Radius.circular(1)), p..color = glint.withValues(alpha: .28 + .3 * math.sin(time * .8 + i * 1.7).abs()));
+    }
+    for (final (i, c) in const [Color(0xFFFF8A4C), Color(0xFFFFE3C2), Color(0xFFF2B33C)].indexed) {
+      _koi(canvas, size, time * .1 + i * 2.1, i, _lit(c, Color.lerp(c, const Color(0xFF14304A), .55)!), time);
+    }
+    canvas.restore();
+  }
+
+  /// A fish on its slow round below the leaves.
+  void _koi(Canvas canvas, Size size, double t, int i, Color color, double time) {
+    Offset at(double t) => Offset(size.width * (.5 + .44 * math.sin(t * (1 + i * .13))), size.height * (.6 + .33 * math.cos(t * (.8 + i * .21) + i)));
+    final here = at(t), way = at(t + .02) - here, wag = math.sin(time * 4 + i) * .22;
+    canvas
+      ..save()
+      ..translate(here.dx, here.dy)
+      ..rotate(way.direction);
+    final p = Paint()..color = color.withValues(alpha: .5);
+    canvas
+      ..drawPath(
+          Path()
+            ..moveTo(15, 0)
+            ..cubicTo(11, -7, -4, -6, -15, wag * 14)
+            ..cubicTo(-4, 6, 11, 7, 15, 0),
+          p)
+      ..drawPath(
+          Path()
+            ..moveTo(-12, wag * 11)
+            ..lineTo(-24, wag * 30 - 6)
+            ..lineTo(-20, wag * 24)
+            ..lineTo(-24, wag * 30 + 6)
+            ..close(),
+          p)
+      ..drawOval(const Rect.fromLTRB(1, -9, 6, 9), p)
+      ..restore();
+  }
+
+  @override
+  bool operator ==(Object other) => other is _Water && other.hour == hour && other.dark == dark;
+
+  @override
+  int get hashCode => Object.hash(hour, dark);
+}
