@@ -110,13 +110,13 @@ class _Waste extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final waste = context.watch<CanteenStore>().waste;
-    if (waste.length != weekdays.length) return const SizedBox.shrink();
+    final canteen = context.watch<CanteenStore>();
+    final waste = canteen.waste, days = wasteDays(canteen, context.watchNow());
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SectionHead('Food thrown away'),
-      Text(wasteAdvice(waste), style: T.body.size(16)),
+      Text(wasteAdvice(waste, days), style: T.body.size(16)),
       const SizedBox(height: 14),
-      Columns(values: waste, labels: weekdays, format: kilos, goal: wasteGoal, goalLabel: 'Goal ${wasteGoal.round()} kg', initial: worstDay(waste), name: 'Kilos of food thrown away, Monday to Sunday'),
+      Columns(values: waste, labels: [for (final d in days) Fmt.weekdayShort(d)], format: kilos, goal: wasteGoal, goalLabel: 'Goal ${wasteGoal.round()} kg', initial: worstDay(waste), name: 'Kilos of food thrown away in the last seven days'),
     ]);
   }
 }

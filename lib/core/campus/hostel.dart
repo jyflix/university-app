@@ -19,6 +19,10 @@ enum PassStatus { requested, consented, approved, out, returned, declined, cance
 /// there.
 typedef Handwriting = List<List<(double x, double y, double wide)>>;
 
+/// Where the middle of a stamp came down on a slip, as a share of its width and
+/// height, and how far the stamp was turned.
+typedef StampMark = ({double x, double y, double turn});
+
 /// The canary slip. One pass travels through four pairs of hands: the student
 /// fills it in, the guardian signs, the warden stamps, the gate punches it.
 class Outpass {
@@ -35,6 +39,7 @@ class Outpass {
     this.consentAt,
     this.ink,
     this.approvedAt,
+    this.stamp,
     this.outAt,
     this.inAt,
     this.declinedBy,
@@ -59,6 +64,9 @@ class Outpass {
 
   /// Warden stamped.
   DateTime? approvedAt;
+
+  /// How the stamp came down. Null when it sits in its ring.
+  StampMark? stamp;
 
   /// Punched at the gate on the way out and on the way in.
   DateTime? outAt;
@@ -166,12 +174,13 @@ class OutpassStore extends CampusStore {
     commit();
   }
 
-  void approve(String id) {
+  void approve(String id, {StampMark? stamp}) {
     final p = byId(id);
     if (p.status != PassStatus.consented && p.status != PassStatus.requested) return;
     p
       ..status = PassStatus.approved
-      ..approvedAt = now;
+      ..approvedAt = now
+      ..stamp = stamp;
     final who = campus.people.byId(p.studentId);
     campus.inbox.send(
         to: p.studentId,
@@ -287,6 +296,7 @@ class OutpassStore extends CampusStore {
                   [for (final (x, y, w) in s) ...[_tenth(x), _tenth(y), _tenth(w)]],
               ],
               'a': toMs(p.approvedAt),
+              'st': p.stamp == null ? null : [p.stamp!.x, p.stamp!.y, p.stamp!.turn],
               'o': toMs(p.outAt),
               'i': toMs(p.inAt),
               'db': p.declinedBy?.name,
@@ -314,6 +324,7 @@ class OutpassStore extends CampusStore {
                 consentAt: fromMs(j['c']),
                 ink: _inkOf(j['ink'] as List?),
                 approvedAt: fromMs(j['a']),
+                stamp: switch (j['st']) { [final num x, final num y, final num turn] => (x: x.toDouble(), y: y.toDouble(), turn: turn.toDouble()), _ => null },
                 outAt: fromMs(j['o']),
                 inAt: fromMs(j['i']),
                 declinedBy: j['db'] == null ? null : enumOf(Role.values, j['db'], Role.warden),
@@ -406,7 +417,15 @@ class HostelStore extends CampusStore {
     commit();
   }
 
+  /// Goes on with a roll that was closed too early.
   void reopenRoll() {
+    rollClosedAt = null;
+    commit();
+  }
+
+  /// Rings the bell for a new night: nobody has been counted yet.
+  void startRoll() {
+    _roll.clear();
     rollClosedAt = null;
     commit();
   }

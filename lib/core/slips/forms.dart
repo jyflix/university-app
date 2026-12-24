@@ -70,9 +70,10 @@ class OutpassSlip extends StatelessWidget {
     final guardian = context.campus.people.find(who.guardianId)?.name ?? 'Guardian';
     final now = context.watchNow();
     final late = pass.lateAt(now);
+    final mark = pass.stamp;
     final stamp = switch (pass.status) {
       PassStatus.declined => const RubberStamp('DECLINED', color: Hues.stampRed, size: 21),
-      _ => RubberStamp.round('APPROVED', rim: 'GULMOHAR UNIVERSITY HOSTELS', sub: Fmt.dayMonth(pass.approvedAt ?? now).toUpperCase(), size: 104),
+      _ => RubberStamp.round('APPROVED', rim: 'GULMOHAR UNIVERSITY HOSTELS', sub: Fmt.dayMonth(pass.approvedAt ?? now).toUpperCase(), size: 104, angle: mark?.turn ?? -.2),
     };
     if (compact) {
       return Slip(
@@ -101,6 +102,7 @@ class OutpassSlip extends StatelessWidget {
           down: pass.approvedAt != null || pass.status == PassStatus.declined,
           stamp: stamp,
           corner: pass.status == PassStatus.declined ? const Offset(14, 44) : const Offset(16, 12),
+          spot: mark == null || pass.status == PassStatus.declined ? null : Offset(mark.x, mark.y),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

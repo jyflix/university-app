@@ -1,5 +1,6 @@
 import '../../../core/core.dart';
 import '../../shared/requests/repairs/job_form.dart';
+import '../repairs/give_page.dart';
 import '../rooms/residents_page.dart';
 import '../round/roll_call.dart';
 import '../word/word_form.dart';
@@ -167,7 +168,7 @@ class HousePads extends StatelessWidget {
         padding: const EdgeInsets.only(top: Gap.section),
         child: PadTray([
           Pad('A word to the house', icon: Icons.campaign_rounded, paper: Paper.white, onTap: onWord),
-          Pad('A repair', icon: Icons.handyman_rounded, paper: Paper.buff, onTap: (sheet) => sheet.pushPaper(const JobForm(), paper: Paper.buff)),
+          Pad('A repair', icon: Icons.handyman_rounded, paper: Paper.buff, onTap: (sheet) => sheet.pushPaper(const JobForm(after: GivePage.new), paper: Paper.buff)),
           Pad('Expect a visitor', icon: Icons.person_add_rounded, paper: Paper.lilac, onTap: (sheet) => sheet.openLink(const AppLink(LinkKind.visitor))),
         ]),
       );

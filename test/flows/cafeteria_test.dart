@@ -225,7 +225,9 @@ void main() {
     await tester.tap(find.bySemanticsLabel('${second.name}, $sold sold'), warnIfMissed: false);
     await settle(tester);
     expect(find.textContaining('$sold portions at'), findsOneWidget);
-    expect(wasteAdvice(const [4, 5, 13, 2, 2, 2, 2]), startsWith('Cook 10 plates fewer on Wednesday'));
+    final days = wasteDays(c.canteen, c.clock.now);
+    expect([for (final d in days) Fmt.weekdayShort(d)], ['Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon']);
+    expect(wasteAdvice(const [4, 5, 13, 2, 2, 2, 2], days), startsWith('Cook 10 plates fewer on Thursday'));
   });
 
   testWidgets('an order opens from a link, a lost one says so, other links are left alone', (tester) async {

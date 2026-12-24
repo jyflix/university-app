@@ -1,7 +1,6 @@
 import '../../../core/core.dart';
 import '../house/house_look.dart';
 import '../round/roll_call.dart';
-import '../slips/pass_facts.dart';
 import 'pass_record.dart';
 import 'room_scene.dart';
 
@@ -105,9 +104,9 @@ class _Resident extends StatelessWidget {
             ]),
             rule: false,
           ),
-          FactLine('Phone', p.phone, rule: false),
-          if (guardian != null) FactLine('Guardian', '${guardian.name}, ${guardian.phone}', rule: false),
-          FactLine('Passes', PassRecord(c, p.id).line, rule: false),
+          Fact('Phone', p.phone),
+          if (guardian != null) Fact('Guardian', '${guardian.name}, ${guardian.phone}'),
+          Fact('Passes', PassRecord(c, p.id).line),
           Align(
             alignment: Alignment.centerLeft,
             child: Resize(

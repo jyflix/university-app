@@ -59,7 +59,7 @@ class _Follow extends StatelessWidget {
       children: [
         SlipHero(id: '${LinkKind.outpass}-${pass.id}', child: OutpassSlip(pass)),
         const SizedBox(height: 24),
-        passHands(context, pass),
+        Hands.outpass(context, pass),
         const SizedBox(height: 20),
         Text(_line(who, now, late), style: T.body.size(16.5).tint(context.hues.inkSoft)),
         if (pass.status == PassStatus.requested && guardian != null) ...[

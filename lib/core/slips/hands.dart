@@ -34,14 +34,16 @@ class Hands extends StatelessWidget {
   const Hands(this.hands, {super.key});
   final List<Hand> hands;
 
-  /// The four pairs of hands on an outpass.
+  /// The four pairs of hands on an outpass. Residents without a guardian on
+  /// file have one pair fewer.
   factory Hands.outpass(BuildContext context, Outpass p) {
     final people = context.campus.people;
     final who = people.byId(p.studentId);
+    final guardian = people.find(who.guardianId);
     final declinedBy = p.status == PassStatus.declined ? p.declinedBy : null;
     return Hands([
       Hand(who, 'Asked', p.requestedAt),
-      Hand(people.find(who.guardianId) ?? people.persona(Role.guardian), declinedBy == Role.guardian ? 'Declined' : (p.consentAt == null ? 'Signs' : 'Signed'), p.consentAt, stopped: declinedBy == Role.guardian),
+      if (guardian != null) Hand(guardian, declinedBy == Role.guardian ? 'Declined' : (p.consentAt == null ? 'Signs' : 'Signed'), p.consentAt, stopped: declinedBy == Role.guardian),
       Hand(people.persona(Role.warden), declinedBy == Role.warden ? 'Declined' : (p.approvedAt == null ? 'Stamps' : 'Stamped'), p.approvedAt, stopped: declinedBy == Role.warden),
       Hand(people.persona(Role.security), p.outAt == null ? 'Opens the gate' : 'Opened the gate', p.outAt),
     ]);

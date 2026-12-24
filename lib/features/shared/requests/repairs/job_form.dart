@@ -4,10 +4,13 @@ import 'job_page.dart';
 
 /// Fills in the buff job card. Pointing at the broken part writes most of it.
 class JobForm extends StatefulWidget {
-  const JobForm({super.key, this.kind});
+  const JobForm({super.key, this.kind, this.after = JobPage.new});
 
   /// Already pointed at, in the room.
   final JobKind? kind;
+
+  /// What opens once the card is torn off.
+  final Widget Function(String jobId) after;
 
   @override
   State<JobForm> createState() => _JobFormState();
@@ -64,7 +67,7 @@ class _JobFormState extends State<JobForm> {
       send: 'Tear off and send',
       onSend: (context) {
         final job = campus.jobs.raise(kind: _kind!, title: _what!, detail: _more.text.trim(), place: _where!, placeId: _place!.id, by: context.me.id, urgent: _urgent!);
-        Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => JobPage(job.id)));
+        Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => widget.after(job.id)));
       },
       ready: (context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Then it is out of your hands', style: T.title.size(23)),

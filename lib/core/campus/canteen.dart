@@ -36,7 +36,7 @@ enum OrderStatus { placed, cooking, ready, collected, cancelled }
 
 /// The pink token.
 class Order {
-  Order({required this.id, required this.token, required this.personId, required this.lines, required this.total, required this.placedAt, this.status = OrderStatus.placed, this.note = '', this.startedAt, this.readyAt, this.collectedAt, this.rating});
+  Order({required this.id, required this.token, required this.personId, required this.lines, required this.total, required this.placedAt, this.status = OrderStatus.placed, this.note = '', this.cash = false, this.startedAt, this.readyAt, this.collectedAt, this.rating});
   final String id;
   final int token;
   final String personId;
@@ -46,6 +46,9 @@ class Order {
   final int total;
   final DateTime placedAt;
   final String note;
+
+  /// Paid at the counter, not from a wallet.
+  final bool cash;
   OrderStatus status;
   DateTime? startedAt;
   DateTime? readyAt;
@@ -88,7 +91,8 @@ class CanteenStore extends CampusStore {
   final Map<Meal, Map<String, bool>> _coming = {for (final m in Meal.values) m: {}};
   final Map<Meal, int> _baseCount = {};
 
-  /// Food thrown away this week in kilograms, Monday first.
+  /// Food thrown away on each of the last seven days in kilograms, yesterday
+  /// last.
   final List<double> waste = [];
 
   Dish dish(String id) => menu.firstWhere((d) => d.id == id);
@@ -128,17 +132,15 @@ class CanteenStore extends CampusStore {
   /// refuses: too little money, or over the daily limit.
   Order? place(String personId, Map<String, int> lines, {String note = ''}) {
     final total = priceOf(lines);
-    if (lines.isEmpty || !campus.wallet.pay(personId, total, 'Annapurna Canteen')) return null;
-    lines.forEach((id, n) => dish(id).stock = (dish(id).stock - n).clamp(0, 999));
-    final o = Order(id: campus.nextId('or'), token: ++_token, personId: personId, lines: Map.of(lines), total: total, placedAt: now, note: note);
-    orders.insert(0, o);
-    commit();
-    return o;
+    return lines.isEmpty || !campus.wallet.pay(personId, total, 'Annapurna Canteen') ? null : _add(personId, lines, note, cash: false);
   }
 
-  /// Adds a walk-in order at the counter, without touching a wallet.
-  Order walkIn(String personId, Map<String, int> lines, {String note = ''}) {
-    final o = Order(id: campus.nextId('or'), token: ++_token, personId: personId, lines: Map.of(lines), total: priceOf(lines), placedAt: now, note: note);
+  /// Adds an order paid at the counter, without touching a wallet.
+  Order walkIn(String personId, Map<String, int> lines, {String note = ''}) => _add(personId, lines, note, cash: true);
+
+  Order _add(String personId, Map<String, int> lines, String note, {required bool cash}) {
+    lines.forEach((id, n) => dish(id).stock = (dish(id).stock - n).clamp(0, 999));
+    final o = Order(id: campus.nextId('or'), token: ++_token, personId: personId, lines: Map.of(lines), total: priceOf(lines), placedAt: now, note: note, cash: cash);
     orders.insert(0, o);
     commit();
     return o;
@@ -172,13 +174,22 @@ class CanteenStore extends CampusStore {
     commit();
   }
 
-  /// Cancels an order that is not cooking yet and returns the money.
-  void cancel(String id) {
+  /// Cancels an order that is not cooking yet and returns the money. Whoever
+  /// ordered hears [why] when the kitchen does it.
+  void cancel(String id, {String? why}) {
     final o = order(id);
     if (o.status != OrderStatus.placed) return;
     o.status = OrderStatus.cancelled;
     o.lines.forEach((dishId, n) => dish(dishId).stock += n);
-    campus.wallet.refund(o.personId, o.total, 'Cancelled token ${o.token}');
+    if (!o.cash) campus.wallet.refund(o.personId, o.total, 'Cancelled token ${o.token}');
+    if (why != null && campus.people.find(o.personId) != null) {
+      campus.inbox.send(
+          to: o.personId,
+          glyph: InboxGlyph.food,
+          title: 'Token ${o.token} is cancelled',
+          body: '$why ${o.cash ? 'The counter has ₹${o.total} for you.' : '₹${o.total} is back in your wallet.'}',
+          link: AppLink(LinkKind.order, o.id));
+    }
     commit();
   }
 
@@ -337,6 +348,7 @@ class CanteenStore extends CampusStore {
               'sum': o.total,
               'at': toMs(o.placedAt),
               'n': o.note,
+              'cash': o.cash,
               's': o.status.name,
               'st': toMs(o.startedAt),
               'rd': toMs(o.readyAt),
@@ -381,6 +393,7 @@ class CanteenStore extends CampusStore {
                 total: j['sum'] as int,
                 placedAt: fromMs(j['at'])!,
                 note: j['n'] as String,
+                cash: j['cash'] as bool,
                 status: enumOf(OrderStatus.values, j['s'], OrderStatus.placed),
                 startedAt: fromMs(j['st']),
                 readyAt: fromMs(j['rd']),

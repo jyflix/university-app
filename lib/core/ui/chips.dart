@@ -110,7 +110,7 @@ class _ChoiceBarState<V> extends State<ChoiceBar<V>> with SingleTickerProviderSt
                           duration: context.motion(Moves.brisk),
                           style: T.style(14.5, i == _index ? 680 : 540, width: i == _index ? 102 : 96, height: 1.1).tint(i == _index ? h.ink : h.inkSoft),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Flexible(child: Text(e.value, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                            Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(e.value, maxLines: 1))),
                             if ((widget.counts?[e.key] ?? 0) > 0) ...[
                               const SizedBox(width: 5),
                               Text('${widget.counts![e.key]}', style: T.style(13, 700, width: 88, height: 1.1).tint(h.bloomText)),

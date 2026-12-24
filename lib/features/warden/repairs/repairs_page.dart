@@ -1,6 +1,7 @@
 import '../../../core/core.dart';
 import '../../shared/requests/repairs/job_form.dart';
 import 'crew_scene.dart';
+import 'give_page.dart';
 import 'job_card.dart';
 import 'job_deck.dart';
 
@@ -55,7 +56,7 @@ class _RepairsPageState extends State<RepairsPage> {
       for (final (i, p) in crew.indexed) _CrewRow(p, rule: i < crew.length - 1),
       _Rated([for (final j in jobs.all) if (j.rating != null) j]),
       const SizedBox(height: 26),
-      Builder(builder: (sheet) => CampusButton('Report something broken', icon: Icons.handyman_rounded, tone: Tone.quiet, onTap: () => sheet.pushPaper(const JobForm(), paper: Paper.buff))),
+      Builder(builder: (sheet) => CampusButton('Report something broken', icon: Icons.handyman_rounded, tone: Tone.quiet, onTap: () => sheet.pushPaper(const JobForm(after: GivePage.new), paper: Paper.buff))),
     ];
     if (widget.pushed) return ScenePage(title: 'Repairs', headline: headline, edge: SceneEdge.flat, scene: (_, clear) => scene(clear), children: children);
     return SceneHome(title: 'Repairs', headline: IgnorePointer(child: headline), edge: SceneEdge.flat, scene: scene(SceneTitle.clearOf(context, headline)), children: children);

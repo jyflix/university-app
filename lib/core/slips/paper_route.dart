@@ -72,7 +72,8 @@ extension PaperNavigation on BuildContext {
 }
 
 /// Lets a compact slip in a list grow into the full slip on its own page. Wrap
-/// both, with the same [id].
+/// both, with the same [id]. The slip is built twice while it grows, so a
+/// [GlobalKey] goes on this widget, never inside it.
 class SlipHero extends StatelessWidget {
   const SlipHero({super.key, required this.id, required this.child});
   final String id;

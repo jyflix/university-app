@@ -112,6 +112,14 @@ class HealthStore extends CampusStore {
           body: 'Signed by ${campus.people.persona(Role.health).styled}.',
           link: AppLink(LinkKind.visit, id));
     }
+    if (restDays > 0 && p.room != null) {
+      campus.inbox.send(
+          to: Cast.warden,
+          glyph: InboxGlyph.health,
+          title: '${p.name} rests for $restDays ${restDays == 1 ? 'day' : 'days'}',
+          body: 'Room ${p.room}. Signed by ${campus.people.persona(Role.health).styled}.',
+          link: AppLink(LinkKind.visit, id));
+    }
     commit();
   }
 

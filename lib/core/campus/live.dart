@@ -79,7 +79,8 @@ class LiveCampus {
     }
     final waiting = canteen.withStatus(OrderStatus.placed).length;
     if (_every(cooking ? 7 : 5, 2) && waiting < (cooking ? 5 : 3)) {
-      final dishes = [for (final d in canteen.menu) if (!d.soldOut) d];
+      // Nobody else takes the last portions.
+      final dishes = [for (final d in canteen.menu) if (d.stock > 8) d];
       if (dishes.isEmpty) return;
       final people = campus.people.students.where((p) => p.id != Cast.student).toList();
       final lines = {_pick(dishes).id: 1 + _dice.nextInt(2), if (_dice.nextBool()) _pick(dishes).id: 1};

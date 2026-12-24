@@ -173,7 +173,7 @@ class _RoundStampPainter extends CustomPainter {
 /// Brings a stamp down on its child. When [down] turns true the stamp drops,
 /// hits, and the paper jumps. If [down] is true from the start it is just there.
 class Stamped extends StatefulWidget {
-  const Stamped({super.key, required this.down, this.says, required this.stamp, required this.child, this.at = const Alignment(.8, .6), this.corner, this.onHit});
+  const Stamped({super.key, required this.down, this.says, required this.stamp, required this.child, this.at = const Alignment(.8, .6), this.corner, this.spot, this.onHit});
   final bool down;
 
   /// What the stamp says, for a paper that is stamped more than once. When this
@@ -188,6 +188,10 @@ class Stamped extends StatefulWidget {
   /// Exact distance of the stamp from the right and bottom edges. Use it with
   /// a [StampSpot] in the form, so ink never covers writing.
   final Offset? corner;
+
+  /// Where the middle of the stamp lands, as a share of the child's width and
+  /// height. Ink that misses the paper is not seen.
+  final Offset? spot;
   final VoidCallback? onHit;
 
   @override
@@ -255,7 +259,16 @@ class _StampedState extends State<Stamped> with SingleTickerProviderStateMixin {
                 children: [
                   child!,
                   if (t > 0)
-                    if (widget.corner case final corner?)
+                    if (widget.spot case final spot?)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: ClipRect(
+                            clipBehavior: t < _impact ? Clip.none : Clip.hardEdge,
+                            child: CustomSingleChildLayout(delegate: _SpotLayout(spot), child: _falling(t, drop, after)),
+                          ),
+                        ),
+                      )
+                    else if (widget.corner case final corner?)
                       Positioned(right: corner.dx, bottom: corner.dy, child: IgnorePointer(child: _falling(t, drop, after)))
                     else
                       Positioned.fill(child: IgnorePointer(child: Align(alignment: widget.at, child: _falling(t, drop, after)))),
@@ -265,6 +278,20 @@ class _StampedState extends State<Stamped> with SingleTickerProviderStateMixin {
           );
         },
       );
+}
+
+class _SpotLayout extends SingleChildLayoutDelegate {
+  const _SpotLayout(this.spot);
+  final Offset spot;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) => const BoxConstraints();
+
+  @override
+  Offset getPositionForChild(Size size, Size child) => Offset(size.width * spot.dx, size.height * spot.dy) - child.center(Offset.zero);
+
+  @override
+  bool shouldRelayout(_SpotLayout old) => old.spot != spot;
 }
 
 /// The blank circle on a form where a seal will go.

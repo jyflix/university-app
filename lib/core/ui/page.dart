@@ -56,7 +56,7 @@ class CampusPage extends StatelessWidget {
               slivers: [
                 SliverPersistentHeader(
                   pinned: true,
-                  delegate: _TitleBar(title: title, actions: actions, top: media.padding.top, scale: scale, ground: back, onBack: onBack ?? (Navigator.of(context).canPop() ? () => Navigator.of(context).maybePop() : null)),
+                  delegate: _TitleBar(title: title, actions: actions, top: media.padding.top, scale: scale, ground: back, onBack: onBack ?? (ModalRoute.canPopOf(context) ?? false ? () => Navigator.of(context).maybePop() : null)),
                 ),
                 if (lead != null)
                   SliverPadding(

@@ -37,12 +37,7 @@ class RollCall {
   /// Clears the marks of an earlier night and rings the bell.
   static void begin(Campus c) {
     if (closedTonight(c)) return;
-    if (!c.hostel.rollOpen) {
-      c.hostel.reopenRoll();
-      for (final p in c.hostel.residents) {
-        if (c.hostel.rollOf(p.id) != null) c.hostel.untick(p.id);
-      }
-    }
+    if (!c.hostel.rollOpen) c.hostel.startRoll();
     if (c.hostel.rollCounted == 0) gather(c, .93);
   }
 

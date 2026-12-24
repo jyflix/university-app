@@ -47,7 +47,7 @@ class _NoteFormState extends State<NoteForm> {
       toDoes: 'came in with: ${_lower(widget.visit.reason)}',
       send: 'Sign and tear off',
       // The page underneath sees that the note is done and shows it.
-      onSend: (context) => signNote(context.campus, widget.visit, note: _note, medicines: [..._medicines], restDays: _rest!, temperature: _temperature),
+      onSend: (context) => context.campus.health.finish(widget.visit.id, note: _note, medicines: [..._medicines], restDays: _rest!, temperature: _temperature),
       ready: (_) => _Ready(_who, rest ?? 0),
       steps: [
         SlipStep(

@@ -128,7 +128,7 @@ class _StampPageState extends State<StampPage> with SingleTickerProviderStateMix
             Swap(
               child: done
                   ? Column(key: const ValueKey('next'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      passHands(context, pass),
+                      Hands.outpass(context, pass),
                       const SizedBox(height: 18),
                       Handoff(to: Role.security, doing: 'to open the gate', link: AppLink(LinkKind.outpass, pass.id)),
                     ])

@@ -6,8 +6,8 @@ const plateKilos = .3;
 /// Most the mess wants to throw away on one day.
 const wasteGoal = 10.0;
 
-const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const _longDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+/// The days the bin was weighed, yesterday last.
+List<DateTime> wasteDays(CanteenStore canteen, DateTime now) => [for (var i = canteen.waste.length; i > 0; i--) DateTime(now.year, now.month, now.day - i)];
 
 /// Minutes from paying to the bell, over everything that got ready today. Null
 /// before the first one did.
@@ -30,9 +30,9 @@ int worstDay(List<double> waste) {
 String kilos(num kg) => '${kg.toStringAsFixed(1)} kg';
 
 /// One thing to do about it.
-String wasteAdvice(List<double> waste) {
+String wasteAdvice(List<double> waste, List<DateTime> days) {
   final i = worstDay(waste), kg = waste[i];
   if (kg <= wasteGoal) return 'Every day stayed under the goal. Keep cooking like this.';
   final fewer = ((kg - wasteGoal) / plateKilos).ceil();
-  return 'Cook $fewer plates fewer on ${_longDays[i]} and it meets the goal. ${kilos(kg)} went to waste then, about ${(kg / plateKilos).round()} plates at 300 g each.';
+  return 'Cook $fewer plates fewer on ${Fmt.weekday(days[i])} and it meets the goal. ${kilos(kg)} went to waste then, about ${(kg / plateKilos).round()} plates at 300 g each.';
 }

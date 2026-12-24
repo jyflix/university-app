@@ -33,10 +33,7 @@ class _WalkInPageState extends State<WalkInPage> {
   }
 
   void _take() {
-    final canteen = context.campus.canteen;
-    final o = canteen.walkIn(_who?.id ?? walkInId, _lines);
-    // A walk-in does not touch the stock by itself.
-    _lines.forEach((id, n) => canteen.setStock(id, canteen.dish(id).stock - n));
+    final o = context.campus.canteen.walkIn(_who?.id ?? walkInId, _lines);
     Buzz.thud(context);
     setState(() => _order = o);
   }

@@ -103,20 +103,32 @@ class GlyphDisc extends StatelessWidget {
 
 /// A label with its value on the right, for summaries.
 class Fact extends StatelessWidget {
-  const Fact(this.label, this.value, {super.key, this.strong = false, this.valueColor});
+  const Fact(this.label, this.value, {super.key, this.strong = false, this.valueColor, this.rule = false});
   final String label;
   final String value;
   final bool strong;
   final Color? valueColor;
 
+  /// Draws a line below, for a list of them.
+  final bool rule;
+
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Text(label, style: T.body.tint(context.hues.inkSoft))),
-          const SizedBox(width: 16),
-          Flexible(child: Text(value, textAlign: TextAlign.right, style: (strong ? T.lead.weight(720) : T.body.weight(580)).tint(valueColor ?? context.hues.ink))),
-        ]),
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(border: rule ? Border(bottom: BorderSide(color: context.hues.line)) : null),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: LayoutBuilder(
+            builder: (context, box) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: Text(label, style: T.body.tint(context.hues.inkSoft))),
+              const SizedBox(width: 16),
+              // A short value leaves its room to the label.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: box.maxWidth * .6),
+                child: Text(value, textAlign: TextAlign.right, style: (strong ? T.lead.weight(720) : T.body.weight(580)).tint(valueColor ?? context.hues.ink)),
+              ),
+            ]),
+          ),
+        ),
       );
 }
 
