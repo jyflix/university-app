@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import '../../../core/core.dart';
-import '../eager_drag.dart';
 import 'kite_flight.dart';
 import 'kite_paint.dart';
 import 'roof_paint.dart';

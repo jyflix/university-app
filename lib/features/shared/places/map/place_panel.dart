@@ -5,7 +5,6 @@ import 'campus_life.dart';
 import 'campus_view.dart';
 import 'layout.dart';
 import 'place_now.dart';
-import '../resize.dart';
 
 /// The sheet at the foot of the map: what a place is, what is happening there
 /// now, and the walk to it. Drag it down to put it away.

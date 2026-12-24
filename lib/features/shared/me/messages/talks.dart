@@ -1,14 +1,5 @@
 import '../../../../core/core.dart';
 
-/// Conversations of [me] that have at least one line, newest first.
-List<ChatThread> talksOf(ChatStore chat, String me) => [
-      for (final t in chat.threads)
-        if (t.lines.isNotEmpty && t.members.contains(me)) t
-    ]..sort((a, b) => b.lines.last.at.compareTo(a.lines.last.at));
-
-/// How many conversations have something new for [me].
-int unreadTalks(ChatStore chat, String me) => talksOf(chat, me).where((t) => t.unread(me) > 0).length;
-
 /// Three or four things [me] might say next. They answer what [other] said
 /// last, or open the conversation when nothing waits for an answer.
 List<String> quickReplies({required Person me, required Person other, required ChatLine? last}) {

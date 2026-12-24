@@ -1,5 +1,4 @@
 import '../../../../core/core.dart';
-import '../messages/talks.dart';
 import 'mail_row.dart';
 import 'petal_fall.dart';
 
@@ -18,7 +17,7 @@ class InboxPage extends StatelessWidget {
     for (final i in all) {
       days.putIfAbsent(dateOnly(i.at), () => []).add(i);
     }
-    final talks = unreadTalks(context.watch<ChatStore>(), me.id);
+    final talks = context.watch<ChatStore>().unread(me.id);
     return PetalFall(
       child: CampusPage(
         title: 'Inbox',

@@ -15,20 +15,6 @@ Offset iso(double p, double q, [double z = 0]) => Offset(p - q, (p + q) / 2 - z)
 /// The plan point on the ground under a point of the drawing.
 Offset planAt(Offset o) => Offset(o.dy + o.dx / 2, o.dy - o.dx / 2);
 
-/// The light on the campus. By day and night it is the light of the sky. At
-/// sunrise and sunset walls turn rosy and shadows violet, where a plain wash of
-/// orange would turn the lawns to mud.
-class CampusLight extends SkyTone {
-  CampusLight(SkyTone sky) : super(sky.top, sky.middle, sky.low, sky.night, glow: sky.glow);
-
-  @override
-  Color on(Color color, [double strength = 1]) {
-    final g = glow * strength;
-    final lit = Color.from(alpha: color.a, red: math.min(1, color.r * (1 + .05 * g)), green: color.g * (1 - .16 * g), blue: color.b * (1 - .13 * g));
-    return Color.lerp(lit, Color.lerp(const Color(0xFF16143A), const Color(0xFF43246E), g)!.withValues(alpha: color.a), night * (.66 - .1 * g) * strength)!;
-  }
-}
-
 /// Paints solids seen from the hill. Light comes from the left: south walls are
 /// bright, east walls are in shade.
 class IsoBrush {

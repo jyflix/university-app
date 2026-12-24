@@ -141,11 +141,16 @@ class TimetableStore extends CampusStore {
     return ClassSession(slot, course(slot.code), day, _changes[key]);
   }
 
+  /// Null when there is no such class.
   ClassSession? sessionById(String id) {
     final cut = id.indexOf('@');
     if (cut < 0) return null;
-    final parts = id.substring(cut + 1).split('-').map(int.parse).toList();
-    return session(slot(id.substring(0, cut)), DateTime(parts[0], parts[1], parts[2]));
+    final parts = [for (final p in id.substring(cut + 1).split('-')) int.tryParse(p)];
+    final at = slots.where((s) => s.id == id.substring(0, cut)).firstOrNull;
+    return switch (parts) {
+      [final y?, final m?, final d?] when at != null => session(at, DateTime(y, m, d)),
+      _ => null,
+    };
   }
 
   /// Classes of one [section] on [date], in time order.

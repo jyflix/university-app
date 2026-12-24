@@ -113,7 +113,7 @@ void main() {
     testWidgets('typed and quick replies are sent, and the answer shows', (tester) async {
       final t = await _open(tester, const AppLink(LinkKind.thread), role: Role.guardian);
       final me = t.session.me.id;
-      final talk = talksOf(t.campus.chat, me).first;
+      final talk = t.campus.chat.of(me).first;
       final other = t.campus.people.byId(talk.other(me));
       await tester.tap(find.text(other.styled).first);
       await settle(tester);

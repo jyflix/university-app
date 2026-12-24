@@ -1,6 +1,5 @@
 import '../../../../core/core.dart';
-import '../common/scene_page.dart';
-import '../common/trail.dart';
+import '../common/room_light.dart';
 import '../others/item_page.dart';
 import 'bench_scene.dart';
 import 'visit_form.dart';
@@ -38,7 +37,7 @@ class _ClinicPageState extends State<ClinicPage> {
     void sit() => health.arrive(visit!.id);
     return ScenePage(
       title: University.clinic,
-      level: true,
+      edge: SceneEdge.flat,
       height: 440,
       picture: 212,
       ink: ink,

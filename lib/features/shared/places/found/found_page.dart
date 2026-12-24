@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../gone_page.dart';
 import '../map/campus_life.dart';
 import 'found_art.dart';
 import 'shelf_page.dart';

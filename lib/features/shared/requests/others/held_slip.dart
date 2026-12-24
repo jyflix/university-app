@@ -2,8 +2,7 @@ import 'dart:math' as math;
 
 import '../../../../core/core.dart';
 import '../common/ambient_paint.dart';
-import '../common/scene_page.dart' show RoomLight;
-import '../common/skin.dart';
+import '../common/room_light.dart';
 
 /// Somebody holding up a slip for you to read. It stays in their hands. Tap
 /// them and they hide behind it for a moment.

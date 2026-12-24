@@ -15,6 +15,7 @@ import '../design/theme.dart';
 import '../design/type.dart';
 import '../face/face_avatar.dart';
 import '../fmt.dart';
+import 'ink.dart';
 import 'marks.dart';
 import 'slip.dart';
 
@@ -34,11 +35,19 @@ class SlipLine extends StatelessWidget {
     final style = (strong ? T.lead.weight(740) : T.body).tint(Hues.slipInk);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        ConstrainedBox(constraints: const BoxConstraints(maxWidth: 200), child: Text(label, style: style)),
-        const Expanded(child: Padding(padding: EdgeInsets.fromLTRB(6, 0, 6, 6), child: DottedRule())),
-        Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(value, style: (strong ? T.figure.size(19) : T.figureSmall).tint(Hues.slipInk))),
-      ]),
+      // A table, because it lets a long name wrap and still gives the dots what
+      // is left over.
+      child: Table(
+        columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth(), 2: IntrinsicColumnWidth()},
+        defaultVerticalAlignment: TableCellVerticalAlignment.bottom,
+        children: [
+          TableRow(children: [
+            Padding(padding: const EdgeInsets.only(right: 6), child: Text(label, style: style)),
+            const Padding(padding: EdgeInsets.only(bottom: 6), child: DottedRule()),
+            Padding(padding: const EdgeInsets.fromLTRB(6, 0, 0, 2), child: Text(value, maxLines: 1, style: (strong ? T.figure.size(19) : T.figureSmall).tint(Hues.slipInk))),
+          ]),
+        ],
+      ),
     );
   }
 }
@@ -58,6 +67,7 @@ class OutpassSlip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final who = context.campus.people.byId(pass.studentId);
+    final guardian = context.campus.people.find(who.guardianId)?.name ?? 'Guardian';
     final now = context.watchNow();
     final late = pass.lateAt(now);
     final stamp = switch (pass.status) {
@@ -109,7 +119,7 @@ class OutpassSlip extends StatelessWidget {
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Signature(context.campus.people.find(who.guardianId)?.name ?? 'Guardian', signed: pass.consentAt != null),
+                    if (pass.ink case final ink? when pass.consentAt != null) Semantics(label: 'Signed by $guardian', child: InkMark(ink)) else Signature(guardian, signed: pass.consentAt != null),
                     const SizedBox(width: 136, child: DottedRule()),
                     const SizedBox(height: 3),
                     Text('Guardian', style: T.tiny.tint(Hues.slipInkSoft)),
@@ -266,13 +276,19 @@ class InvoiceSlip extends StatelessWidget {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(showName ? who.name : i.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead.weight(680)),
+              Text(showName ? who.name : i.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.lead.weight(680)),
               const SizedBox(height: 2),
-              Text(showName ? '${i.title}. $when' : when, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.weight(560).tint(overdue ? Hues.stampRed : Hues.slipInkSoft)),
+              Text(showName ? '${i.title}. $when' : when, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.weight(560).tint(overdue ? Hues.stampRed : Hues.slipInkSoft)),
             ]),
           ),
           const SizedBox(width: 12),
-          Text(Fmt.rupees(i.amount), style: T.figure),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(Fmt.rupees(i.amount), style: T.figure),
+            if (i.status != InvoiceStatus.due) ...[
+              const SizedBox(height: 4),
+              RubberStamp(paid ? 'PAID' : 'WAIVED', color: Hues.stampRed, size: 15, angle: -.08),
+            ],
+          ]),
         ]),
       );
     }
@@ -295,8 +311,8 @@ class InvoiceSlip extends StatelessWidget {
           const SizedBox(height: 4),
           SlipLine(paid ? 'Paid' : 'To pay', Fmt.rupees(i.amount), strong: true),
           const SizedBox(height: 6),
-          SizedBox(width: 170, child: Text(when, style: T.small.weight(600).tint(overdue ? Hues.stampRed : Hues.slipInkSoft))),
-          if (i.status != InvoiceStatus.due) const SizedBox(height: 58),
+          Text(when, style: T.small.weight(600).tint(overdue ? Hues.stampRed : Hues.slipInkSoft)),
+          if (i.status != InvoiceStatus.due) const SizedBox(height: 84),
         ]),
       ),
     );
@@ -334,8 +350,9 @@ class LoanSlip extends StatelessWidget {
               child: RubberStamp(Fmt.dayMonth(loan.dueAt.subtract(Duration(days: LibraryStore.loanDays * i))).toUpperCase(), size: 15, angle: i.isEven ? .04 : -.05),
             ),
           Stamped(
-            key: ValueKey(loan.renewals),
+            key: const ValueKey('due'),
             down: true,
+            says: loan.renewals,
             at: Alignment.centerLeft,
             stamp: RubberStamp(Fmt.dayMonth(loan.dueAt).toUpperCase(), size: 20, angle: -.05, color: late > 0 && loan.out ? Hues.stampRed : Hues.stampInk),
             child: const SizedBox(width: 92, height: 38),
@@ -388,6 +405,8 @@ class JobSlip extends StatelessWidget {
               ]),
             ),
             if (job.urgent && job.open) Text('Urgent', style: T.label.tint(Hues.stampRed)),
+            // Room for the stamp.
+            if (job.doneAt != null) SizedBox(width: compact ? 74 : 92),
           ]),
           if (!compact) ...[
             if (job.detail.isNotEmpty) ...[const SizedBox(height: 10), Text(job.detail, style: T.body)],
@@ -443,8 +462,9 @@ class VisitorSlip extends StatelessWidget {
       VisitorStatus.turnedAway => const RubberStamp('TURNED AWAY', color: Hues.stampRed, size: 18),
     };
     return Stamped(
-      key: ValueKey('${v.id}-${v.status.name}'),
+      key: ValueKey(v.id),
       down: stamp != null,
+      says: v.status,
       at: const Alignment(.9, 0),
       corner: compact ? null : const Offset(18, 16),
       stamp: stamp ?? const SizedBox.shrink(),
@@ -554,7 +574,7 @@ class LeaveSlip extends StatelessWidget {
           SlipField('Reason', l.reason, maxLines: 3),
           const SizedBox(height: 8),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Expanded(child: SlipField('Classes taken by', people.find(l.coverId)?.styled ?? 'To be decided')),
+            Expanded(child: SlipField(who.role == Role.teacher ? 'Classes taken by' : 'Work covered by', people.find(l.coverId)?.styled ?? (who.role == Role.teacher ? 'The office decides' : 'Nobody needed'))),
             const SizedBox(width: 16),
             StampSpot('Registrar’s seal', size: 96, used: l.status != LeaveStatus.pending),
           ]),

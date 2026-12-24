@@ -283,8 +283,11 @@ class ChatStore extends CampusStore {
   final Set<String> typing = {};
 
   ChatThread thread(String id) => threads.firstWhere((t) => t.id == id);
+
+  /// Conversations of one person, newest first. One without a first line does
+  /// not count yet.
   List<ChatThread> of(String personId) =>
-      [for (final t in threads) if (t.members.contains(personId)) t]..sort((a, b) => b.lines.last.at.compareTo(a.lines.last.at));
+      [for (final t in threads) if (t.lines.isNotEmpty && t.members.contains(personId)) t]..sort((a, b) => b.lines.last.at.compareTo(a.lines.last.at));
   int unread(String personId) => of(personId).fold(0, (s, t) => s + (t.unread(personId) > 0 ? 1 : 0));
 
   /// Finds the conversation between two people, or starts one.
@@ -464,6 +467,12 @@ class PaperStore extends CampusStore {
         link: AppLink(LinkKind.paper, p.id));
     commit();
     return p;
+  }
+
+  /// Takes back a request the registrar has not answered.
+  void withdraw(String id) {
+    all.removeWhere((p) => p.id == id && p.status == PaperStatus.asked);
+    commit();
   }
 
   void decide(String id, {required bool seal}) {

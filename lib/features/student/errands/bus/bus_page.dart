@@ -1,8 +1,6 @@
 import 'package:flutter/services.dart';
 
 import '../../../../core/core.dart';
-import '../../../../core/scene/road.dart';
-import '../scene_page.dart';
 import 'bus_sheet.dart';
 
 /// Where a bus is in relation to the stop you wait at.
@@ -66,13 +64,13 @@ class _BusPageState extends State<BusPage> {
                 stop: stop,
                 onStop: _pickStop,
                 rider: transit.trip(_route).onBoard.contains(me.id) ? me : null,
-                inset: EdgeInsets.only(top: ScenePage.headlineTop(context) + 118, bottom: box.maxHeight * share - 24),
+                inset: EdgeInsets.only(top: SceneTitle.topOf(context) + 118, bottom: box.maxHeight * share - 24),
               ),
             ),
             Positioned(
               left: Gap.page,
               right: Gap.page,
-              top: ScenePage.headlineTop(context) - 2,
+              top: SceneTitle.topOf(context) - 2,
               child: IgnorePointer(child: SceneTitle(line, below: below, ink: tone.ink, size: 26)),
             ),
             Positioned(

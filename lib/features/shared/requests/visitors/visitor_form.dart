@@ -64,10 +64,8 @@ class _VisitorFormState extends State<VisitorForm> {
           hostId: ward?.id ?? me.id,
           expectedAt: _at!,
           vehicle: plate.isEmpty ? null : plate,
+          by: me.id,
         );
-        if (ward != null) {
-          campus.inbox.send(to: ward.id, glyph: InboxGlyph.visitor, title: '${me.first} is coming to see you', body: '$why. ${Fmt.dayTime(_at!, now)}.', link: AppLink(LinkKind.visitor, v.id));
-        }
         Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => VisitorPage(id: v.id)));
       },
       ready: (context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

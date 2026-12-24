@@ -223,7 +223,7 @@ void main() {
     await tap(tester, 'Family visit');
     await tap(tester, 'Next');
     await tap(tester, 'In half an hour');
-    await tap(tester, 'Done');
+    await tap(tester, 'Next');
     await tap(tester, 'On foot');
     await tap(tester, 'Done');
     await tear(tester, 'Tear off the pass');
@@ -249,7 +249,7 @@ void main() {
     await tap(tester, 'Next');
     await tap(tester, 'Tomorrow');
     await tap(tester, '10:00 am');
-    await tap(tester, 'Done');
+    await tap(tester, 'Next');
     await tap(tester, 'On foot');
     await tap(tester, 'Done');
     await tear(tester, 'Tear off the pass');

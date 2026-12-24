@@ -15,6 +15,10 @@ enum PassKind {
 
 enum PassStatus { requested, consented, approved, out, returned, declined, cancelled }
 
+/// Handwriting on a slip: strokes of points, each with the width of the pen
+/// there.
+typedef Handwriting = List<List<(double x, double y, double wide)>>;
+
 /// The canary slip. One pass travels through four pairs of hands: the student
 /// fills it in, the guardian signs, the warden stamps, the gate punches it.
 class Outpass {
@@ -29,6 +33,7 @@ class Outpass {
     required this.requestedAt,
     this.status = PassStatus.requested,
     this.consentAt,
+    this.ink,
     this.approvedAt,
     this.outAt,
     this.inAt,
@@ -48,6 +53,9 @@ class Outpass {
 
   /// Guardian signed.
   DateTime? consentAt;
+
+  /// The signature as the guardian wrote it. Null when it was written for them.
+  Handwriting? ink;
 
   /// Warden stamped.
   DateTime? approvedAt;
@@ -136,12 +144,13 @@ class OutpassStore extends CampusStore {
     return p;
   }
 
-  void consent(String id) {
+  void consent(String id, {Handwriting? ink}) {
     final p = byId(id);
     if (p.status != PassStatus.requested) return;
     p
       ..status = PassStatus.consented
-      ..consentAt = now;
+      ..consentAt = now
+      ..ink = ink;
     final who = campus.people.byId(p.studentId);
     campus.inbox.sendRole(Role.warden,
         glyph: InboxGlyph.pass,
@@ -253,7 +262,7 @@ class OutpassStore extends CampusStore {
         Outpass(id: 'op-7', studentId: 's-33', kind: PassKind.outing, reason: 'Lunch with an uncle', destination: 'Lake Road', leaveAt: now.subtract(const Duration(hours: 3)), backBy: now.add(const Duration(hours: 2)), requestedAt: now.subtract(const Duration(hours: 30)), consentAt: now.subtract(const Duration(hours: 28)), approvedAt: now.subtract(const Duration(hours: 24)), outAt: now.subtract(const Duration(hours: 3)), status: PassStatus.out),
         Outpass(id: 'op-8', studentId: 's-19', kind: PassKind.outing, reason: 'Movie with friends', destination: 'City Centre', leaveAt: now.subtract(const Duration(hours: 6)), backBy: now.subtract(const Duration(minutes: 50)), requestedAt: now.subtract(const Duration(hours: 40)), consentAt: now.subtract(const Duration(hours: 38)), approvedAt: now.subtract(const Duration(hours: 30)), outAt: now.subtract(const Duration(hours: 6)), status: PassStatus.out),
         Outpass(id: 'op-1', studentId: Cast.student, kind: PassKind.outing, reason: 'Dentist', destination: 'Civil Lines', leaveAt: at(-9, 15), backBy: at(-9, 19), requestedAt: at(-10, 11), consentAt: at(-10, 12, 20), approvedAt: at(-10, 18, 5), outAt: at(-9, 15, 12), inAt: at(-9, 18, 31), status: PassStatus.returned),
-        Outpass(id: 'op-0', studentId: Cast.student, kind: PassKind.home, reason: 'Diwali at home', destination: 'Old Town, Vanagiri', leaveAt: at(-40, 14), backBy: at(-36, 20), requestedAt: at(-44, 10), consentAt: at(-44, 13), approvedAt: at(-43, 9, 40), outAt: at(-40, 14, 25), inAt: at(-36, 19, 2), status: PassStatus.returned),
+        Outpass(id: 'op-0', studentId: Cast.student, kind: PassKind.home, reason: 'Long weekend at home', destination: 'Old Town, Vanagiri', leaveAt: at(-40, 14), backBy: at(-36, 20), requestedAt: at(-44, 10), consentAt: at(-44, 13), approvedAt: at(-43, 9, 40), outAt: at(-40, 14, 25), inAt: at(-36, 19, 2), status: PassStatus.returned),
       ]);
     notifyListeners();
   }
@@ -273,6 +282,10 @@ class OutpassStore extends CampusStore {
               'r': toMs(p.requestedAt),
               's': p.status.name,
               'c': toMs(p.consentAt),
+              'ink': [
+                for (final s in p.ink ?? const <List<(double, double, double)>>[])
+                  [for (final (x, y, w) in s) ...[_tenth(x), _tenth(y), _tenth(w)]],
+              ],
               'a': toMs(p.approvedAt),
               'o': toMs(p.outAt),
               'i': toMs(p.inAt),
@@ -299,6 +312,7 @@ class OutpassStore extends CampusStore {
                 requestedAt: fromMs(j['r'])!,
                 status: enumOf(PassStatus.values, j['s'], PassStatus.requested),
                 consentAt: fromMs(j['c']),
+                ink: _inkOf(j['ink'] as List?),
                 approvedAt: fromMs(j['a']),
                 outAt: fromMs(j['o']),
                 inAt: fromMs(j['i']),
@@ -308,6 +322,15 @@ class OutpassStore extends CampusStore {
     notifyListeners();
   }
 }
+
+double _tenth(double v) => (v * 10).roundToDouble() / 10;
+
+Handwriting? _inkOf(List? strokes) => strokes == null || strokes.isEmpty
+    ? null
+    : [
+        for (final s in strokes.cast<List>())
+          [for (var i = 0; i + 2 < s.length; i += 3) ((s[i] as num).toDouble(), (s[i + 1] as num).toDouble(), (s[i + 2] as num).toDouble())],
+      ];
 
 /// Where a hostel resident is right now.
 enum Presence { room, campus, out, late }
@@ -459,8 +482,10 @@ class Job {
     this.urgent = false,
     this.status = JobStatus.raised,
     this.assigneeId,
+    this.assignedAt,
     this.startedAt,
     this.doneAt,
+    this.confirmedAt,
     this.fixNote,
     this.rating,
   });
@@ -479,8 +504,10 @@ class Job {
   bool urgent;
   JobStatus status;
   String? assigneeId;
+  DateTime? assignedAt;
   DateTime? startedAt;
   DateTime? doneAt;
+  DateTime? confirmedAt;
   String? fixNote;
   int? rating;
 
@@ -540,7 +567,8 @@ class JobStore extends CampusStore {
     final j = byId(id);
     j
       ..status = JobStatus.assigned
-      ..assigneeId = personId;
+      ..assigneeId = personId
+      ..assignedAt = now;
     if (urgent != null) j.urgent = urgent;
     campus.inbox.send(
         to: personId,
@@ -576,14 +604,26 @@ class JobStore extends CampusStore {
   void confirm(String id, int rating) {
     byId(id)
       ..status = JobStatus.confirmed
+      ..confirmedAt = now
       ..rating = rating;
     commit();
   }
 
+  /// Whoever asked for it says it is still broken.
   void reopen(String id) {
-    byId(id)
+    final j = byId(id)
       ..status = JobStatus.assigned
+      ..assignedAt = now
+      ..startedAt = null
       ..doneAt = null;
+    if (j.assigneeId != null) {
+      campus.inbox.send(
+          to: j.assigneeId!,
+          glyph: InboxGlyph.job,
+          title: '${j.title}, still broken',
+          body: '${campus.people.byId(j.raisedBy).first} tried it in ${j.place}.',
+          link: AppLink(LinkKind.job, id));
+    }
     commit();
   }
 
@@ -605,12 +645,12 @@ class JobStore extends CampusStore {
       ..addAll([
         Job(id: 'jb-1', kind: JobKind.water, title: 'Leaking tap', detail: 'Drips all night and the drain is slow.', place: 'Kaveri 304', raisedBy: 's-39', raisedAt: ago(70)),
         Job(id: 'jb-2', kind: JobKind.network, title: 'No Wi-Fi in the corner room', detail: 'Signal drops every few minutes near the window.', place: 'Kaveri 508', raisedBy: 's-79', raisedAt: ago(200)),
-        Job(id: 'jb-3', kind: JobKind.power, title: 'Fan makes a grinding noise', detail: 'Worse at speed 4 and 5.', place: 'Kaveri 206', raisedBy: Cast.student, raisedAt: ago(1500), status: JobStatus.assigned, assigneeId: Cast.fixer),
-        Job(id: 'jb-4', kind: JobKind.water, title: 'Water cooler not cooling', detail: 'Second floor, next to the stairs.', place: 'Banyan Block', placeId: 'banyan', raisedBy: Cast.teacher, raisedAt: ago(400), urgent: true, status: JobStatus.assigned, assigneeId: Cast.fixer),
-        Job(id: 'jb-5', kind: JobKind.power, title: 'Reading lamp out', detail: 'Desk 14 by the window.', place: 'Peepal Library', placeId: 'library', raisedBy: Cast.librarian, raisedAt: ago(600), status: JobStatus.started, assigneeId: Cast.fixer, startedAt: ago(35)),
-        Job(id: 'jb-6', kind: JobKind.furniture, title: 'Broken bench', detail: 'One leg is loose near the serving counter.', place: 'Annapurna Canteen', placeId: 'canteen', raisedBy: Cast.cook, raisedAt: ago(2600), status: JobStatus.done, assigneeId: Cast.fixer, startedAt: ago(1500), doneAt: ago(1420), fixNote: 'New bolt and bracket.'),
-        Job(id: 'jb-7', kind: JobKind.water, title: 'Geyser not heating', detail: 'Third floor bathroom.', place: 'Kaveri 3rd floor', raisedBy: 's-44', raisedAt: ago(5200), status: JobStatus.confirmed, assigneeId: 'p-vikram', startedAt: ago(4300), doneAt: ago(4100), fixNote: 'Replaced the element.', rating: 5),
-        Job(id: 'jb-8', kind: JobKind.cleaning, title: 'Pigeon nest above the stairs', detail: 'Moved with care, please.', place: 'Kaveri 5th floor', raisedBy: 's-71', raisedAt: ago(8800), status: JobStatus.confirmed, assigneeId: Cast.fixer, startedAt: ago(7600), doneAt: ago(7300), fixNote: 'Nest moved to the neem tree.', rating: 4),
+        Job(id: 'jb-3', kind: JobKind.power, title: 'Fan makes a grinding noise', detail: 'Worse at speed 4 and 5.', place: 'Kaveri 206', raisedBy: Cast.student, raisedAt: ago(1500), status: JobStatus.assigned, assigneeId: Cast.fixer, assignedAt: ago(1380)),
+        Job(id: 'jb-4', kind: JobKind.water, title: 'Water cooler not cooling', detail: 'Second floor, next to the stairs.', place: 'Banyan Block', placeId: 'banyan', raisedBy: Cast.teacher, raisedAt: ago(400), urgent: true, status: JobStatus.assigned, assigneeId: Cast.fixer, assignedAt: ago(390)),
+        Job(id: 'jb-5', kind: JobKind.power, title: 'Reading lamp out', detail: 'Desk 14 by the window.', place: 'Peepal Library', placeId: 'library', raisedBy: Cast.librarian, raisedAt: ago(600), status: JobStatus.started, assigneeId: Cast.fixer, assignedAt: ago(520), startedAt: ago(35)),
+        Job(id: 'jb-6', kind: JobKind.furniture, title: 'Broken bench', detail: 'One leg is loose near the serving counter.', place: 'Annapurna Canteen', placeId: 'canteen', raisedBy: Cast.cook, raisedAt: ago(2600), status: JobStatus.done, assigneeId: Cast.fixer, assignedAt: ago(2400), startedAt: ago(1500), doneAt: ago(1420), fixNote: 'New bolt and bracket.'),
+        Job(id: 'jb-7', kind: JobKind.water, title: 'Geyser not heating', detail: 'Third floor bathroom.', place: 'Kaveri 3rd floor', raisedBy: 's-44', raisedAt: ago(5200), status: JobStatus.confirmed, assigneeId: 'p-vikram', assignedAt: ago(4900), startedAt: ago(4300), doneAt: ago(4100), confirmedAt: ago(3900), fixNote: 'Replaced the element.', rating: 5),
+        Job(id: 'jb-8', kind: JobKind.cleaning, title: 'Pigeon nest above the stairs', detail: 'Moved with care, please.', place: 'Kaveri 5th floor', raisedBy: 's-71', raisedAt: ago(8800), status: JobStatus.confirmed, assigneeId: Cast.fixer, assignedAt: ago(8500), startedAt: ago(7600), doneAt: ago(7300), confirmedAt: ago(7200), fixNote: 'Nest moved to the neem tree.', rating: 4),
       ]);
     parts
       ..clear()
@@ -635,8 +675,10 @@ class JobStore extends CampusStore {
               'u': j.urgent,
               's': j.status.name,
               'a': j.assigneeId,
+              'as': toMs(j.assignedAt),
               'st': toMs(j.startedAt),
               'dn': toMs(j.doneAt),
+              'cf': toMs(j.confirmedAt),
               'n': j.fixNote,
               'r': j.rating,
             },
@@ -664,8 +706,10 @@ class JobStore extends CampusStore {
                 urgent: j['u'] as bool,
                 status: enumOf(JobStatus.values, j['s'], JobStatus.raised),
                 assigneeId: j['a'] as String?,
+                assignedAt: fromMs(j['as']),
                 startedAt: fromMs(j['st']),
                 doneAt: fromMs(j['dn']),
+                confirmedAt: fromMs(j['cf']),
                 fixNote: j['n'] as String?,
                 rating: j['r'] as int?,
               )));

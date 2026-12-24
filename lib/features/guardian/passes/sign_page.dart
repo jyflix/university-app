@@ -58,8 +58,7 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
     _dry.dispose();
     _fly.dispose();
     _scroll.dispose();
-    // Kept for as long as the app is open once it is on a slip.
-    _ink.removeListener(_inked);
+    _ink.dispose();
     super.dispose();
   }
 
@@ -76,7 +75,7 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
     final store = context.campus.outpass;
     setState(() => _sent = true);
     Buzz.tap(context);
-    _auto ? PenInk.onSlip.remove(widget.pass.id) : PenInk.onSlip[widget.pass.id] = _ink;
+    final written = _auto ? null : _ink.strokes;
     if (!context.calm) {
       await _dry.forward().orCancel.catchError((_) {});
       if (!mounted) return;
@@ -88,7 +87,7 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
       Buzz.thud(context);
       await _fly.forward().orCancel.catchError((_) {});
     }
-    store.consent(widget.pass.id);
+    store.consent(widget.pass.id, ink: written);
   }
 
   Future<void> _refuse() async {

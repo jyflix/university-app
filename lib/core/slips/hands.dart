@@ -12,14 +12,17 @@ import '../motion/motion.dart';
 
 /// One person a slip passes through.
 class Hand {
-  const Hand(this.who, this.verb, this.at, {this.stopped = false});
+  const Hand(this.who, this.verb, this.at, {bool? done, this.stopped = false}) : done = done ?? at != null;
   final Person who;
 
   /// What they do to it: `Signs`, `Stamps`, `Opens the gate`.
   final String verb;
 
-  /// When they did it. Null while it is still ahead.
+  /// When they did it, if anyone wrote it down.
   final DateTime? at;
+
+  /// Whether they did it. True when there is a time.
+  final bool done;
 
   /// It ended here.
   final bool stopped;
@@ -46,7 +49,7 @@ class Hands extends StatelessWidget {
 
   int get _done {
     var n = 0;
-    while (n < hands.length && hands[n].at != null) {
+    while (n < hands.length && hands[n].done) {
       n++;
     }
     return n;
@@ -93,7 +96,7 @@ class Hands extends StatelessWidget {
                         ),
                         if (x.stopped)
                           Positioned(right: -2, bottom: -2, child: _Mark(Icons.close_rounded, h.bad, h.dark ? h.ground : Colors.white))
-                        else if (x.at != null && at >= i - .05)
+                        else if (x.done && at >= i - .05)
                           Positioned(right: -2, bottom: -2, child: _Mark(Icons.check_rounded, h.good, h.dark ? h.ground : Colors.white))
                         else if (i == done && !stopped)
                           Positioned(right: -7, bottom: -7, child: Blossom(RoleLook.of(x.who.role).flower, size: 28, bloomIn: true, sway: true)),

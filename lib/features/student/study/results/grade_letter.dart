@@ -1,5 +1,4 @@
 import '../../../../core/core.dart';
-import 'rolling_average.dart';
 
 /// The statement of grades. When [fresh], it prints itself line by line, rolls
 /// up the average and throws petals once.
@@ -87,7 +86,7 @@ class _GradeLetterState extends State<GradeLetter> with SingleTickerProviderStat
                   child: AnimatedOpacity(
                     duration: context.motion(Moves.quick),
                     opacity: _summed ? 1 : 0,
-                    child: RollingAverage(_summed ? term.sgpa : 0, style: T.figureLarge.size(50).tint(Hues.slipInk)),
+                    child: RollingNumber(_summed ? term.sgpa : 0, decimals: 2, duration: const Duration(milliseconds: 900), style: T.figureLarge.size(50).tint(Hues.slipInk)),
                   ),
                 ),
               ),

@@ -12,7 +12,9 @@ class PaperPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final r = context.watch<PaperStore>().byId(id);
+    final papers = context.watch<PaperStore>();
+    final r = papers.all.where((p) => p.id == id).firstOrNull;
+    if (r == null) return const GonePage(title: 'Papers', line: 'This request was taken back', action: 'See all papers', link: AppLink(LinkKind.paper));
     final now = context.watchNow();
     final h = context.hues;
     final people = context.campus.people;
@@ -49,8 +51,16 @@ class PaperPage extends StatelessWidget {
         if (r.kind != PaperKind.nameChange) Fact(r.kind == PaperKind.idCard ? 'Old card' : 'For', r.why),
         Fact('Asked', '${Fmt.day(r.at, now)} at ${Fmt.time(r.at)}'),
         Fact('Serial', r.serial),
+        if (r.status == PaperStatus.asked) ...[const SizedBox(height: 18), CampusButton('Take it back', tone: Tone.ghost, onTap: () => _takeBack(context, papers))],
       ],
     );
+  }
+
+  void _takeBack(BuildContext context, PaperStore papers) {
+    Buzz.tap(context);
+    say(context, 'Request taken back', icon: Icons.undo_rounded, paper: Paper.white);
+    Navigator.of(context).pop();
+    papers.withdraw(id);
   }
 
   void _share(BuildContext context, PaperRequest r) {

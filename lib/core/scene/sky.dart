@@ -56,10 +56,14 @@ class SkyTone {
   Color get inkSoft => ink.withValues(alpha: .82);
   bool get darkSky => top.computeLuminance() <= .19;
 
-  /// How something of this [color] looks in the present light.
+  /// How something of this [color] looks in the present light. At sunrise and
+  /// sunset walls turn rosy and shadows violet: a plain wash of orange would
+  /// turn the lawns to mud.
   Color on(Color color, [double strength = 1]) {
-    final shaded = Color.lerp(color, const Color(0xFF16143A), night * .66 * strength)!;
-    return Color.lerp(shaded, const Color(0xFFFFA24F), glow * .2 * strength)!;
+    final g = glow * strength;
+    final lit = Color.from(alpha: color.a, red: math.min(1, color.r * (1 + .05 * g)), green: color.g * (1 - .16 * g), blue: color.b * (1 - .13 * g));
+    final dark = Color.lerp(const Color(0xFF16143A), const Color(0xFF43246E), g)!.withValues(alpha: color.a);
+    return Color.lerp(lit, dark, night * (.66 - .1 * g) * strength)!;
   }
 
   /// Something far away: it fades into the horizon. [far] runs from 0 to 1.

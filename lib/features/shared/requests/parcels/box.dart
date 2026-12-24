@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../common/scene_page.dart' show RoomLight;
+import '../common/room_light.dart';
 
 /// What a parcel is packed in, going by the note the gate made.
 enum Packing {

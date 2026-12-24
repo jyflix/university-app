@@ -1,7 +1,6 @@
 import '../../../../core/core.dart';
-import '../common/scene_page.dart';
+import '../common/room_light.dart';
 import '../common/slip_list.dart';
-import '../common/trail.dart';
 import '../others/item_page.dart';
 import 'box.dart';
 import 'parcel_scene.dart';
@@ -30,7 +29,7 @@ class ParcelPage extends StatelessWidget {
     };
     return ScenePage(
       title: one == null ? 'Parcels' : one.carrier,
-      level: true,
+      edge: SceneEdge.flat,
       ink: ink,
       height: 420,
       picture: 200,

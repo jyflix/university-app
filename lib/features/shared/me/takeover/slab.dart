@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../hold_then.dart';
 import '../solid_button.dart';
 import 'bell.dart';
 import 'fit_words.dart';
@@ -100,7 +99,7 @@ class SafeFace extends StatelessWidget {
       Text(emergency.message, maxLines: short ? 2 : 4, overflow: TextOverflow.ellipsis, style: T.body.size(16).tint(Colors.white)),
       const SizedBox(height: 16),
       if (onStandDown case final end?) ...[
-        HoldThen(label: 'Tell everyone it is over', color: Colors.white, ink: slabDeep, onDone: end),
+        HoldButton(label: 'Tell everyone it is over', color: Colors.white, ink: slabDeep, onDone: end),
         const SizedBox(height: 8),
         Press(
           onTap: onAside,

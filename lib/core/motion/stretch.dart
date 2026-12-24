@@ -76,7 +76,7 @@ class _StretchTextState extends State<StretchText> with SingleTickerProviderStat
                   widget.text,
                   textAlign: widget.align,
                   maxLines: widget.maxLines,
-                  overflow: TextOverflow.clip,
+                  overflow: TextOverflow.ellipsis,
                   style: widget.style.weight(lerpDouble(380, widget.weight, t)!.clamp(100, 800)).width(lerpDouble(78, widget.width, t)!.clamp(75, 125)),
                 ),
               );

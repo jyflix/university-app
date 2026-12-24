@@ -1,7 +1,5 @@
 import '../../../../core/core.dart';
-import '../common/scene_page.dart';
 import '../common/slip_list.dart';
-import '../common/trail.dart';
 import '../others/item_page.dart';
 import 'gate_scene.dart';
 import 'guests.dart';
@@ -48,8 +46,15 @@ class _VisitorPageState extends State<VisitorPage> {
   }
 
   void _landed(Visitor v) {
-    setState(v.markSent);
+    context.campus.gate.markSent(v.id);
     say(context, '${v.short} has the pass', icon: Icons.send_rounded, paper: Paper.lilac);
+  }
+
+  void _callOff(Visitor v, bool self) {
+    Buzz.tap(context);
+    say(context, self ? 'The gate does not expect you any more' : 'The gate does not expect ${v.short} any more', icon: Icons.undo_rounded, paper: Paper.lilac);
+    Navigator.of(context).pop();
+    context.campus.gate.withdraw(v.id);
   }
 
   (String, String) _all(List<Visitor> here, List<Visitor> mine, DateTime now) {
@@ -113,6 +118,7 @@ class _VisitorPageState extends State<VisitorPage> {
         const SizedBox(height: 18),
         Fact('Phone', v.phone),
       ],
+      if (v.status == VisitorStatus.expected) ...[const SizedBox(height: 18), CampusButton(self ? 'I am not coming' : 'Call it off', tone: Tone.ghost, onTap: () => _callOff(v, self))],
     ];
   }
 }

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import '../../../../core/core.dart';
 import '../common/ambient_paint.dart';
-import '../common/scene_page.dart' show RoomLight;
+import '../common/room_light.dart';
 import 'faults.dart';
 import 'things.dart';
 

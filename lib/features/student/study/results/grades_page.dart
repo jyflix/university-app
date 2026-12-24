@@ -1,7 +1,6 @@
 import '../../../../core/core.dart';
 import 'mark_rail.dart';
 import 'result_page.dart';
-import 'rolling_average.dart';
 
 /// Every term so far, and a calculator for the one going on.
 class GradesPage extends StatelessWidget {
@@ -15,7 +14,7 @@ class GradesPage extends StatelessWidget {
     final sealed = [for (final t in ExamStore.terms) if (!exams.opened(t.id)) t];
     return CampusPage(title: 'Grades', children: [
       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        RollingAverage(exams.cgpa, style: T.figureLarge.size(64).tint(h.ink)),
+        RollingNumber(exams.cgpa, decimals: 2, style: T.figureLarge.size(64).tint(h.ink)),
         const SizedBox(width: 12),
         Expanded(
           child: Padding(
@@ -83,7 +82,7 @@ class _WhatIfState extends State<_WhatIf> {
       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Expanded(child: Text('Set the marks you expect. This is what the term would come to.', style: T.body.tint(h.inkSoft))),
         const SizedBox(width: 16),
-        RollingAverage(term.sgpa, style: T.figureLarge.tint(h.bloomText)),
+        RollingNumber(term.sgpa, decimals: 2, style: T.figureLarge.tint(h.bloomText)),
       ]),
       const SizedBox(height: 10),
       for (final g in term.grades) ...[

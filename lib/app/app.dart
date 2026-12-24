@@ -22,21 +22,21 @@ class CampusApp extends StatefulWidget {
 class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
   final _nav = GlobalKey<NavigatorState>();
   final _curtain = GlobalKey<CurtainState>();
+  final _emergency = GlobalKey<EmergencyHostState>();
   late final _live = LiveCampus(widget.campus, widget.session);
   late DateTime _day = widget.campus.clock.today;
 
   @override
   void initState() {
     super.initState();
-    if (!widget.alive) return;
     WidgetsBinding.instance.addObserver(this);
-    _wake();
+    if (widget.alive) _wake();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     if (widget.alive) {
-      WidgetsBinding.instance.removeObserver(this);
       _live.stop();
       widget.campus.clock.stop();
     }
@@ -53,8 +53,14 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
     _live.start();
   }
 
+  /// The message that covers everything lies above the navigator, so it is
+  /// asked about the back button first.
+  @override
+  Future<bool> didPopRoute() async => _emergency.currentState?.back() ?? false;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!widget.alive) return;
     switch (state) {
       case AppLifecycleState.resumed:
         _wake();
@@ -79,12 +85,13 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
     return name == '$link';
   }
 
-  /// Opens the page that shows [link] to the role signed in.
+  /// Opens the page that shows [link] to the role signed in. The shared pages
+  /// say so when the thing itself is gone.
   void _open(BuildContext _, AppLink link) {
     final role = widget.session.role;
     final at = _nav.currentContext;
     if (role == null || at == null || _onTop(link)) return;
-    final page = moduleFor(role).pageFor?.call(at, link) ?? sharedPage(at, link);
+    final page = (widget.campus.has(link) ? moduleFor(role).pageFor?.call(at, link) : null) ?? sharedPage(at, link);
     if (page == null) return;
     _nav.currentState!.push(MaterialPageRoute<void>(settings: RouteSettings(name: '$link'), builder: (_) => page));
   }
@@ -143,6 +150,7 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
                       child: Material(
                         type: MaterialType.transparency,
                         child: EmergencyHost(
+                          key: _emergency,
                           child: Curtain(
                             key: _curtain,
                             child: ToastHost(person: session.role == null ? null : session.me, onScreen: _onTop, child: page!),

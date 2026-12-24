@@ -111,7 +111,8 @@ class _TitleBar extends SliverPersistentHeaderDelegate {
         final t = Curves.easeInOut.transform((shrink / (maxExtent - minExtent)).clamp(0, 1));
         final pulled = math.max(0.0, box.maxHeight - maxExtent);
         final size = lerpDouble(32, 18.5, t)! + math.min(7, pulled * .05);
-        final left = lerpDouble(Gap.page, onBack == null ? Gap.page : 66, t)!;
+        // Out of the way of the back button by the time it reaches its line.
+        final left = lerpDouble(Gap.page, onBack == null ? Gap.page : 66, Curves.easeOut.transform((t / .45).clamp(0, 1)))!;
         final buttons = 16 + actions.length * 52.0;
         final right = _root ? buttons : lerpDouble(Gap.page, buttons, t)!;
         return DecoratedBox(

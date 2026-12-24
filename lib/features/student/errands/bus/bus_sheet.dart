@@ -74,7 +74,7 @@ class _Wait extends StatelessWidget {
       reach = Reach.coming;
     }
     final name = route.stops[stop].name;
-    final delay = transit.trip(route.id).delay;
+    final delay = transit.trip(route.id).delay, why = transit.trip(route.id).delayWhy;
     final next = transit.nextDeparture(route.id);
     final there = next.add(Duration(minutes: route.stops[stop].minute));
     final min = reach == Reach.coming ? transit.minutesToStop(route.id, stop) : next.difference(now).inMinutes;
@@ -107,16 +107,10 @@ class _Wait extends StatelessWidget {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Pill('$delay min late', tone: PillTone.warn, icon: Icons.schedule_rounded),
           const SizedBox(width: 10),
-          Expanded(child: Padding(padding: const EdgeInsets.only(top: 5), child: Text(_why(context) ?? 'Counted in already.', style: T.small.tint(h.inkSoft)))),
+          Expanded(child: Padding(padding: const EdgeInsets.only(top: 5), child: Text(why.isEmpty ? 'Counted in already.' : '$why. Counted in already.', style: T.small.tint(h.inkSoft)))),
         ]),
       ],
     ]);
-  }
-
-  /// The driver's reason reaches riders as a message.
-  String? _why(BuildContext context) {
-    final inbox = context.watch<InboxStore>().of(context.me.id);
-    return inbox.where((i) => i.link == AppLink(LinkKind.trip, route.id) && i.title.endsWith('min late')).fold<InboxItem?>(null, (m, i) => m == null || i.at.isAfter(m.at) ? i : m)?.body;
   }
 }
 

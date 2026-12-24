@@ -114,11 +114,12 @@ class Counter extends StatelessWidget {
   }
 }
 
-/// A row of days to pick from, starting at [first].
+/// A row of days to pick from, starting at [first]. [value] is null while none
+/// is picked.
 class DayStrip extends StatelessWidget {
   const DayStrip({super.key, required this.first, required this.value, required this.onChanged, this.count = 14, this.marks = const {}, this.enabled});
   final DateTime first;
-  final DateTime value;
+  final DateTime? value;
   final ValueChanged<DateTime> onChanged;
   final int count;
 
@@ -136,7 +137,7 @@ class DayStrip extends StatelessWidget {
         for (var i = 0; i < count; i++)
           Builder(builder: (context) {
             final d = DateTime(first.year, first.month, first.day + i);
-            final on = sameDay(d, value);
+            final on = value != null && sameDay(d, value!);
             final ok = enabled?.call(d) ?? true;
             final ink = on ? h.onBloom : (ok ? h.ink : h.inkFaint);
             return Padding(

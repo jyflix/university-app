@@ -2,7 +2,6 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/core.dart';
 import '../ground_edge.dart';
-import '../hold_then.dart';
 import '../messages/thread_page.dart';
 import 'alert_scene.dart';
 import 'call_page.dart';
@@ -114,7 +113,7 @@ class _AlertView extends StatelessWidget {
     }
     if (mine) return CampusButton('I am safe now', icon: Icons.favorite_rounded, onTap: () => safety.resolve(alert.id));
     if (status == AlertStatus.open) return CampusButton('I am going there', icon: Icons.directions_run_rounded, onTap: () => safety.respond(alert.id, me.id));
-    if (helper?.id == me.id) return HoldThen(label: '${who.first} is safe now', icon: Icons.favorite_rounded, onDone: () => safety.resolve(alert.id));
+    if (helper?.id == me.id) return HoldButton(label: '${who.first} is safe now', icon: Icons.favorite_rounded, onDone: () => safety.resolve(alert.id));
     return CampusButton('Write to ${who.first}', icon: Icons.forum_rounded, onTap: () => write(who));
   }
 }

@@ -73,8 +73,7 @@ class _ClassTabState extends State<ClassTab> {
             const SectionHead('The class over twelve weeks'),
             TrendLine(
               values: [for (final w in weeks) w * 100],
-              // Twelve dates do not fit under the line, four do.
-              labels: [for (var i = 0; i < 12; i++) i % 4 == 0 || i == 11 ? Fmt.dayMonth(now.subtract(Duration(days: 7 * (11 - i)))) : ''],
+              labels: [for (var i = 0; i < 12; i++) Fmt.dayMonth(now.subtract(Duration(days: 7 * (11 - i))))],
               format: (v) => '${v.round()}%',
               floor: 50,
               name: 'Attendance per week',

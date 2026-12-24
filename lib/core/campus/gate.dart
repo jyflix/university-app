@@ -1,3 +1,4 @@
+import '../fmt.dart';
 import 'inbox.dart';
 import 'link.dart';
 import 'people.dart';
@@ -29,6 +30,7 @@ class Visitor {
     required this.hostId,
     required this.expectedAt,
     this.vehicle,
+    this.sent = false,
     this.status = VisitorStatus.expected,
     this.inAt,
     this.outAt,
@@ -40,6 +42,9 @@ class Visitor {
   final String hostId;
   final DateTime expectedAt;
   final String? vehicle;
+
+  /// Whether the guest has the pass on their own phone.
+  bool sent;
   VisitorStatus status;
   DateTime? inAt;
   DateTime? outAt;
@@ -96,7 +101,9 @@ class GateStore extends CampusStore {
     return e;
   }
 
-  Visitor invite({required String name, required String phone, required String purpose, required String hostId, required DateTime expectedAt, String? vehicle}) {
+  /// Tells the gate to expect someone. [by] is whoever wrote the pass, when it
+  /// was not the host.
+  Visitor invite({required String name, required String phone, required String purpose, required String hostId, required DateTime expectedAt, String? vehicle, String? by}) {
     final v = Visitor(id: campus.nextId('vs'), name: name, phone: phone, purpose: purpose, hostId: hostId, expectedAt: expectedAt, vehicle: vehicle);
     visitors.insert(0, v);
     campus.inbox.sendRole(Role.security,
@@ -104,8 +111,27 @@ class GateStore extends CampusStore {
         title: '$name is expected',
         body: '$purpose. Host: ${campus.people.byId(hostId).styled}.',
         link: AppLink(LinkKind.visitor, v.id));
+    if (by != null && by != hostId) {
+      campus.inbox.send(
+          to: hostId,
+          glyph: InboxGlyph.visitor,
+          title: '$name is coming to see you',
+          body: '${Fmt.dayTime(expectedAt, now)}. The gate knows.',
+          link: AppLink(LinkKind.visitor, v.id));
+    }
     commit();
     return v;
+  }
+
+  void markSent(String visitorId) {
+    visitor(visitorId).sent = true;
+    commit();
+  }
+
+  /// Takes back a pass that was not used yet.
+  void withdraw(String visitorId) {
+    visitors.removeWhere((v) => v.id == visitorId && v.status == VisitorStatus.expected);
+    commit();
   }
 
   void checkIn(String visitorId) {
@@ -176,9 +202,9 @@ class GateStore extends CampusStore {
     visitors
       ..clear()
       ..addAll([
-        Visitor(id: 'vs-1', name: 'Dr. Radhika Menon', phone: '98450 55590', purpose: 'Guest lecture on compilers', hostId: Cast.teacher, expectedAt: now.add(const Duration(minutes: 25)), vehicle: 'KA 03 MN 4471'),
+        Visitor(id: 'vs-1', name: 'Dr. Radhika Menon', phone: '98450 55590', purpose: 'Guest lecture on compilers', hostId: Cast.teacher, expectedAt: now.add(const Duration(minutes: 25)), vehicle: 'KA 03 MN 4471', sent: true),
         Visitor(id: 'vs-2', name: 'Suresh Kulkarni', phone: '98900 55512', purpose: 'Water purifier service', hostId: Cast.warden, expectedAt: now.add(const Duration(minutes: 70))),
-        Visitor(id: 'vs-3', name: 'Farida Khan', phone: '98110 55547', purpose: 'Meeting the registrar', hostId: Cast.admin, expectedAt: now.add(const Duration(minutes: 140)), vehicle: 'DL 8C 2210'),
+        Visitor(id: 'vs-3', name: 'Farida Khan', phone: '98110 55547', purpose: 'Meeting the registrar', hostId: Cast.admin, expectedAt: now.add(const Duration(minutes: 140)), vehicle: 'DL 8C 2210', sent: true),
         Visitor(id: 'vs-4', name: 'Ajit Deshpande', phone: '98230 55571', purpose: 'Campus tour with family', hostId: Cast.admissions, expectedAt: ago(80), status: VisitorStatus.inside, inAt: ago(74), vehicle: 'MH 12 QT 9034'),
         Visitor(id: 'vs-5', name: 'Rukhsar Bano', phone: '98390 55526', purpose: 'Vegetable delivery', hostId: Cast.cook, expectedAt: ago(260), status: VisitorStatus.left, inAt: ago(255), outAt: ago(218)),
       ]);
@@ -202,7 +228,7 @@ class GateStore extends CampusStore {
         ],
         'visitors': [
           for (final v in visitors)
-            {'id': v.id, 'n': v.name, 'ph': v.phone, 'p': v.purpose, 'h': v.hostId, 'e': toMs(v.expectedAt), 'v': v.vehicle, 's': v.status.name, 'i': toMs(v.inAt), 'o': toMs(v.outAt)},
+            {'id': v.id, 'n': v.name, 'ph': v.phone, 'p': v.purpose, 'h': v.hostId, 'e': toMs(v.expectedAt), 'v': v.vehicle, 'q': v.sent, 's': v.status.name, 'i': toMs(v.inAt), 'o': toMs(v.outAt)},
         ],
         'parcels': [
           for (final p in parcels)
@@ -236,6 +262,7 @@ class GateStore extends CampusStore {
               hostId: j['h'] as String,
               expectedAt: fromMs(j['e'])!,
               vehicle: j['v'] as String?,
+              sent: j['q'] == true,
               status: enumOf(VisitorStatus.values, j['s'], VisitorStatus.expected),
               inAt: fromMs(j['i']),
               outAt: fromMs(j['o']))));

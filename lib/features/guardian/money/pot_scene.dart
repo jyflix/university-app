@@ -1,5 +1,4 @@
 import '../../../core/core.dart';
-import '../eager_drag.dart';
 import 'pot_paint.dart';
 import 'pot_sim.dart';
 

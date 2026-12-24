@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../core/core.dart';
-import '../eager_drag.dart';
 
 /// The most a student can spend in a day, set like the knob of a stove. The
 /// mark around the knob fills with what was spent today.

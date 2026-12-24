@@ -1,9 +1,7 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../gone_page.dart';
 import '../map/campus_life.dart';
-import '../resize.dart';
 import 'poster.dart';
 import 'torn_ticket.dart';
 

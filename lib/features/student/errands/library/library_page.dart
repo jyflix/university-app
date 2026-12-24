@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../scene_page.dart';
 import 'book_art.dart';
 import 'book_page.dart';
 import 'loan_page.dart';
@@ -38,8 +37,7 @@ class _LibraryPageState extends State<LibraryPage> {
   @override
   Widget build(BuildContext context) {
     final library = context.watch<LibraryStore>();
-    final screen = MediaQuery.sizeOf(context);
-    final height = math.min(540.0, math.max(screen.height * .62, 460.0));
+    final height = SceneHome.heightOf(context, 540, .66);
     final typed = _query.text.trim().isNotEmpty;
     final found = _searching && typed ? library.search(_query.text) : null;
     return PopScope(
@@ -47,10 +45,13 @@ class _LibraryPageState extends State<LibraryPage> {
       onPopInvokedWithResult: (done, _) => done ? null : _toggle(),
       child: ScenePage(
         title: University.library,
-        height: height,
+        height: 540,
+        share: .66,
+        spill: true,
+        edge: SceneEdge.flat,
         controller: _scroll,
         actions: [SceneAction(_searching ? Icons.close_rounded : Icons.search_rounded, _searching ? 'Stop searching' : 'Find a book', _toggle)],
-        scene: LibraryShelf(height: height, found: found == null ? null : {for (final b in found) b.id}),
+        scene: (_, _) => LibraryShelf(height: height, found: found == null ? null : {for (final b in found) b.id}),
         headline: Swap(
           child: _searching ? SearchField(key: const ValueKey('search'), hint: 'Title, author or shelf mark', controller: _query, autofocus: true, onChanged: (_) => setState(() {})) : const IgnorePointer(key: ValueKey('line'), child: _Headline()),
         ),

@@ -7,7 +7,8 @@ import '../support/shots.dart';
 import '../support/stage.dart';
 
 /// Whatever anyone on campus is told about can be opened by whoever is told.
-/// Follows every kind of link as every role and expects a page each time.
+/// Follows every kind of link as every role and expects a page each time, also
+/// when the thing itself is gone.
 void main() {
   setUpAll(loadFonts);
   Map<String, List<String?>> links(Campus c) => {
@@ -50,7 +51,7 @@ void main() {
       final nav = Navigator.of(shell);
       final dead = <String>[];
       for (final MapEntry(key: kind, value: ids) in links(t.campus).entries) {
-        for (final id in ids) {
+        for (final id in [...ids, if (ids.any((id) => id != null)) 'gone']) {
           final link = AppLink(kind, id);
           shell.openLink(link);
           await settle(tester, const Duration(milliseconds: 700));

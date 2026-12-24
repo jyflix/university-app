@@ -31,14 +31,17 @@ enum TripStatus { parked, running, finished }
 /// One run of a route. [leg] is the stop the bus last left; [legProgress] is
 /// how far it is towards the next one.
 class Trip {
-  Trip({required this.routeId, this.status = TripStatus.parked, this.leg = 0, this.legProgress = 0, this.delay = 0, this.startedAt, Set<String>? onBoard, Map<String, bool>? checks})
+  Trip({required this.routeId, this.status = TripStatus.parked, this.leg = 0, this.legProgress = 0, this.delay = 0, this.delayWhy = '', this.startedAt, Set<String>? onBoard, Map<String, bool>? checks})
       : onBoard = onBoard ?? {},
         checks = checks ?? {};
   final String routeId;
   TripStatus status;
   int leg;
   double legProgress;
+
+  /// Minutes behind the timetable, and what the driver said about it.
   int delay;
+  String delayWhy;
   DateTime? startedAt;
   final Set<String> onBoard;
 
@@ -139,6 +142,7 @@ class TransitStore extends CampusStore {
       ..leg = 0
       ..legProgress = 0
       ..delay = 0
+      ..delayWhy = ''
       ..startedAt = now;
     _tellRiders(routeId, '${route(routeId).name} bus has left', 'Next stop: ${nextStop(t.routeId)!.name}.');
     commit();
@@ -184,7 +188,9 @@ class TransitStore extends CampusStore {
   }
 
   void reportDelay(String routeId, int minutes, String why) {
-    trip(routeId).delay = minutes;
+    trip(routeId)
+      ..delay = minutes
+      ..delayWhy = why;
     _tellRiders(routeId, '${route(routeId).name} bus is $minutes min late', why);
     commit();
   }
@@ -216,7 +222,7 @@ class TransitStore extends CampusStore {
       ..addAll({
         'r-lake': Trip(routeId: 'r-lake'),
         'r-town': Trip(routeId: 'r-town', status: TripStatus.running, leg: 1, legProgress: .4, startedAt: now.subtract(const Duration(minutes: 7)), onBoard: {for (final p in riders('r-town').take(9)) p.id}),
-        'r-station': Trip(routeId: 'r-station', status: TripStatus.running, leg: 0, legProgress: .7, delay: 4, startedAt: now.subtract(const Duration(minutes: 2)), onBoard: {for (final p in riders('r-station').take(6)) p.id}),
+        'r-station': Trip(routeId: 'r-station', status: TripStatus.running, leg: 0, legProgress: .7, delay: 4, delayWhy: 'Cattle on the bypass', startedAt: now.subtract(const Duration(minutes: 2)), onBoard: {for (final p in riders('r-station').take(6)) p.id}),
       });
     fuel
       ..clear()
@@ -229,7 +235,7 @@ class TransitStore extends CampusStore {
         'fuel': fuel,
         'trips': [
           for (final t in _trips.values)
-            {'r': t.routeId, 's': t.status.name, 'l': t.leg, 'p': t.legProgress, 'd': t.delay, 'at': toMs(t.startedAt), 'on': t.onBoard.toList(), 'c': t.checks},
+            {'r': t.routeId, 's': t.status.name, 'l': t.leg, 'p': t.legProgress, 'd': t.delay, 'dw': t.delayWhy, 'at': toMs(t.startedAt), 'on': t.onBoard.toList(), 'c': t.checks},
         ],
       };
 
@@ -249,6 +255,7 @@ class TransitStore extends CampusStore {
                 leg: j['l'] as int,
                 legProgress: (j['p'] as num).toDouble(),
                 delay: j['d'] as int,
+                delayWhy: j['dw'] as String? ?? '',
                 startedAt: fromMs(j['at']),
                 onBoard: (j['on'] as List).cast<String>().toSet(),
                 checks: (j['c'] as Map).cast<String, bool>())))

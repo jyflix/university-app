@@ -1,8 +1,7 @@
 import '../../../../core/core.dart';
 import '../common/ambient_paint.dart';
 import '../common/callouts.dart';
-import '../common/scene_page.dart' show RoomLight;
-import '../common/skin.dart';
+import '../common/room_light.dart';
 
 /// Where it hurts, and what to call it on the slip.
 enum Ache {

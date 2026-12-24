@@ -1,4 +1,13 @@
-import '../../../../core/core.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../blossom/blossom.dart';
+import '../campus/people.dart';
+import '../design/role_look.dart';
+import '../design/theme.dart';
+import '../design/type.dart';
+import '../face/face_avatar.dart';
+import '../motion/motion.dart';
+import '../ui/rows.dart';
 
 /// One thing that happened to a request, or will.
 class TrailStep {
@@ -15,8 +24,8 @@ class TrailStep {
   final bool stopped;
 }
 
-/// The life of a request, top to bottom. Unlike `Hands` it also has room for
-/// steps nobody wrote a time on.
+/// The life of a request, top to bottom: who did what, and what comes next.
+/// `Hands` says the same in one line, for a slip that passes from face to face.
 class Trail extends StatelessWidget {
   const Trail(this.steps, {super.key});
   final List<TrailStep> steps;

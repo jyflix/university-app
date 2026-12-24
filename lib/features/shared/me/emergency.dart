@@ -15,10 +15,10 @@ class EmergencyHost extends StatefulWidget {
   final Widget child;
 
   @override
-  State<EmergencyHost> createState() => _EmergencyHostState();
+  State<EmergencyHost> createState() => EmergencyHostState();
 }
 
-class _EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMixin {
+class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMixin {
   /// 0 above the screen, 1 down.
   late final _fall = AnimationController(vsync: this, duration: const Duration(milliseconds: 340), reverseDuration: const Duration(milliseconds: 760));
 
@@ -41,6 +41,15 @@ class _EmergencyHostState extends State<EmergencyHost> with TickerProviderStateM
     _shake.dispose();
     _aside.dispose();
     super.dispose();
+  }
+
+  /// Takes a press of the back button while the message covers the screen. It
+  /// steps aside for those who answered it and stays for the others.
+  bool back() {
+    final e = _shown;
+    if (e == null || _small || _over) return false;
+    if (e.safe.contains(_who) || e.byId == _who) _putAside(true);
+    return true;
   }
 
   /// Brings what is on the screen in line with the campus.

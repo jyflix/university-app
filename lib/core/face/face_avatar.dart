@@ -128,14 +128,18 @@ const _wears = [
   Color(0xFF2B4C9B), Color(0xFF7B8A3A), Color(0xFFC2447A), Color(0xFFF4F1EA),
 ];
 
+/// The skin and the clothes of a face, for hands and arms that belong to it.
+Color skinOf(Face f) => _skins[f.skin % _skins.length];
+Color wearOf(Face f) => _wears[f.wear % _wears.length];
+
 /// Paints a head and shoulders in a 100 by 100 box.
 void paintFace(Canvas canvas, Face f, {double lids = 0, bool fine = true}) {
   final p = Paint()..isAntiAlias = true;
-  final skin = _skins[f.skin % _skins.length];
+  final skin = skinOf(f);
   final shadow = Color.lerp(skin, const Color(0xFF5B1F1F), .22)!;
   final hair = _hairs[f.hairTone % _hairs.length];
   final hairLight = Color.lerp(hair, const Color(0xFFFFFFFF), .12)!;
-  final wear = _wears[f.wear % _wears.length];
+  final wear = wearOf(f);
   final wearDark = Color.lerp(wear, const Color(0xFF1C1726), .2)!;
   void fill(Color c, Path path) => canvas.drawPath(path, p..color = c);
   void dot(Color c, double x, double y, double r) => canvas.drawCircle(Offset(x, y), r, p..color = c);

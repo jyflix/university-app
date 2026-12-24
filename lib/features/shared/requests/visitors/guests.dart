@@ -19,14 +19,7 @@ class GuestLook {
   static const _skins = [Color(0xFFE6B384), Color(0xFFCB9163), Color(0xFFA96E45), Color(0xFF7F4D2F)];
 }
 
-/// Which passes were sent to their guest. Lasts as long as the pass itself is
-/// in memory: the campus does not keep it.
-final Expando<bool> _sent = Expando();
-
 extension GuestPass on Visitor {
-  bool get sent => _sent[this] ?? false;
-  void markSent() => _sent[this] = true;
-
   /// How they are called on a small tag: `Meera`, but `Dr. Rao`.
   String get short {
     final parts = name.split(' ');

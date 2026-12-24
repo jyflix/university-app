@@ -1,6 +1,5 @@
 import '../../../../core/core.dart';
-import '../common/scene_page.dart';
-import '../common/trail.dart';
+import '../common/room_light.dart';
 import '../others/item_page.dart';
 import 'faults.dart';
 import 'petal_rating.dart';
@@ -28,9 +27,6 @@ class _JobPageState extends State<JobPage> {
 
   void _reopen(JobStore store, Job job) {
     store.reopen(job.id);
-    if (job.assigneeId case final fixer?) {
-      context.campus.inbox.send(to: fixer, glyph: InboxGlyph.job, title: '${job.title} is still broken', body: '${job.place}. ${context.me.first} tried it.', link: AppLink(LinkKind.job, job.id));
-    }
     say(context, 'Sent back', icon: Icons.replay_rounded, paper: Paper.buff);
   }
 
@@ -55,7 +51,7 @@ class _JobPageState extends State<JobPage> {
     };
     return ScenePage(
       title: job.title,
-      level: true,
+      edge: SceneEdge.flat,
       ink: ink,
       headline: SceneTitle(line, above: 'Repair in ${job.place}', below: below, ink: ink),
       scene: (context, clear) => RepairScene(key: _scene, clear: clear, job: job, fixer: fixer),
@@ -112,10 +108,10 @@ class _JobPageState extends State<JobPage> {
     final started = job.startedAt != null || job.doneAt != null;
     return [
       TrailStep(mine ? 'You asked' : '${asker.first} asked', sub: Fmt.dayTime(job.raisedAt, now), done: true, who: asker),
-      TrailStep(given ? '${warden.first} gave it to $name' : '${warden.first} gives it to someone', sub: given ? fixer?.title ?? 'Facilities office' : 'Usually the same day', done: given, who: warden),
+      TrailStep(given ? '${warden.first} gave it to $name' : '${warden.first} gives it to someone', sub: !given ? 'Usually the same day' : (job.assignedAt == null ? fixer?.title ?? 'Facilities office' : Fmt.dayTime(job.assignedAt!, now)), done: given, who: warden),
       TrailStep(started ? '$name started' : '$name starts', sub: job.startedAt == null ? 'Not yet' : Fmt.dayTime(job.startedAt!, now), done: started, who: fixer, icon: Icons.handyman_rounded),
       TrailStep(job.doneAt == null ? 'It is fixed' : '$name fixed it', sub: job.doneAt == null ? 'You get a message' : Fmt.dayTime(job.doneAt!, now), done: job.doneAt != null, who: fixer, icon: Icons.build_circle_rounded),
-      TrailStep(mine ? 'You try it' : '${asker.first} tries it', sub: job.status == JobStatus.confirmed ? 'It works' : 'Then the card is closed', done: job.status == JobStatus.confirmed, who: asker),
+      TrailStep(mine ? 'You try it' : '${asker.first} tries it', sub: job.status != JobStatus.confirmed ? 'Then the card is closed' : (job.confirmedAt == null ? 'It works' : 'It works. ${Fmt.dayTime(job.confirmedAt!, now)}'), done: job.status == JobStatus.confirmed, who: asker),
     ];
   }
 }

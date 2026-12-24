@@ -1,6 +1,5 @@
 import '../../../../core/core.dart';
 import 'pick_page.dart';
-import 'talks.dart';
 import 'thread_page.dart';
 import 'typing.dart';
 
@@ -12,7 +11,7 @@ class ThreadsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final chat = context.watch<ChatStore>();
     final me = context.me;
-    final talks = talksOf(chat, me.id);
+    final talks = chat.of(me.id);
     final waiting = talks.where((t) => t.unread(me.id) > 0).length;
     return CampusPage(
       title: 'Messages',

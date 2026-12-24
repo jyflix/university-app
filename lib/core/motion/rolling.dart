@@ -5,12 +5,15 @@ import 'motion.dart';
 
 /// A number whose digits roll like an odometer when it changes.
 class RollingNumber extends StatelessWidget {
-  const RollingNumber(this.value, {super.key, required this.style, this.prefix = '', this.suffix = '', this.grouped = true, this.fromZero = false, this.duration = const Duration(milliseconds: 700)});
+  const RollingNumber(this.value, {super.key, required this.style, this.decimals = 0, this.prefix = '', this.suffix = '', this.grouped = true, this.fromZero = false, this.duration = const Duration(milliseconds: 700)});
 
-  final int value;
+  final num value;
 
   /// Use one of the tabular styles, such as `T.figure`.
   final TextStyle style;
+
+  /// Digits after the point, as in `8.94`.
+  final int decimals;
   final String prefix;
   final String suffix;
 
@@ -23,7 +26,8 @@ class RollingNumber extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = '$prefix${grouped ? Fmt.count(value) : value}$suffix';
+    final figures = decimals > 0 ? value.toStringAsFixed(decimals) : (grouped ? Fmt.count(value.round()) : '${value.round()}');
+    final text = '$prefix$figures$suffix';
     final full = DefaultTextStyle.of(context).style.merge(style);
     final scaler = MediaQuery.textScalerOf(context);
     final chars = text.characters.toList();

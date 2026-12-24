@@ -9,6 +9,7 @@ import '../campus/link.dart';
 import '../design/theme.dart';
 import '../design/type.dart';
 import '../face/face_avatar.dart';
+import '../motion/motion.dart';
 import '../motion/press.dart';
 import '../motion/stretch.dart';
 import 'buttons.dart';
@@ -33,7 +34,7 @@ enum SceneEdge {
 /// The first page of a role: a living scene on top that shows real things
 /// happening, then a short list. The scene moves slower than the list,
 /// stretches when pulled, and gives way to a small title bar.
-class SceneHome extends StatefulWidget {
+class SceneHome extends StatelessWidget {
   const SceneHome({
     super.key,
     required this.scene,
@@ -75,16 +76,132 @@ class SceneHome extends StatefulWidget {
 
   /// The scene height that will be used on this screen, for painters that need
   /// it before layout.
-  static double heightOf(BuildContext context, [double height = 420]) {
+  static double heightOf(BuildContext context, [double height = 420, double share = .54]) {
     final size = MediaQuery.sizeOf(context);
-    return math.min(height, math.max(size.height * .54, 300));
+    return math.min(height, math.max(size.height * share, 300));
   }
 
   @override
-  State<SceneHome> createState() => _SceneHomeState();
+  Widget build(BuildContext context) => ColoredBox(
+        color: context.hues.ground,
+        child: _SceneFrame(
+          scene: scene,
+          headline: headline,
+          title: title,
+          height: heightOf(context, height),
+          overlap: overlap,
+          ink: ink,
+          edge: edge,
+          actions: actions,
+          controller: controller,
+          leading: (context, _, _) => Press(
+            onTap: () => context.openLink(const AppLink(LinkKind.card)),
+            give: .9,
+            label: '${context.me.styled}, your campus card',
+            child: FaceAvatar.of(context.me, size: 44),
+          ),
+          trailing: (context, fill, ink) => RoundButton(
+            Icons.notifications_rounded,
+            label: 'Inbox',
+            badge: context.watch<InboxStore>().unread(context.me.id),
+            onTap: () => context.openLink(const AppLink(LinkKind.inbox)),
+            fill: fill,
+            ink: ink,
+          ),
+          children: children,
+        ),
+      );
 }
 
-/// An extra round button in the top bar of a [SceneHome].
+/// A page opened over the tabs that starts with a scene. The same manners as
+/// [SceneHome], with a way back in place of the face.
+class ScenePage extends StatelessWidget {
+  const ScenePage({
+    super.key,
+    required this.title,
+    required this.headline,
+    required this.scene,
+    required this.children,
+    this.height = 410,
+    this.share = .54,
+    this.picture = 176,
+    this.ink = Colors.white,
+    this.edge = SceneEdge.lawn,
+    this.spill = false,
+    this.actions = const [],
+    this.footer,
+    this.controller,
+  });
+
+  /// Shown in the bar once the scene has scrolled away.
+  final String title;
+
+  /// Usually a [SceneTitle].
+  final Widget headline;
+
+  /// Paints the picture. `clear` is where the headline ends, so the subject
+  /// belongs below it.
+  final Widget Function(BuildContext context, double clear) scene;
+  final List<Widget> children;
+  final double height;
+
+  /// The most of the screen the scene may take.
+  final double share;
+
+  /// Least room the picture gets below the headline. A long headline makes the
+  /// scene taller rather than the picture smaller.
+  final double picture;
+  final Color ink;
+  final SceneEdge edge;
+
+  /// Lets the scene paint over the page below it, for things that are pulled out
+  /// of the picture. It then scrolls with the page and clips itself.
+  final bool spill;
+  final List<SceneAction> actions;
+
+  /// Stays at the bottom, for the main action.
+  final Widget? footer;
+  final ScrollController? controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.hues;
+    final clear = SceneTitle.clearOf(context, headline);
+    return TweenAnimationBuilder<Offset>(
+      tween: Tween(end: Offset(clear, math.max(SceneHome.heightOf(context, height, share), clear + picture))),
+      duration: context.motion(Moves.brisk),
+      curve: Moves.ease,
+      builder: (context, at, _) => Scaffold(
+        backgroundColor: h.ground,
+        body: Column(children: [
+          Expanded(
+            child: _SceneFrame(
+              scene: scene(context, at.dx),
+              headline: headline,
+              title: title,
+              height: at.dy,
+              ink: ink,
+              edge: edge,
+              spill: spill,
+              actions: actions,
+              controller: controller,
+              padBottom: footer == null,
+              leading: (context, fill, ink) => RoundButton(Icons.arrow_back_rounded, label: 'Back', onTap: () => Navigator.of(context).maybePop(), fill: fill, ink: ink),
+              children: children,
+            ),
+          ),
+          if (footer != null)
+            DecoratedBox(
+              decoration: BoxDecoration(color: h.ground, border: Border(top: BorderSide(color: h.line))),
+              child: Padding(padding: EdgeInsets.fromLTRB(Gap.page, 12, Gap.page, math.max(14, MediaQuery.paddingOf(context).bottom)), child: footer),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// An extra round button in the top bar of a scene.
 class SceneAction {
   const SceneAction(this.icon, this.label, this.onTap, {this.badge = 0});
   final IconData icon;
@@ -93,7 +210,47 @@ class SceneAction {
   final int badge;
 }
 
-class _SceneHomeState extends State<SceneHome> {
+/// What [SceneHome] and [ScenePage] share: the picture, the list under it, and
+/// the bar that takes over once the picture has gone.
+class _SceneFrame extends StatefulWidget {
+  const _SceneFrame({
+    required this.scene,
+    required this.headline,
+    required this.title,
+    required this.height,
+    required this.ink,
+    required this.edge,
+    required this.actions,
+    required this.controller,
+    required this.leading,
+    required this.children,
+    this.trailing,
+    this.overlap = 0,
+    this.spill = false,
+    this.padBottom = true,
+  });
+  final Widget scene;
+  final Widget? headline;
+  final String title;
+  final double height;
+  final double overlap;
+  final Color ink;
+  final SceneEdge edge;
+  final bool spill;
+  final List<SceneAction> actions;
+  final ScrollController? controller;
+  final Widget Function(BuildContext context, Color fill, Color ink) leading;
+  final Widget Function(BuildContext context, Color fill, Color ink)? trailing;
+  final List<Widget> children;
+  final bool padBottom;
+
+  static double bar(BuildContext context) => MediaQuery.paddingOf(context).top + 60;
+
+  @override
+  State<_SceneFrame> createState() => _SceneFrameState();
+}
+
+class _SceneFrameState extends State<_SceneFrame> {
   late final _own = ScrollController();
   ScrollController get _scroll => widget.controller ?? _own;
 
@@ -106,103 +263,102 @@ class _SceneHomeState extends State<SceneHome> {
   double get _offset => _scroll.hasClients ? _scroll.offset : 0;
 
   @override
-  Widget build(BuildContext context) {
-    final h = context.hues;
-    final media = MediaQuery.of(context);
-    final height = SceneHome.heightOf(context, widget.height);
-    final bar = media.padding.top + 60;
-    return ColoredBox(
-      color: h.ground,
-      child: Stack(children: [
+  Widget build(BuildContext context) => Stack(children: [
         CustomScrollView(
           controller: _scroll,
           paintOrder: SliverPaintOrder.lastIsTop,
           physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           slivers: [
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: height - widget.overlap,
-                child: OverflowBox(
-                  alignment: Alignment.topCenter,
-                  minHeight: height,
-                  maxHeight: height,
-                  child: AnimatedBuilder(
-                    animation: _scroll,
-                    child: widget.scene,
-                    builder: (context, scene) {
-                      final pull = math.max(0.0, -_offset);
-                      final slide = math.max(0.0, _offset) * .42;
-                      return Stack(clipBehavior: Clip.none, children: [
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: -pull,
-                          height: height + pull,
-                          child: ClipRect(child: Transform.translate(offset: Offset(0, slide), child: scene)),
-                        ),
-                        if (widget.headline != null)
-                          Positioned(
-                            left: Gap.page,
-                            right: Gap.page,
-                            top: bar + 6 + slide * .5,
-                            child: Opacity(opacity: (1 - _offset / 170).clamp(0, 1), child: widget.headline),
-                          ),
-                        Positioned(left: 0, right: 0, bottom: -1, height: 36, child: IgnorePointer(child: CustomPaint(painter: _EdgePainter(widget.edge, h.ground)))),
-                      ]);
-                    },
-                  ),
-                ),
-              ),
-            ),
+            SliverToBoxAdapter(child: _picture(context)),
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: Gap.page),
               sliver: SliverList.list(children: widget.children),
             ),
-            SliverToBoxAdapter(child: SizedBox(height: media.padding.bottom + 40)),
+            SliverToBoxAdapter(child: SizedBox(height: widget.padBottom ? MediaQuery.paddingOf(context).bottom + 40 : 24)),
           ],
         ),
-        AnimatedBuilder(
+        AnimatedBuilder(animation: _scroll, builder: (context, _) => _bar(context)),
+      ]);
+
+  Widget _picture(BuildContext context) {
+    final height = widget.height;
+    return SizedBox(
+      height: height - widget.overlap,
+      child: OverflowBox(
+        alignment: Alignment.topCenter,
+        minHeight: height,
+        maxHeight: height,
+        child: AnimatedBuilder(
           animation: _scroll,
-          builder: (context, _) {
-            final t = ((_offset - (height - widget.overlap - bar - 24)) / 24).clamp(0.0, 1.0);
-            final ink = Color.lerp(widget.ink, h.ink, t)!;
-            final chip = Color.lerp(widget.ink.withValues(alpha: .16), h.well, t)!;
-            final dark = t < .5 ? widget.ink.computeLuminance() > .5 : h.dark;
-            final me = context.watch<InboxStore>();
-            final person = context.me;
-            return AnnotatedRegion<SystemUiOverlayStyle>(
-              value: overlayFor(onDark: dark),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: h.ground.withValues(alpha: t),
-                  border: Border(bottom: BorderSide(color: h.line.withValues(alpha: t))),
+          child: widget.scene,
+          builder: (context, scene) {
+            final pull = math.max(0.0, -_offset);
+            final slide = widget.spill ? 0.0 : math.max(0.0, _offset) * .42;
+            return Stack(clipBehavior: Clip.none, children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: -pull,
+                height: height + pull,
+                child: widget.spill ? scene! : ClipRect(child: Transform.translate(offset: Offset(0, slide), child: scene)),
+              ),
+              if (widget.headline != null)
+                Positioned(
+                  left: Gap.page,
+                  right: Gap.page,
+                  top: SceneTitle.topOf(context) + slide * .5,
+                  child: Opacity(opacity: (1 - _offset / 170).clamp(0, 1), child: widget.headline),
                 ),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(16, media.padding.top + 8, 14, 8),
-                  child: Row(children: [
-                    Press(
-                      onTap: () => context.openLink(const AppLink(LinkKind.card)),
-                      give: .9,
-                      label: '${person.styled}, your campus card',
-                      child: FaceAvatar.of(person, size: 44),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Opacity(
-                        opacity: t,
-                        child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.heading.tint(h.ink)),
-                      ),
-                    ),
-                    for (final a in widget.actions) ...[
-                      RoundButton(a.icon, label: a.label, onTap: a.onTap, badge: a.badge, fill: chip, ink: ink),
-                      const SizedBox(width: 8),
-                    ],
-                    RoundButton(Icons.notifications_rounded, label: 'Inbox', badge: me.unread(person.id), onTap: () => context.openLink(const AppLink(LinkKind.inbox)), fill: chip, ink: ink),
-                  ]),
+              Positioned(left: 0, right: 0, bottom: -1, height: 36, child: IgnorePointer(child: CustomPaint(painter: _EdgePainter(widget.edge, context.hues.ground)))),
+            ]);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _bar(BuildContext context) {
+    final h = context.hues;
+    final t = ((_offset - (widget.height - widget.overlap - _SceneFrame.bar(context) - 24)) / 24).clamp(0.0, 1.0);
+    final ink = Color.lerp(widget.ink, h.ink, t)!;
+    final fill = Color.lerp(widget.ink.withValues(alpha: .16), h.well, t)!;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlayFor(onDark: t < .5 ? widget.ink.computeLuminance() > .5 : h.dark),
+      child: Stack(children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            ignoring: t < 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: h.ground.withValues(alpha: t),
+                border: Border(bottom: BorderSide(color: h.line.withValues(alpha: t))),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 14, 8),
+          child: Row(children: [
+            widget.leading(context, fill, ink),
+            const SizedBox(width: 12),
+            Expanded(
+              child: IgnorePointer(
+                child: ExcludeSemantics(
+                  excluding: t < 1,
+                  child: Opacity(
+                    opacity: t,
+                    child: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.heading.tint(h.ink)),
+                  ),
                 ),
               ),
-            );
-          },
+            ),
+            for (final a in widget.actions) ...[
+              RoundButton(a.icon, label: a.label, onTap: a.onTap, badge: a.badge, fill: fill, ink: ink),
+              const SizedBox(width: 8),
+            ],
+            if (widget.trailing != null) widget.trailing!(context, fill, ink),
+          ]),
         ),
       ]),
     );
@@ -218,19 +374,45 @@ class SceneTitle extends StatelessWidget {
   final Color ink;
   final double size;
 
+  // Already large, and the picture below needs its room.
+  static const _grow = 1.15;
+  TextStyle get _aboveStyle => T.label.size(16);
+  TextStyle get _lineStyle => T.hero.size(size);
+  TextStyle get _belowStyle => T.body.size(16).weight(520);
+
+  /// Where a headline starts on a scene, measured from the top of the screen.
+  static double topOf(BuildContext context) => _SceneFrame.bar(context) + 6;
+
+  /// Where [headline] ends on a scene, measured from the top of the screen.
+  /// The subject of the picture belongs below this line.
+  static double clearOf(BuildContext context, Widget headline) {
+    return topOf(context) + (headline is SceneTitle ? headline._heightIn(context, MediaQuery.sizeOf(context).width - 2 * Gap.page) : 86);
+  }
+
+  double _heightIn(BuildContext context, double width) {
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: _grow);
+    double tall(String text, TextStyle style, int lines) {
+      final p = TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: lines)..layout(maxWidth: width);
+      final height = p.height;
+      p.dispose();
+      return height;
+    }
+
+    return (above == null ? 0 : tall(above!, _aboveStyle, 1)) + 3 + tall(line, _lineStyle, 3) + (below == null ? 0 : 6 + tall(below!, _belowStyle, 2));
+  }
+
   @override
   Widget build(BuildContext context) => Semantics(
         header: true,
-        // Already large, and the picture below needs its room.
         child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.15,
+          maxScaleFactor: _grow,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            if (above != null) Text(above!, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.size(16).tint(ink.withValues(alpha: .86))),
+            if (above != null) Text(above!, maxLines: 1, overflow: TextOverflow.ellipsis, style: _aboveStyle.tint(ink.withValues(alpha: .86))),
             const SizedBox(height: 3),
-            StretchText(line, style: T.hero.size(size).tint(ink)),
+            StretchText(line, style: _lineStyle.tint(ink)),
             if (below != null) ...[
               const SizedBox(height: 6),
-              Text(below!, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.body.size(16).weight(520).tint(ink.withValues(alpha: .88))),
+              Text(below!, maxLines: 2, overflow: TextOverflow.ellipsis, style: _belowStyle.tint(ink.withValues(alpha: .88))),
             ],
           ]),
         ),

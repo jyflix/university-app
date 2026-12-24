@@ -30,10 +30,11 @@ extension CampusNavigation on BuildContext {
   /// Opens the screen that shows [link] for the role signed in.
   void openLink(AppLink link) => LinkScope.maybeOf(this)?.open(this, link);
 
-  /// Signs in as [role] and opens [open] there.
-  void switchTo(Role role, {AppLink? open}) {
+  /// Signs in as [role] and opens [open] there. [from] and [radius] name a
+  /// flower on screen that grows to do it.
+  void switchTo(Role role, {AppLink? open, Offset? from, double radius = 0}) {
     final travel = LinkScope.maybeOf(this)?.travel;
-    travel == null ? read<Session>().enter(role, open: open) : travel(role, open: open);
+    travel == null ? read<Session>().enter(role, open: open) : travel(role, open: open, from: from, radius: radius);
   }
 
   /// Signs out, back to the garden.

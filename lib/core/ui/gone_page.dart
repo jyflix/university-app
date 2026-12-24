@@ -1,4 +1,9 @@
-import '../../../core/core.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../campus/link.dart';
+import 'empty.dart';
+import 'links.dart';
+import 'page.dart';
 
 /// Where a link leads once its item has gone.
 class GonePage extends StatelessWidget {

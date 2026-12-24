@@ -173,8 +173,12 @@ class _RoundStampPainter extends CustomPainter {
 /// Brings a stamp down on its child. When [down] turns true the stamp drops,
 /// hits, and the paper jumps. If [down] is true from the start it is just there.
 class Stamped extends StatefulWidget {
-  const Stamped({super.key, required this.down, required this.stamp, required this.child, this.at = const Alignment(.8, .6), this.corner, this.onHit});
+  const Stamped({super.key, required this.down, this.says, required this.stamp, required this.child, this.at = const Alignment(.8, .6), this.corner, this.onHit});
   final bool down;
+
+  /// What the stamp says, for a paper that is stamped more than once. When this
+  /// changes, the next stamp falls.
+  final Object? says;
   final Widget stamp;
   final Widget child;
 
@@ -206,7 +210,7 @@ class _StampedState extends State<Stamped> with SingleTickerProviderStateMixin {
   @override
   void didUpdateWidget(Stamped old) {
     super.didUpdateWidget(old);
-    if (widget.down == old.down) return;
+    if (widget.down == old.down && (widget.says == old.says || !widget.down)) return;
     if (!widget.down) {
       _c.value = 0;
       return;
@@ -215,7 +219,7 @@ class _StampedState extends State<Stamped> with SingleTickerProviderStateMixin {
     if (context.calm) {
       _hit = true;
       _c.value = 1;
-      widget.onHit?.call();
+      afterFrame(this, widget.onHit);
     } else {
       _c.forward(from: 0);
     }
@@ -337,7 +341,7 @@ class _SignatureState extends State<Signature> with SingleTickerProviderStateMix
       _c.value = 0;
     } else if (context.calm) {
       _c.value = 1;
-      widget.onDone?.call();
+      afterFrame(this, widget.onDone);
     } else {
       _c.forward(from: 0).whenComplete(() => widget.onDone?.call());
     }
@@ -566,7 +570,7 @@ class _UnfoldState extends State<Unfold> with SingleTickerProviderStateMixin {
     _begun = true;
     if (context.calm) {
       _c.value = 1;
-      widget.onDone?.call();
+      afterFrame(this, widget.onDone);
     } else {
       _c.forward().whenComplete(() => widget.onDone?.call());
     }

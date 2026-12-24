@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../common/scene_page.dart';
+import '../common/room_light.dart';
 import 'faults.dart';
 
 const _cream = Color(0xFFFFF4E2);

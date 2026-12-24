@@ -128,19 +128,18 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
     }
   }
 
-  void _advance() {
-    if (!mounted) return;
+  /// The blank to fill after this one, or the number of steps when none is left.
+  int get _after {
     final n = widget.steps.length;
-    var to = n;
     for (var i = 1; i <= n; i++) {
       final k = (_at + i) % (n + 1);
-      if (k == n) continue;
-      if (!_filled(widget.steps[k]) && !(widget.steps[k].optional && k < _at)) {
-        to = k;
-        break;
-      }
+      if (k < n && !_filled(widget.steps[k]) && !(widget.steps[k].optional && k < _at)) return k;
     }
-    _go(to);
+    return n;
+  }
+
+  void _advance() {
+    if (mounted) _go(_after);
   }
 
   void _go(int i) {
@@ -175,7 +174,7 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
       controller: _scroll,
       footer: _ready
           ? CampusButton(widget.send, icon: Icons.send_rounded, busy: _sent, onTap: _send)
-          : CampusButton(widget.steps.every((s) => _filled(s) || s.optional) ? 'Done' : 'Next', onTap: _filled(step!) || step.optional ? _advance : null),
+          : CampusButton(_after == widget.steps.length ? 'Done' : 'Next', onTap: _filled(step!) || step.optional ? _advance : null),
       children: [
         if (widget.to != null) _recipient(context, widget.to!),
         _pad(context),

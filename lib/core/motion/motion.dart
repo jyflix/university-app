@@ -59,6 +59,15 @@ extension MotionContext on BuildContext {
   Duration motion(Duration d) => calm ? Duration.zero : d;
 }
 
+/// Runs [then] after this frame, if [state] is still on screen. For telling
+/// someone that an animation is over when there was none.
+void afterFrame(State state, VoidCallback? then) {
+  if (then == null) return;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (state.mounted) then();
+  });
+}
+
 /// Taps you can feel. Silent when haptics are off in settings.
 abstract final class Buzz {
   static bool _on(BuildContext c) => Provider.of<Session?>(c, listen: false)?.haptics ?? false;

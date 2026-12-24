@@ -4,7 +4,7 @@ import 'package:flutter/physics.dart';
 
 import '../../../../core/core.dart';
 import '../common/ambient_paint.dart';
-import '../common/scene_page.dart' show RoomLight;
+import '../common/room_light.dart';
 import 'waiting_person.dart';
 
 /// The corridor at Neem House. Whoever waits sits on the bench with their

@@ -1,5 +1,5 @@
 import '../../../../core/core.dart';
-import '../common/scene_page.dart';
+import '../common/room_light.dart';
 import '../common/slip_list.dart';
 import 'job_form.dart';
 import 'room_scene.dart';
@@ -30,7 +30,7 @@ class MyRepairs extends StatelessWidget {
     final ink = RoomLight.of(context).ink;
     return ScenePage(
       title: 'Repairs',
-      level: true,
+      edge: SceneEdge.flat,
       ink: ink,
       headline: SceneTitle(line, above: 'Repairs', below: below, ink: ink),
       scene: (context, clear) => RepairRoom(

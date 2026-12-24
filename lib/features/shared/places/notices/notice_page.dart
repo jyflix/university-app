@@ -1,5 +1,4 @@
 import '../../../../core/core.dart';
-import '../gone_page.dart';
 import 'notice_sheet.dart';
 
 /// One notice, off the board and unfolded. Opening it marks it read.

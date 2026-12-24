@@ -18,7 +18,7 @@ class CampusPlate {
   ui.Picture? _wall;
   final List<ui.Picture?> _trees = List.filled(Layout.order.length + 1, null);
   final Map<String, (Object, ui.Picture)> _places = {};
-  SkyTone _tone = CampusLight(SkyTone.at(12));
+  SkyTone _tone = SkyTone.at(12);
   CampusLife? _life;
   int _minute = -1;
 
@@ -45,7 +45,7 @@ class CampusPlate {
   /// Repaints whatever changed since the last call.
   void show(CampusLife life, double dim) {
     final minute = (life.hour * 60).round();
-    final tone = CampusLight(SkyTone.at(life.hour, dim: dim));
+    final tone = SkyTone.at(life.hour, dim: dim);
     final relit = tone != _tone || _ground == null;
     if (relit) {
       _tone = tone;

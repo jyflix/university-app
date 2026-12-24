@@ -14,6 +14,7 @@ import 'health.dart';
 import 'hostel.dart';
 import 'inbox.dart';
 import 'library.dart';
+import 'link.dart';
 import 'people.dart';
 import 'store.dart';
 import 'timetable.dart';
@@ -73,6 +74,36 @@ class Campus {
   bool _ready = false;
 
   String nextId(String prefix) => '$prefix-n${++_ids}';
+
+  /// Whether the thing [link] points at is still there.
+  bool has(AppLink link) {
+    final id = link.id;
+    if (id == null) return true;
+    return switch (link.kind) {
+      LinkKind.outpass => outpass.all.any((p) => p.id == id),
+      LinkKind.order => canteen.orders.any((o) => o.id == id),
+      LinkKind.register => timetable.sessionById(id) != null,
+      LinkKind.work => work.all.any((a) => a.id == id),
+      LinkKind.result => ExamStore.terms.any((t) => t.id == id),
+      LinkKind.invoice => finance.all.any((i) => i.id == id),
+      LinkKind.visitor => gate.visitors.any((v) => v.id == id),
+      LinkKind.parcel => gate.parcels.any((p) => p.id == id),
+      LinkKind.alert => safety.alerts.any((a) => a.id == id),
+      LinkKind.job => jobs.all.any((j) => j.id == id),
+      LinkKind.applicant => admissions.all.any((a) => a.id == id),
+      LinkKind.loan => library.loans.any((l) => l.id == id),
+      LinkKind.trip => TransitStore.routes.any((r) => r.id == id),
+      LinkKind.visit => health.visits.any((v) => v.id == id),
+      LinkKind.notice => board.notices.any((n) => n.id == id),
+      LinkKind.event => board.events.any((e) => e.id == id),
+      LinkKind.thread => chat.threads.any((t) => t.id == id),
+      LinkKind.leave => leave.all.any((l) => l.id == id),
+      LinkKind.paper => papers.all.any((p) => p.id == id),
+      LinkKind.found => board.found.any((f) => f.id == id),
+      LinkKind.poll => polls.all.any((p) => p.id == id),
+      _ => true,
+    };
+  }
 
   /// Opens today's campus: the saved one if it is from today, a fresh one
   /// otherwise. The demo day always starts with something to do.

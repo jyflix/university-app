@@ -87,6 +87,7 @@ class _ThreadPageState extends State<ThreadPage> {
     context.watch<InboxStore>();
     final me = context.me;
     final thread = _find(chat, me.id);
+    if (thread == null && widget.withId == null) return const GonePage(title: 'Messages', line: 'This conversation is gone', action: 'See all messages', link: AppLink(LinkKind.thread));
     final other = context.campus.people.byId(thread?.other(me.id) ?? widget.withId!);
     final lines = thread?.lines ?? const <ChatLine>[];
     final known = _known ??= lines.length;

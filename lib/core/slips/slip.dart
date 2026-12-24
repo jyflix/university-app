@@ -300,7 +300,7 @@ class _TearSlipState extends State<TearSlip> with SingleTickerProviderStateMixin
       _c.value = 0;
     } else if (context.calm) {
       _c.value = 1;
-      widget.onTorn?.call();
+      afterFrame(this, widget.onTorn);
     } else {
       Buzz.tap(context);
       _c.forward(from: 0).whenComplete(() => widget.onTorn?.call());
@@ -377,7 +377,7 @@ class _PrintOutState extends State<PrintOut> with SingleTickerProviderStateMixin
     _begun = true;
     if (context.calm) {
       _c.value = 1;
-      widget.onDone?.call();
+      afterFrame(this, widget.onDone);
     } else {
       _c.forward().whenComplete(() => widget.onDone?.call());
     }

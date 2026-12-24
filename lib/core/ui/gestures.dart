@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../design/hues.dart';
 import '../design/theme.dart';
 import '../design/type.dart';
 import '../motion/motion.dart';
@@ -44,7 +46,8 @@ class _HoldButtonState extends State<HoldButton> with SingleTickerProviderStateM
   }
 
   void _stop([_]) {
-    if (_c.status != AnimationStatus.completed) _c.reverse();
+    // The finger may come up after the button did its work and left.
+    if (mounted && _c.status != AnimationStatus.completed) _c.reverse();
   }
 
   @override
@@ -117,12 +120,15 @@ class _FillPainter extends CustomPainter {
 /// Drag the knob across to do it. For actions with a physical counterpart,
 /// such as opening a barrier or starting a bus.
 class SlideToAct extends StatefulWidget {
-  const SlideToAct({super.key, required this.label, required this.onDone, this.icon = Icons.arrow_forward_rounded, this.color, this.ink, this.enabled = true, this.reset = true});
+  const SlideToAct({super.key, required this.label, required this.onDone, this.icon = Icons.arrow_forward_rounded, this.color, this.ink, this.track, this.enabled = true, this.reset = true});
   final String label;
   final VoidCallback onDone;
   final IconData icon;
   final Color? color;
   final Color? ink;
+
+  /// The groove, when it lies on something that does not follow the theme.
+  final Color? track;
   final bool enabled;
 
   /// Springs back afterwards, ready for the next one.
@@ -186,13 +192,13 @@ class _SlideToActState extends State<SlideToAct> with SingleTickerProviderStateM
                 final t = _c.value;
                 return Container(
                   height: _knob + 10,
-                  decoration: ShapeDecoration(color: Color.alphaBlend(fill.withValues(alpha: widget.enabled ? .16 + .84 * t : 1), h.paper), shape: Corners.soft(21)),
+                  decoration: ShapeDecoration(color: widget.track == null ? Color.alphaBlend(fill.withValues(alpha: widget.enabled ? .16 + .84 * t : 1), h.paper) : Color.lerp(widget.track, fill, t), shape: Corners.soft(21)),
                   child: Stack(alignment: Alignment.center, children: [
                     Padding(
                       padding: const EdgeInsets.only(left: _knob, right: 14),
                       child: Opacity(
                         opacity: (1 - t * 1.7).clamp(0, 1),
-                        child: Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.size(16.5).tint(widget.enabled ? h.ink : h.inkFaint)),
+                        child: Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.size(16.5).tint(widget.track != null ? Hues.on(widget.track!) : (widget.enabled ? h.ink : h.inkFaint))),
                       ),
                     ),
                     Positioned(
@@ -210,5 +216,52 @@ class _SlideToActState extends State<SlideToAct> with SingleTickerProviderStateM
         }),
       ),
     );
+  }
+}
+
+/// Takes a drag the moment a finger lands where [catches] says yes, so pulling
+/// something in a scene never scrolls the page. Everywhere else the page keeps
+/// its gestures.
+class EagerDrag extends StatelessWidget {
+  const EagerDrag({super.key, required this.child, this.catches, this.onStart, this.onMove, this.onEnd});
+  final Widget child;
+
+  /// Whether a finger landing here belongs to the drag. Everywhere when null.
+  final bool Function(Offset at)? catches;
+  final ValueChanged<Offset>? onStart;
+  final ValueChanged<DragUpdateDetails>? onMove;
+
+  /// Called with the speed at release, in pixels a second.
+  final ValueChanged<Offset>? onEnd;
+
+  @override
+  Widget build(BuildContext context) => RawGestureDetector(
+        behavior: HitTestBehavior.opaque,
+        gestures: {
+          _EagerPan: GestureRecognizerFactoryWithHandlers<_EagerPan>(
+            _EagerPan.new,
+            (r) => r
+              ..catches = catches
+              ..dragStartBehavior = DragStartBehavior.down
+              ..onStart = ((d) => onStart?.call(d.localPosition))
+              ..onUpdate = onMove
+              ..onEnd = ((d) => onEnd?.call(d.velocity.pixelsPerSecond))
+              ..onCancel = (() => onEnd?.call(Offset.zero)),
+          ),
+        },
+        child: child,
+      );
+}
+
+class _EagerPan extends PanGestureRecognizer {
+  bool Function(Offset at)? catches;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) => (catches?.call(event.localPosition) ?? true) && super.isPointerAllowed(event);
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    resolve(GestureDisposition.accepted);
   }
 }

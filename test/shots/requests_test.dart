@@ -1,6 +1,6 @@
 import 'package:campus/core/core.dart';
+import 'package:campus/features/shared/requests/common/room_light.dart';
 import 'package:campus/features/shared/requests/common/ambient_paint.dart';
-import 'package:campus/features/shared/requests/common/scene_page.dart';
 import 'package:campus/features/shared/requests/repairs/faults.dart';
 import 'package:campus/features/shared/requests/repairs/things.dart';
 import 'package:campus/features/shared/requests/requests.dart';

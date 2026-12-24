@@ -92,7 +92,7 @@ class _PostWorkFormState extends State<PostWorkForm> {
           hint: past ? 'That time has passed.' : null,
           value: _day == null || past ? null : Fmt.dayTime(_due, now),
           ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            DayStrip(first: dateOnly(now), value: _day ?? dateOnly(now).subtract(const Duration(days: 1)), count: 21, onChanged: (d) => setState(() => _day = d)),
+            DayStrip(first: dateOnly(now), value: _day, count: 21, onChanged: (d) => setState(() => _day = d)),
             const SizedBox(height: 14),
             TimeWheel(minutes: _time, label: 'Time it is due', onChanged: (m) => setState(() => (_time = m, _day ??= dateOnly(now)))),
           ]),

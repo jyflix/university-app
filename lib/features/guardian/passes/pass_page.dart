@@ -1,7 +1,6 @@
 import '../../../core/core.dart';
 import '../ira/write_to.dart';
 import '../kite/ward_day.dart';
-import 'pass_paper.dart';
 import 'sign_page.dart';
 
 /// One outpass: to sign while it waits for a signature, to follow afterwards.
@@ -41,7 +40,7 @@ class _Follow extends StatelessWidget {
       },
       children: [
         const SizedBox(height: 6),
-        SlipHero(id: '${LinkKind.outpass}-${pass.id}', child: SignedPass.of(pass)),
+        SlipHero(id: '${LinkKind.outpass}-${pass.id}', child: OutpassSlip(pass)),
         const SizedBox(height: 18),
         Hands.outpass(context, pass),
         const SizedBox(height: 22),
