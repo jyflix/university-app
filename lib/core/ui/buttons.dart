@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../blossom/blossom.dart';
+import '../campus/people.dart';
 import '../design/role_look.dart';
 import '../design/theme.dart';
 import '../design/type.dart';
+import '../motion/motion.dart';
 import '../motion/press.dart';
 
 enum Tone {
@@ -43,7 +45,6 @@ class CampusButton extends StatelessWidget {
     final h = context.hues;
     final off = onTap == null && !busy;
     final (fill, ink) = switch (tone) {
-      _ when off => (h.well, h.inkFaint),
       Tone.bloom => (h.bloom, h.onBloom),
       Tone.quiet => (h.bloomWash, h.bloomText),
       Tone.ghost => (Colors.transparent, h.bloomText),
@@ -52,36 +53,42 @@ class CampusButton extends StatelessWidget {
     };
     final size = small ? 14.5 : 16.5;
     final person = context.session.role;
-    return Press.builder(
-      onTap: busy ? null : onTap,
-      give: wide ? .975 : .95,
-      builder: (context, t) => DecoratedBox(
-        decoration: ShapeDecoration(color: fill, shape: Corners.soft(small ? 14 : 18)),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: small ? 42 : 54, minWidth: small ? 42 : 54),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: small ? 14 : 20, vertical: 8),
-            child: Row(
-              mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (busy && person != null) ...[
-                  BlossomLoader(RoleLook.of(person).flower, size: size * 1.4, color: ink),
-                  SizedBox(width: small ? 7 : 9),
-                ] else if (icon != null) ...[
-                  Icon(icon, size: size * 1.28, color: ink),
-                  SizedBox(width: small ? 7 : 9),
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: off ? 0 : 1),
+      duration: context.motion(const Duration(milliseconds: 220)),
+      builder: (context, on, _) => _button(context, Color.lerp(h.well, fill, on)!, Color.lerp(h.inkFaint, ink, on)!, size, person),
+    );
+  }
+
+  Widget _button(BuildContext context, Color fill, Color ink, double size, Role? person) => Press.builder(
+        onTap: busy ? null : onTap,
+        give: wide ? .975 : .95,
+        builder: (context, t) => DecoratedBox(
+          decoration: ShapeDecoration(color: fill, shape: Corners.soft(small ? 14 : 18)),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: small ? 42 : 54, minWidth: small ? 42 : 54),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: small ? 14 : 20, vertical: 8),
+              child: Row(
+                mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (busy && person != null) ...[
+                    BlossomLoader(RoleLook.of(person).flower, size: size * 1.4, color: ink),
+                    SizedBox(width: small ? 7 : 9),
+                  ] else if (icon != null) ...[
+                    Icon(icon, size: size * 1.28, color: ink),
+                    SizedBox(width: small ? 7 : 9),
+                  ],
+                  Flexible(
+                    child: Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: T.style(size, 660, width: 102 + 9 * t, height: 1.12).tint(ink)),
+                  ),
                 ],
-                Flexible(
-                  child: Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: T.style(size, 660, width: 102 + 9 * t, height: 1.12).tint(ink)),
-                ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }
 
 /// A round button with only an icon. [label] is what a screen reader says.

@@ -226,7 +226,8 @@ class _TimeWheelState extends State<TimeWheel> {
       onDecrease: () => _step(-1),
       child: ExcludeSemantics(
         child: SizedBox(
-          height: 132,
+          // One time above and one below. Any taller and a third peeps in.
+          height: 122,
           child: Stack(alignment: Alignment.center, children: [
             Container(height: 46, decoration: ShapeDecoration(color: h.well, shape: Corners.soft(15))),
             ListWheelScrollView.useDelegate(

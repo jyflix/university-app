@@ -73,7 +73,9 @@ class _AppearState extends State<Appear> with SingleTickerProviderStateMixin {
   }
 }
 
-/// Swaps between children with a small upward pass. Give each child a key.
+/// Swaps between children with a small upward pass. The old one is gone before
+/// the new one is readable, so two texts never lie over each other. Give each
+/// child a key.
 class Swap extends StatelessWidget {
   const Swap({super.key, required this.child, this.up = 14, this.alignment = Alignment.topLeft, this.duration = Moves.brisk});
   final Widget child;
@@ -84,8 +86,8 @@ class Swap extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
         duration: context.motion(duration),
-        switchInCurve: Moves.ease,
-        switchOutCurve: Curves.easeInCubic,
+        switchInCurve: const Interval(.28, 1, curve: Moves.ease),
+        switchOutCurve: const Interval(.6, 1, curve: Curves.easeInQuad),
         layoutBuilder: (current, previous) => Stack(alignment: alignment, children: [...previous, ?current]),
         transitionBuilder: (child, a) => FadeTransition(
           opacity: a,

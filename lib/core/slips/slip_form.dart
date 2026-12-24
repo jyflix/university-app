@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../campus/people.dart';
@@ -146,6 +147,13 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
     if (mounted) _go(_after);
   }
 
+  /// `Next` was tapped, maybe before the likely answer was written down.
+  void _done() {
+    final step = widget.steps[_at];
+    if (!_filled(step)) step.onTurn?.call();
+    _advance();
+  }
+
   void _go(int i) {
     if (_sent) return;
     _next?.cancel();
@@ -182,7 +190,7 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
       controller: _scroll,
       footer: _ready
           ? CampusButton(widget.send, icon: Icons.send_rounded, busy: _sent, onTap: _send)
-          : CampusButton(_after == widget.steps.length ? 'Done' : 'Next', onTap: _filled(step!) || step.optional ? _advance : null),
+          : CampusButton(_after == widget.steps.length ? 'Done' : 'Next', onTap: _filled(step!) || step.optional || step.onTurn != null ? _done : null),
       children: [
         if (widget.to != null) _recipient(context, widget.to!),
         _pad(context),
@@ -342,9 +350,7 @@ class _Blank extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 26, minWidth: double.infinity),
                   child: Row(children: [
-                    if (value != null) Flexible(child: _Written(value)),
-                    // Takes no room, so the line does not break when its turn comes.
-                    if (on) const SizedBox(width: 0, height: 19, child: OverflowBox(alignment: Alignment.centerLeft, maxWidth: 4, child: _Caret())),
+                    if (value != null) Flexible(child: _Written(value, caret: on)) else if (on) const _Caret(),
                   ]),
                 ),
               ),
@@ -358,10 +364,11 @@ class _Blank extends StatelessWidget {
   }
 }
 
-/// Text that is written in from the left.
+/// Text that is written in from the left, with the caret where the pen is.
 class _Written extends StatefulWidget {
-  const _Written(this.text);
+  const _Written(this.text, {required this.caret});
   final String text;
+  final bool caret;
 
   @override
   State<_Written> createState() => _WrittenState();
@@ -395,10 +402,11 @@ class _WrittenState extends State<_Written> with SingleTickerProviderStateMixin 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: _c,
-        builder: (context, _) => ClipRect(
-          clipper: _FromLeft(_c.value),
-          child: Text(widget.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.lead.size(17).weight(560).width(96).tint(_Blank.pen)),
-        ),
+        child: Text(widget.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.lead.size(17).weight(560).width(96).tint(_Blank.pen)),
+        builder: (context, text) => Stack(clipBehavior: Clip.none, children: [
+          ClipRect(clipper: _FromLeft(_c.value), child: text),
+          if (widget.caret) Positioned.fill(child: Align(alignment: Alignment(_c.value * 2 - 1, 1), child: const _Caret())),
+        ]),
       );
 }
 
@@ -413,17 +421,25 @@ class _FromLeft extends CustomClipper<Rect> {
   bool shouldReclip(_FromLeft old) => old.t != t;
 }
 
+/// Blinks. It takes no room, so a line does not break when its turn comes.
 class _Caret extends StatelessWidget {
   const _Caret();
 
   @override
-  Widget build(BuildContext context) {
-    final time = Ambient.of(context);
-    return AnimatedBuilder(
-      animation: time,
-      builder: (_, _) => Container(margin: const EdgeInsets.only(left: 2), width: 2, height: 19, color: _Blank.pen.withValues(alpha: time.value % 1 < .55 ? 1 : 0)),
-    );
+  Widget build(BuildContext context) => CustomPaint(size: const Size(0, 21), painter: _CaretPainter(Ambient.of(context)));
+}
+
+class _CaretPainter extends CustomPainter {
+  _CaretPainter(this.time) : super(repaint: time);
+  final ValueListenable<double> time;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (time.value % 1 < .55) canvas.drawRect(Rect.fromLTWH(2, 1, 2, size.height - 2), Paint()..color = _Blank.pen);
   }
+
+  @override
+  bool shouldRepaint(_CaretPainter old) => old.time != time;
 }
 
 /// A stroke of highlighter drawn across the line.
