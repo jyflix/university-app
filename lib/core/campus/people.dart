@@ -41,12 +41,13 @@ class Face {
   });
 
   /// A plain, everyday young face picked from [seed].
-  factory Face.seeded(int seed) {
+  factory Face.seeded(int seed, {Hair? hair}) {
     final d = Dice(seed * 31 + 7);
     const everyday = [Hair.crop, Hair.side, Hair.curls, Hair.bob, Hair.long, Hair.bun, Hair.braid];
+    final picked = d.pick(everyday);
     return Face(
       skin: d.next(5),
-      hair: d.pick(everyday),
+      hair: hair ?? picked,
       hairTone: d.chance(.7) ? 0 : 1,
       wear: d.next(8),
       glasses: d.chance(.24),
@@ -381,13 +382,14 @@ class PeopleStore extends CampusStore {
       for (var roll = 1; roll <= size; roll++, n++) {
         if (section == 'CS-2A' && roll == 14) continue;
         final d = Dice(n * 97);
-        final name = '${_firsts[(n * 7) % _firsts.length]} ${_lasts[(n * 11 + n ~/ 9) % _lasts.length]}';
+        final first = (n * 7) % _firsts.length;
+        final name = '${_firsts[first]} ${_lasts[(n * 11 + n ~/ 9) % _lasts.length]}';
         add(Person(
           id: 's-$n',
           name: name,
           role: Role.student,
           title: title,
-          face: Face.seeded(n),
+          face: Face.seeded(n, hair: _styles[first]),
           section: section,
           roll: roll,
           room: _roomFor(n),
@@ -432,6 +434,14 @@ class PeopleStore extends CampusStore {
     'Naina', 'Pranav', 'Qadir', 'Rukmini', 'Sahil', 'Trisha', 'Uday', 'Veda',
   ];
 
+  /// How each of them wears their hair, in the same order.
+  static const _styles = [
+    Hair.crop, Hair.long, Hair.curls, Hair.braid, Hair.side, Hair.bob, Hair.crop, Hair.bob, Hair.curls, Hair.long, //
+    Hair.side, Hair.scarf, Hair.crop, Hair.braid, Hair.side, Hair.braid, Hair.curls, Hair.long, Hair.side, Hair.long,
+    Hair.crop, Hair.bun, Hair.crop, Hair.bob, Hair.side, Hair.long, Hair.crop, Hair.crop, Hair.braid, Hair.curls,
+    Hair.long, Hair.side, Hair.bob, Hair.crop, Hair.scarf, Hair.bob, Hair.crop, Hair.curls, Hair.bun, Hair.side,
+    Hair.long, Hair.curls, Hair.crop, Hair.braid, Hair.crop, Hair.bob, Hair.side, Hair.bun,
+  ];
   static const _lasts = [
     'Sharma', 'Iyer', 'Khan', 'Banerjee', 'Patel', 'Menon', 'Gill', 'Das', 'Kulkarni', 'Reddy',
     'Mathew', 'Bose', 'Naidu', 'Chauhan', 'Ansari', 'Hegde', 'Saikia', 'Thakur', 'Pinto', 'Verma',

@@ -1,0 +1,214 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../design/theme.dart';
+import '../design/type.dart';
+import '../motion/motion.dart';
+
+/// Has to be held, not tapped. For things that should never happen by accident.
+class HoldButton extends StatefulWidget {
+  const HoldButton({super.key, required this.label, required this.onDone, this.icon, this.color, this.ink, this.hold = const Duration(milliseconds: 1100), this.holding = 'Keep holding'});
+  final String label;
+
+  /// Shown while it fills.
+  final String holding;
+  final VoidCallback onDone;
+  final IconData? icon;
+  final Color? color;
+  final Color? ink;
+  final Duration hold;
+
+  @override
+  State<HoldButton> createState() => _HoldButtonState();
+}
+
+class _HoldButtonState extends State<HoldButton> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: widget.hold, reverseDuration: const Duration(milliseconds: 260))
+    ..addStatusListener((s) {
+      if (s != AnimationStatus.completed) return;
+      Buzz.thud(context);
+      widget.onDone();
+      _c.reverse();
+    });
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _start([_]) {
+    Buzz.tap(context);
+    _c.forward();
+  }
+
+  void _stop([_]) {
+    if (_c.status != AnimationStatus.completed) _c.reverse();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.hues;
+    final fill = widget.color ?? h.bloom;
+    final ink = widget.ink ?? h.onBloom;
+    return Semantics(
+      button: true,
+      label: widget.label,
+      hint: 'Activate to confirm',
+      onTap: () {
+        Buzz.thud(context);
+        widget.onDone();
+      },
+      child: ExcludeSemantics(
+        child: Listener(
+          onPointerDown: _start,
+          onPointerUp: _stop,
+          onPointerCancel: _stop,
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) {
+              final t = _c.value;
+              return Transform.scale(
+                scale: 1 - .03 * Curves.easeOut.transform(math.min(1, t * 4)),
+                child: CustomPaint(
+                  painter: _FillPainter(t, fill, Color.lerp(fill, Colors.black, .3)!),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 58, minWidth: double.infinity),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        if (widget.icon != null) ...[Icon(widget.icon, color: ink), const SizedBox(width: 10)],
+                        Flexible(child: Text(t > .02 ? widget.holding : widget.label, textAlign: TextAlign.center, style: T.style(16.5, 680, width: 102.0 + 12 * t, height: 1.1).tint(ink))),
+                      ]),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FillPainter extends CustomPainter {
+  _FillPainter(this.t, this.color, this.deep);
+  final double t;
+  final Color color;
+  final Color deep;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shape = RSuperellipse.fromRectAndRadius(Offset.zero & size, const Radius.circular(19));
+    canvas
+      ..drawRSuperellipse(shape, Paint()..color = color)
+      ..save()
+      ..clipRSuperellipse(shape)
+      ..drawCircle(size.center(Offset.zero), size.width * .56 * Curves.easeInOut.transform(t), Paint()..color = deep)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_FillPainter old) => old.t != t || old.color != color;
+}
+
+/// Drag the knob across to do it. For actions with a physical counterpart,
+/// such as opening a barrier or starting a bus.
+class SlideToAct extends StatefulWidget {
+  const SlideToAct({super.key, required this.label, required this.onDone, this.icon = Icons.arrow_forward_rounded, this.color, this.ink, this.enabled = true, this.reset = true});
+  final String label;
+  final VoidCallback onDone;
+  final IconData icon;
+  final Color? color;
+  final Color? ink;
+  final bool enabled;
+
+  /// Springs back afterwards, ready for the next one.
+  final bool reset;
+
+  @override
+  State<SlideToAct> createState() => _SlideToActState();
+}
+
+class _SlideToActState extends State<SlideToAct> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
+  bool _done = false;
+  static const _knob = 50.0;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _finish() {
+    if (_done) return;
+    _done = true;
+    Buzz.thud(context);
+    widget.onDone();
+    if (!widget.reset) return;
+    Future<void>.delayed(const Duration(milliseconds: 520), () {
+      if (!mounted) return;
+      _done = false;
+      _c.animateBack(0, curve: Moves.ease);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.hues;
+    final fill = widget.enabled ? widget.color ?? h.bloom : h.well;
+    final ink = widget.enabled ? widget.ink ?? h.onBloom : h.inkFaint;
+    return Semantics(
+      button: true,
+      enabled: widget.enabled,
+      label: widget.label,
+      onTap: widget.enabled ? _finish : null,
+      child: ExcludeSemantics(
+        child: LayoutBuilder(builder: (context, box) {
+          final run = box.maxWidth - _knob - 10;
+          return GestureDetector(
+            onHorizontalDragUpdate: widget.enabled && !_done ? (d) => _c.value += d.delta.dx / run : null,
+            onHorizontalDragEnd: widget.enabled && !_done
+                ? (d) {
+                    if (_c.value > .82 || (d.primaryVelocity ?? 0) > 900 && _c.value > .35) {
+                      _c.animateTo(1, duration: const Duration(milliseconds: 120)).whenComplete(_finish);
+                    } else {
+                      _c.animateBack(0, duration: const Duration(milliseconds: 420), curve: Moves.spring);
+                    }
+                  }
+                : null,
+            child: AnimatedBuilder(
+              animation: _c,
+              builder: (context, _) {
+                final t = _c.value;
+                return Container(
+                  height: _knob + 10,
+                  decoration: ShapeDecoration(color: Color.alphaBlend(fill.withValues(alpha: widget.enabled ? .16 + .84 * t : 1), h.paper), shape: Corners.soft(21)),
+                  child: Stack(alignment: Alignment.center, children: [
+                    Padding(
+                      padding: const EdgeInsets.only(left: _knob, right: 14),
+                      child: Opacity(
+                        opacity: (1 - t * 1.7).clamp(0, 1),
+                        child: Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.size(16.5).tint(widget.enabled ? h.ink : h.inkFaint)),
+                      ),
+                    ),
+                    Positioned(
+                      left: 5 + run * t,
+                      child: Transform.rotate(
+                        angle: t * math.pi * 2,
+                        child: Container(width: _knob, height: _knob, decoration: ShapeDecoration(color: t > .98 ? ink : fill, shape: Corners.soft(17)), child: Icon(widget.icon, color: t > .98 ? fill : ink)),
+                      ),
+                    ),
+                  ]),
+                );
+              },
+            ),
+          );
+        }),
+      ),
+    );
+  }
+}

@@ -24,6 +24,13 @@ abstract final class LinkKind {
   static const paper = 'paper';
   static const found = 'found';
   static const poll = 'poll';
+
+  // Places in the app that every role has.
+  static const inbox = 'inbox';
+  static const card = 'card';
+  static const map = 'map';
+  static const settings = 'settings';
+  static const sos = 'sos';
 }
 
 /// Points at one thing on campus, for example `outpass:op-12`.

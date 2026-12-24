@@ -173,13 +173,17 @@ class _RoundStampPainter extends CustomPainter {
 /// Brings a stamp down on its child. When [down] turns true the stamp drops,
 /// hits, and the paper jumps. If [down] is true from the start it is just there.
 class Stamped extends StatefulWidget {
-  const Stamped({super.key, required this.down, required this.stamp, required this.child, this.at = const Alignment(.8, .6), this.onHit});
+  const Stamped({super.key, required this.down, required this.stamp, required this.child, this.at = const Alignment(.8, .6), this.corner, this.onHit});
   final bool down;
   final Widget stamp;
   final Widget child;
 
   /// Where the stamp lands on the child.
   final Alignment at;
+
+  /// Exact distance of the stamp from the right and bottom edges. Use it with
+  /// a [StampSpot] in the form, so ink never covers writing.
+  final Offset? corner;
   final VoidCallback? onHit;
 
   @override
@@ -223,6 +227,11 @@ class _StampedState extends State<Stamped> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  Widget _falling(double t, double drop, double after) => Opacity(
+        opacity: t < _impact ? drop * .85 : 1,
+        child: Transform.scale(scale: ui.lerpDouble(2.7, .96, drop)! + .04 * Curves.easeOut.transform(after), child: widget.stamp),
+      );
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: _c,
@@ -237,27 +246,70 @@ class _StampedState extends State<Stamped> with SingleTickerProviderStateMixin {
             child: Transform.rotate(
               angle: jolt * .012,
               child: Stack(
+                fit: StackFit.passthrough,
                 clipBehavior: Clip.none,
                 children: [
                   child!,
                   if (t > 0)
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: Align(
-                          alignment: widget.at,
-                          child: Opacity(
-                            opacity: t < _impact ? drop * .85 : 1,
-                            child: Transform.scale(scale: ui.lerpDouble(2.7, .96, drop)! + .04 * Curves.easeOut.transform(after), child: widget.stamp),
-                          ),
-                        ),
-                      ),
-                    ),
+                    if (widget.corner case final corner?)
+                      Positioned(right: corner.dx, bottom: corner.dy, child: IgnorePointer(child: _falling(t, drop, after)))
+                    else
+                      Positioned.fill(child: IgnorePointer(child: Align(alignment: widget.at, child: _falling(t, drop, after)))),
                 ],
               ),
             ),
           );
         },
       );
+}
+
+/// The blank circle on a form where a seal will go.
+class StampSpot extends StatelessWidget {
+  const StampSpot(this.label, {super.key, this.size = 100, this.used = false});
+  final String label;
+  final double size;
+
+  /// Fades out once a seal sits on it.
+  final bool used;
+
+  @override
+  Widget build(BuildContext context) => AnimatedOpacity(
+        opacity: used ? 0 : 1,
+        duration: context.motion(const Duration(milliseconds: 260)),
+        child: _spot(),
+      );
+
+  Widget _spot() => CustomPaint(
+        painter: _SpotPainter(),
+        child: SizedBox.square(
+          dimension: size,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(label, textAlign: TextAlign.center, style: T.tiny.tint(Hues.slipInkSoft)),
+            ),
+          ),
+        ),
+      );
+}
+
+class _SpotPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.3
+      ..strokeCap = StrokeCap.round
+      ..color = Hues.slipInk.withValues(alpha: .32);
+    final r = Rect.fromCircle(center: size.center(Offset.zero), radius: size.width / 2 - 3);
+    const n = 40;
+    for (var i = 0; i < n; i++) {
+      canvas.drawArc(r, i / n * 2 * math.pi, .08, false, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SpotPainter old) => false;
 }
 
 /// A handwritten signature made up from [name]. It writes itself when [signed]

@@ -105,7 +105,8 @@ void paintBlossom(
           base: isCrown ? s.crownBase : s.base,
           wide: isCrown ? s.crownWidth : 1,
           speckled: isCrown && s.speckle > .05,
-          shade: shade);
+          shade: shade,
+          steps: r > 60 ? 40 : 18);
       canvas.restore();
     }
   }
@@ -113,9 +114,9 @@ void paintBlossom(
   canvas.restore();
 }
 
-/// One petal pointing up from the origin, [len] long.
-Path petalPath(BlossomSpec s, double len, {double wide = 1, int half = 0}) {
-  const steps = 18;
+/// One petal pointing up from the origin, [len] long. [steps] is the number of
+/// points on each side; flowers that fill a screen need more of them.
+Path petalPath(BlossomSpec s, double len, {double wide = 1, int half = 0, int steps = 18}) {
   final b = ui.lerpDouble(.5, 1.05, s.tip.clamp(0.0, 1.0))!;
   final a = b * s.belly / (1 - s.belly);
   final peak = math.pow(s.belly, a) * math.pow(1 - s.belly, b);
@@ -166,8 +167,8 @@ Path petalPath(BlossomSpec s, double len, {double wide = 1, int half = 0}) {
 }
 
 void _petal(Canvas canvas, Paint paint, BlossomSpec s, double len,
-    {required Color edge, required Color base, required double wide, required bool speckled, required bool shade}) {
-  final path = petalPath(s, len, wide: wide);
+    {required Color edge, required Color base, required double wide, required bool speckled, required bool shade, required int steps}) {
+  final path = petalPath(s, len, wide: wide, steps: steps);
   paint
     ..style = PaintingStyle.fill
     ..color = const Color(0xFF000000)
@@ -177,7 +178,7 @@ void _petal(Canvas canvas, Paint paint, BlossomSpec s, double len,
 
   if (shade && len > 9) {
     paint.color = s.vein.withValues(alpha: s.vein.a * .42);
-    canvas.drawPath(petalPath(s, len, wide: wide, half: 1), paint);
+    canvas.drawPath(petalPath(s, len, wide: wide, half: 1, steps: steps), paint);
     if (len > 26 && s.vein.a > 0) {
       paint
         ..style = PaintingStyle.stroke
@@ -251,13 +252,16 @@ void _heart(Canvas canvas, Paint paint, BlossomSpec s, double r, double open) {
 
 /// A soft outline in the shape of [spec], used as a mask for the bloom
 /// transition and for petal-shaped avatars.
-Path blossomOutline(BlossomSpec spec, double r, {double spin = 0}) {
+///
+/// [heart] is the size of the solid middle that closes the gaps between
+/// narrow petals.
+Path blossomOutline(BlossomSpec spec, double r, {double spin = 0, double heart = .46}) {
   final out = Path();
-  final petal = petalPath(spec, r);
+  final petal = petalPath(spec, r, steps: r > 60 ? 40 : 18);
   for (var i = 0; i < spec.petals; i++) {
     final m = Matrix4.rotationZ((i / spec.petals + spec.turn + spin) * 2 * math.pi);
     out.addPath(petal.transform(m.storage), Offset.zero);
   }
-  out.addOval(Rect.fromCircle(center: Offset.zero, radius: r * .42));
+  out.addOval(Rect.fromCircle(center: Offset.zero, radius: r * heart));
   return out;
 }

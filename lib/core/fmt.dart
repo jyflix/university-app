@@ -71,8 +71,17 @@ abstract final class Fmt {
     };
   }
 
+  /// The same inside a sentence: `today`, `Friday`, `Sat 18 Jul`.
+  static String dayIn(DateTime d, DateTime now) {
+    final s = day(d, now);
+    return s == 'Today' || s == 'Tomorrow' || s == 'Yesterday' ? s.toLowerCase() : s;
+  }
+
   /// `Tomorrow, 4:00 pm`
   static String dayTime(DateTime d, DateTime now) => '${day(d, now)}, ${time(d)}';
+
+  /// The same inside a sentence: `today at 4:00 pm`.
+  static String dayTimeIn(DateTime d, DateTime now) => '${dayIn(d, now)} at ${time(d)}';
 
   /// `just now`, `12 min ago`, `3 h ago`, `yesterday`, `18 Jul`
   static String ago(DateTime d, DateTime now) {

@@ -18,6 +18,7 @@ class Session extends ChangeNotifier {
   static const _key = 'session.v1';
 
   Role? _role;
+  Role? _last;
   ThemeMode _look = ThemeMode.system;
   bool _calm = false;
   bool _haptics = true;
@@ -27,6 +28,10 @@ class Session extends ChangeNotifier {
 
   Role? get role => _role;
   bool get signedIn => _role != null;
+
+  /// Whoever was signed in most recently.
+  Role? get last => _last;
+
   Person get me => campus.people.persona(_role!);
 
   /// True once the opening has been seen.
@@ -50,7 +55,7 @@ class Session extends ChangeNotifier {
 
   /// Signs in as [role]. With [open], the new home opens that item first.
   void enter(Role role, {AppLink? open}) => _set(() {
-        _role = role;
+        _role = _last = role;
         _pending = open;
       });
 
@@ -80,6 +85,7 @@ class Session extends ChangeNotifier {
     try {
       final j = jsonDecode(raw) as Json;
       _role = j['role'] == null ? null : enumOf(Role.values, j['role'], Role.student);
+      _last = j['last'] == null ? _role : enumOf(Role.values, j['last'], Role.student);
       _look = enumOf(ThemeMode.values, j['look'], ThemeMode.system);
       _calm = j['calm'] as bool;
       _haptics = j['haptics'] as bool;
@@ -98,6 +104,7 @@ class Session extends ChangeNotifier {
         _key,
         jsonEncode({
           'role': _role?.name,
+          'last': _last?.name,
           'look': _look.name,
           'calm': _calm,
           'haptics': _haptics,

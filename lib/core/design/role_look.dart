@@ -45,6 +45,14 @@ class RoleLook {
   /// True when text on [bloom] must be dark.
   final bool darkOnBloom;
 
+  bool get _nightField => field.computeLuminance() < .3;
+
+  /// Button colour on top of [field].
+  Color get onField => _nightField ? bloomNight : bloom;
+
+  /// True when text on [onField] must be dark.
+  bool get darkOnField => _nightField || darkOnBloom;
+
   static RoleLook of(Role role) => _all[role]!;
 
   static const _all = {

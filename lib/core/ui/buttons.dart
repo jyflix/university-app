@@ -1,0 +1,152 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../blossom/blossom.dart';
+import '../design/role_look.dart';
+import '../design/theme.dart';
+import '../design/type.dart';
+import '../motion/press.dart';
+
+enum Tone {
+  /// The one main action of a screen, in the role's colour.
+  bloom,
+
+  /// Everything else.
+  quiet,
+
+  /// Text only.
+  ghost,
+  good,
+  bad,
+}
+
+/// A button. Its letters stretch a little under the finger.
+class CampusButton extends StatelessWidget {
+  const CampusButton(this.label, {super.key, required this.onTap, this.icon, this.tone = Tone.bloom, this.busy = false, this.wide = true, this.small = false});
+
+  /// Say what it does: `Send to the warden`, not `Submit`.
+  final String label;
+
+  /// Null disables it.
+  final VoidCallback? onTap;
+  final IconData? icon;
+  final Tone tone;
+
+  /// Shows a flower opening in place of the icon and ignores taps.
+  final bool busy;
+
+  /// Fills the width it is given.
+  final bool wide;
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.hues;
+    final off = onTap == null && !busy;
+    final (fill, ink) = switch (tone) {
+      _ when off => (h.well, h.inkFaint),
+      Tone.bloom => (h.bloom, h.onBloom),
+      Tone.quiet => (h.bloomWash, h.bloomText),
+      Tone.ghost => (Colors.transparent, h.bloomText),
+      Tone.good => (h.good, h.dark ? h.ground : Colors.white),
+      Tone.bad => (h.bad, h.dark ? h.ground : Colors.white),
+    };
+    final size = small ? 14.5 : 16.5;
+    final person = context.session.role;
+    return Press.builder(
+      onTap: busy ? null : onTap,
+      give: wide ? .975 : .95,
+      builder: (context, t) => DecoratedBox(
+        decoration: ShapeDecoration(color: fill, shape: Corners.soft(small ? 14 : 18)),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: small ? 42 : 54, minWidth: small ? 42 : 54),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: small ? 14 : 20, vertical: 8),
+            child: Row(
+              mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (busy && person != null) ...[
+                  BlossomLoader(RoleLook.of(person).flower, size: size * 1.4, color: ink),
+                  SizedBox(width: small ? 7 : 9),
+                ] else if (icon != null) ...[
+                  Icon(icon, size: size * 1.28, color: ink),
+                  SizedBox(width: small ? 7 : 9),
+                ],
+                Flexible(
+                  child: Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: T.style(size, 660, width: 102 + 9 * t, height: 1.12).tint(ink)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A round button with only an icon. [label] is what a screen reader says.
+class RoundButton extends StatelessWidget {
+  const RoundButton(this.icon, {super.key, required this.label, required this.onTap, this.fill, this.ink, this.size = 44, this.badge = 0, this.selected});
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final Color? fill;
+  final Color? ink;
+  final double size;
+
+  /// Shows a count when above zero.
+  final int badge;
+  final bool? selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.hues;
+    return Press(
+      onTap: onTap,
+      give: .88,
+      label: badge > 0 ? '$label, $badge new' : label,
+      selected: selected,
+      child: Stack(clipBehavior: Clip.none, children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          width: size,
+          height: size,
+          decoration: ShapeDecoration(color: fill ?? h.well, shape: const CircleBorder()),
+          child: Icon(icon, size: size * .5, color: onTap == null ? h.inkFaint : ink ?? h.ink),
+        ),
+        Positioned(right: -3, top: -3, child: CountBadge(badge)),
+      ]),
+    );
+  }
+}
+
+/// A small count that pops when it grows. Hidden at zero.
+class CountBadge extends StatelessWidget {
+  const CountBadge(this.count, {super.key, this.fill, this.ink});
+  final int count;
+  final Color? fill;
+  final Color? ink;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.hues;
+    return ExcludeSemantics(
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 380),
+        switchInCurve: Curves.easeOutBack,
+        switchOutCurve: Curves.easeIn,
+        transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+        child: count <= 0
+            ? const SizedBox.shrink()
+            : Container(
+                key: ValueKey(count),
+                constraints: const BoxConstraints(minWidth: 19, minHeight: 19),
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                alignment: Alignment.center,
+                decoration: ShapeDecoration(color: fill ?? h.bad, shape: const StadiumBorder()),
+                child: Text(count > 99 ? '99+' : '$count', textScaler: TextScaler.noScaling, style: T.style(12, 760, width: 88, height: 1).tint(ink ?? (h.dark ? h.ground : Colors.white))),
+              ),
+      ),
+    );
+  }
+}

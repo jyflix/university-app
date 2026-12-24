@@ -7,9 +7,15 @@ import 'motion.dart';
 /// Makes anything pressable. It gives a little under the finger and springs
 /// back. Use it instead of `GestureDetector` for every tap target.
 class Press extends StatefulWidget {
-  const Press({super.key, required this.child, required this.onTap, this.onLongPress, this.give = .965, this.label, this.selected, this.tilt = false});
+  const Press({super.key, required Widget this.child, required this.onTap, this.onLongPress, this.give = .965, this.label, this.selected, this.tilt = false, this.hint}) : builder = null;
 
-  final Widget child;
+  /// Rebuilds with how far it is pressed, 0 to 1, for type that stretches or
+  /// colours that warm up under the finger.
+  const Press.builder({super.key, required Widget Function(BuildContext context, double pressed) this.builder, required this.onTap, this.onLongPress, this.give = .965, this.label, this.selected, this.tilt = false, this.hint})
+      : child = null;
+
+  final Widget? child;
+  final Widget Function(BuildContext context, double pressed)? builder;
 
   /// Null shows the child as disabled to assistive technology.
   final VoidCallback? onTap;
@@ -20,6 +26,9 @@ class Press extends StatefulWidget {
 
   /// Spoken name, when the child has no readable text of its own.
   final String? label;
+
+  /// What happens on tap, for screen readers, when the name does not say it.
+  final String? hint;
 
   /// For toggles and tabs.
   final bool? selected;
@@ -61,6 +70,7 @@ class _PressState extends State<Press> with SingleTickerProviderStateMixin {
       enabled: enabled,
       selected: widget.selected,
       label: widget.label,
+      hint: widget.hint,
       child: FocusableActionDetector(
         enabled: enabled,
         mouseCursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
@@ -84,7 +94,7 @@ class _PressState extends State<Press> with SingleTickerProviderStateMixin {
             builder: (context, child) {
               final forward = _c.status == AnimationStatus.forward || _c.status == AnimationStatus.completed;
               final t = forward ? Curves.easeOut.transform(_c.value) : 1 - Moves.bouncy.transform(1 - _c.value);
-              Widget out = child!;
+              Widget out = child ?? widget.builder!(context, t.clamp(0.0, 1.0));
               if (t != 0) {
                 final m = Matrix4.identity();
                 if (widget.tilt) {

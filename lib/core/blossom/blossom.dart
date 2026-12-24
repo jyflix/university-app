@@ -89,9 +89,12 @@ class _BlossomState extends State<Blossom> with TickerProviderStateMixin {
 
 /// Busy indicator: a flower that keeps opening.
 class BlossomLoader extends StatefulWidget {
-  const BlossomLoader(this.spec, {super.key, this.size = 44});
+  const BlossomLoader(this.spec, {super.key, this.size = 44, this.color});
   final BlossomSpec spec;
   final double size;
+
+  /// Draws a plain silhouette in this colour, for use on a button.
+  final Color? color;
 
   @override
   State<BlossomLoader> createState() => _BlossomLoaderState();
@@ -111,14 +114,33 @@ class _BlossomLoaderState extends State<BlossomLoader> with SingleTickerProvider
         label: 'Loading',
         child: AnimatedBuilder(
           animation: _c,
-          builder: (_, _) => CustomPaint(
-            size: Size.square(widget.size),
-            painter: BlossomPainter(
-              spec: widget.spec,
-              open: (_c.value < .7 ? _c.value / .7 : (1 - _c.value) / .3).clamp(.05, 1),
-              spin: Curves.easeInOutCubic.transform(_c.value) * .4,
-            ),
-          ),
+          builder: (_, _) {
+            final open = (_c.value < .7 ? _c.value / .7 : (1 - _c.value) / .3).clamp(.05, 1.0);
+            final spin = Curves.easeInOutCubic.transform(_c.value) * .4;
+            return CustomPaint(
+              size: Size.square(widget.size),
+              painter: widget.color == null ? BlossomPainter(spec: widget.spec, open: open, spin: spin) : _SilhouettePainter(widget.spec, Curves.easeOut.transform(open), spin, widget.color!),
+            );
+          },
         ),
       );
+}
+
+class _SilhouettePainter extends CustomPainter {
+  _SilhouettePainter(this.spec, this.open, this.spin, this.color);
+  final BlossomSpec spec;
+  final double open;
+  final double spin;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = size.width / 2;
+    canvas
+      ..translate(r, r)
+      ..drawPath(blossomOutline(spec, r * (.3 + .7 * open), spin: spin), Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_SilhouettePainter old) => old.open != open || old.spin != spin || old.color != color;
 }

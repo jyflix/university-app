@@ -1,0 +1,764 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../campus/board.dart';
+import '../campus/canteen.dart';
+import '../campus/classroom.dart';
+import '../campus/gate.dart';
+import '../campus/health.dart';
+import '../campus/hostel.dart';
+import '../campus/library.dart';
+import '../campus/people.dart';
+import '../campus/timetable.dart';
+import '../campus/university.dart';
+import '../design/hues.dart';
+import '../design/theme.dart';
+import '../design/type.dart';
+import '../face/face_avatar.dart';
+import '../fmt.dart';
+import 'marks.dart';
+import 'slip.dart';
+
+/// The printed forms of the university. Every role that touches a form shows
+/// the same widget, so a mark made by one person is seen by the next. Rebuild
+/// them when their store changes and the new mark plays itself.
+
+/// A line on a bill: name, a run of dots, an amount.
+class SlipLine extends StatelessWidget {
+  const SlipLine(this.label, this.value, {super.key, this.strong = false});
+  final String label;
+  final String value;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = (strong ? T.lead.weight(740) : T.body).tint(Hues.slipInk);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        ConstrainedBox(constraints: const BoxConstraints(maxWidth: 200), child: Text(label, style: style)),
+        const Expanded(child: Padding(padding: EdgeInsets.fromLTRB(6, 0, 6, 6), child: DottedRule())),
+        Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(value, style: (strong ? T.figure.size(19) : T.figureSmall).tint(Hues.slipInk))),
+      ]),
+    );
+  }
+}
+
+/// The canary outpass.
+class OutpassSlip extends StatelessWidget {
+  const OutpassSlip(this.pass, {super.key, this.compact = false, this.lift = 1, this.through});
+  final Outpass pass;
+
+  /// Only the heading, the trip and its state, for lists.
+  final bool compact;
+  final double lift;
+
+  /// Colour seen through the punched holes. The page's ground when null.
+  final Color? through;
+
+  @override
+  Widget build(BuildContext context) {
+    final who = context.campus.people.byId(pass.studentId);
+    final now = context.watchNow();
+    final late = pass.lateAt(now);
+    final stamp = switch (pass.status) {
+      PassStatus.declined => const RubberStamp('DECLINED', color: Hues.stampRed, size: 21),
+      _ => RubberStamp.round('APPROVED', rim: 'GULMOHAR UNIVERSITY HOSTELS', sub: Fmt.dayMonth(pass.approvedAt ?? now).toUpperCase(), size: 104),
+    };
+    if (compact) {
+      return Slip(
+        paper: Paper.canary,
+        lift: lift,
+        bottom: SlipEdge.cut,
+        padding: const EdgeInsets.fromLTRB(16, 13, 16, 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text('Outpass', style: T.heading.width(88).weight(760))),
+            Text(pass.code, style: T.figureSmall.tint(Hues.stampRed)),
+          ]),
+          const SizedBox(height: 4),
+          Text('${who.first} to ${pass.destination}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead),
+          const SizedBox(height: 2),
+          Text(outpassLine(pass, now), maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.weight(560).tint(late ? Hues.stampRed : Hues.slipInkSoft)),
+        ]),
+      );
+    }
+    return Slip(
+      paper: Paper.canary,
+      lift: lift,
+      padding: EdgeInsets.zero,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Stamped(
+          down: pass.approvedAt != null || pass.status == PassStatus.declined,
+          stamp: stamp,
+          corner: pass.status == PassStatus.declined ? const Offset(14, 44) : const Offset(16, 12),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SlipHead(title: 'Outpass', number: pass.code, issuer: '${University.hostel}, ${University.town}'),
+              const SizedBox(height: 14),
+              SlipField('Name and room', '${who.name}, ${who.room ?? 'day scholar'}', strong: true),
+              const SizedBox(height: 8),
+              SlipField(pass.kind.label, '${pass.destination}. ${pass.reason}'),
+              const SizedBox(height: 8),
+              Row(children: [
+                Expanded(child: SlipField('Leaves', Fmt.dayTime(pass.leaveAt, now))),
+                const SizedBox(width: 18),
+                Expanded(child: SlipField('Back by', Fmt.dayTime(pass.backBy, now))),
+              ]),
+              const SizedBox(height: 12),
+              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Signature(context.campus.people.find(who.guardianId)?.name ?? 'Guardian', signed: pass.consentAt != null),
+                    const SizedBox(width: 136, child: DottedRule()),
+                    const SizedBox(height: 3),
+                    Text('Guardian', style: T.tiny.tint(Hues.slipInkSoft)),
+                  ]),
+                ),
+                StampSpot('Warden’s stamp', size: 104, used: pass.approvedAt != null || pass.status == PassStatus.declined),
+              ]),
+              if (pass.declineReason != null) ...[
+                const SizedBox(height: 10),
+                Text('“${pass.declineReason}”', style: T.body.weight(560).tint(Hues.stampRed)),
+              ],
+            ]),
+          ),
+        ),
+        const _Perforation(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
+          child: Row(children: [
+            Expanded(child: Punch(label: 'Out', time: pass.outAt == null ? null : Fmt.time(pass.outAt!), through: through ?? context.hues.ground)),
+            Expanded(child: Punch(label: 'In', time: pass.inAt == null ? null : Fmt.time(pass.inAt!), through: through ?? context.hues.ground)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// One line on where a pass stands.
+String outpassLine(Outpass p, DateTime now) => switch (p.status) {
+      PassStatus.requested => 'Waiting for a guardian’s signature',
+      PassStatus.consented => 'Signed. Waiting for the warden’s stamp',
+      PassStatus.approved => 'Stamped. Leaves ${Fmt.dayTimeIn(p.leaveAt, now)}',
+      PassStatus.out => p.lateAt(now) ? 'Late. Was due back at ${Fmt.time(p.backBy)}' : 'Out. Back by ${Fmt.time(p.backBy)}',
+      PassStatus.returned => 'Back at ${Fmt.time(p.inAt!)}${p.lateAt(now) ? ', late' : ''}',
+      PassStatus.declined => 'Declined by the ${(p.declinedBy ?? Role.warden).label.toLowerCase()}',
+      PassStatus.cancelled => 'Cancelled',
+    };
+
+class _Perforation extends StatelessWidget {
+  const _Perforation();
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: const Size(double.infinity, 3), painter: _PerforationPainter());
+}
+
+class _PerforationPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = Hues.slipInk.withValues(alpha: .38)
+      ..strokeWidth = 1.7
+      ..strokeCap = StrokeCap.round;
+    for (var x = 7.0; x < size.width - 6; x += 8.5) {
+      canvas.drawLine(Offset(x, 1.5), Offset(x + 3.6, 1.5), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PerforationPainter old) => false;
+}
+
+/// The pink canteen token.
+class TokenSlip extends StatelessWidget {
+  const TokenSlip(this.order, {super.key, this.lift = 1, this.showName = false, this.compact = false});
+  final Order order;
+  final double lift;
+
+  /// For the kitchen, which needs to know whose it is.
+  final bool showName;
+
+  /// Number and dishes only.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final canteen = context.campus.canteen;
+    final now = context.watchNow();
+    final who = context.campus.people.find(order.personId);
+    return Slip(
+      paper: Paper.pink,
+      lift: lift,
+      top: SlipEdge.cut,
+      bottom: SlipEdge.zigzag,
+      padding: EdgeInsets.fromLTRB(16, compact ? 12 : 16, 16, compact ? 16 : 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${order.token}', style: T.figureLarge.size(compact ? 46 : 68)),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(top: compact ? 4 : 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(showName ? who?.name ?? 'Walk-in' : 'Canteen token', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead.weight(700)),
+                Text(tokenLine(order, now), style: T.small.weight(560).tint(Hues.slipInkSoft)),
+              ]),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        for (final e in order.lines.entries)
+          if (compact)
+            Text('${e.value} × ${canteen.dish(e.key).name}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body.weight(560))
+          else
+            SlipLine('${e.value} × ${canteen.dish(e.key).name}', Fmt.rupees(canteen.dish(e.key).price * e.value)),
+        if (order.note.isNotEmpty) ...[
+          const SizedBox(height: 5),
+          Text('“${order.note}”', style: T.small.weight(600).tint(Hues.stampRed)),
+        ],
+        if (!compact) ...[
+          const SizedBox(height: 4),
+          SlipLine('Total', Fmt.rupees(order.total), strong: true),
+          const SizedBox(height: 12),
+          BarStrip('${order.id}-${order.token}'),
+        ],
+      ]),
+    );
+  }
+}
+
+/// One line on where an order stands.
+String tokenLine(Order o, DateTime now) => switch (o.status) {
+      OrderStatus.placed => 'On the rail since ${Fmt.time(o.placedAt)}',
+      OrderStatus.cooking => 'Cooking now',
+      OrderStatus.ready => 'Ready at the counter',
+      OrderStatus.collected => 'Collected at ${Fmt.time(o.collectedAt ?? now)}',
+      OrderStatus.cancelled => 'Cancelled',
+    };
+
+/// The sky-blue fee bill. Paying stamps it.
+class InvoiceSlip extends StatelessWidget {
+  const InvoiceSlip(this.invoice, {super.key, this.compact = false, this.lift = 1, this.showName = false});
+  final Invoice invoice;
+  final bool compact;
+  final double lift;
+  final bool showName;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = context.watchNow();
+    final i = invoice;
+    final paid = i.status == InvoiceStatus.paid;
+    final who = context.campus.people.byId(i.studentId);
+    final when = switch (i.status) {
+      InvoiceStatus.paid => 'Paid ${Fmt.dayIn(i.paidAt!, now)}${i.method == null ? '' : ' by ${i.method}'}',
+      InvoiceStatus.waived => 'Waived',
+      InvoiceStatus.due => i.overdue(now) ? 'Was due ${Fmt.dayMonth(i.due)}' : 'Due ${Fmt.dayMonth(i.due)}',
+    };
+    final overdue = i.overdue(now);
+    if (compact) {
+      return Slip(
+        paper: Paper.sky,
+        lift: lift,
+        padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(showName ? who.name : i.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead.weight(680)),
+              const SizedBox(height: 2),
+              Text(showName ? '${i.title}. $when' : when, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.weight(560).tint(overdue ? Hues.stampRed : Hues.slipInkSoft)),
+            ]),
+          ),
+          const SizedBox(width: 12),
+          Text(Fmt.rupees(i.amount), style: T.figure),
+        ]),
+      );
+    }
+    return Stamped(
+      down: paid || i.status == InvoiceStatus.waived,
+      corner: const Offset(20, 26),
+      stamp: RubberStamp(paid ? 'PAID' : 'WAIVED', sub: paid ? '${Fmt.dayMonth(i.paidAt!)}  ${Fmt.time(i.paidAt!)}'.toUpperCase() : null, color: Hues.stampRed, size: 34, angle: -.16),
+      child: Slip(
+        paper: Paper.sky,
+        lift: lift,
+        bottom: SlipEdge.zigzag,
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SlipHead(title: i.title, number: paid ? i.receiptNo : null, issuer: 'Accounts office, ${University.short}'),
+          const SizedBox(height: 12),
+          SlipField('Student', '${who.name}, ${who.title}'),
+          const SizedBox(height: 12),
+          for (final l in i.lines) SlipLine(l.what, Fmt.rupees(l.amount)),
+          if (i.concession > 0) SlipLine(i.concessionReason ?? 'Concession', Fmt.rupees(-i.concession)),
+          const SizedBox(height: 4),
+          SlipLine(paid ? 'Paid' : 'To pay', Fmt.rupees(i.amount), strong: true),
+          const SizedBox(height: 6),
+          SizedBox(width: 170, child: Text(when, style: T.small.weight(600).tint(overdue ? Hues.stampRed : Hues.slipInkSoft))),
+          if (i.status != InvoiceStatus.due) const SizedBox(height: 58),
+        ]),
+      ),
+    );
+  }
+}
+
+/// The mint slip pasted inside a library book, with every due date stamped on it.
+class LoanSlip extends StatelessWidget {
+  const LoanSlip(this.loan, {super.key, this.showName = false, this.lift = 1});
+  final Loan loan;
+  final bool showName;
+  final double lift;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = context.watchNow();
+    final book = context.campus.library.book(loan.bookId);
+    final who = context.campus.people.byId(loan.personId);
+    final late = loan.daysLate(now);
+    return Slip(
+      paper: Paper.mint,
+      lift: lift,
+      lines: true,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SlipHead(title: 'Date due', number: book.shelf, issuer: University.library),
+        const SizedBox(height: 12),
+        Text(book.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.lead.weight(700)),
+        Text(showName ? 'With ${who.name}' : book.author, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.tint(Hues.slipInkSoft)),
+        const SizedBox(height: 14),
+        Wrap(spacing: 14, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          // Older dates are crossed out by the next stamp.
+          for (var i = loan.renewals; i > 0; i--)
+            Opacity(
+              opacity: .5,
+              child: RubberStamp(Fmt.dayMonth(loan.dueAt.subtract(Duration(days: LibraryStore.loanDays * i))).toUpperCase(), size: 15, angle: i.isEven ? .04 : -.05),
+            ),
+          Stamped(
+            key: ValueKey(loan.renewals),
+            down: true,
+            at: Alignment.centerLeft,
+            stamp: RubberStamp(Fmt.dayMonth(loan.dueAt).toUpperCase(), size: 20, angle: -.05, color: late > 0 && loan.out ? Hues.stampRed : Hues.stampInk),
+            child: const SizedBox(width: 92, height: 38),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        Text(loanLine(loan, now), style: T.small.weight(600).tint(late > 0 && loan.out ? Hues.stampRed : Hues.slipInkSoft)),
+      ]),
+    );
+  }
+}
+
+String loanLine(Loan l, DateTime now) {
+  if (!l.out) return 'Back on the shelf since ${Fmt.dayMonth(l.returnedAt!)}';
+  final late = l.daysLate(now);
+  if (late > 0) return '${Fmt.plural(late, 'day')} late, fine so far ${Fmt.rupees(l.fine(now))}';
+  final left = DateTime(l.dueAt.year, l.dueAt.month, l.dueAt.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+  return left == 0 ? 'Due back today' : 'Due back in ${Fmt.plural(left, 'day')}';
+}
+
+/// The buff job card for a repair.
+class JobSlip extends StatelessWidget {
+  const JobSlip(this.job, {super.key, this.compact = false, this.lift = 1});
+  final Job job;
+  final bool compact;
+  final double lift;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = context.watchNow();
+    final people = context.campus.people;
+    final fixer = people.find(job.assigneeId);
+    return Stamped(
+      down: job.doneAt != null,
+      at: Alignment(.86, compact ? 0 : -.3),
+      stamp: RubberStamp('FIXED', size: compact ? 19 : 25, angle: -.14),
+      child: Slip(
+        paper: Paper.buff,
+        lift: lift,
+        padding: compact ? const EdgeInsets.fromLTRB(15, 13, 15, 14) : const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (!compact) ...[const SlipHead(title: 'Job card', issuer: 'Facilities office'), const SizedBox(height: 12)],
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(job.kind.icon, size: 22, color: Hues.slipInk),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(job.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.lead.weight(700)),
+                Text('${job.place}, ${Fmt.ago(job.raisedAt, now)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.weight(540).tint(Hues.slipInkSoft)),
+              ]),
+            ),
+            if (job.urgent && job.open) Text('Urgent', style: T.label.tint(Hues.stampRed)),
+          ]),
+          if (!compact) ...[
+            if (job.detail.isNotEmpty) ...[const SizedBox(height: 10), Text(job.detail, style: T.body)],
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: SlipField('Raised by', people.byId(job.raisedBy).name)),
+              const SizedBox(width: 18),
+              Expanded(child: SlipField('Given to', fixer?.name ?? 'Nobody yet')),
+            ]),
+            if (job.fixNote != null && job.fixNote!.isNotEmpty) ...[const SizedBox(height: 10), SlipField('What was done', job.fixNote!, maxLines: 4)],
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+extension JobKindLook on JobKind {
+  IconData get icon => switch (this) {
+        JobKind.water => Icons.water_drop_rounded,
+        JobKind.power => Icons.bolt_rounded,
+        JobKind.furniture => Icons.chair_rounded,
+        JobKind.network => Icons.wifi_rounded,
+        JobKind.cleaning => Icons.cleaning_services_rounded,
+        JobKind.other => Icons.handyman_rounded,
+      };
+}
+
+String jobLine(Job j, PeopleStore people) => switch (j.status) {
+      JobStatus.raised => 'Waiting to be picked up',
+      JobStatus.assigned => 'Given to ${people.find(j.assigneeId)?.first ?? 'a technician'}',
+      JobStatus.started => '${people.find(j.assigneeId)?.first ?? 'A technician'} is on it',
+      JobStatus.done => 'Fixed. Waiting for a thumbs up',
+      JobStatus.confirmed => 'Fixed and confirmed',
+    };
+
+/// The lilac visitor pass.
+class VisitorSlip extends StatelessWidget {
+  const VisitorSlip(this.visitor, {super.key, this.lift = 1, this.compact = false});
+  final Visitor visitor;
+  final double lift;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = context.watchNow();
+    final host = context.campus.people.find(visitor.hostId);
+    final v = visitor;
+    final stamp = switch (v.status) {
+      VisitorStatus.expected => null,
+      VisitorStatus.inside => RubberStamp('INSIDE', sub: v.inAt == null ? null : Fmt.time(v.inAt!).toUpperCase(), size: 21),
+      VisitorStatus.left => RubberStamp('LEFT', sub: v.outAt == null ? null : Fmt.time(v.outAt!).toUpperCase(), size: 21),
+      VisitorStatus.turnedAway => const RubberStamp('TURNED AWAY', color: Hues.stampRed, size: 18),
+    };
+    return Stamped(
+      key: ValueKey('${v.id}-${v.status.name}'),
+      down: stamp != null,
+      at: const Alignment(.9, 0),
+      corner: compact ? null : const Offset(18, 16),
+      stamp: stamp ?? const SizedBox.shrink(),
+      child: Slip(
+        paper: Paper.lilac,
+        lift: lift,
+        bottom: compact ? SlipEdge.plain : SlipEdge.cut,
+        padding: compact ? const EdgeInsets.fromLTRB(15, 13, 15, 14) : const EdgeInsets.fromLTRB(18, 16, 18, 20),
+        child: compact
+            ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(v.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead.weight(700)),
+                Text('${v.purpose}, for ${host?.first ?? 'the office'}. ${Fmt.time(v.expectedAt)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.weight(540).tint(Hues.slipInkSoft)),
+              ])
+            : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SlipHead(title: 'Visitor pass', number: v.code, issuer: University.mainGate),
+                const SizedBox(height: 14),
+                SlipField('Visitor', v.name, strong: true),
+                const SizedBox(height: 8),
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(child: SlipField('Here for', v.purpose)),
+                  const SizedBox(width: 18),
+                  Expanded(child: SlipField('Meeting', host?.styled ?? 'The office')),
+                ]),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(child: SlipField('Expected', Fmt.dayTime(v.expectedAt, now))),
+                  const SizedBox(width: 18),
+                  Expanded(child: SlipField('Vehicle', v.vehicle ?? 'On foot')),
+                ]),
+                const SizedBox(height: 44),
+              ]),
+      ),
+    );
+  }
+}
+
+/// The mint note a doctor writes after a visit.
+class RestSlip extends StatelessWidget {
+  const RestSlip(this.visit, {super.key, this.lift = 1, this.signed = true});
+  final Visit visit;
+  final double lift;
+  final bool signed;
+
+  @override
+  Widget build(BuildContext context) {
+    final who = context.campus.people.byId(visit.personId);
+    final doctor = context.campus.people.persona(Role.health);
+    return Slip(
+      paper: Paper.mint,
+      lift: lift,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SlipHead(title: 'Medical note', number: 'No. ${visit.token}', issuer: University.clinic),
+        const SizedBox(height: 12),
+        SlipField('For', '${who.name}, ${Fmt.date(visit.seenAt ?? visit.at)}', strong: true),
+        const SizedBox(height: 8),
+        SlipField('Came in with', visit.reason),
+        if (visit.note != null) ...[const SizedBox(height: 8), SlipField('Advice', visit.note!, maxLines: 5)],
+        if (visit.medicines.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text('Medicines', style: T.tiny.tint(Hues.slipInkSoft)),
+          for (final m in visit.medicines) Text(m, style: T.body.weight(580)),
+        ],
+        if (visit.restDays > 0) ...[
+          const SizedBox(height: 10),
+          Text('Rest for ${Fmt.plural(visit.restDays, 'day')}', style: T.heading),
+        ],
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Column(children: [
+            Signature(doctor.name, signed: signed),
+            Text(doctor.styled, style: T.tiny.tint(Hues.slipInkSoft)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// A teacher's leave request.
+class LeaveSlip extends StatelessWidget {
+  const LeaveSlip(this.leave, {super.key, this.lift = 1});
+  final Leave leave;
+  final double lift;
+
+  @override
+  Widget build(BuildContext context) {
+    final people = context.campus.people;
+    final who = people.byId(leave.personId);
+    final l = leave;
+    return Stamped(
+      down: l.status != LeaveStatus.pending,
+      corner: l.status == LeaveStatus.declined ? const Offset(16, 40) : const Offset(18, 16),
+      stamp: l.status == LeaveStatus.declined
+          ? const RubberStamp('DECLINED', color: Hues.stampRed, size: 21)
+          : RubberStamp.round('GRANTED', rim: 'OFFICE OF THE REGISTRAR', sub: l.decidedAt == null ? null : Fmt.dayMonth(l.decidedAt!).toUpperCase(), size: 96),
+      child: Slip(
+        paper: Paper.buff,
+        lift: lift,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SlipHead(title: 'Leave request', number: Fmt.plural(l.days, 'day'), issuer: 'Office of the Registrar'),
+          const SizedBox(height: 12),
+          SlipField('Name', who.styled, strong: true),
+          const SizedBox(height: 8),
+          SlipField('Dates', l.days == 1 ? Fmt.date(l.from) : '${Fmt.date(l.from)} to ${Fmt.date(l.to)}'),
+          const SizedBox(height: 8),
+          SlipField('Reason', l.reason, maxLines: 3),
+          const SizedBox(height: 8),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(child: SlipField('Classes taken by', people.find(l.coverId)?.styled ?? 'To be decided')),
+            const SizedBox(width: 16),
+            StampSpot('Registrar’s seal', size: 96, used: l.status != LeaveStatus.pending),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+/// A sealed paper from the registrar.
+class PaperSlip extends StatelessWidget {
+  const PaperSlip(this.request, {super.key, this.lift = 1});
+  final PaperRequest request;
+  final double lift;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = request;
+    final people = context.campus.people;
+    final who = people.byId(r.studentId);
+    final registrar = people.persona(Role.admin);
+    final sealed = r.status == PaperStatus.sealed;
+    final body = switch (r.kind) {
+      PaperKind.bonafide => 'This is to certify that ${who.name}, card ${who.cardNo}, is a student of this university in the ${who.title} programme.',
+      PaperKind.transcript => 'This is a true record of the grades earned by ${who.name}, card ${who.cardNo}, in every term completed so far.',
+      PaperKind.idCard => 'Issue a new campus card to ${who.name}. The old card ${who.cardNo} stops working when this is sealed.',
+      PaperKind.nameChange => 'Correct the name on record for card ${who.cardNo}. ${r.why}',
+    };
+    return Stamped(
+      down: r.status != PaperStatus.asked,
+      corner: r.status == PaperStatus.refused ? const Offset(26, 58) : const Offset(25, 25),
+      stamp: r.status == PaperStatus.refused
+          ? const RubberStamp('REFUSED', color: Hues.stampRed, size: 22)
+          : RubberStamp.round('SEALED', rim: 'GULMOHAR UNIVERSITY VANAGIRI', sub: r.decidedAt == null ? null : '${r.decidedAt!.year}', size: 112),
+      child: Slip(
+        paper: Paper.white,
+        lift: lift,
+        padding: const EdgeInsets.all(9),
+        child: DecoratedBox(
+          decoration: BoxDecoration(border: Border.all(color: Hues.stampInk.withValues(alpha: .5), width: 1.4), borderRadius: BorderRadius.circular(3)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+            child: Column(children: [
+              Text(University.name, textAlign: TextAlign.center, style: T.heading.width(112).weight(760)),
+              Text('${University.town}, since ${University.founded}', style: T.tiny.tint(Hues.slipInkSoft)),
+              const SizedBox(height: 16),
+              Text(r.kind.label, textAlign: TextAlign.center, style: T.title.size(23)),
+              const SizedBox(height: 10),
+              Text(body, textAlign: TextAlign.center, style: T.body),
+              const SizedBox(height: 16),
+              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Signature(registrar.name, signed: sealed, size: const Size(118, 38)),
+                  Text('Registrar', style: T.tiny.tint(Hues.slipInkSoft)),
+                  const SizedBox(height: 8),
+                  Text(r.serial, style: T.figureSmall.tint(Hues.stampRed)),
+                ]),
+                const Spacer(),
+                StampSpot('Seal', size: 112, used: r.status != PaperStatus.asked),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Counter slip for a parcel. The owner reads the four digits to the guard.
+class ParcelSlip extends StatelessWidget {
+  const ParcelSlip(this.parcel, {super.key, this.showCode = false, this.lift = 1});
+  final Parcel parcel;
+
+  /// Only its owner may see the code.
+  final bool showCode;
+  final double lift;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = context.watchNow();
+    final who = context.campus.people.byId(parcel.personId);
+    return Stamped(
+      down: !parcel.waiting,
+      at: const Alignment(.86, 0),
+      stamp: const RubberStamp('COLLECTED', size: 19),
+      child: Slip(
+        paper: Paper.lilac,
+        lift: lift,
+        padding: const EdgeInsets.fromLTRB(15, 13, 15, 14),
+        child: Row(children: [
+          const Icon(Icons.inventory_2_rounded, color: Hues.slipInk),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(showCode ? parcel.carrier : who.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead.weight(700)),
+              Text('${showCode ? 'At ${University.mainGate}' : parcel.carrier}, ${Fmt.ago(parcel.at, now)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.weight(540).tint(Hues.slipInkSoft)),
+            ]),
+          ),
+          if (showCode && parcel.waiting) Text(parcel.otp.split('').join(' '), style: T.figure.size(24)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// An event ticket in the poster's colour, with a stub to tear at the door.
+class EventTicket extends StatelessWidget {
+  const EventTicket(this.event, this.person, {super.key, this.lift = 1});
+  final CampusEvent event;
+  final Person person;
+  final double lift;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = context.watchNow();
+    return Slip(
+      paper: Paper.lilac,
+      lift: lift,
+      bottom: SlipEdge.cut,
+      top: SlipEdge.cut,
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(event.title, style: T.title),
+        Text('Hosted by ${event.host}', style: T.small.tint(Hues.slipInkSoft)),
+        const SizedBox(height: 14),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SlipField('When', Fmt.dayTime(event.start, now)),
+              const SizedBox(height: 8),
+              SlipField('Where', event.place),
+              const SizedBox(height: 8),
+              SlipField('Admit', person.name),
+            ]),
+          ),
+          const SizedBox(width: 18),
+          CodeSquare('GU-EV-${event.id}-${person.id}', size: 104),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// The white hall ticket, with the photograph and every paper on it.
+class HallTicketSlip extends StatelessWidget {
+  const HallTicketSlip(this.exams, this.person, {super.key, this.lift = 1});
+  final List<Exam> exams;
+  final Person person;
+  final double lift;
+
+  @override
+  Widget build(BuildContext context) {
+    final courses = context.campus.timetable;
+    return Slip(
+      paper: Paper.white,
+      lift: lift,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SlipHead(title: 'Hall ticket', number: person.cardNo, issuer: '${University.name}, end of term'),
+        const SizedBox(height: 14),
+        Row(children: [
+          FaceAvatar.of(person, size: 72, radius: 6),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(person.name, style: T.lead.weight(720)),
+              Text(person.title, style: T.small.tint(Hues.slipInkSoft)),
+              Text('Section ${person.section}, roll ${person.roll}', style: T.small.tint(Hues.slipInkSoft)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 14),
+        for (final e in exams) ...[
+          const DottedRule(),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(children: [
+              SizedBox(
+                width: 52,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${e.start.day}', style: T.figure.size(24)),
+                  Text(Fmt.month(e.start), style: T.tiny.tint(Hues.slipInkSoft)),
+                ]),
+              ),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(courses.course(e.code).name, style: T.body.weight(620)),
+                  Text('${Fmt.time(e.start)}, ${e.hall}', style: T.small.tint(Hues.slipInkSoft)),
+                ]),
+              ),
+              Text(e.seat, style: T.figure.tint(Hues.stampRed)),
+            ]),
+          ),
+        ],
+        const DottedRule(),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: BarStrip(person.cardNo, height: 40)),
+          const SizedBox(width: 18),
+          Column(children: [
+            Signature(context.campus.people.persona(Role.admin).name, size: const Size(100, 34)),
+            Text('Controller of exams', style: T.tiny.tint(Hues.slipInkSoft)),
+          ]),
+        ]),
+      ]),
+    );
+  }
+}

@@ -59,7 +59,7 @@ class Hues extends ThemeExtension<Hues> {
       well: const Color(0xFFEBE7F0),
       ink: const Color(0xFF1C1726),
       inkSoft: const Color(0xFF574F65),
-      inkFaint: const Color(0xFF70677D),
+      inkFaint: const Color(0xFF6A6177),
       line: const Color(0xFFDFD9E7),
       bloom: look.bloom,
       onBloom: look.darkOnBloom ? const Color(0xFF1C1726) : const Color(0xFFFFFFFF),
@@ -99,6 +99,9 @@ class Hues extends ThemeExtension<Hues> {
   final Color bloomWash;
   final Color pollen;
 
+  /// Something lying on top of a [well], such as the thumb of a switch.
+  Color get raised => dark ? const Color(0xFF4A415B) : paper;
+
   final Color good;
   final Color goodWash;
   final Color warn;
@@ -109,32 +112,33 @@ class Hues extends ThemeExtension<Hues> {
 
   /// Violet office ink, the colour of every rubber stamp on campus.
   static const stampInk = Color(0xFF4A2DB0);
-  static const stampRed = Color(0xFFB4231B);
+  static const stampRed = Color(0xFFA91F18);
 
   /// Text on coloured slip paper is always dark, in both themes.
   static const slipInk = Color(0xFF241C30);
   static const slipInkSoft = Color(0xFF5A4F68);
 
   /// Eight colours for courses, book spines, posters and other categories.
+  /// The order keeps neighbours apart for colour-blind readers in both themes.
   static const _tones = [
-    Color(0xFFD9502F),
-    Color(0xFF3F6FD8),
-    Color(0xFF2E8B62),
-    Color(0xFFB6489B),
-    Color(0xFFC98A12),
-    Color(0xFF6C5AD0),
-    Color(0xFF1787A6),
-    Color(0xFF8A5A3C),
+    Color(0xFF2F6FE0),
+    Color(0xFFE4602A),
+    Color(0xFF1E9E86),
+    Color(0xFFE0A100),
+    Color(0xFFD65A9E),
+    Color(0xFF2F8A2F),
+    Color(0xFF6D55D8),
+    Color(0xFFC93A3A),
   ];
   static const _nightTones = [
-    Color(0xFFFF8566),
-    Color(0xFF84A9FF),
-    Color(0xFF6CCB9E),
-    Color(0xFFEB8FD3),
-    Color(0xFFF0BC55),
-    Color(0xFFA99BFF),
-    Color(0xFF62C6E2),
-    Color(0xFFD3A181),
+    Color(0xFF4C8DF0),
+    Color(0xFFE8713C),
+    Color(0xFF1FAE94),
+    Color(0xFFC79316),
+    Color(0xFFE0609E),
+    Color(0xFF3FA544),
+    Color(0xFF9684F0),
+    Color(0xFFE25C56),
   ];
 
   /// A category colour. Stable for the same [index].
@@ -142,6 +146,9 @@ class Hues extends ThemeExtension<Hues> {
 
   /// The same category colour in its strong daytime form, for painted objects.
   static Color toneSolid(int index) => _tones[index % _tones.length];
+
+  /// Dark ink or white, whichever reads better on [fill].
+  static Color on(Color fill) => fill.computeLuminance() > .24 ? slipInk : const Color(0xFFFFFFFF);
 
   @override
   Hues copyWith() => this;

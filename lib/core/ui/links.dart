@@ -1,0 +1,44 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../campus/link.dart';
+import '../campus/people.dart';
+import '../campus/session.dart';
+
+/// Lets any widget open any item on campus without knowing which screen shows
+/// it. The app shell decides, because a pass looks different to a student and
+/// to a warden.
+class LinkScope extends InheritedWidget {
+  const LinkScope({super.key, required this.open, this.travel, required super.child});
+  final void Function(BuildContext context, AppLink link) open;
+
+  /// Moves to another role behind a flower that fills the screen. Null goes
+  /// back to the garden where roles are picked. [from] and [radius] name a
+  /// flower already on screen that should do the covering.
+  final void Function(Role? role, {AppLink? open, Offset? from, double radius})? travel;
+
+  static LinkScope? maybeOf(BuildContext context) => context.getInheritedWidgetOfExactType<LinkScope>();
+
+  @override
+  bool updateShouldNotify(LinkScope old) => old.open != open;
+}
+
+extension CampusNavigation on BuildContext {
+  /// Opens a page over the tabs.
+  Future<R?> push<R>(Widget page) => Navigator.of(this).push<R>(MaterialPageRoute(builder: (_) => page));
+
+  /// Opens the screen that shows [link] for the role signed in.
+  void openLink(AppLink link) => LinkScope.maybeOf(this)?.open(this, link);
+
+  /// Signs in as [role] and opens [open] there.
+  void switchTo(Role role, {AppLink? open}) {
+    final travel = LinkScope.maybeOf(this)?.travel;
+    travel == null ? read<Session>().enter(role, open: open) : travel(role, open: open);
+  }
+
+  /// Signs out, back to the garden.
+  void leaveRole() {
+    final travel = LinkScope.maybeOf(this)?.travel;
+    travel == null ? read<Session>().leave() : travel(null);
+  }
+}
