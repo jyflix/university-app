@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../../core/core.dart';
 import 'outpass_page.dart';
 
@@ -16,19 +18,24 @@ class _OutpassFormState extends State<OutpassForm> {
   late PassKind? _kind = widget.like?.kind;
   late final _where = TextEditingController(text: widget.like?.destination);
   late final _why = TextEditingController(text: widget.like?.reason);
-  late DateTime _day = dateOnly(context.campus.clock.now);
-  bool _dayPicked = false;
-  late int _leave = _soonest();
-  late int _back = 19 * 60;
+  late final _likely = _likelyTimes(context.campus.clock.now);
+  late DateTime _day = _likely.day;
+  bool _leaveSet = false;
+  bool _backSet = false;
+  late int _leave = _likely.leave;
+  late int _back = _likely.back;
   int _nights = 0;
 
   static const _outings = ['Old Town', 'Civil Lines', 'Lakeside market', 'Railway station'];
   static const _reasons = ['Dentist', 'Shopping', 'Family visit', 'Bank work'];
 
-  /// The next quarter of an hour that leaves time to get a signature.
-  int _soonest() {
-    final now = context.campus.clock.now;
-    return ((now.hour * 60 + now.minute + 45) / 15).ceil() * 15 % (24 * 60);
+  /// The next quarter of an hour that leaves time to get a signature, and two
+  /// hours or more to be out. Late in the evening that is tomorrow.
+  static ({DateTime day, int leave, int back}) _likelyTimes(DateTime now) {
+    final soon = ((now.hour * 60 + now.minute + 45) / 15).ceil() * 15;
+    if (soon > 19 * 60) return (day: DateTime(now.year, now.month, now.day + 1), leave: 9 * 60, back: 19 * 60);
+    final leave = math.max(soon, 6 * 60);
+    return (day: dateOnly(now), leave: leave, back: math.max(leave + 120, 19 * 60));
   }
 
   @override
@@ -110,11 +117,12 @@ class _OutpassFormState extends State<OutpassForm> {
           label: 'Leaves',
           half: true,
           question: 'When do you leave?',
-          value: _dayPicked ? Fmt.dayTime(_leaveAt, now) : null,
+          value: _leaveSet ? Fmt.dayTime(_leaveAt, now) : null,
+          onTurn: () => setState(() => _leaveSet = true),
           ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            DayStrip(first: dateOnly(now), value: _day, count: 10, onChanged: (d) => setState(() => (_day = d, _dayPicked = true))),
+            DayStrip(first: dateOnly(now), value: _day, count: 10, onChanged: (d) => setState(() => (_day = d, _leaveSet = true))),
             const SizedBox(height: 14),
-            TimeWheel(minutes: _leave, label: 'Leaving time', onChanged: (m) => setState(() => (_leave = m, _dayPicked = true))),
+            TimeWheel(minutes: _leave, label: 'Leaving time', onChanged: (m) => setState(() => (_leave = m, _leaveSet = true))),
           ]),
         ),
         SlipStep(
@@ -125,14 +133,18 @@ class _OutpassFormState extends State<OutpassForm> {
               : curfew
                   ? 'The hostel closes at ${University.curfewHour - 12} pm. The warden may ask why.'
                   : 'The gate counts you as late after this.',
-          value: _dayPicked && !backwards ? Fmt.dayTime(_backBy, now) : null,
+          value: _backSet && !backwards ? Fmt.dayTime(_backBy, now) : null,
+          onTurn: () => setState(() {
+            if (backwards) _back = math.min(_leave + 120, 24 * 60 - 15);
+            _backSet = true;
+          }),
           ask: (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               Expanded(child: Text(_nights == 0 ? 'Same day' : 'After ${Fmt.plural(_nights, 'night')}', style: T.lead)),
-              Counter(value: _nights, max: 10, what: 'night', onChanged: (n) => setState(() => _nights = n)),
+              Counter(value: _nights, max: 10, what: 'night', onChanged: (n) => setState(() => (_nights = n, _backSet = true))),
             ]),
             const SizedBox(height: 14),
-            TimeWheel(minutes: _back, label: 'Time you are back', onChanged: (m) => setState(() => _back = m)),
+            TimeWheel(minutes: _back, label: 'Time you are back', onChanged: (m) => setState(() => (_back = m, _backSet = true))),
           ]),
         ),
         SlipStep(

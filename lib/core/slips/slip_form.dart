@@ -19,7 +19,7 @@ import 'slip.dart';
 
 /// One blank on a slip and the question that fills it.
 class SlipStep {
-  const SlipStep({required this.label, required this.question, required this.value, required this.ask, this.hint, this.auto = false, this.optional = false, this.half = false});
+  const SlipStep({required this.label, required this.question, required this.value, required this.ask, this.hint, this.auto = false, this.optional = false, this.half = false, this.onTurn});
 
   /// Printed above the dotted line: `Where to`.
   final String label;
@@ -42,6 +42,10 @@ class SlipStep {
 
   /// Shares its line on the slip with the next step.
   final bool half;
+
+  /// Runs when it is this blank's turn and nothing is written on it yet. Use
+  /// it to write down what the control shows already, such as a likely time.
+  final VoidCallback? onTurn;
 }
 
 /// How every request on campus is made: you fill in the top slip of a pad, one
@@ -149,6 +153,10 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
     Buzz.tick(context);
     setState(() => _at = i);
     WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+    if (_ready || _filled(widget.steps[i]) || widget.steps[i].onTurn == null) return;
+    _next = Timer(context.motion(const Duration(milliseconds: 380)), () {
+      if (mounted && _at == i && !_filled(widget.steps[i])) widget.steps[i].onTurn!();
+    });
   }
 
   Future<void> _send() async {
@@ -335,7 +343,8 @@ class _Blank extends StatelessWidget {
                   constraints: const BoxConstraints(minHeight: 26, minWidth: double.infinity),
                   child: Row(children: [
                     if (value != null) Flexible(child: _Written(value)),
-                    if (on) const _Caret(),
+                    // Takes no room, so the line does not break when its turn comes.
+                    if (on) const SizedBox(width: 0, height: 19, child: OverflowBox(alignment: Alignment.centerLeft, maxWidth: 4, child: _Caret())),
                   ]),
                 ),
               ),

@@ -64,6 +64,8 @@ void main() {
     await settle(tester, const Duration(milliseconds: 600));
     await shoot(tester, 'form_2', dpr: 1);
     await tester.tap(find.text('Next'));
+    await settle(tester, const Duration(milliseconds: 900));
+    await tester.tap(find.text('Next'));
     await settle(tester, const Duration(milliseconds: 600));
     await tester.tap(find.text('Dentist'));
     await settle(tester, const Duration(milliseconds: 600));
