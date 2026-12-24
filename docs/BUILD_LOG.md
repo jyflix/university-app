@@ -13,7 +13,7 @@ Working notes for resuming the build. Removed when the app ships.
 - [x] Opening, role garden, app shell, tablet frame, app icon, splash
 - [x] Student: Today and outpass (the reference for everything else)
 - [x] Wave one: study, living, errands, places, me, requests, teacher, guardian
-- [x] Shared pieces the first builders needed moved into lib/core (ScenePage, Trail, InkMark, GonePage, Resize, RoadView)
-- [ ] Wave two: cafeteria, security, warden, admin, admissions, librarian, movement (transport and facilities), office (accounts and health)
+- [x] Shared pieces moved into lib/core (scene pages, trails, figures, props, handwriting, person links)
+- [ ] Wave two (running, workflow run wf_0a785de3-4a3): cafeteria, security, warden, admin, admissions, librarian, movement (transport and facilities), office (accounts and health)
 - [ ] Review and polish: test/app/every_screen_test.dart and test/app/every_link_test.dart must pass for every role
 - [ ] README, video, preview, Android build
