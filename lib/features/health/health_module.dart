@@ -1,8 +1,35 @@
 import '../../core/core.dart';
+import 'medicines/medicines_page.dart';
+import 'queue/queue_page.dart';
+import 'visit/visit_page.dart';
 
+/// Neem House: the room with its queue outside, the notes, and the medicine
+/// shelf.
 final healthModule = RoleModule(
   role: Role.health,
   tabs: [
-    RoleTab(label: 'Queue', icon: Icons.circle_outlined, activeIcon: Icons.circle_rounded, builder: (_) => const CampusPage(title: 'Queue')),
+    RoleTab(
+      label: 'Queue',
+      icon: Icons.event_seat_outlined,
+      activeIcon: Icons.event_seat_rounded,
+      builder: (_) => const QueuePage(),
+      badge: (context) => context.watch<HealthStore>().queue.length,
+    ),
+    RoleTab(
+      label: 'Medicines',
+      icon: Icons.medication_outlined,
+      activeIcon: Icons.medication_rounded,
+      builder: (_) => const MedicinesPage(),
+    ),
+  ],
+  pageFor: (context, link) => switch (link) {
+    AppLink(kind: LinkKind.visit, :final id?) => VisitPage(id),
+    AppLink(kind: LinkKind.visit) => const QueuePage(pushed: true),
+    _ => null,
+  },
+  deeds: [
+    Deed('Call the next person in', icon: Icons.meeting_room_rounded, words: 'queue patient token door waiting', go: (row) => row.openLink(const AppLink(LinkKind.visit))),
+    Deed('Fill up the medicine shelf', icon: Icons.medication_rounded, words: 'stock restock low strips tablets jar count', go: (row) => row.push(const MedicinesPage())),
+    Deed('Put a new medicine on the shelf', icon: Icons.add_rounded, words: 'add stock tablets syrup drops', go: addMedicine),
   ],
 );
