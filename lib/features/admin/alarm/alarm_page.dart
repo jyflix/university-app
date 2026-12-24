@@ -58,7 +58,7 @@ class _AlarmPageState extends State<AlarmPage> {
       scene: (context, clear) => Belfry(clear: clear, hour: now.hour + now.minute / 60, swing: e == null ? 0 : 1),
       footer: e == null
           ? HoldButton(label: 'Hold to alert $all people', holding: 'Keep holding', icon: Icons.notifications_active_rounded, color: context.hues.bad, ink: Hues.on(context.hues.bad), onDone: _ring)
-          : SizedBox(width: double.infinity, child: SlideToAct(label: 'Slide to stand down', icon: Icons.notifications_off_rounded, onDone: _standDown)),
+          : SlideToAct(label: 'Slide to stand down', icon: Icons.notifications_off_rounded, onDone: _standDown),
       children: e == null ? _compose(context) : _live(context, e, all),
     );
   }

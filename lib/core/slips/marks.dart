@@ -317,7 +317,9 @@ class StampSpot extends StatelessWidget {
           child: Center(
             child: Padding(
               padding: const EdgeInsets.all(12),
-              child: Text(label, textAlign: TextAlign.center, style: T.tiny.tint(Hues.slipInkSoft)),
+              // The circle does not grow with the text, so a long word would
+              // break in the middle.
+              child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.08, child: Text(label, textAlign: TextAlign.center, style: T.tiny.tint(Hues.slipInkSoft))),
             ),
           ),
         ),

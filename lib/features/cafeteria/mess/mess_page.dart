@@ -126,8 +126,7 @@ class _MessPageState extends State<MessPage> with TickerProviderStateMixin {
       },
       children: [
         const SizedBox(height: 18),
-        // Four words side by side leave no room to grow on a narrow phone.
-        MediaQuery.withClampedTextScaling(maxScaleFactor: 1.05, child: ChoiceBar<Meal>(options: {for (final s in sittings) s.meal: s.meal.label}, value: _meal, onChanged: _pick)),
+        ChoiceBar<Meal>(options: {for (final s in sittings) s.meal: s.meal.label}, value: _meal, onChanged: _pick),
         const SizedBox(height: 20),
         Row(children: [
           Expanded(

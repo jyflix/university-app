@@ -12,8 +12,6 @@ class MenuBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final slate = Chalk.board(context.hues.dark);
-    // The page itself listens to nothing. A page that is rebuilt while a sheet
-    // lies over it takes the sheet for a way back and shows an arrow.
     return Theme(
       data: campusTheme(Role.cafeteria, Brightness.dark),
       child: CampusPage(title: 'Menu', ground: slate, children: [_Slate(slate)]),

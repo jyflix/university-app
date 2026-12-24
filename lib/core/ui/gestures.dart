@@ -191,6 +191,7 @@ class _SlideToActState extends State<SlideToAct> with SingleTickerProviderStateM
               builder: (context, _) {
                 final t = _c.value;
                 return Container(
+                  width: double.infinity,
                   height: _knob + 10,
                   decoration: ShapeDecoration(color: widget.track == null ? Color.alphaBlend(fill.withValues(alpha: widget.enabled ? .16 + .84 * t : 1), h.paper) : Color.lerp(widget.track, fill, t), shape: Corners.soft(21)),
                   child: Stack(alignment: Alignment.center, children: [

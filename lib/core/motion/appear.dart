@@ -121,7 +121,7 @@ class Fold extends StatelessWidget {
           child: AnimatedOpacity(
             opacity: open ? 1 : 0,
             duration: context.motion(Moves.brisk),
-            child: ExcludeSemantics(excluding: !open, child: IgnorePointer(ignoring: !open, child: child)),
+            child: ExcludeFocus(excluding: !open, child: ExcludeSemantics(excluding: !open, child: IgnorePointer(ignoring: !open, child: child))),
           ),
         ),
       );

@@ -49,13 +49,13 @@ class _CampusTabState extends State<CampusTab> with TickerProviderStateMixin {
   }
 
   /// The buildings hop once from left to right, to show that they are alive.
-  Future<void> _ripple() async {
+  void _ripple() {
     final row = [...Layout.order]..sort((a, b) => Layout.top(a.id).dx.compareTo(Layout.top(b.id).dx));
-    for (final p in row) {
-      if (!mounted || _learned || context.calm) return;
-      _springs.nudge(p.id, .62);
-      await Future<void>.delayed(const Duration(milliseconds: 70));
-    }
+    var i = 0;
+    _hello = Timer.periodic(const Duration(milliseconds: 70), (beat) {
+      if (_learned || context.calm || i == row.length) return beat.cancel();
+      _springs.nudge(row[i++].id, .62);
+    });
   }
 
   void _choose(String? id, {bool again = false}) {

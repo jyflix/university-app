@@ -77,52 +77,57 @@ class _ChoiceBarState<V> extends State<ChoiceBar<V>> with SingleTickerProviderSt
   Widget build(BuildContext context) {
     final h = context.hues;
     final n = widget.options.length;
-    return DecoratedBox(
-      decoration: ShapeDecoration(color: h.well, shape: Corners.soft(17)),
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (context, child) {
-            if (_index < 0) return child!;
-            // The leading edge runs ahead, the trailing edge springs after it.
-            final lead = Curves.easeOutCubic.transform(_c.value);
-            final trail = Moves.spring.transform(Curves.easeIn.transform(_c.value));
-            final to = _index.toDouble();
-            final right = to >= _from;
-            final l = _from + (to - _from) * (right ? trail : lead);
-            final r = _from + (to - _from) * (right ? lead : trail) + 1;
-            return CustomPaint(painter: _DropPainter(l / n, r / n, n, h.raised), child: child);
-          },
-          child: Row(children: [
-            for (final (i, e) in widget.options.entries.indexed)
-              Expanded(
-                child: Press(
-                  onTap: () => widget.onChanged(e.key),
-                  give: .94,
-                  selected: i == _index,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 40),
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                        child: AnimatedDefaultTextStyle(
-                          duration: context.motion(Moves.brisk),
-                          style: T.style(14.5, i == _index ? 680 : 540, width: i == _index ? 102 : 96, height: 1.1).tint(i == _index ? h.ink : h.inkSoft),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(e.value, maxLines: 1))),
-                            if ((widget.counts?[e.key] ?? 0) > 0) ...[
-                              const SizedBox(width: 5),
-                              Text('${widget.counts![e.key]}', style: T.style(13, 700, width: 88, height: 1.1).tint(h.bloomText)),
-                            ],
-                          ]),
+    // Four words side by side leave no room to grow on a narrow phone, and they
+    // look odd when only the longest of them shrinks.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: n > 3 ? 1.05 : 1.3,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(color: h.well, shape: Corners.soft(17)),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, child) {
+              if (_index < 0) return child!;
+              // The leading edge runs ahead, the trailing edge springs after it.
+              final lead = Curves.easeOutCubic.transform(_c.value);
+              final trail = Moves.spring.transform(Curves.easeIn.transform(_c.value));
+              final to = _index.toDouble();
+              final right = to >= _from;
+              final l = _from + (to - _from) * (right ? trail : lead);
+              final r = _from + (to - _from) * (right ? lead : trail) + 1;
+              return CustomPaint(painter: _DropPainter(l / n, r / n, n, h.raised), child: child);
+            },
+            child: Row(children: [
+              for (final (i, e) in widget.options.entries.indexed)
+                Expanded(
+                  child: Press(
+                    onTap: () => widget.onChanged(e.key),
+                    give: .94,
+                    selected: i == _index,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 40),
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                          child: AnimatedDefaultTextStyle(
+                            duration: context.motion(Moves.brisk),
+                            style: T.style(14.5, i == _index ? 680 : 540, width: i == _index ? 102 : 96, height: 1.1).tint(i == _index ? h.ink : h.inkSoft),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(e.value, maxLines: 1))),
+                              if ((widget.counts?[e.key] ?? 0) > 0) ...[
+                                const SizedBox(width: 5),
+                                Text('${widget.counts![e.key]}', style: T.style(13, 700, width: 88, height: 1.1).tint(h.bloomText)),
+                              ],
+                            ]),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-          ]),
+            ]),
+          ),
         ),
       ),
     );
@@ -206,7 +211,7 @@ class ChoicePill extends StatelessWidget {
         decoration: ShapeDecoration(color: on ? h.bloom : h.well, shape: Corners.soft(on ? 21 : 14)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Icon(icon, size: 18, color: ink), const SizedBox(width: 7)],
-          Text(label, style: T.style(14.5, on ? 680 : 560, height: 1.15).tint(ink)),
+          Flexible(child: Text(label, style: T.style(14.5, on ? 680 : 560, height: 1.15).tint(ink))),
         ]),
       ),
     );
