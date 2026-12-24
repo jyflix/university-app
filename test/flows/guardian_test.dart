@@ -70,7 +70,7 @@ void main() {
     expect(toIra(c), ['Good night.']);
   });
 
-  testWidgets('a first message to the warden starts a conversation', (tester) async {
+  testWidgets('the warden can be written to', (tester) async {
     AppLink? link;
     final c = await open(tester, const IraPage(), onLink: (_, l) => link = l);
     final warden = c.people.persona(Role.warden);
@@ -79,12 +79,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text(warden.styled));
     await settle(tester, const Duration(seconds: 1));
-    await tester.enterText(find.byType(EditableText), 'Is the hot water back?');
-    await settle(tester);
-    await tester.tap(find.text('Send'));
-    await settle(tester, const Duration(seconds: 1));
-    expect(link?.kind, LinkKind.thread);
-    expect(c.chat.threads.firstWhere((t) => t.id == link!.id).lines.single.text, 'Is the hot water back?');
+    expect(link, AppLink(LinkKind.write, warden.id));
   });
 
   testWidgets('a pass is signed with a finger', (tester) async {

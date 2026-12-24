@@ -3,8 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/physics.dart';
 
 import '../../../../core/core.dart';
-import '../common/ambient_paint.dart';
-import '../common/room_light.dart';
 import 'waiting_person.dart';
 
 /// The corridor at Neem House. Whoever waits sits on the bench with their
@@ -40,7 +38,7 @@ class _BenchSceneState extends State<BenchScene> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     final health = context.watch<HealthStore>();
     final people = context.campus.people;
-    final light = RoomLight.of(context);
+    final light = IndoorLight.of(context);
     final mine = widget.mine;
     final inside = health.inRoom;
     final waiting = health.queue;
@@ -157,7 +155,7 @@ class _CorridorBrush {
   _CorridorBrush(this.c, this.room, this.light, this.t);
   final Canvas c;
   final _Room room;
-  final RoomLight light;
+  final IndoorLight light;
   final double t;
 
   void paint({required bool taken, required Face doctor}) {

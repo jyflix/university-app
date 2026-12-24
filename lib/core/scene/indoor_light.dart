@@ -1,10 +1,13 @@
-import '../../../../core/core.dart';
+import 'package:flutter/widgets.dart';
+
+import '../design/hues.dart';
+import '../design/theme.dart';
 
 /// The light inside a room: as painted by day, lamp-lit at night.
 @immutable
-class RoomLight {
-  const RoomLight({required this.night});
-  factory RoomLight.of(BuildContext context) => RoomLight(night: context.hues.dark);
+class IndoorLight {
+  const IndoorLight({required this.night});
+  factory IndoorLight.of(BuildContext context) => IndoorLight(night: context.hues.dark);
   final bool night;
 
   /// Things you can touch.
@@ -17,7 +20,7 @@ class RoomLight {
   Color get ink => night ? const Color(0xFFFFF4E2) : Hues.slipInk;
 
   @override
-  bool operator ==(Object other) => other is RoomLight && other.night == night;
+  bool operator ==(Object other) => other is IndoorLight && other.night == night;
 
   @override
   int get hashCode => night.hashCode;

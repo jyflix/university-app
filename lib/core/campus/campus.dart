@@ -101,6 +101,7 @@ class Campus {
       LinkKind.paper => papers.all.any((p) => p.id == id),
       LinkKind.found => board.found.any((f) => f.id == id),
       LinkKind.poll => polls.all.any((p) => p.id == id),
+      LinkKind.person || LinkKind.call || LinkKind.write => people.find(id) != null,
       _ => true,
     };
   }

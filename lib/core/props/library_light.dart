@@ -1,12 +1,12 @@
 import 'dart:ui' as ui;
 
-import '../../../../core/core.dart';
+import '../core.dart';
 
 /// The light inside Peepal Library. The room is painted peepal green; the
 /// window lights it by day and brass lamps by night.
 @immutable
-class RoomLight {
-  const RoomLight(this.hour, {required this.dark});
+class LibraryLight {
+  const LibraryLight(this.hour, {required this.dark});
   final double hour;
 
   /// The night theme keeps the room dimmer, whatever the hour.
@@ -34,21 +34,8 @@ class RoomLight {
   Color on(Color color) => Color.lerp(color, const Color(0xFF1E1526), lamps * .24)!;
 
   @override
-  bool operator ==(Object other) => other is RoomLight && other.hour == hour && other.dark == dark;
+  bool operator ==(Object other) => other is LibraryLight && other.hour == hour && other.dark == dark;
 
   @override
   int get hashCode => Object.hash(hour, dark);
 }
-
-/// What a shelf mark's letters stand for.
-String sectionName(String code) => switch (code) {
-      'CS' => 'Computer science',
-      'MA' => 'Mathematics',
-      'HS' => 'People and history',
-      'LT' => 'Literature',
-      'BG' => 'Biography',
-      'DS' => 'Design',
-      _ => code,
-    };
-
-String sectionOf(Book b) => b.shelf.split(' ').first.toUpperCase();

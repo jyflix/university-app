@@ -1,4 +1,4 @@
-import '../../../../core/core.dart';
+import '../core.dart';
 
 /// What can be wrong with the things in a room. Each fault belongs to one part
 /// of one thing, so pointing at the part is enough to name it.

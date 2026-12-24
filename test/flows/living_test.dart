@@ -1,7 +1,7 @@
 import 'package:campus/core/core.dart';
 import 'package:campus/features/student/living/canteen/menu_page.dart';
 import 'package:campus/features/student/living/canteen/order_page.dart';
-import 'package:campus/features/student/living/canteen/petal_rating.dart';
+import 'package:campus/features/student/living/canteen/dish_rating.dart';
 import 'package:campus/features/student/living/living.dart';
 import 'package:campus/features/student/living/mess/mess_page.dart';
 import 'package:campus/features/student/living/money/bills_page.dart';
@@ -129,7 +129,7 @@ void main() {
       expect(o.status, OrderStatus.collected);
 
       // The fifth petal is the one at the upper left.
-      await tester.tapAt(tester.getTopLeft(find.byType(PetalRating)) + Offset(tester.getSize(find.byType(PetalRating)).width / 2 - 50, 88));
+      await tester.tapAt(tester.getTopLeft(find.byType(DishRating)) + Offset(tester.getSize(find.byType(DishRating)).width / 2 - 50, 88));
       await settle(tester, const Duration(seconds: 3));
       expect(o.rating, 5);
       await tester.pumpWidget(const SizedBox());

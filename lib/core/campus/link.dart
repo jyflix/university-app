@@ -25,6 +25,11 @@ abstract final class LinkKind {
   static const found = 'found';
   static const poll = 'poll';
 
+  // People: who they are, ringing them, writing to them.
+  static const person = 'person';
+  static const call = 'call';
+  static const write = 'write';
+
   // Places in the app that every role has.
   static const inbox = 'inbox';
   static const card = 'card';

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import '../../../core/core.dart';
-import '../ira/write_to.dart';
 import '../kite/ward_day.dart';
 
 /// A bill lying on a page. Opens it when tapped.
@@ -117,7 +116,7 @@ class _BillPageState extends State<BillPage> {
           PrintOut(onDone: _done, duration: _fresh ? const Duration(milliseconds: 1700) : const Duration(milliseconds: 700), child: _Receipt(bill)),
         ],
         const SizedBox(height: 22),
-        CampusButton('Ask ${accounts.first} in accounts', tone: Tone.ghost, icon: Icons.chat_bubble_rounded, onTap: () => writeTo(context, accounts)),
+        CampusButton('Ask ${accounts.first} in accounts', tone: Tone.ghost, icon: Icons.chat_bubble_rounded, onTap: () => context.writeTo(accounts)),
       ],
     );
   }

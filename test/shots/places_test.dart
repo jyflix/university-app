@@ -329,18 +329,13 @@ void main() {
     });
     testWidgets('person', (tester) async {
       final t = await _show(tester, const PeoplePage());
-      showPerson(tester.element(find.byType(PeoplePage)), t.campus.people.persona(Role.teacher)).ignore();
+      showPersonSheet(tester.element(find.byType(PeoplePage)), t.campus.people.persona(Role.teacher)).ignore();
       await settle(tester);
       await shoot(tester, 'person');
-      await tester.tap(find.text('Call'));
-      await settle(tester, const Duration(milliseconds: 900));
-      await shoot(tester, 'person_ringing');
-      await tester.tap(find.text('Hang up'));
-      await settle(tester, const Duration(milliseconds: 600));
     });
     testWidgets('person_small', (tester) async {
       final t = await _show(tester, const PeoplePage(), small: true, dark: true);
-      showPerson(tester.element(find.byType(PeoplePage)), t.campus.people.byId('s-22')).ignore();
+      showPersonSheet(tester.element(find.byType(PeoplePage)), t.campus.people.byId('s-22')).ignore();
       await settle(tester);
       await shoot(tester, 'person_small');
     });

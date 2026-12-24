@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
-import '../../../../core/core.dart';
-import 'book_art.dart';
+import '../core.dart';
 
 /// A book as a solid thing. At [turn] 0 the spine faces you, at a quarter turn
 /// the front cover does.

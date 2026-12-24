@@ -1,6 +1,4 @@
 import '../../../../core/core.dart';
-import '../common/room_light.dart';
-import '../common/slip_list.dart';
 import '../others/item_page.dart';
 import 'box.dart';
 import 'parcel_scene.dart';
@@ -19,7 +17,7 @@ class ParcelPage extends StatelessWidget {
     final one = id == null ? null : gate.parcels.where((p) => p.id == id).firstOrNull;
     if (id != null && one == null) return const DeadEnd(LinkKind.parcel);
     final waiting = [for (final p in mine) if (p.waiting) p];
-    final ink = RoomLight.of(context).ink;
+    final ink = IndoorLight.of(context).ink;
     final (line, below) = switch (one) {
       null => waiting.isEmpty
           ? ('Nothing to collect', 'You get a message when something arrives.')

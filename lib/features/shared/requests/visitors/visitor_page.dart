@@ -1,5 +1,4 @@
 import '../../../../core/core.dart';
-import '../common/slip_list.dart';
 import '../others/item_page.dart';
 import 'gate_scene.dart';
 import 'guests.dart';

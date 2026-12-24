@@ -1,8 +1,5 @@
 import '../../../../core/core.dart';
-import '../common/room_light.dart';
 import '../others/item_page.dart';
-import 'faults.dart';
-import 'petal_rating.dart';
 import 'repair_scene.dart';
 
 /// One repair, from the first complaint to the last bolt. When it is done you
@@ -40,7 +37,7 @@ class _JobPageState extends State<JobPage> {
     final mine = job.raisedBy == context.me.id;
     final fixer = people.find(job.assigneeId);
     final name = fixer?.first ?? 'Someone';
-    final ink = RoomLight.of(context).ink;
+    final ink = IndoorLight.of(context).ink;
     final trying = mine && job.status == JobStatus.done;
     final (line, below) = switch (job.status) {
       JobStatus.raised => (job.title, 'Asked ${Fmt.ago(job.raisedAt, now)}. ${people.persona(Role.warden).first} finds someone for it.'),

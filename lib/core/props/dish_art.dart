@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
-import '../../../../core/core.dart';
-import 'food_brush.dart';
+import '../core.dart';
 
 /// Draws one dish from the canteen menu, [r] is half its width. Dishes the
 /// kitchen adds later get a covered plate.

@@ -1,5 +1,4 @@
 import '../../../../core/core.dart';
-import '../common/room_light.dart';
 import '../others/item_page.dart';
 import 'bench_scene.dart';
 import 'visit_form.dart';
@@ -31,7 +30,7 @@ class _ClinicPageState extends State<ClinicPage> {
     if (visit == null && widget.id != null) return const DeadEnd(LinkKind.visit);
     final past = [for (final v in mine) if (!_on(v) && v.id != visit?.id) v];
     final doctor = context.campus.people.persona(Role.health);
-    final ink = RoomLight.of(context).ink;
+    final ink = IndoorLight.of(context).ink;
     final (line, below) = _say(visit, health, doctor, now);
     final canSit = visit != null && visit.status == VisitStatus.booked && sameDay(visit.at, now);
     void sit() => health.arrive(visit!.id);

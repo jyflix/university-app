@@ -1,6 +1,4 @@
 import '../../../../core/core.dart';
-import '../common/room_light.dart';
-import '../common/slip_list.dart';
 import 'job_form.dart';
 import 'room_scene.dart';
 
@@ -27,7 +25,7 @@ class MyRepairs extends StatelessWidget {
       (_, []) => ('What is broken?', 'Touch it, and it goes on a job card.'),
       _ => ('${going.length} things are broken', 'Touch one to see who has it.'),
     };
-    final ink = RoomLight.of(context).ink;
+    final ink = IndoorLight.of(context).ink;
     return ScenePage(
       title: 'Repairs',
       edge: SceneEdge.flat,

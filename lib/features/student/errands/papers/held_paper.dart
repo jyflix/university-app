@@ -1,7 +1,6 @@
 import 'package:flutter/physics.dart';
 
 import '../../../../core/core.dart';
-import 'gold_seal.dart';
 
 /// A sealed paper in your hands. It unfolds when it arrives, and a sideways
 /// drag tilts it so the gold catches the light.

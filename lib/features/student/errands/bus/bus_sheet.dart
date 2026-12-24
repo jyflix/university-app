@@ -1,7 +1,6 @@
 import '../../../../core/core.dart';
 import 'bus_page.dart';
 import 'bus_seats.dart';
-import 'call_sheet.dart';
 
 /// Everything about one bus, over the lower part of the road. It can be pulled
 /// up for the rest.
@@ -162,7 +161,7 @@ class _Driver extends StatelessWidget {
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         RoundButton(Icons.chat_bubble_rounded, label: 'Write to ${driver.first}', onTap: () => context.openLink(AppLink(LinkKind.thread, campus.chat.between(context.me.id, driver.id).id))),
         const SizedBox(width: 8),
-        RoundButton(Icons.call_rounded, label: 'Call ${driver.first}', onTap: () => showCall(context, driver)),
+        RoundButton(Icons.call_rounded, label: 'Call ${driver.first}', onTap: () => context.call(driver)),
       ]),
     );
   }

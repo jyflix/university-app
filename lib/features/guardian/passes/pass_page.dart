@@ -1,5 +1,4 @@
 import '../../../core/core.dart';
-import '../ira/write_to.dart';
 import '../kite/ward_day.dart';
 import 'sign_page.dart';
 
@@ -55,13 +54,13 @@ class _Follow extends StatelessWidget {
             PassStatus.out => [
                 Text(late ? 'Due ${Fmt.dayTimeIn(pass.backBy, now)}, ${Fmt.span(now.difference(pass.backBy))} ago.' : 'Back by ${Fmt.dayTimeIn(pass.backBy, now)}. The gate tells you the moment they are.', style: T.body.size(16.5).tint(late ? context.hues.bad : context.hues.ink)),
                 const SizedBox(height: 14),
-                CampusButton(late ? 'Write to ${warden.first}' : 'Write to $name', tone: late ? Tone.bloom : Tone.quiet, icon: Icons.chat_bubble_rounded, onTap: () => writeTo(context, late ? warden : context.ward)),
+                CampusButton(late ? 'Write to ${warden.first}' : 'Write to $name', tone: late ? Tone.bloom : Tone.quiet, icon: Icons.chat_bubble_rounded, onTap: () => context.writeTo(late ? warden : context.ward)),
               ],
             PassStatus.returned => [Text('In at ${Fmt.time(pass.inAt!)}, ${Fmt.dayIn(pass.inAt!, now)}${late ? '. That was after the time on the slip.' : ', in good time.'}', style: T.body.size(16.5))],
             PassStatus.declined => [
                 Text(pass.declinedBy == Role.guardian ? 'You sent it back. $name can write a new one.' : '${warden.first} said no. $name can write a new one.', style: T.body.size(16.5)),
                 const SizedBox(height: 14),
-                CampusButton('Write to $name', tone: Tone.quiet, icon: Icons.chat_bubble_rounded, onTap: () => writeTo(context, context.ward)),
+                CampusButton('Write to $name', tone: Tone.quiet, icon: Icons.chat_bubble_rounded, onTap: () => context.writeTo(context.ward)),
               ],
             PassStatus.cancelled => [Text('$name took this one back.', style: T.body.size(16.5))],
           }),

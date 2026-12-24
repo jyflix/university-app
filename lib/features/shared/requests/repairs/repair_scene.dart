@@ -1,10 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../common/ambient_paint.dart';
-import '../common/room_light.dart';
-import 'faults.dart';
-import 'things.dart';
 
 /// The broken thing up close, in the state it is in. Whoever is repairing it
 /// stands beside it with a spanner. Once repaired, a touch tries it out.
@@ -47,7 +43,7 @@ class RepairSceneState extends State<RepairScene> with SingleTickerProviderState
   @override
   Widget build(BuildContext context) {
     final job = widget.job;
-    final light = RoomLight.of(context);
+    final light = IndoorLight.of(context);
     final clear = widget.clear + 10;
     final fault = job.open ? Fault.about(job) : null;
     final at = job.status == JobStatus.started ? widget.fixer : null;
@@ -126,7 +122,7 @@ class RepairSceneState extends State<RepairScene> with SingleTickerProviderState
 
 class _RoomPainter extends CustomPainter {
   _RoomPainter(this.light, this.clear, {required this.wet});
-  final RoomLight light;
+  final IndoorLight light;
   final double clear;
   final bool wet;
 

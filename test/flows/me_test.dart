@@ -110,6 +110,18 @@ void main() {
   });
 
   group('messages', () {
+    testWidgets('writing to somebody new starts a conversation', (tester) async {
+      final t = await _open(tester, const AppLink(LinkKind.write, Cast.guard), role: Role.guardian);
+      final chat = t.campus.chat;
+      ChatThread? thread() => chat.of(Cast.guardian).where((t) => t.members.contains(Cast.guard)).firstOrNull;
+      expect(thread(), isNull, reason: 'nothing was said yet');
+      await tester.enterText(find.byType(EditableText), 'Is the gate open at six?');
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Send'));
+      await settle(tester);
+      expect(thread()?.lines.single.text, 'Is the gate open at six?');
+    });
+
     testWidgets('typed and quick replies are sent, and the answer shows', (tester) async {
       final t = await _open(tester, const AppLink(LinkKind.thread), role: Role.guardian);
       final me = t.session.me.id;

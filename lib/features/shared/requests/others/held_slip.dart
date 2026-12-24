@@ -1,8 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../common/ambient_paint.dart';
-import '../common/room_light.dart';
 
 /// Somebody holding up a slip for you to read. It stays in their hands. Tap
 /// them and they hide behind it for a moment.
@@ -47,7 +45,7 @@ class _HeldSlipState extends State<HeldSlip> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    final light = RoomLight.of(context);
+    final light = IndoorLight.of(context);
     final face = widget.face;
     return Stack(clipBehavior: Clip.none, children: [
       Positioned(

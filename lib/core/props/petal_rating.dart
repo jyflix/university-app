@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import '../../../../core/core.dart';
+import '../core.dart';
 
 /// Marks out of five as a flower. It starts whole; you pull petals off for
 /// whatever was not right, and put them back by touching the gap.

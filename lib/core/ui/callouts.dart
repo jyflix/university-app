@@ -1,7 +1,13 @@
 import 'dart:math' as math;
 
-import '../../../../core/core.dart';
-import 'ambient_paint.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../design/hues.dart';
+import '../design/theme.dart';
+import '../design/type.dart';
+import '../motion/live_paint.dart';
+import '../motion/motion.dart';
+import '../motion/press.dart';
 
 /// A part of a picture you can point at, and what it is called.
 typedef Callout<V> = ({V value, String label, Offset at});

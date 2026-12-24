@@ -1,6 +1,5 @@
 import '../../../../core/core.dart';
 import 'close_up.dart';
-import 'faults.dart';
 import 'job_page.dart';
 
 /// Fills in the buff job card. Pointing at the broken part writes most of it.

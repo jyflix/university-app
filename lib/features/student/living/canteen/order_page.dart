@@ -2,7 +2,7 @@ import '../../../../core/core.dart';
 import 'kitchen_hatch.dart';
 import 'menu_page.dart';
 import 'order_time.dart';
-import 'petal_rating.dart';
+import 'dish_rating.dart';
 import 'token.dart';
 
 /// One order, from the rail to the last petal. The token hangs out of the
@@ -115,7 +115,7 @@ class _OrderPageState extends State<OrderPage> {
       OrderStatus.ready => [_Say('It is on the ledge', 'Counter 2. Show the token and keep the top half.')],
       OrderStatus.collected => [
           _Say('How was it?', o.rating == null ? 'One petal is poor, five are the whole flower.' : 'Counted. You can still change your mind.'),
-          PetalRating(value: o.rating, onRate: (n) => canteen.rate(o.id, n)),
+          DishRating(value: o.rating, onRate: (n) => canteen.rate(o.id, n)),
         ],
       OrderStatus.cancelled => [_Say('Nothing was cooked', '${Fmt.rupees(o.total)} is back in your wallet.')],
     };

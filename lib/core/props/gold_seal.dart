@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 
-import '../../../../core/core.dart';
+import '../core.dart';
 
 /// The registrar's seal in pressed gold foil. It catches the light as [tilt]
 /// moves, and a little by itself.

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import '../../../../core/core.dart';
-import 'room.dart';
 import 'shelf_layout.dart';
 import 'shelf_painter.dart';
 
@@ -11,7 +10,7 @@ import 'shelf_painter.dart';
 class ShelfLifePainter extends CustomPainter {
   ShelfLifePainter(this.motion, this.light, this.time, {required this.awakeUntil}) : super(repaint: Listenable.merge([motion, time]));
   final ShelfMotion motion;
-  final RoomLight light;
+  final LibraryLight light;
   final ValueNotifier<double> time;
 
   /// Ambient second until which the cat keeps its eyes open.

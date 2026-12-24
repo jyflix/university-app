@@ -30,6 +30,15 @@ extension CampusNavigation on BuildContext {
   /// Opens the screen that shows [link] for the role signed in.
   void openLink(AppLink link) => LinkScope.maybeOf(this)?.open(this, link);
 
+  /// Shows who somebody is, where they are now and how to reach them.
+  void showPerson(Person p) => openLink(AppLink(LinkKind.person, p.id));
+
+  /// Rings somebody. The call is played on this phone, and says so.
+  void call(Person p) => openLink(AppLink(LinkKind.call, p.id));
+
+  /// Opens the conversation with somebody, or an empty one to begin.
+  void writeTo(Person p) => openLink(AppLink(LinkKind.write, p.id));
+
   /// Signs in as [role] and opens [open] there. [from] and [radius] name a
   /// flower on screen that grows to do it.
   void switchTo(Role role, {AppLink? open, Offset? from, double radius = 0}) {

@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import 'book_art.dart';
 import 'book_page.dart';
 import 'loan_page.dart';
 import 'reading_room.dart';

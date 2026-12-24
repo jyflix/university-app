@@ -1,5 +1,4 @@
 import '../../../core/core.dart';
-import '../ira/write_to.dart';
 import '../kite/ward_day.dart';
 
 /// What the doctor wrote after one visit.
@@ -44,9 +43,9 @@ class DoctorPage extends StatelessWidget {
           Text(v.status == VisitStatus.cancelled ? 'Nothing was written down.' : '${doctor.styled} writes a note after the visit. It opens here.', style: T.body.size(16.5)),
         ],
         const SizedBox(height: 24),
-        CampusButton('Write to $name', icon: Icons.chat_bubble_rounded, onTap: () => writeTo(context, context.ward)),
+        CampusButton('Write to $name', icon: Icons.chat_bubble_rounded, onTap: () => context.writeTo(context.ward)),
         const SizedBox(height: 10),
-        CampusButton('Write to ${warden.styled}', tone: Tone.quiet, onTap: () => writeTo(context, warden)),
+        CampusButton('Write to ${warden.styled}', tone: Tone.quiet, onTap: () => context.writeTo(warden)),
       ],
     );
   }

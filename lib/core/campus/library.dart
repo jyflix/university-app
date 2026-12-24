@@ -18,6 +18,9 @@ class Book {
   final int tone;
   final double height;
   final double thick;
+
+  /// The letters of the shelf it stands on: `CS`.
+  String get section => shelf.split(' ').first.toUpperCase();
 }
 
 /// The mint due slip.
@@ -59,6 +62,17 @@ class LibraryStore extends CampusStore {
   static const maxRenewals = 2;
 
   /// The reading room has six rows of eight seats.
+  /// What the letters on a shelf stand for.
+  static String sectionName(String code) => switch (code) {
+        'CS' => 'Computer science',
+        'MA' => 'Mathematics',
+        'HS' => 'People and history',
+        'LT' => 'Literature',
+        'BG' => 'Biography',
+        'DS' => 'Design',
+        _ => code,
+      };
+
   static const seatRows = 6;
   static const seatsPerRow = 8;
 

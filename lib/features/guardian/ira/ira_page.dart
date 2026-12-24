@@ -4,7 +4,7 @@ import '../kite/ward_day.dart';
 import 'day_line.dart';
 import 'kite_chart.dart';
 import 'tug.dart';
-import 'write_to.dart';
+import 'people_to_ask.dart';
 
 /// The guardian's first tab: how the student's day is going, without calling.
 class IraPage extends StatefulWidget {

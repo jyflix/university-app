@@ -4,8 +4,8 @@ import '../../../../core/core.dart';
 
 /// Rates with the five petals of a gulmohar. Touch the petal you mean, or go
 /// around the flower with a finger, and they open one after another.
-class PetalRating extends StatefulWidget {
-  const PetalRating({super.key, required this.value, required this.onRate});
+class DishRating extends StatefulWidget {
+  const DishRating({super.key, required this.value, required this.onRate});
 
   /// 1 to 5, or null before it was rated.
   final int? value;
@@ -16,10 +16,10 @@ class PetalRating extends StatefulWidget {
   static const words = ['Left most of it', 'It was food', 'All right', 'Good', 'I would queue for it again'];
 
   @override
-  State<PetalRating> createState() => _PetalRatingState();
+  State<DishRating> createState() => _DishRatingState();
 }
 
-class _PetalRatingState extends State<PetalRating> {
+class _DishRatingState extends State<DishRating> {
   static const _size = 208.0;
   late int _petals = widget.value ?? 0;
 
@@ -48,7 +48,7 @@ class _PetalRatingState extends State<PetalRating> {
     return Semantics(
       slider: true,
       label: 'Petals',
-      value: _petals == 0 ? 'Not rated' : '$_petals of 5, ${PetalRating.words[_petals - 1]}',
+      value: _petals == 0 ? 'Not rated' : '$_petals of 5, ${DishRating.words[_petals - 1]}',
       increasedValue: '${math.min(5, _petals + 1)} of 5',
       decreasedValue: '${math.max(1, _petals - 1)} of 5',
       onIncrease: () {
@@ -76,7 +76,7 @@ class _PetalRatingState extends State<PetalRating> {
           const SizedBox(height: 10),
           Swap(
             alignment: Alignment.center,
-            child: Text(_petals == 0 ? 'Touch a petal' : PetalRating.words[_petals - 1], key: ValueKey(_petals), textAlign: TextAlign.center, style: T.lead.size(18).tint(_petals == 0 ? h.inkSoft : h.ink)),
+            child: Text(_petals == 0 ? 'Touch a petal' : DishRating.words[_petals - 1], key: ValueKey(_petals), textAlign: TextAlign.center, style: T.lead.size(18).tint(_petals == 0 ? h.inkSoft : h.ink)),
           ),
         ]),
       ),

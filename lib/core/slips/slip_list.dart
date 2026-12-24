@@ -1,4 +1,12 @@
-import '../../../../core/core.dart';
+import 'package:flutter/widgets.dart';
+
+import '../campus/link.dart';
+import '../design/theme.dart';
+import '../motion/appear.dart';
+import '../motion/press.dart';
+import '../ui/links.dart';
+import '../ui/rows.dart';
+import 'paper_route.dart';
 
 /// Slips one below the other, each opening its own page.
 class SlipList extends StatelessWidget {

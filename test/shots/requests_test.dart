@@ -1,8 +1,4 @@
 import 'package:campus/core/core.dart';
-import 'package:campus/features/shared/requests/common/room_light.dart';
-import 'package:campus/features/shared/requests/common/ambient_paint.dart';
-import 'package:campus/features/shared/requests/repairs/faults.dart';
-import 'package:campus/features/shared/requests/repairs/things.dart';
 import 'package:campus/features/shared/requests/requests.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -49,7 +45,7 @@ void main() {
                 ..save()
                 ..translate(40 + i * 210, 30 + r * 178)
                 ..scale(1.5);
-              paintThing(canvas, kind, const RoomLight(night: false), time, fault: f, run: i == 0 ? 1 : 0);
+              paintThing(canvas, kind, const IndoorLight(night: false), time, fault: f, run: i == 0 ? 1 : 0);
               canvas.restore();
             }
           }

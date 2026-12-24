@@ -1,8 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import 'book_art.dart';
-import 'room.dart';
 
 /// One place on the shelf: a copy of a book, or the mint card that stands in
 /// for it while every copy is out.
@@ -35,10 +33,10 @@ class ShelfLayout {
   ShelfLayout({required this.spines, required this.sections, required this.props, required this.quiet, required this.width, required this.tall});
 
   /// [tall] is the clear height of the shelf.
-  factory ShelfLayout.of(LibraryStore library, {required double tall, required RoomLight light}) {
+  factory ShelfLayout.of(LibraryStore library, {required double tall, required LibraryLight light}) {
     final bySection = <String, List<Book>>{};
     for (final b in library.books) {
-      (bySection[sectionOf(b)] ??= []).add(b);
+      (bySection[b.section] ??= []).add(b);
     }
     final codes = bySection.keys.toList()..sort((a, b) => bySection[b]!.length != bySection[a]!.length ? bySection[b]!.length - bySection[a]!.length : a.compareTo(b));
     final spines = <Spine>[], sections = <(String, double, double)>[], props = <(Prop, double)>[], quiet = <QuietBook>[];

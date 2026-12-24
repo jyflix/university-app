@@ -1,8 +1,6 @@
 import 'dart:math' as math;
 
-import '../../../../core/core.dart';
-import 'dish_art.dart';
-import 'food_brush.dart';
+import '../core.dart';
 
 /// Draws one thing the hostel mess serves, by its name. [r] is half its width.
 /// Names it has never heard of become a bowl of something warm.

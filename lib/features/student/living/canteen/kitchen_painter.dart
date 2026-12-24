@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../food/dish_art.dart';
 import '../room/life_painter.dart' show paintSteam;
 import '../room/room_tag.dart';
 

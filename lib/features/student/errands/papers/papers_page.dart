@@ -1,5 +1,4 @@
 import '../../../../core/core.dart';
-import 'gold_seal.dart';
 import 'paper_form.dart';
 
 /// The registrar's window: four pads to ask with, and every paper you asked

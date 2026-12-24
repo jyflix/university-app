@@ -3,6 +3,8 @@ import 'me/me.dart';
 import 'places/places.dart';
 import 'requests/requests.dart';
 
+export 'places/people/person_sheet.dart' show showPersonSheet;
+
 /// The last tab of every role: things that belong to everybody.
 final campusTab = RoleTab(
   label: 'Campus',

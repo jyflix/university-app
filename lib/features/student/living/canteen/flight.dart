@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../food/dish_picture.dart';
 
 /// Throws a dish from the menu onto the tray, in an arc. [to] is asked at every
 /// frame, because the tray moves when something else lands on it.

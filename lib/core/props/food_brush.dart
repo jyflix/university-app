@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import '../../../../core/core.dart';
+import '../core.dart';
 
 /// Short strokes for painting food in a 100 by 100 box around the origin.
 class FoodBrush {

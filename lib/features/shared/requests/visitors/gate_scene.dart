@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../common/ambient_paint.dart';
 import 'guests.dart';
 import 'paper_plane.dart';
 

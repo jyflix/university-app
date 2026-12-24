@@ -4,8 +4,6 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/physics.dart';
 
 import '../../../../core/core.dart';
-import 'book_3d.dart';
-import 'book_art.dart';
 import 'book_details.dart';
 
 /// Takes a book off the shelf: it leaves its place at [from], turns until the

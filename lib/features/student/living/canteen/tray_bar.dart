@@ -3,8 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
 
 import '../../../../core/core.dart';
-import '../food/dish_picture.dart';
-import '../food/steel_tray.dart';
 
 /// The steel tray at the foot of the menu. It has a weight: every dish that
 /// lands pushes it down and tips it, and it swings back on its own.

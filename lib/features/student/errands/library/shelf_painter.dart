@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import '../../../../core/core.dart';
-import 'room.dart';
 import 'shelf_layout.dart';
 
 /// What moves on the shelf from frame to frame.
@@ -49,7 +48,7 @@ class ShelfPainter extends CustomPainter {
   ShelfPainter(this.layout, this.motion, this.light) : super(repaint: motion);
   final ShelfLayout layout;
   final ShelfMotion motion;
-  final RoomLight light;
+  final LibraryLight light;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -182,7 +181,7 @@ class ShelfPainter extends CustomPainter {
       ..drawRect(Rect.fromLTRB(start, f.floor + ShelfFrame.front + 10, end, f.height), p..color = Color.lerp(light.wood, light.woodDark, .45)!);
     for (final (code, a, b) in layout.sections) {
       if (b < from || a > to) continue;
-      final text = TextPainter(text: TextSpan(text: sectionName(code), style: T.style(13, 640, width: 98, height: 1.1).tint(const Color(0xFF33241F))), textDirection: TextDirection.ltr)..layout();
+      final text = TextPainter(text: TextSpan(text: LibraryStore.sectionName(code), style: T.style(13, 640, width: 98, height: 1.1).tint(const Color(0xFF33241F))), textDirection: TextDirection.ltr)..layout();
       final plate = Rect.fromLTWH((a + 10).clamp(math.min(from + 80, b - text.width - 34), math.max(b - text.width - 34, a + 10)), f.floor + 9, text.width + 20, 20);
       canvas
         ..drawRRect(RRect.fromRectAndRadius(plate.inflate(1.8), const Radius.circular(5)), p..color = light.brass)

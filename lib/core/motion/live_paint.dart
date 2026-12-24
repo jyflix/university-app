@@ -1,8 +1,10 @@
-import '../../../../core/core.dart';
+import 'package:flutter/widgets.dart';
+
+import 'ambient.dart';
 
 /// Paints something that keeps moving with the campus's breath, without a
-/// painter class for every small picture. [key] says when the picture itself
-/// is a different one.
+/// painter class for every small picture. [of] says when the picture itself is
+/// a different one.
 class LivePaint extends StatelessWidget {
   const LivePaint(this.paint, {super.key, required this.of, this.size = Size.infinite});
   final void Function(Canvas canvas, Size size, double time) paint;

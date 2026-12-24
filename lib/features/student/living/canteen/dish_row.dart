@@ -1,5 +1,4 @@
 import '../../../../core/core.dart';
-import '../food/dish_picture.dart';
 
 /// One dish on the menu. Tapping it anywhere puts it on the tray.
 class DishRow extends StatefulWidget {

@@ -132,8 +132,9 @@ const _wears = [
 Color skinOf(Face f) => _skins[f.skin % _skins.length];
 Color wearOf(Face f) => _wears[f.wear % _wears.length];
 
-/// Paints a head and shoulders in a 100 by 100 box.
-void paintFace(Canvas canvas, Face f, {double lids = 0, bool fine = true}) {
+/// Paints a head and shoulders in a 100 by 100 box. [body] draws something
+/// else in place of the shoulders.
+void paintFace(Canvas canvas, Face f, {double lids = 0, bool fine = true, void Function(Canvas canvas)? body}) {
   final p = Paint()..isAntiAlias = true;
   final skin = skinOf(f);
   final shadow = Color.lerp(skin, const Color(0xFF5B1F1F), .22)!;
@@ -159,18 +160,22 @@ void paintFace(Canvas canvas, Face f, {double lids = 0, bool fine = true}) {
   }
 
   // Shoulders, neck.
-  final body = Path()
+  final shoulders = Path()
     ..moveTo(6, 104)
     ..cubicTo(8, 84, 26, 80, 39, 76)
     ..lineTo(61, 76)
     ..cubicTo(74, 80, 92, 84, 94, 104)
     ..close();
-  fill(wear, body);
-  canvas
-    ..save()
-    ..clipPath(body);
-  fill(wearDark, Path()..addRect(const Rect.fromLTRB(50, 60, 100, 106)));
-  canvas.restore();
+  if (body != null) {
+    body(canvas);
+  } else {
+    fill(wear, shoulders);
+    canvas
+      ..save()
+      ..clipPath(shoulders);
+    fill(wearDark, Path()..addRect(const Rect.fromLTRB(50, 60, 100, 106)));
+    canvas.restore();
+  }
   fill(shadow, Path()
     ..moveTo(42, 60)
     ..lineTo(58, 60)

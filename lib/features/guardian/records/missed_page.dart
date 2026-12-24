@@ -1,6 +1,5 @@
 import '../../../core/core.dart';
 import '../ira/kite_chart.dart';
-import '../ira/write_to.dart';
 import '../kite/kite_paint.dart';
 import '../kite/ward_day.dart';
 
@@ -75,9 +74,9 @@ class MissedPage extends StatelessWidget {
           Text('${Fmt.dayTime(next.start, now)}, ${next.room}.', style: T.body.size(16.5)),
         ],
         const SizedBox(height: 24),
-        CampusButton('Write to $name', tone: mark == Mark.absent || mark == Mark.late ? Tone.bloom : Tone.quiet, icon: Icons.chat_bubble_rounded, onTap: () => writeTo(context, ward)),
+        CampusButton('Write to $name', tone: mark == Mark.absent || mark == Mark.late ? Tone.bloom : Tone.quiet, icon: Icons.chat_bubble_rounded, onTap: () => context.writeTo(ward)),
         const SizedBox(height: 10),
-        CampusButton('Write to ${teacher.styled}', tone: Tone.quiet, onTap: () => writeTo(context, teacher)),
+        CampusButton('Write to ${teacher.styled}', tone: Tone.quiet, onTap: () => context.writeTo(teacher)),
       ],
     );
   }

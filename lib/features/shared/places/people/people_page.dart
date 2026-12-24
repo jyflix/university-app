@@ -72,7 +72,7 @@ class PersonRow extends StatelessWidget {
         leading: FaceAvatar.of(person, size: 46),
         title: person.styled,
         sub: person.section == null ? person.title : '${person.title}, ${person.section}',
-        onTap: () => showPerson(context, person),
+        onTap: () => showPersonSheet(context, person),
         rule: rule,
       );
 }

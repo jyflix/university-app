@@ -4,8 +4,6 @@ import 'dart:math' as math;
 import 'package:flutter/physics.dart';
 
 import '../../../../core/core.dart';
-import '../common/ambient_paint.dart';
-import '../common/room_light.dart';
 import 'box.dart';
 
 /// The parcel shelf in the booth at Banyan Gate. Boxes can be shaken to guess
@@ -24,7 +22,7 @@ class ParcelScene extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final light = RoomLight.of(context);
+    final light = IndoorLight.of(context);
     final shown = parcels.take(3).toList();
     return LayoutBuilder(builder: (context, box) {
       final size = box.biggest;
@@ -47,7 +45,7 @@ class ParcelScene extends StatelessWidget {
     });
   }
 
-  void _shelf(Canvas c, Size size, RoomLight light, double board, double time, {required bool cat}) {
+  void _shelf(Canvas c, Size size, IndoorLight light, double board, double time, {required bool cat}) {
     final p = Paint();
     c.drawRect(Offset.zero & size, p..color = light.wall(const Color(0xFFE9E0FB)));
     // Planks of the wall, below the headline.
@@ -65,7 +63,7 @@ class ParcelScene extends StatelessWidget {
   }
 
   /// Nothing to collect, so somebody else sleeps on the shelf.
-  void _cat(Canvas c, Offset base, double scale, RoomLight light, double t) {
+  void _cat(Canvas c, Offset base, double scale, IndoorLight light, double t) {
     final fur = Paint()..color = light.on(const Color(0xFFE8963A));
     final stripe = Paint()
       ..color = light.on(const Color(0xFFC06F22))
@@ -171,7 +169,7 @@ class _ShakeBoxState extends State<ShakeBox> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     final p = widget.parcel;
-    final light = RoomLight.of(context);
+    final light = IndoorLight.of(context);
     final name = context.campus.people.byId(p.personId).name;
     final u = widget.unit;
     final box = Packing.of(p).size * u;

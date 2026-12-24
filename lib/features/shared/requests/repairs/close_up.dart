@@ -1,11 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../common/ambient_paint.dart';
-import '../common/callouts.dart';
-import '../common/room_light.dart';
-import 'faults.dart';
-import 'things.dart';
 
 /// The six things to choose from, each drawn on its own piece of wall.
 class ThingGrid extends StatelessWidget {
@@ -14,7 +9,7 @@ class ThingGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final light = RoomLight.of(context);
+    final light = IndoorLight.of(context);
     Widget tile(JobKind kind) => Expanded(
           child: Press(
             onTap: () {
@@ -42,7 +37,7 @@ class ThingGrid extends StatelessWidget {
 }
 
 /// Draws [kind] as large as [size] allows, standing on the floor of [_Wall].
-void _fit(Canvas canvas, Size size, JobKind kind, RoomLight light, double time, {Fault? fault}) {
+void _fit(Canvas canvas, Size size, JobKind kind, IndoorLight light, double time, {Fault? fault}) {
   final r = _box(size, kind);
   canvas
     ..save()
@@ -61,7 +56,7 @@ Rect _box(Size size, JobKind kind) {
 
 class _Wall extends StatelessWidget {
   const _Wall(this.light, {required this.child});
-  final RoomLight light;
+  final IndoorLight light;
   final Widget child;
 
   @override
@@ -73,7 +68,7 @@ class _Wall extends StatelessWidget {
 
 class _PatchPainter extends CustomPainter {
   _PatchPainter(this.light);
-  final RoomLight light;
+  final IndoorLight light;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -98,7 +93,7 @@ class PartPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final light = RoomLight.of(context);
+    final light = IndoorLight.of(context);
     return SizedBox(
       height: 252,
       child: _Wall(

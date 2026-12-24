@@ -6,9 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 
 import '../../../../core/core.dart';
-import 'book_art.dart';
 import 'book_page.dart';
-import 'room.dart';
 import 'shelf_layout.dart';
 import 'shelf_life.dart';
 import 'shelf_painter.dart';
@@ -33,7 +31,7 @@ class _LibraryShelfState extends State<LibraryShelf> with TickerProviderStateMix
   late final _search = AnimationController(vsync: this, duration: const Duration(milliseconds: 420))..addListener(_searchMoved);
   late final _pull = AnimationController.unbounded(vsync: this)..addListener(_pullMoved);
   ShelfLayout? _layout;
-  (RoomLight, double, String)? _madeFor;
+  (LibraryLight, double, String)? _madeFor;
   Timer? _peek;
   double _awakeUntil = 0;
 
@@ -225,7 +223,7 @@ class _LibraryShelfState extends State<LibraryShelf> with TickerProviderStateMix
     final library = context.watch<LibraryStore>();
     // The light moves on every ten minutes.
     final hour = context.select<CampusClock, double>((c) => (c.hour * 6).floor() / 6);
-    final light = RoomLight(hour, dark: context.hues.dark);
+    final light = LibraryLight(hour, dark: context.hues.dark);
     final frame = ShelfFrame(widget.height);
     final stock = [for (final b in library.books) '${b.id}${library.available(b.id)}'].join();
     if (_madeFor != (light, frame.tall, stock)) {

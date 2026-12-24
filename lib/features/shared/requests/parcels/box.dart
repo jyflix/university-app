@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../common/room_light.dart';
 
 /// What a parcel is packed in, going by the note the gate made.
 enum Packing {
@@ -21,7 +20,7 @@ enum Packing {
 
 /// Paints a parcel standing on [base] (the middle of its lower edge). [open]
 /// lifts the flaps and shows what came. [u] is one unit of [Packing.size].
-void paintParcel(Canvas canvas, Offset base, double u, Parcel parcel, String name, RoomLight light, {double open = 0}) {
+void paintParcel(Canvas canvas, Offset base, double u, Parcel parcel, String name, IndoorLight light, {double open = 0}) {
   final wrap = Packing.of(parcel);
   final Size(:width, :height) = wrap.size;
   canvas
@@ -36,7 +35,7 @@ void paintParcel(Canvas canvas, Offset base, double u, Parcel parcel, String nam
 
 const _depth = 13.0;
 
-void _carton(Canvas c, double w, double h, Parcel parcel, RoomLight light, double open) {
+void _carton(Canvas c, double w, double h, Parcel parcel, IndoorLight light, double open) {
   final front = light.on(const Color(0xFFD9A066)), side = light.on(const Color(0xFFB87F49)), top = light.on(const Color(0xFFEBBB84)), inner = light.on(const Color(0xFF8D5C33));
   final p = Paint();
   // The back wall and what lies in it are seen once the lid is up.
@@ -66,7 +65,7 @@ void _carton(Canvas c, double w, double h, Parcel parcel, RoomLight light, doubl
 }
 
 /// Books if the note says so, otherwise something soft in tissue paper.
-void _inside(Canvas c, double w, double h, Parcel parcel, RoomLight light, double open) {
+void _inside(Canvas c, double w, double h, Parcel parcel, IndoorLight light, double open) {
   c
     ..save()
     ..clipRect(Rect.fromLTRB(-20, -80, w + 30, 0));
@@ -93,7 +92,7 @@ void _inside(Canvas c, double w, double h, Parcel parcel, RoomLight light, doubl
   c.restore();
 }
 
-void _letter(Canvas c, double w, double h, RoomLight light, double open) {
+void _letter(Canvas c, double w, double h, IndoorLight light, double open) {
   final p = Paint();
   final paper = light.on(const Color(0xFFF3E3BF)), dark = light.on(const Color(0xFFDCC694));
   if (open > 0) {
@@ -126,7 +125,7 @@ void _letter(Canvas c, double w, double h, RoomLight light, double open) {
 }
 
 /// The address, and who carried it.
-void _label(Canvas c, Rect r, Parcel parcel, String name, RoomLight light) {
+void _label(Canvas c, Rect r, Parcel parcel, String name, IndoorLight light) {
   final p = Paint();
   c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(2)), p..color = light.on(const Color(0xFFFFFFFF)));
   void write(String text, Offset at, double size, Color color, double weight) {

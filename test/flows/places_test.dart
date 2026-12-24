@@ -188,13 +188,13 @@ void main() {
     await _tap(tester, teacher.styled);
     expect(find.text(teacher.phone), findsOneWidget);
     await _tap(tester, 'Write');
-    expect(t.left.single, AppLink(LinkKind.thread, t.campus.chat.between(Cast.student, teacher.id).id));
+    expect(t.left.single, AppLink(LinkKind.write, teacher.id));
   });
 
   testWidgets('students keep their numbers to themselves', (tester) async {
     final t = await _open(tester, const PeoplePage());
     final other = t.campus.people.byId('s-22');
-    showPerson(tester.element(find.byType(PeoplePage)), other).ignore();
+    showPersonSheet(tester.element(find.byType(PeoplePage)), other).ignore();
     await settle(tester, const Duration(milliseconds: 600));
     expect(find.text('Number not shown'), findsOneWidget);
     expect(find.text(other.phone), findsNothing);

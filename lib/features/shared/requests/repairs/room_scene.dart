@@ -1,10 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../common/ambient_paint.dart';
-import '../common/room_light.dart';
-import 'faults.dart';
-import 'things.dart';
 
 /// An ordinary room with six things in it. What you reported is broken in the
 /// picture too, with its job card tied to it. Touch anything else to report it.
@@ -40,7 +36,7 @@ class RepairRoom extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final light = RoomLight.of(context);
+    final light = IndoorLight.of(context);
     final faults = {for (final e in jobs.entries) if (e.value.open) e.key: Fault.about(e.value)};
     return LayoutBuilder(builder: (context, box) {
       final size = box.biggest;
@@ -146,7 +142,7 @@ class JobTag extends StatelessWidget {
 /// red cement floor.
 class _WallPainter extends CustomPainter {
   _WallPainter(this.light, this.basin);
-  final RoomLight light;
+  final IndoorLight light;
   final Rect basin;
 
   @override

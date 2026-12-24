@@ -1,4 +1,4 @@
-import '../../../../core/core.dart';
+import '../core.dart';
 
 /// Paints a pressed-steel tray with sunken [compartments].
 class SteelTrayPainter extends CustomPainter {

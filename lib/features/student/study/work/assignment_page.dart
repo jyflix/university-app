@@ -1,6 +1,5 @@
 import '../../../../core/core.dart';
 import '../course_look.dart';
-import 'paper_plane.dart';
 import 'pens.dart';
 
 /// One assignment on paper. Handing it in folds the sheet into a plane that

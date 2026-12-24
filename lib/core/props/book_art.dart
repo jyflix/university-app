@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import '../../../../core/core.dart';
+import '../core.dart';
 
 /// The cloth, ink and pattern of one book. Spine and cover share it, so a book
 /// is the same book from every side.

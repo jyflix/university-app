@@ -8,11 +8,6 @@ class StudentPage extends StatelessWidget {
   const StudentPage(this.id, {super.key});
   final String id;
 
-  void _write(BuildContext context, String to) {
-    final thread = context.campus.chat.between(context.me.id, to);
-    context.openLink(AppLink(LinkKind.thread, thread.id));
-  }
-
   @override
   Widget build(BuildContext context) {
     final h = context.hues;
@@ -29,10 +24,10 @@ class StudentPage extends StatelessWidget {
     return CampusPage(
       title: p.name,
       footer: Row(children: [
-        Expanded(child: CampusButton('Write to ${p.first}', icon: Icons.chat_rounded, onTap: () => _write(context, id))),
+        Expanded(child: CampusButton('Write to ${p.first}', icon: Icons.chat_rounded, onTap: () => context.writeTo(p))),
         if (guardian != null) ...[
           const SizedBox(width: 10),
-          Expanded(child: CampusButton('Write to ${guardian.first}', tone: Tone.quiet, onTap: () => _write(context, guardian.id))),
+          Expanded(child: CampusButton('Write to ${guardian.first}', tone: Tone.quiet, onTap: () => context.writeTo(guardian))),
         ],
       ]),
       children: [

@@ -1,5 +1,4 @@
-import '../../../../core/core.dart';
-import 'dish_art.dart';
+import '../core.dart';
 
 /// A dish from the menu as a picture.
 class DishPicture extends StatelessWidget {

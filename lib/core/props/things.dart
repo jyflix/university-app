@@ -1,8 +1,6 @@
 import 'dart:math' as math;
 
-import '../../../../core/core.dart';
-import '../common/room_light.dart';
-import 'faults.dart';
+import '../core.dart';
 
 const _cream = Color(0xFFFFF4E2);
 const _steel = Color(0xFFB9C3D0);
@@ -16,7 +14,7 @@ const _iron = Color(0xFF3B3350);
 ///
 /// [fault] breaks one part of it. [run] from 0 to 1 is somebody trying it: the
 /// water runs, the fan speeds up, the door swings.
-void paintThing(Canvas canvas, JobKind kind, RoomLight light, double time, {Fault? fault, double run = 0}) {
+void paintThing(Canvas canvas, JobKind kind, IndoorLight light, double time, {Fault? fault, double run = 0}) {
   final brush = _Brush(canvas, light, time, fault, run);
   switch (kind) {
     case JobKind.water:
@@ -37,7 +35,7 @@ void paintThing(Canvas canvas, JobKind kind, RoomLight light, double time, {Faul
 class _Brush {
   _Brush(this.c, this.light, this.t, this.fault, this.run);
   final Canvas c;
-  final RoomLight light;
+  final IndoorLight light;
   final double t;
   final Fault? fault;
   final double run;

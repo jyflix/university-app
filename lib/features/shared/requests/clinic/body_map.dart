@@ -1,7 +1,4 @@
 import '../../../../core/core.dart';
-import '../common/ambient_paint.dart';
-import '../common/callouts.dart';
-import '../common/room_light.dart';
 
 /// Where it hurts, and what to call it on the slip.
 enum Ache {
@@ -37,7 +34,7 @@ class BodyMap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final light = RoomLight.of(context);
+    final light = IndoorLight.of(context);
     return SizedBox(
       height: 330,
       child: ClipPath(

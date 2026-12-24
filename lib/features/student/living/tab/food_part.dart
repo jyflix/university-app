@@ -1,6 +1,5 @@
 import '../../../../core/core.dart';
 import '../canteen/menu_page.dart';
-import '../food/dish_picture.dart';
 import '../mess/mess_page.dart';
 import '../mess/mess_time.dart';
 import '../mess/mess_tray.dart';

@@ -223,7 +223,7 @@ class LiveCampus {
       Role.teacher => question ? 'Come by at four, room 210. We will sort it out.' : 'Good. Show me in the next class.',
       Role.guardian => question ? 'Yes, that works for us.' : 'Thank you for telling me.',
       Role.warden => question ? 'Let me check the register and tell you by evening.' : 'Noted. Thank you.',
-      Role.student => question ? 'Yes, I’ll do it today.' : 'Okay, thank you!',
+      Role.student => question ? 'Yes, I’ll do it today.' : 'Okay, thank you.',
       Role.security => question ? 'Yes. I am at the gate until ten.' : 'Noted in the book.',
       Role.cafeteria => question ? 'Give me ten minutes and it is done.' : 'Done. Come early, it goes fast.',
       Role.admin => question ? 'Please send it to my office and I will sign it.' : 'Thank you. I have made a note.',

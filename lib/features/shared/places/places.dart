@@ -6,6 +6,7 @@ import 'found/shelf_page.dart';
 import 'map/map_page.dart';
 import 'notices/board_page.dart';
 import 'notices/notice_page.dart';
+import 'people/people_page.dart';
 
 export 'campus_tab.dart';
 
@@ -18,5 +19,8 @@ Widget? placesPage(BuildContext context, AppLink link) => switch (link) {
       AppLink(kind: LinkKind.notice, :final id?) => NoticePage(id),
       AppLink(kind: LinkKind.found, id: null) => const ShelfPage(),
       AppLink(kind: LinkKind.found, :final id?) => FoundPage(id),
+      AppLink(kind: LinkKind.person, id: null) => const PeoplePage(),
+      AppLink(kind: LinkKind.person || LinkKind.call || LinkKind.write, id: _?) when !context.campus.has(link) =>
+        const GonePage(title: 'People', line: 'Nobody by that name is here any more', action: 'See everyone', link: AppLink(LinkKind.person)),
       _ => null,
     };

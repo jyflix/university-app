@@ -62,8 +62,15 @@ class SkyTone {
   Color on(Color color, [double strength = 1]) {
     final g = glow * strength;
     final lit = Color.from(alpha: color.a, red: math.min(1, color.r * (1 + .05 * g)), green: color.g * (1 - .16 * g), blue: color.b * (1 - .13 * g));
-    final dark = Color.lerp(const Color(0xFF16143A), const Color(0xFF43246E), g)!.withValues(alpha: color.a);
-    return Color.lerp(lit, dark, night * (.66 - .1 * g) * strength)!;
+    final dark = shade(strength);
+    return Color.lerp(lit, dark.withValues(alpha: color.a), dark.a)!;
+  }
+
+  /// The dark that lies over everything now, as a wash for pictures that have
+  /// colours of their own.
+  Color shade([double strength = 1]) {
+    final g = glow * strength;
+    return Color.lerp(const Color(0xFF16143A), const Color(0xFF43246E), g)!.withValues(alpha: night * (.66 - .1 * g) * strength);
   }
 
   /// Something far away: it fades into the horizon. [far] runs from 0 to 1.

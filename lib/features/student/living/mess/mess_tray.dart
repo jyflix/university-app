@@ -3,8 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/core.dart';
-import '../food/mess_food.dart';
-import '../food/steel_tray.dart';
 
 /// What the mess serves at one meal, on its steel tray. Skipping the meal turns
 /// the tray over.

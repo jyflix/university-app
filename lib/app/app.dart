@@ -91,6 +91,10 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
     final role = widget.session.role;
     final at = _nav.currentContext;
     if (role == null || at == null || _onTop(link)) return;
+    if (link.kind == LinkKind.person && link.id != null && widget.campus.has(link)) {
+      showPersonSheet(at, widget.campus.people.byId(link.id!));
+      return;
+    }
     final page = (widget.campus.has(link) ? moduleFor(role).pageFor?.call(at, link) : null) ?? sharedPage(at, link);
     if (page == null) return;
     _nav.currentState!.push(MaterialPageRoute<void>(settings: RouteSettings(name: '$link'), builder: (_) => page));

@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
-import '../../../../core/core.dart';
+import '../core.dart';
 
 /// Folds a sheet into a paper plane and flies it to [to]. Lay it over the
 /// whole screen; it calls [onDone] as the plane lands.

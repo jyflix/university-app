@@ -1,5 +1,4 @@
 import '../../../core/core.dart';
-import '../ira/write_to.dart';
 import '../kite/ward_day.dart';
 
 /// Results term by term. A term stays sealed here until the student has
@@ -35,7 +34,7 @@ class _ResultsPageState extends State<ResultsPage> {
         const SizedBox(height: 18),
         Swap(child: KeyedSubtree(key: ValueKey('$_on ${exams.opened(_on)}'), child: exams.opened(_on) ? _Marks(term) : _Sealed(term))),
         const SizedBox(height: 22),
-        if (exams.opened(_on)) CampusButton('Write to $name', icon: Icons.chat_bubble_rounded, onTap: () => writeTo(context, context.ward)),
+        if (exams.opened(_on)) CampusButton('Write to $name', icon: Icons.chat_bubble_rounded, onTap: () => context.writeTo(context.ward)),
       ],
     );
   }

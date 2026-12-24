@@ -1,5 +1,4 @@
 import '../../../../core/core.dart';
-import '../food/dish_picture.dart';
 
 /// Change what is on the tray and leave a note for the kitchen. [read] gives
 /// the tray as it is now.
