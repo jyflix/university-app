@@ -33,7 +33,7 @@ class Programme {
 
 /// The buff file kept for every applicant.
 class Applicant {
-  Applicant({required this.id, required this.name, required this.programmeId, required this.city, required this.phone, required this.score, required this.source, required this.since, required this.face, this.stage = Stage.enquiry, this.withdrawn = false, Map<String, bool>? papers, List<String>? notes, this.interviewAt, this.admissionNo})
+  Applicant({required this.id, required this.name, required this.programmeId, required this.city, required this.phone, required this.score, required this.source, required this.since, required this.face, this.stage = Stage.enquiry, this.withdrawn = false, Map<String, bool>? papers, List<String>? notes, this.interviewAt, this.admissionNo, this.studentId})
       : papers = papers ?? {for (final p in AdmissionStore.paperNames) p: false},
         notes = notes ?? [];
   final String id;
@@ -53,6 +53,9 @@ class Applicant {
   final List<String> notes;
   DateTime? interviewAt;
   String? admissionNo;
+
+  /// The student they became. Files from before today have none.
+  String? studentId;
 
   int get papersIn => papers.values.where((v) => v).length;
   bool get papersComplete => papersIn == papers.length;
@@ -76,7 +79,11 @@ class AdmissionStore extends CampusStore {
 
   /// People waiting at the counter: token number and what they came for.
   final List<(int, String)> counter = [];
+
+  /// The last number called, and what that person came for. [errand] is null
+  /// once they have left the counter.
   int serving = 0;
+  String? errand;
   int _lastToken = 0;
 
   Applicant byId(String id) => all.firstWhere((a) => a.id == id);
@@ -116,7 +123,8 @@ class AdmissionStore extends CampusStore {
   void _enrol(Applicant a) {
     final p = programme(a.programmeId);
     a.admissionNo = 'GU-${now.year}-${1000 + stableHash(a.id) % 9000}';
-    final person = campus.people.enrol(name: a.name, title: '1st year, ${p.short}');
+    final person = campus.people.enrol(name: a.name, title: '1st year, ${p.short}', face: a.face, phone: a.phone);
+    a.studentId = person.id;
     campus.finance.raise(
       studentId: person.id,
       title: 'Admission fee',
@@ -165,7 +173,15 @@ class AdmissionStore extends CampusStore {
   /// Calls the next person to the counter.
   void callNext() {
     if (counter.isEmpty) return;
-    serving = counter.removeAt(0).$1;
+    final (number, why) = counter.removeAt(0);
+    serving = number;
+    errand = why;
+    commit();
+  }
+
+  /// Whoever stood at the counter has been helped.
+  void counterFree() {
+    errand = null;
     commit();
   }
 
@@ -213,6 +229,7 @@ class AdmissionStore extends CampusStore {
       ..clear()
       ..addAll(const [(24, 'Document check'), (25, 'Fee question'), (26, 'New enquiry'), (27, 'Hostel form')]);
     serving = 23;
+    errand = 'New enquiry';
     _lastToken = 27;
     notifyListeners();
   }
@@ -220,6 +237,7 @@ class AdmissionStore extends CampusStore {
   @override
   Json toJson() => {
         'serving': serving,
+        'errand': errand,
         'last': _lastToken,
         'counter': [for (final c in counter) [c.$1, c.$2]],
         'all': [
@@ -233,13 +251,14 @@ class AdmissionStore extends CampusStore {
               'sc': a.score,
               'src': a.source,
               'at': toMs(a.since),
-              'f': [a.face.skin, a.face.hair.name, a.face.hairTone, a.face.wear, a.face.glasses, a.face.beard],
+              'f': a.face.toJson(),
               's': a.stage.name,
               'w': a.withdrawn,
               'd': a.papers,
               'nt': a.notes,
               'i': toMs(a.interviewAt),
               'no': a.admissionNo,
+              'st': a.studentId,
             },
         ],
       };
@@ -247,32 +266,33 @@ class AdmissionStore extends CampusStore {
   @override
   void fromJson(Json json) {
     serving = json['serving'] as int;
+    errand = json['errand'] as String?;
     _lastToken = json['last'] as int;
     counter
       ..clear()
       ..addAll([for (final c in json['counter'] as List) (c[0] as int, c[1] as String)]);
     all
       ..clear()
-      ..addAll(listOf(json['all'], (j) {
-        final f = j['f'] as List;
-        return Applicant(
-          id: j['id'] as String,
-          name: j['n'] as String,
-          programmeId: j['p'] as String,
-          city: j['c'] as String,
-          phone: j['ph'] as String,
-          score: j['sc'] as int,
-          source: j['src'] as String,
-          since: fromMs(j['at'])!,
-          face: Face(skin: f[0] as int, hair: enumOf(Hair.values, f[1], Hair.crop), hairTone: f[2] as int, wear: f[3] as int, glasses: f[4] as bool, beard: f[5] as bool),
-          stage: enumOf(Stage.values, j['s'], Stage.enquiry),
-          withdrawn: j['w'] as bool,
-          papers: (j['d'] as Map).cast<String, bool>(),
-          notes: (j['nt'] as List).cast<String>(),
-          interviewAt: fromMs(j['i']),
-          admissionNo: j['no'] as String?,
-        );
-      }));
+      ..addAll(listOf(
+          json['all'],
+          (j) => Applicant(
+                id: j['id'] as String,
+                name: j['n'] as String,
+                programmeId: j['p'] as String,
+                city: j['c'] as String,
+                phone: j['ph'] as String,
+                score: j['sc'] as int,
+                source: j['src'] as String,
+                since: fromMs(j['at'])!,
+                face: Face.fromJson(j['f'] as List),
+                stage: enumOf(Stage.values, j['s'], Stage.enquiry),
+                withdrawn: j['w'] as bool,
+                papers: (j['d'] as Map).cast<String, bool>(),
+                notes: (j['nt'] as List).cast<String>(),
+                interviewAt: fromMs(j['i']),
+                admissionNo: j['no'] as String?,
+                studentId: j['st'] as String?,
+              )));
     notifyListeners();
   }
 }

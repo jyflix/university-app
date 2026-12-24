@@ -1,0 +1,85 @@
+import '../../core/core.dart';
+
+extension StageWords on Stage {
+  /// How far a plant has grown, 0 to 4.
+  double get level => index.toDouble();
+
+  /// Painted on the bench: `Seeds`.
+  String get many => switch (this) {
+        Stage.enquiry => 'Seeds',
+        Stage.applied => 'Sprouts',
+        Stage.verified => 'Saplings',
+        Stage.offered => 'Buds',
+        Stage.enrolled => 'In flower',
+      };
+
+  /// What the office calls it: `Papers to check`.
+  String get means => switch (this) {
+        Stage.enquiry => 'Enquiries',
+        Stage.applied => 'Papers coming in',
+        Stage.verified => 'Interviews',
+        Stage.offered => 'Offers out',
+        Stage.enrolled => 'Enrolled',
+      };
+}
+
+extension ApplicantWords on Applicant {
+  String get first => name.split(' ').first;
+
+  /// Papers that have not come in, in the order of the list.
+  List<String> get missing => [for (final MapEntry(:key, :value) in papers.entries) if (!value) key];
+
+  /// What pulling the plant up means in the office.
+  String get moveOn => switch (stage) {
+        Stage.enquiry => 'Take the application',
+        Stage.applied => 'Verify the papers',
+        Stage.verified => 'Send the offer',
+        Stage.offered => 'Enrol $first',
+        Stage.enrolled => 'Enrolled',
+      };
+
+  /// Said when it is done.
+  String get movedOn => switch (stage) {
+        Stage.enquiry => '',
+        Stage.applied => '$first has applied',
+        Stage.verified => '$first’s papers are in order',
+        Stage.offered => 'The offer is on its way to $first',
+        Stage.enrolled => '$first is one of us',
+      };
+
+  /// What holds the file back, short enough for a tag: `Needs the photo ID`.
+  String? get need => switch (stage) {
+        Stage.applied when missing.length == 1 => 'Needs the ${inSentence(missing.first)}',
+        Stage.applied when missing.isNotEmpty => 'Needs ${missing.length} papers',
+        Stage.verified when interviewAt == null => 'Needs an interview time',
+        _ => null,
+      };
+
+  /// One line on where the file stands.
+  String line(DateTime now) => switch (stage) {
+        _ when withdrawn => 'Withdrew the application.',
+        Stage.enquiry => 'Asked ${Fmt.ago(since, now)}, from $city.',
+        Stage.applied when missing.isEmpty => 'All five papers are in.',
+        Stage.applied when missing.length == 1 => 'Only the ${inSentence(missing.first)} is missing.',
+        Stage.applied => '$papersIn of 5 papers are in.',
+        Stage.verified when interviewAt == null => 'Papers in order. No interview yet.',
+        Stage.verified when interviewAt!.isAfter(now) => 'Interview ${Fmt.dayTimeIn(interviewAt!, now)}.',
+        Stage.verified => 'Interviewed ${Fmt.onDay(interviewAt!, now)}.',
+        Stage.offered => 'The offer is out. No answer yet.',
+        Stage.enrolled => admissionNo ?? 'Enrolled.',
+      };
+
+  /// Somebody wrote or called about the missing things today.
+  bool remindedToday(DateTime now) => notes.any((n) => n.startsWith('Reminded') && n.endsWith('${Fmt.dayMonth(now)}.'));
+}
+
+/// `Photo ID` becomes `photo ID`.
+String inSentence(String paper) => paper[0].toLowerCase() + paper.substring(1);
+
+/// Writes to somebody about what is missing, and keeps a note of it. Nothing
+/// leaves this phone.
+void remind(BuildContext context, Applicant a) {
+  final now = context.campus.clock.now;
+  final about = a.stage == Stage.verified ? 'an interview time' : (a.missing.length == 1 ? 'the ${inSentence(a.missing.first)}' : '${a.missing.length} papers');
+  context.campus.admissions.note(a.id, 'Reminded about $about on ${Fmt.dayMonth(now)}.');
+}

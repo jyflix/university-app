@@ -1,0 +1,44 @@
+import 'dart:math' as math;
+
+import 'package:flutter/gestures.dart';
+
+import '../../../core/core.dart';
+import '../words.dart';
+import 'plant_brush.dart';
+
+/// A finger that pulls a plant up. The tip of the plant follows it until the
+/// next stage is reached. A file that lacks something only stretches a little.
+class Pull {
+  Pull(this.a, this.scale) : growth = a.stage.level;
+  final Applicant a;
+
+  /// Pixels on the screen for one unit of the plant.
+  final double scale;
+  double growth;
+  double _pulled = 0;
+
+  bool get free => a.need == null && a.stage.next != null;
+
+  /// Far enough: letting go now does it.
+  bool get ripe => free ? growth - a.stage.level > .6 : _pulled > 26;
+
+  /// The finger moved [up] pixels. True when it has just become [ripe], or
+  /// stopped being so.
+  bool by(double up) {
+    final was = ripe;
+    _pulled = math.max(0, _pulled + up);
+    final reach = free ? _pulled / scale : 9 * (1 - math.exp(-_pulled / 40));
+    growth = growthFor(stemAt(a.stage.level) + reach).clamp(0.0, free ? a.stage.level + 1 : 4.0);
+    return ripe != was;
+  }
+
+  /// Whether letting go at [speed] (pixels a second, upwards) moves the file on.
+  bool doesIt(double speed) => free && (ripe || (growth - a.stage.level > .2 && speed > 500));
+}
+
+/// Only an upward pull takes a plant. Pushing down still scrolls the page, and
+/// sideways still walks along the bench.
+class PullUp extends VerticalDragGestureRecognizer {
+  @override
+  bool hasSufficientGlobalDistanceToAccept(PointerDeviceKind pointerDeviceKind, double? deviceTouchSlop) => globalDistanceMoved < -computeHitSlop(pointerDeviceKind, gestureSettings) * .8;
+}

@@ -190,6 +190,14 @@ void main() {
     expect(c.library.loan('ln-3').fine(tuesday), 10);
   });
 
+  test('library: nobody sits on two chairs', () {
+    final c = campusAt(tuesday);
+    expect(c.library.seats.values.toSet(), hasLength(c.library.seatsTaken));
+    final seat = c.library.seats.keys.first;
+    c.library.freeSeat(seat);
+    expect(c.library.seats, isNot(contains(seat)));
+  });
+
   test('health: one person in the room at a time, rest reaches the teacher', () {
     final c = campusAt(tuesday);
     final first = c.health.callNext()!;
@@ -239,11 +247,17 @@ void main() {
     c.finance.pay('iv-3', method: 'Card');
     c.safety.broadcast('Drill at noon', Cast.admin);
     c.admissions.enquire(name: 'A B', programmeId: 'des', city: 'Leh', phone: '1', source: 'Friend');
+    final offered = c.admissions.at(Stage.offered).first;
+    c.admissions.advance(offered.id);
+    c.library.addBook(title: 'Riyaz', author: 'A. Teacher', shelf: 'LT 40', copies: 1, tone: 3, height: .8, thick: .4);
     final raw = c.encode();
     final d = Campus(clock: CampusClock.fixed(tuesday), persist: false);
     expect(d.decode(raw), isTrue);
     expect(jsonDecode(d.encode()), jsonDecode(raw));
     expect(d.nextId('x'), c.nextId('x'));
+    final student = d.people.byId(d.admissions.byId(offered.id).studentId!);
+    expect([student.name, student.phone, ...student.face.toJson()], [offered.name, offered.phone, ...offered.face.toJson()]);
+    expect(d.library.books.first.tone, 3);
     final tomorrow = Campus(clock: CampusClock.fixed(tuesday.add(const Duration(days: 1))), persist: false);
     expect(tomorrow.decode(raw), isFalse, reason: 'every day starts fresh');
   });

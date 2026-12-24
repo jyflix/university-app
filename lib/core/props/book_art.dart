@@ -51,7 +51,7 @@ class SpineArt {
   SpineArt(Book book, this.size, {Color Function(Color)? light}) : look = BookLook(book, light: light) {
     final sticker = size.width >= 22;
     final foot = sticker ? 38.0 : 14.0;
-    final room = size.height - foot - 22;
+    final room = math.max(12.0, size.height - foot - 22);
     _title = _fit(book.title, (s) => T.style(s, 700, width: 90, height: 1.02).tint(look.ink), room: room, deep: size.width * .74, largest: math.min(19, size.width * .56), smallest: 9);
     _titleAt = foot + (room - _title.width) / 2 + 2;
     if (sticker) {

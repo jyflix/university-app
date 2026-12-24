@@ -1,0 +1,143 @@
+import 'dart:async';
+
+import '../../../core/core.dart';
+import '../back/take_back_page.dart';
+import '../lend/lend_page.dart';
+import '../library_words.dart';
+import '../scene/desk_job.dart';
+import '../scene/issue_desk.dart';
+import '../shelves/book_page.dart';
+import 'due_soon.dart';
+import 'kept_books.dart';
+import 'late_books.dart';
+
+/// The librarian's desk. People step up with a reservation or a book to bring
+/// back, and both are dealt with by hand, right in the picture.
+class DeskPage extends StatefulWidget {
+  const DeskPage({super.key, this.pushed = false});
+
+  /// Opened over the tabs, so it needs a way back.
+  final bool pushed;
+
+  @override
+  State<DeskPage> createState() => _DeskPageState();
+}
+
+class _DeskPageState extends State<DeskPage> {
+  final _desk = GlobalKey<IssueDeskState>();
+  final _scroll = ScrollController();
+
+  /// How many people have been sent to the back by the bell.
+  int _turn = 0;
+
+  /// What was just done, until the next one steps up.
+  (String, String)? _news;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  List<DeskJob> _queue(DateTime now) {
+    final all = deskQueue(context.campus, now);
+    return [for (var i = 0; i < all.length; i++) all[(i + _turn) % all.length]];
+  }
+
+  void _lend(LendJob job) {
+    final loan = context.campus.library.issue(job.book!.id, job.who!.id);
+    if (loan != null) setState(() => _news = ('Due back ${Fmt.dayMonth(loan.dueAt)}', '${job.who!.first} has ${shortTitle(job.book!.title, 28)}'));
+  }
+
+  void _takeBack(BackJob job) {
+    context.campus.library.giveBack(job.loan.id);
+    setState(() => _news = ('Back on the shelf', '${shortTitle(job.book!.title, 28)}, ${job.book!.shelf}'));
+  }
+
+  /// Calls the reader of one reservation up to the desk.
+  void _call(Hold h) {
+    if (!holdReady(context.campus.library, h)) return unawaited(context.push(BookPage(h.bookId)));
+    final all = deskQueue(context.campus, context.campus.clock.now);
+    final at = all.indexWhere((j) => j.who?.id == h.personId && j.book?.id == h.bookId);
+    if (at < 0) return unawaited(context.push(LendPage(who: context.campus.people.byId(h.personId), book: context.campus.library.book(h.bookId))));
+    Buzz.tap(context);
+    setState(() => _turn = at);
+    if (_scroll.hasClients) context.calm ? _scroll.jumpTo(0) : unawaited(_scroll.animateTo(0, duration: Moves.brisk, curve: Moves.ease));
+  }
+
+  (String, String) _say(List<DeskJob> queue, DateTime now) {
+    if (_news case final news?) return news;
+    final late = context.campus.library.overdue;
+    return switch (queue.firstOrNull) {
+      LendJob(:final who?, :final book?) => ('Kept for ${who.first}', shortTitle(book.title)),
+      BackJob(:final who?, :final book?, :final loan) => ('Back from ${who.first}', '${shortTitle(book.title, 28)}, due ${Fmt.dayIn(loan.dueAt, now)}'),
+      _ when late.isNotEmpty => ('${Fmt.plural(late.length, 'book')} ${late.length == 1 ? 'is' : 'are'} late', late.length == 1 ? 'It is the gap on the shelf. Touch it.' : 'They are the gaps on the shelf. Touch one.'),
+      _ => ('A quiet ${switch (now.hour) { < 12 => 'morning', < 17 => 'afternoon', _ => 'evening' }}', 'Nobody at the desk, and no book is late.'),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = context.watchNow();
+    final library = context.watch<LibraryStore>();
+    final queue = _queue(now);
+    final (line, below) = _say(queue, now);
+    final title = SceneTitle(line, above: University.library, below: below, ink: Colors.white, size: IssueDesk.headlineSize(context));
+    final job = queue.firstOrNull;
+    IssueDesk desk(double clear) => IssueDesk(
+          key: _desk,
+          height: SceneHome.heightOf(context, 470),
+          clear: clear,
+          queue: queue,
+          kept: [for (final j in queue.skip(1)) if (j is LendJob) j.book!],
+          onLend: _lend,
+          onBack: _takeBack,
+          onDone: (_) => setState(() => _news = null),
+          onGap: (loan) => context.openLink(AppLink(LinkKind.loan, loan.id)),
+          onBell: queue.length > 1 ? () => setState(() => _turn++) : null,
+        );
+    final children = [
+      const SizedBox(height: 18),
+      _Actions(job: job, busy: _news != null, onAct: () => unawaited(_desk.currentState?.act())),
+      KeptBooks(onCall: _call),
+      const LateBooks(),
+      DueSoon(library: library),
+    ];
+    if (widget.pushed) {
+      return ScenePage(title: 'Desk', height: 470, picture: 0, edge: SceneEdge.flat, controller: _scroll, headline: title, scene: (_, clear) => desk(clear), children: children);
+    }
+    return SceneHome(title: 'Desk', height: 470, edge: SceneEdge.flat, controller: _scroll, headline: title, scene: desk(SceneTitle.clearOf(context, title)), children: children);
+  }
+}
+
+/// The one thing to do for whoever stands at the desk, and the two that can
+/// always be done.
+class _Actions extends StatelessWidget {
+  const _Actions({required this.job, required this.busy, required this.onAct});
+  final DeskJob? job;
+  final bool busy;
+  final VoidCallback onAct;
+
+  @override
+  Widget build(BuildContext context) {
+    final due = Fmt.dayMonth(context.watchNow().add(const Duration(days: LibraryStore.loanDays)));
+    void lend() => unawaited(context.push(const LendPage()));
+    void back() => unawaited(context.push(const TakeBackPage()));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      switch (job) {
+        LendJob() => CampusButton('Stamp $due', icon: Icons.approval_rounded, onTap: busy ? null : onAct),
+        BackJob() => CampusButton('Take it back', icon: Icons.move_to_inbox_rounded, onTap: busy ? null : onAct),
+        null => CampusButton('Lend a book', icon: Icons.menu_book_rounded, onTap: lend),
+      },
+      const SizedBox(height: 10),
+      if (job == null)
+        CampusButton('Take a book back', tone: Tone.quiet, onTap: back)
+      else
+        Row(children: [
+          Expanded(child: CampusButton('Lend a book', small: true, tone: Tone.quiet, onTap: lend)),
+          const SizedBox(width: 10),
+          Expanded(child: CampusButton('Take one back', small: true, tone: Tone.quiet, onTap: back)),
+        ]),
+    ]);
+  }
+}

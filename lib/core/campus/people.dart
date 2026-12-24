@@ -54,6 +54,16 @@ class Face {
     );
   }
 
+  factory Face.fromJson(List j) => Face(
+        skin: j[0] as int,
+        hair: enumOf(Hair.values, j[1], Hair.crop),
+        hairTone: j[2] as int,
+        wear: j[3] as int,
+        glasses: j[4] as bool,
+        beard: j[5] as bool,
+        bindi: j[6] as bool,
+      );
+
   final int skin;
   final Hair hair;
   final int hairTone;
@@ -61,6 +71,8 @@ class Face {
   final bool glasses;
   final bool beard;
   final bool bindi;
+
+  List<Object> toJson() => [skin, hair.name, hairTone, wear, glasses, beard, bindi];
 }
 
 class Person {
@@ -192,15 +204,15 @@ class PeopleStore extends CampusStore {
   }
 
   /// Adds a newly enrolled student to the directory.
-  Person enrol({required String name, required String title, String? section}) {
+  Person enrol({required String name, required String title, Face? face, String? phone}) {
     final n = _byId.length + 100;
     final p = Person(
       id: 'n-$n',
       name: name,
       role: Role.student,
       title: title,
-      face: Face.seeded(n),
-      phone: _phone(n),
+      face: face ?? Face.seeded(n),
+      phone: phone ?? _phone(n),
     );
     _byId[p.id] = p;
     _enrolled.add(p);
@@ -452,7 +464,7 @@ class PeopleStore extends CampusStore {
   @override
   Json toJson() => {
         'off': [for (final p in all) if (!p.active) p.id],
-        'new': [for (final p in _enrolled) {'name': p.name, 'title': p.title}],
+        'new': [for (final p in _enrolled) {'name': p.name, 'title': p.title, 'face': p.face.toJson(), 'phone': p.phone}],
       };
 
   @override
@@ -462,7 +474,7 @@ class PeopleStore extends CampusStore {
       _byId[id]?.active = false;
     }
     for (final e in (json['new'] as List? ?? const [])) {
-      enrol(name: e['name'] as String, title: e['title'] as String);
+      enrol(name: e['name'] as String, title: e['title'] as String, face: Face.fromJson(e['face'] as List), phone: e['phone'] as String);
     }
   }
 }

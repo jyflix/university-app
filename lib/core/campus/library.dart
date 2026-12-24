@@ -61,7 +61,6 @@ class LibraryStore extends CampusStore {
   static const loanDays = 14;
   static const maxRenewals = 2;
 
-  /// The reading room has six rows of eight seats.
   /// What the letters on a shelf stand for.
   static String sectionName(String code) => switch (code) {
         'CS' => 'Computer science',
@@ -73,6 +72,7 @@ class LibraryStore extends CampusStore {
         _ => code,
       };
 
+  /// The reading room has six rows of eight seats.
   static const seatRows = 6;
   static const seatsPerRow = 8;
 
@@ -121,9 +121,12 @@ class LibraryStore extends CampusStore {
     return l;
   }
 
-  /// Takes a book back and tells the next person waiting for it.
-  void giveBack(String loanId) {
-    final l = loan(loanId)..returnedAt = now;
+  /// Takes a book back and tells the next person waiting for it. [finePaid]
+  /// when a late reader settled up at the desk.
+  void giveBack(String loanId, {bool finePaid = false}) {
+    final l = loan(loanId)
+      ..returnedAt = now
+      ..finePaid = finePaid;
     Hold? next;
     for (final h in holds) {
       if (h.bookId == l.bookId) {
@@ -139,6 +142,12 @@ class LibraryStore extends CampusStore {
           body: 'It is kept for you at the desk until tomorrow.',
           link: const AppLink(LinkKind.loan));
     }
+    commit();
+  }
+
+  /// A fine that was left open when the book came back.
+  void settleFine(String loanId) {
+    loan(loanId).finePaid = true;
     commit();
   }
 
@@ -179,11 +188,12 @@ class LibraryStore extends CampusStore {
     commit();
   }
 
-  void addBook({required String title, required String author, required String shelf, required int copies}) {
-    final n = books.length;
-    final d = Dice(n * 53);
-    books.insert(0, Book(campus.nextId('bk'), title, author, shelf, copies, tone: d.next(8), height: .7 + d.unit() * .3, thick: .3 + d.unit() * .6));
+  /// Puts a new book on the shelf, bound as it is asked for.
+  Book addBook({required String title, required String author, required String shelf, required int copies, required int tone, required double height, required double thick}) {
+    final b = Book(campus.nextId('bk'), title, author, shelf, copies, tone: tone, height: height, thick: thick);
+    books.insert(0, b);
     commit();
+    return b;
   }
 
   void sit(int seat, String personId) {
@@ -195,6 +205,12 @@ class LibraryStore extends CampusStore {
 
   void leaveSeat(String personId) {
     seats.removeWhere((_, who) => who == personId);
+    commit();
+  }
+
+  /// Frees a seat whose reader has gone without a word.
+  void freeSeat(int seat) {
+    seats.remove(seat);
     commit();
   }
 
@@ -247,7 +263,8 @@ class LibraryStore extends CampusStore {
     final d = Dice(67);
     final people = campus.people.students.where((p) => p.id != Cast.student).toList();
     for (var i = 0; i < seatRows * seatsPerRow; i++) {
-      if (d.chance(.46)) seats[i] = people[(i * 5 + 3) % people.length].id;
+      final who = people[(i * 5 + 3) % people.length].id;
+      if (d.chance(.46) && !seats.containsValue(who)) seats[i] = who;
     }
     notifyListeners();
   }

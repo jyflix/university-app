@@ -1,0 +1,46 @@
+import 'dart:async';
+
+import '../../../core/core.dart';
+import 'scan_page.dart';
+
+/// Picks a book by its title, writer or shelf, or by its spine.
+class FindBook extends StatefulWidget {
+  const FindBook({super.key, required this.onPick});
+  final ValueChanged<Book> onPick;
+
+  @override
+  State<FindBook> createState() => _FindBookState();
+}
+
+class _FindBookState extends State<FindBook> {
+  String _query = '';
+
+  Future<void> _scan() async {
+    final book = await context.push<Book>(const ScanPage());
+    if (book != null && mounted) widget.onPick(book);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final library = context.watch<LibraryStore>();
+    final asked = _query.trim().isNotEmpty;
+    final found = library.search(_query);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SearchField(hint: 'Title, writer or shelf', onChanged: (q) => setState(() => _query = q)),
+      const SizedBox(height: 12),
+      if (!asked)
+        CampusButton('Scan the spine', icon: Icons.barcode_reader, tone: Tone.quiet, onTap: () => unawaited(_scan()))
+      else if (found.isEmpty)
+        Text('No book like that on the shelves.', style: T.body.tint(context.hues.inkSoft))
+      else
+        for (final b in found.take(5))
+          CampusRow(
+            leading: BookThumb(b, height: 54),
+            title: b.title,
+            sub: '${b.shelf}, ${switch (library.available(b.id)) { 0 => 'every copy is out', final n => '$n of ${b.copies} in' }}',
+            rule: b != found.take(5).last,
+            onTap: () => widget.onPick(b),
+          ),
+    ]);
+  }
+}
