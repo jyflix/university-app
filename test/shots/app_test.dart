@@ -22,4 +22,17 @@ void main() {
       await shoot(tester, name);
     });
   }
+
+  testWidgets('the flowers beside the app follow the garden', (tester) async {
+    usePhone(tester, size: const Size(1180, 820), dpr: 1);
+    final t = testCampus();
+    t.session.finishWelcome();
+    await tester.pumpWidget(RepaintBoundary(key: shotKey, child: CampusApp(campus: t.campus, session: t.session, alive: false)));
+    await settle(tester);
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 900);
+    await settle(tester, const Duration(milliseconds: 500));
+    await shoot(tester, 'tablet_turning');
+    await settle(tester);
+    await shoot(tester, 'tablet_teacher');
+  });
 }

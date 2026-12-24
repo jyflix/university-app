@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/services.dart';
 
 import '../../core/core.dart';
+import '../wide_frame.dart';
 
 /// Where you choose who to be. One flower fills the screen and turns into the
 /// next as you swipe. The first time, a single petal falls and grows into it.
@@ -66,6 +67,9 @@ class _GardenState extends State<Garden> with TickerProviderStateMixin {
     super.initState();
     _near = _pages.initialPage;
     _pages.addListener(_tick);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) WideFrame.look(context, _roles[_near]);
+    });
   }
 
   @override
@@ -87,6 +91,7 @@ class _GardenState extends State<Garden> with TickerProviderStateMixin {
     if (near == _near) return;
     _near = near;
     Buzz.tick(context);
+    WideFrame.look(context, _roles[near]);
     setState(() {});
   }
 
