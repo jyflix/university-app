@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import '../../../core/core.dart';
 import '../kitchen/kitchen_light.dart';
-import '../rail/kitchen_say.dart';
 import 'needs.dart';
 import 'pots_painter.dart';
 
@@ -88,7 +87,7 @@ class _MessPageState extends State<MessPage> with TickerProviderStateMixin {
     final ink = h.dark ? KitchenLight.cream : Hues.slipInk;
     final on = !startOf(s).isAfter(now);
     final when = on ? 'On the table until ${Fmt.time(endOf(s))}' : 'On the table ${Fmt.dayTimeIn(startOf(s), now)}';
-    final headline = oneLineTitle(context, 'Cook for $plates', above: s.meal.label, below: when, ink: ink);
+    final headline = SceneTitle('Cook for $plates', above: s.meal.label, below: when, ink: ink, oneLine: true);
     final asked = board.notices.any((n) => n.byId == context.me.id && n.title.startsWith('Coming to ${s.meal.label.toLowerCase()}') && sameDay(n.at, now));
     return ScenePage(
       title: '${s.meal.label} for $plates',
@@ -96,7 +95,7 @@ class _MessPageState extends State<MessPage> with TickerProviderStateMixin {
       picture: 236,
       ink: ink,
       edge: SceneEdge.flat,
-      headline: IgnorePointer(child: headline),
+      headline: headline,
       scene: (context, _) {
         final clear = SceneTitle.clearOf(context, headline);
         return LayoutBuilder(builder: (context, box) {

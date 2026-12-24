@@ -50,13 +50,6 @@ class IssueDesk extends StatefulWidget {
   /// Other books that are kept for somebody.
   final List<Book> kept;
 
-  /// Largest letters that keep the longest headline of the library on one line,
-  /// so that the picture never jumps when the headline changes.
-  static double headlineSize(BuildContext context) {
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.15);
-    return math.min(34, (MediaQuery.sizeOf(context).width - Gap.page * 2) / 9.7 / scale);
-  }
-
   @override
   State<IssueDesk> createState() => IssueDeskState();
 }

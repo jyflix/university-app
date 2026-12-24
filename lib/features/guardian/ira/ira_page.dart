@@ -33,15 +33,14 @@ class _IraPageState extends State<IraPage> {
     final tug = Tug.watch(context, day);
     final hour = now.hour + now.minute / 60;
     final ink = SkyTone.at(hour, dim: context.hues.dark ? .22 : 0).ink;
-    final tall = SceneHome.heightOf(context, 470);
-    final title = SceneTitle(day.line, above: '${Fmt.greeting(hour)}, ${context.me.first}', below: day.below, ink: ink, size: tall < 400 ? 28 : 34);
+    final title = SceneTitle(day.line, above: '${Fmt.greeting(hour)}, ${context.me.first}', below: day.below, ink: ink, size: MediaQuery.sizeOf(context).height < 740 ? 28 : 34);
     return SceneHome(
       title: day.ward.first,
       height: 470,
       ink: ink,
       edge: SceneEdge.flat,
-      scene: KiteScene(height: tall, day: day, hour: hour, string: _string, headline: title, hint: tug.ready, onTug: _tug),
-      headline: IgnorePointer(child: title),
+      scene: KiteScene(height: SceneHome.heightOf(context, height: 470, headline: title), day: day, hour: hour, string: _string, headline: title, hint: tug.ready, onTug: _tug),
+      headline: title,
       children: [
         const _ToSign(),
         _TugLine(day: day, tug: tug, onTug: _tug),

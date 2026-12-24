@@ -46,10 +46,10 @@ class _CashPageState extends State<CashPage> {
             height: 456,
             picture: 220,
             ink: const Color(0xFFFFF4E2),
-            headline: IgnorePointer(child: _Counted(_count)),
+            headline: SceneHeadline(like: const SceneTitle('₹', above: 'On the counter', below: 'To go', ink: Color(0xFFFFF4E2), size: 44), child: _Counted(_count)),
             scene: (context, clear) => CashPiles(
               count: _count,
-              clear: clear + 22,
+              clear: clear,
               behind: Positioned(top: MediaQuery.paddingOf(context).top + 62, right: Gap.page, child: _Pinned(_bill)),
             ),
             footer: CampusButton(

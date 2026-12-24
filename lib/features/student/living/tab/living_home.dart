@@ -46,7 +46,8 @@ class _LivingHomeState extends State<LivingHome> {
     final look = lookAtRoom(context, now);
     final news = newsOf(context, now);
     final ink = RoomLight(look.hour, dark: look.dark, lamp: _lamp ? 1 : 0).ink;
-    final plan = RoomPlan(Size(MediaQuery.sizeOf(context).width, SceneHome.heightOf(context, _height)), MediaQuery.paddingOf(context).top);
+    final headline = SceneTitle(news.line, above: 'Room ${context.me.room}', below: news.below, ink: ink, oneLine: true);
+    final plan = RoomPlan(Size(MediaQuery.sizeOf(context).width, SceneHome.heightOf(context, height: _height, headline: headline)), MediaQuery.paddingOf(context).top);
     return Stack(children: [
       SceneHome(
         title: 'Living',
@@ -55,7 +56,7 @@ class _LivingHomeState extends State<LivingHome> {
         ink: ink,
         controller: _scroll,
         scene: RoomScene(key: _room, look: look, lamp: _lamp, onLamp: (on) => setState(() => _lamp = on), onOpen: _open),
-        headline: IgnorePointer(child: SceneTitle(news.line, above: 'Room ${context.me.room}', below: news.below, ink: ink, size: 34 / MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.5))),
+        headline: headline,
         children: _below,
       ),
       // The bar at the top takes every touch, so the fan is reached from above

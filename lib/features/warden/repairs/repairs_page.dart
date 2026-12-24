@@ -8,10 +8,7 @@ import 'job_deck.dart';
 /// Repairs of the house: new cards to give out, the ones being worked on, and
 /// how the finished ones were rated.
 class RepairsPage extends StatefulWidget {
-  const RepairsPage({super.key, this.pushed = false});
-
-  /// Opened over the tabs, with a way back.
-  final bool pushed;
+  const RepairsPage({super.key});
 
   @override
   State<RepairsPage> createState() => _RepairsPageState();
@@ -34,9 +31,8 @@ class _RepairsPageState extends State<RepairsPage> {
       above: 'Repairs',
       below: n == 0 ? (going.isEmpty ? 'Nothing is broken right now' : '${going.length} being worked on') : 'Pull a card up to whoever should fix it',
       ink: Colors.white,
-      size: MediaQuery.sizeOf(context).height < 720 ? 28 : 34,
+      oneLine: true,
     );
-    Widget scene(double clear) => KeyedSubtree(key: _scene, child: CrewScene(crew: crew, clear: clear, reaching: _over));
     final children = [
       const SizedBox(height: 16),
       if (n > 0)
@@ -58,8 +54,13 @@ class _RepairsPageState extends State<RepairsPage> {
       const SizedBox(height: 26),
       Builder(builder: (sheet) => CampusButton('Report something broken', icon: Icons.handyman_rounded, tone: Tone.quiet, onTap: () => sheet.pushPaper(const JobForm(after: GivePage.new), paper: Paper.buff))),
     ];
-    if (widget.pushed) return ScenePage(title: 'Repairs', headline: headline, edge: SceneEdge.flat, scene: (_, clear) => scene(clear), children: children);
-    return SceneHome(title: 'Repairs', headline: IgnorePointer(child: headline), edge: SceneEdge.flat, scene: scene(SceneTitle.clearOf(context, headline)), children: children);
+    return SceneHome(
+      title: 'Repairs',
+      headline: headline,
+      edge: SceneEdge.flat,
+      scene: KeyedSubtree(key: _scene, child: CrewScene(crew: crew, clear: SceneTitle.clearOf(context, headline), reaching: _over)),
+      children: children,
+    );
   }
 
   RenderBox? get _box => _scene.currentContext?.findRenderObject() as RenderBox?;

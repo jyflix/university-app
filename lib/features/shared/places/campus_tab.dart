@@ -86,19 +86,6 @@ class _CampusTabState extends State<CampusTab> with TickerProviderStateMixin {
     return Camera(Offset(size.width / 2 - 22 * zoom, size.height - 22 - 272 * zoom), zoom);
   }
 
-  /// The headline has to leave the hills alone. One that needs two lines at
-  /// full size is set smaller, and gives up its second sentence if it still
-  /// does not fit.
-  static (double size, bool oneLine) _headline(BuildContext context, String line) {
-    final width = MediaQuery.sizeOf(context).width - Gap.page * 2;
-    final scale = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15);
-    final p = TextPainter(text: TextSpan(text: line, style: T.hero.size(34)), textDirection: TextDirection.ltr, textScaler: scale)..layout();
-    final size = (34 * (width - 2) / p.width).clamp(27.0, 34.0);
-    final fits = p.width * size / 34 <= width;
-    p.dispose();
-    return (size, fits);
-  }
-
   @override
   Widget build(BuildContext context) {
     final life = CampusLife.of(context);
@@ -108,7 +95,6 @@ class _CampusTabState extends State<CampusTab> with TickerProviderStateMixin {
     final all = campusNow(context.campus, life);
     final here = chosen == null ? null : placeNow(context.campus, University.place(chosen));
     final line = here?.line ?? all.line;
-    final (size, oneLine) = _headline(context, line);
     final bar = MediaQuery.paddingOf(context).top + 66;
     return SceneHome(
       title: 'Campus',
@@ -142,14 +128,12 @@ class _CampusTabState extends State<CampusTab> with TickerProviderStateMixin {
           );
         },
       ),
-      headline: IgnorePointer(
-        child: SceneTitle(
-          line,
-          size: size,
-          above: chosen == null ? '${Fmt.weekday(now)}, ${Fmt.time(now)}' : University.place(chosen).name,
-          below: oneLine ? here?.below ?? (_learned ? all.below : 'Run a finger over the buildings') : null,
-          ink: tone.ink,
-        ),
+      headline: SceneTitle(
+        line,
+        above: chosen == null ? '${Fmt.weekday(now)}, ${Fmt.time(now)}' : University.place(chosen).name,
+        below: here?.below ?? (_learned ? all.below : 'Run a finger over the buildings'),
+        ink: tone.ink,
+        oneLine: true,
       ),
       children: const [SizedBox(height: 6), SearchDoor(), NoticeStrip(), PosterStrip(), _Doors()],
     );

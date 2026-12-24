@@ -20,15 +20,3 @@ const _patience = 10;
   if (cooking > 0) return (line: '$cooking on the stove', below: ready > 0 ? '$ready on the counter, waiting to be collected' : 'Nothing else is waiting');
   return (line: '$ready to hand over', below: 'The stove is free');
 }
-
-/// The headline as large as fits on one line, so the rail under it hangs at
-/// nearly the same height whatever it says.
-SceneTitle oneLineTitle(BuildContext context, String line, {String? above, String? below, required Color ink}) {
-  final media = MediaQuery.of(context);
-  final room = media.size.width - 2 * Gap.page - 6;
-  final painter = TextPainter(text: TextSpan(text: line, style: T.hero), textDirection: TextDirection.ltr, textScaler: media.textScaler.clamp(maxScaleFactor: 1.15), maxLines: 1)..layout();
-  final size = (34 * room / painter.width).clamp(21.0, 34.0);
-  painter.dispose();
-  // On a short phone the tickets need the room more than the name does.
-  return SceneTitle(line, above: media.size.height < 740 ? null : above, below: below, ink: ink, size: size);
-}

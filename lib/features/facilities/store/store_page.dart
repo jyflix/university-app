@@ -88,7 +88,7 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
       ink: light.ink,
       edge: SceneEdge.flat,
       controller: _scroll,
-      headline: IgnorePointer(child: title),
+      headline: title,
       scene: Cabinet(parts: parts, clear: SceneTitle.clearOf(context, title), open: open, pull: _pull, onPull: _drag, onDrop: _drop, onTap: _toggle),
       children: [
         if (open != null) ...[

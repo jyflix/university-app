@@ -17,7 +17,7 @@ final facilitiesModule = RoleModule(
     RoleTab(label: 'Store', icon: Icons.inventory_2_outlined, activeIcon: Icons.inventory_2_rounded, builder: (_) => const StorePage()),
   ],
   pageFor: (context, link) => switch (link) {
-    AppLink(kind: LinkKind.job, id: null) => const JobsPage(pushed: true),
+    AppLink(kind: LinkKind.job, id: null) => const JobsPage(),
     AppLink(kind: LinkKind.job, :final id?) => JobPage(id),
     _ => null,
   },

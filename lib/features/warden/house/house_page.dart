@@ -39,7 +39,7 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
   }
 
   HouseLayout _layout(BuildContext context, Widget headline) {
-    final height = SceneHome.heightOf(context, _height);
+    final height = SceneHome.heightOf(context, height: _height, headline: headline);
     final ground = height - 38;
     final clear = SceneTitle.clearOf(context, headline);
     return HouseLayout(Size(MediaQuery.sizeOf(context).width, height), top: math.min(clear + 9 + HouseLayout.roof, ground - 98), ground: ground);
@@ -101,7 +101,7 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
       height: _height,
       ink: tone.ink,
       controller: _scroll,
-      headline: IgnorePointer(child: AnimatedBuilder(animation: _lean, builder: (_, child) => Opacity(opacity: (1 - _lean.value * 2.4).clamp(0, 1), child: child), child: headline)),
+      headline: SceneHeadline(like: headline, child: AnimatedBuilder(animation: _lean, builder: (_, child) => Opacity(opacity: (1 - _lean.value * 2.4).clamp(0, 1), child: child), child: headline)),
       scene: ClipRect(
         child: AnimatedBuilder(
           animation: _lean,

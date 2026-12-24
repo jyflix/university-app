@@ -20,7 +20,7 @@ final librarianModule = RoleModule(
   ],
   pageFor: (context, link) => switch (link) {
     AppLink(kind: LinkKind.loan, :final id?) => LoanPage(id),
-    AppLink(kind: LinkKind.loan) => const DeskPage(pushed: true),
+    AppLink(kind: LinkKind.loan) => const DeskPage(),
     _ => null,
   },
   deeds: [

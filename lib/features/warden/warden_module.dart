@@ -37,7 +37,7 @@ final wardenModule = RoleModule(
     AppLink(kind: LinkKind.outpass, :final id?) => PassPage(id),
     AppLink(kind: LinkKind.outpass) => const SlipsPage(),
     AppLink(kind: LinkKind.job, :final id?) when _toGive(context, id) => GivePage(id),
-    AppLink(kind: LinkKind.job, id: null) => const RepairsPage(pushed: true),
+    AppLink(kind: LinkKind.job, id: null) => const RepairsPage(),
     _ => null,
   },
   deeds: [

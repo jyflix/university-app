@@ -95,7 +95,7 @@ class _RestockPageState extends State<RestockPage> with SingleTickerProviderStat
       picture: 236,
       ink: light.ink,
       edge: SceneEdge.flat,
-      headline: IgnorePointer(child: SceneTitle(widget.name, below: asked, ink: light.ink)),
+      headline: SceneTitle(widget.name, below: asked, ink: light.ink),
       scene: (context, clear) => LayoutBuilder(builder: (context, box) {
         final size = box.biggest;
         final wide = math.min(size.width * .56, (size.height - clear - 78) * .92);

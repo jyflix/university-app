@@ -24,7 +24,7 @@ final healthModule = RoleModule(
   ],
   pageFor: (context, link) => switch (link) {
     AppLink(kind: LinkKind.visit, :final id?) => VisitPage(id),
-    AppLink(kind: LinkKind.visit) => const QueuePage(pushed: true),
+    AppLink(kind: LinkKind.visit) => const QueuePage(),
     _ => null,
   },
   deeds: [

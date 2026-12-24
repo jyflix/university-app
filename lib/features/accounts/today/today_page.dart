@@ -20,8 +20,7 @@ class AccountsToday extends StatelessWidget {
     final line = today == 0 ? 'Nothing in yet' : '${Fmt.rupees(today)} in today';
     final headline = SceneTitle(
       line,
-      // The jar needs its room, so a long sum is written smaller.
-      size: line.length > 16 ? 34 * 16 / line.length : 34,
+      oneLine: true,
       below: late.isEmpty ? 'Nobody is late' : '${Fmt.plural(late.length, 'bill')} late, ${Fmt.rupees(late.fold(0, (s, i) => s + i.amount))}',
       ink: ink,
     );
@@ -35,7 +34,7 @@ class AccountsToday extends StatelessWidget {
         ink: ink,
         edge: SceneEdge.flat,
         actions: [SceneAction(Icons.post_add_rounded, 'Write a bill', write)],
-        headline: IgnorePointer(child: headline),
+        headline: headline,
         scene: JarScene(clear: SceneTitle.clearOf(context, headline), onSpike: () => bills(BillFilter.paid), onCalculator: write, onTill: close),
         children: [
           LateBills(onAll: () => bills(BillFilter.late)),

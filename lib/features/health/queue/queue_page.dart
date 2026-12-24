@@ -6,10 +6,7 @@ import 'waited.dart';
 
 /// The doctor's day: the room, whoever is in it, and everybody who is not yet.
 class QueuePage extends StatelessWidget {
-  const QueuePage({super.key, this.pushed = false});
-
-  /// Opened over the tabs, with a way back.
-  final bool pushed;
+  const QueuePage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -23,8 +20,7 @@ class QueuePage extends StatelessWidget {
     final line = inside != null ? '${people.byId(inside.personId).first} is in' : (next == null ? 'All quiet' : '${people.byId(next.personId).first} is next');
     final headline = SceneTitle(
       line,
-      // The doorway needs its room, so a long name is written smaller.
-      size: line.length > 15 ? 34 * 15 / line.length : 34,
+      oneLine: true,
       below: switch ((inside, next)) {
         (_?, null) => 'Nobody else is waiting',
         (_?, _) => '${Fmt.plural(queue.length, 'person', 'people')} outside',
@@ -34,43 +30,38 @@ class QueuePage extends StatelessWidget {
       ink: ink,
     );
     void note() => context.openLink(AppLink(LinkKind.visit, health.inRoom?.id));
-    final list = [
-      const SizedBox(height: 20),
-      if (inside != null) ...[
-        PatientFile(inside, key: ValueKey(inside.id)),
-        const SizedBox(height: 16),
-        CampusButton('Write the note', icon: Icons.edit_note_rounded, onTap: note),
-      ] else if (next != null)
-        CampusButton('Next, please', icon: Icons.meeting_room_rounded, onTap: () {
-          Buzz.tap(context);
-          context.campus.health.callNext();
-        })
-      else
-        Text('The next person who sits down on the bench shows up here.', style: T.body.tint(context.hues.inkSoft)),
-      if (queue.isNotEmpty) ...[
-        const SectionHead('On the bench'),
-        for (final v in queue) _Row(v, sub: v.reason, trailing: waited(v, now) == 0 ? 'Just came' : Fmt.span(Duration(minutes: waited(v, now))), rule: v != queue.last),
-      ],
-      if (booked.isNotEmpty) ...[
-        const SectionHead('Booked'),
-        for (final v in booked) _Row(v, sub: v.reason, trailing: Fmt.time(v.at), rule: v != booked.last),
-      ],
-      SectionHead('Seen today', trailing: seen.isEmpty ? null : Text('${seen.length}', style: T.figureSmall.tint(context.hues.inkSoft))),
-      if (seen.isEmpty) Text('Nobody yet.', style: T.body.tint(context.hues.inkSoft)),
-      for (final v in seen) _Row(v, sub: v.note ?? v.reason, trailing: Fmt.time(v.seenAt!), rule: v != seen.last),
-    ];
-    RoomScene scene(double clear) => RoomScene(clear: clear, onNote: note, onShelf: () => context.push(const MedicinesPage()));
-    if (pushed) {
-      return ScenePage(title: 'Queue', height: 456, ink: ink, edge: SceneEdge.flat, headline: IgnorePointer(child: headline), scene: (_, _) => scene(SceneTitle.clearOf(context, headline)), children: list);
-    }
     return SceneHome(
       title: 'Queue',
       height: 456,
       ink: ink,
       edge: SceneEdge.flat,
-      headline: IgnorePointer(child: headline),
-      scene: scene(SceneTitle.clearOf(context, headline)),
-      children: list,
+      headline: headline,
+      scene: RoomScene(clear: SceneTitle.clearOf(context, headline), onNote: note, onShelf: () => context.push(const MedicinesPage())),
+      children: [
+        const SizedBox(height: 20),
+        if (inside != null) ...[
+          PatientFile(inside, key: ValueKey(inside.id)),
+          const SizedBox(height: 16),
+          CampusButton('Write the note', icon: Icons.edit_note_rounded, onTap: note),
+        ] else if (next != null)
+          CampusButton('Next, please', icon: Icons.meeting_room_rounded, onTap: () {
+            Buzz.tap(context);
+            context.campus.health.callNext();
+          })
+        else
+          Text('The next person who sits down on the bench shows up here.', style: T.body.tint(context.hues.inkSoft)),
+        if (queue.isNotEmpty) ...[
+          const SectionHead('On the bench'),
+          for (final v in queue) _Row(v, sub: v.reason, trailing: waited(v, now) == 0 ? 'Just came' : Fmt.span(Duration(minutes: waited(v, now))), rule: v != queue.last),
+        ],
+        if (booked.isNotEmpty) ...[
+          const SectionHead('Booked'),
+          for (final v in booked) _Row(v, sub: v.reason, trailing: Fmt.time(v.at), rule: v != booked.last),
+        ],
+        SectionHead('Seen today', trailing: seen.isEmpty ? null : Text('${seen.length}', style: T.figureSmall.tint(context.hues.inkSoft))),
+        if (seen.isEmpty) Text('Nobody yet.', style: T.body.tint(context.hues.inkSoft)),
+        for (final v in seen) _Row(v, sub: v.note ?? v.reason, trailing: Fmt.time(v.seenAt!), rule: v != seen.last),
+      ],
     );
   }
 }

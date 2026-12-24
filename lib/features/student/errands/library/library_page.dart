@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import '../../../../core/core.dart';
 import 'book_page.dart';
 import 'loan_page.dart';
@@ -36,7 +34,7 @@ class _LibraryPageState extends State<LibraryPage> {
   @override
   Widget build(BuildContext context) {
     final library = context.watch<LibraryStore>();
-    final height = SceneHome.heightOf(context, 540, .66);
+    final height = SceneHome.heightOf(context, height: 540, share: .66);
     final typed = _query.text.trim().isNotEmpty;
     final found = _searching && typed ? library.search(_query.text) : null;
     return PopScope(
@@ -69,9 +67,7 @@ class _Headline extends StatelessWidget {
     final library = context.watch<LibraryStore>();
     final me = context.me.id;
     final (line, below) = _say(library, library.openLoansOf(me)..sort((a, b) => a.dueAt.compareTo(b.dueAt)), me, now);
-    // One line, whatever the phone: the window starts right under it.
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.15);
-    return SceneTitle(line, above: University.library, below: below, ink: Colors.white, size: math.min(31, (MediaQuery.sizeOf(context).width - Gap.page * 2) / 11.3 / scale));
+    return SceneTitle(line, above: University.library, below: below, ink: Colors.white, size: 31, oneLine: true);
   }
 
   /// Enough of a long title to know the book by.

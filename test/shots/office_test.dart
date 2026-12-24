@@ -232,7 +232,7 @@ void main() {
       await page('medicines', const MedicinesPage(), pushed: false, at: Size(phone.width, 1000));
       await page('restock', const RestockPage('Cetirizine 10'), at: phone);
       await page('waiting', const VisitPage('vt-2'), at: phone);
-      await page('empty', const QueuePage(pushed: true), at: phone, before: (c) {
+      await page('empty', const QueuePage(), at: phone, before: (c) {
         for (final v in [...c.health.queue]) {
           c.health.cancel(v.id);
         }

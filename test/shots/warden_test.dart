@@ -174,7 +174,7 @@ void main() {
     await shoot(tester, 'give_0');
     await open(tester, const GivePage('jb-3', key: ValueKey(2)));
     await shoot(tester, 'give_1');
-    await open(tester, const RepairsPage(key: ValueKey(3), pushed: true), given: (c) => c.jobs.all.clear());
+    await open(tester, const RepairsPage(key: ValueKey(3)), given: (c) => c.jobs.all.clear());
     await shoot(tester, 'repairs_empty');
   });
 

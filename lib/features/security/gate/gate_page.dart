@@ -1,6 +1,5 @@
 import '../../../core/core.dart';
 import '../alerts/alert_strip.dart';
-import '../scene_shell.dart';
 import 'book_page.dart';
 import 'callers.dart';
 import 'gate_ticket.dart';
@@ -9,6 +8,7 @@ import 'late.dart';
 import 'ledger.dart';
 import 'punch_tool.dart';
 import 'read_page.dart';
+import 'scene/banyan.dart';
 import 'scene/gate_scene.dart';
 
 /// The gate at the present hour. Whoever is next stands at the bar and their
@@ -68,14 +68,15 @@ class _GatePageState extends State<GatePage> {
     if (first > 0) waiting.insert(0, waiting.removeAt(first));
     final at = _passing ?? waiting.firstOrNull;
     final (words, stuck) = _say(context, at, now);
-    final headline = gateTitle(context, line: words.line, above: '${University.mainGate}, ${Fmt.time(now)}', below: words.below);
-    return SceneShell(
+    final headline = SceneTitle(words.line, above: '${University.mainGate}, ${Fmt.time(now)}', below: words.below, ink: BanyanCrown.ink, oneLine: true);
+    return SceneHome(
       title: 'Gate',
       height: 455,
       controller: _scroll,
+      ink: headline.ink,
       headline: headline,
-      scene: (clear) => GateScene(
-        clear: clear,
+      scene: GateScene(
+        clear: SceneTitle.clearOf(context, headline),
         callers: waiting.take(3).toList(),
         passing: _passing,
         alarm: stuck,

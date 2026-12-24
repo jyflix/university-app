@@ -83,7 +83,7 @@ class _CounterPageState extends State<CounterPage> {
       ink: light.ink,
       controller: _scroll,
       edge: SceneEdge.flat,
-      headline: IgnorePointer(child: headline),
+      headline: headline,
       scene: Hall(key: _hall, queue: queue, serving: serving, clear: SceneTitle.clearOf(context, headline), onCall: store.callNext, onAsk: _ask),
       children: [
         const SizedBox(height: 18),

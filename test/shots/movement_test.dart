@@ -181,7 +181,7 @@ void main() {
 
   group('more', () {
     testWidgets('more other route', (tester) async {
-      await _show(tester, Role.transport, const TripView('r-town', pushed: true), _at('noon', 12, 0));
+      await _show(tester, Role.transport, const TripView('r-town'), _at('noon', 12, 0));
       await shoot(tester, 'more_other', dpr: 1.5);
     });
     testWidgets('more end of the run', (tester) async {

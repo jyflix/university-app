@@ -17,7 +17,7 @@ final cafeteriaModule = RoleModule(
   ],
   pageFor: (context, link) => switch (link) {
     AppLink(kind: LinkKind.order, id: final id?) => OrderPage(id),
-    AppLink(kind: LinkKind.order) => const RailPage(pushed: true),
+    AppLink(kind: LinkKind.order) => const RailPage(),
     _ => null,
   },
   deeds: [

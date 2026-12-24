@@ -3,19 +3,18 @@ import 'dart:math' as math;
 import 'package:flutter/physics.dart';
 
 import '../../../core/core.dart';
+import '../big_button.dart';
 import '../bus/bus_sides.dart';
-import '../fit_title.dart';
 import 'box_bus.dart';
 import 'check_card.dart';
 import 'checks.dart';
 import 'fuel_gauge.dart';
 
 /// The walk round the bus before the first run. Swipe and you walk on; tap a
-/// part to say whether it is fine. It is the Bus tab of a driver, and with
-/// [pushed] a page of its own.
+/// part to say whether it is fine. It is the Bus tab of a driver, and one tap
+/// away from the wheel.
 class WalkPage extends StatefulWidget {
-  const WalkPage({super.key, this.pushed = false});
-  final bool pushed;
+  const WalkPage({super.key});
 
   @override
   State<WalkPage> createState() => _WalkPageState();
@@ -128,14 +127,14 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
     final done = transit.checksDone(_route.id);
     // A new run starts with nothing looked at.
     final at = _at ?? (done ? null : _next(null));
-    final height = SceneHome.heightOf(context, 440);
+    final over = ModalRoute.canPopOf(context) ?? false;
     final (line, below) = switch (null) {
-      _ when done => ('Fit to drive', trip.status == TripStatus.running ? 'Looked at before it left' : (widget.pushed ? 'The key turns now' : 'The key on Drive turns now')),
+      _ when done => ('Fit to drive', trip.status == TripStatus.running ? 'Looked at before it left' : (over ? 'The key turns now' : 'The key on Drive turns now')),
       _ when bad != null => ('Not fit to drive', '${bad.name} first'),
       _ when fine == 0 => ('Walk round it', '${all.length} things to look at. Swipe to walk on.'),
       _ => ('${all.length - fine} to go', '$fine looked at. Swipe to walk on.'),
     };
-    final headline = fitTitle(context, height: height, room: 178, of: (size) => SceneTitle(line, above: '${_route.name}, ${_route.bus}', below: below, ink: tone.ink, size: size));
+    final headline = SceneTitle(line, above: '${_route.name}, ${_route.bus}', below: below, ink: tone.ink, size: wheelSize, oneLine: true);
     final clear = SceneTitle.clearOf(context, headline);
     final scene = _scene(tone, hour, clear, trip);
     final children = [
@@ -143,7 +142,7 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
       Resize(
         child: Swap(
           child: at == null
-              ? _Done(key: const ValueKey('done'), pushed: widget.pushed, onAgain: () => _look(all.first))
+              ? _Done(key: const ValueKey('done'), over: over, onAgain: () => _look(all.first))
               : CheckCard(key: ValueKey(at), check: at, state: trip.checks[at.name], repair: at.jobIn(jobs, _route.bus), onFine: () => _fine(at), onWrong: (f) => _wrong(at, f)),
         ),
       ),
@@ -152,8 +151,7 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
       const SizedBox(height: 10),
       Text('The pump is only played here. No fuel moves.', textAlign: TextAlign.center, style: T.small.tint(context.hues.inkSoft)),
     ];
-    if (widget.pushed) return ScenePage(title: 'Walk round', headline: headline, ink: tone.ink, height: 440, picture: 0, scene: (_, _) => scene, children: children);
-    return SceneHome(title: 'Bus', height: 440, ink: tone.ink, headline: IgnorePointer(child: headline), scene: scene, children: children);
+    return SceneHome(title: over ? 'Walk round' : 'Bus', height: 440, ink: tone.ink, headline: headline, scene: scene, children: children);
   }
 
   Widget _scene(SkyTone tone, double hour, double clear, Trip trip) => GestureDetector(
@@ -260,17 +258,17 @@ class _Ring extends StatelessWidget {
   }
 }
 
-/// Everything is ticked. On the pushed page the way back leads to the key.
+/// Everything is ticked. Opened from the wheel, the way back leads to the key.
 class _Done extends StatelessWidget {
-  const _Done({super.key, required this.pushed, required this.onAgain});
-  final bool pushed;
+  const _Done({super.key, required this.over, required this.onAgain});
+  final bool over;
   final VoidCallback onAgain;
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('All ${Check.all.length} looked at, all fine.', style: T.title.size(24)),
         const SizedBox(height: 14),
-        if (pushed) CampusButton('Back to the wheel', icon: Icons.key_rounded, onTap: () => Navigator.of(context).maybePop()) else CampusButton('Walk round once more', icon: Icons.directions_walk_rounded, tone: Tone.quiet, onTap: onAgain),
+        if (over) CampusButton('Back to the wheel', icon: Icons.key_rounded, onTap: () => Navigator.of(context).maybePop()) else CampusButton('Walk round once more', icon: Icons.directions_walk_rounded, tone: Tone.quiet, onTap: onAgain),
       ]);
 }
 

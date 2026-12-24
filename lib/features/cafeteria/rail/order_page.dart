@@ -2,7 +2,6 @@ import '../../../core/core.dart';
 import '../kitchen/kitchen_light.dart';
 import '../kitchen/kitchen_scene.dart';
 import '../orders.dart';
-import 'kitchen_say.dart';
 import 'order_care.dart';
 import 'order_row.dart';
 
@@ -20,7 +19,7 @@ class OrderPage extends StatelessWidget {
     if (o == null) return const GonePage(title: 'Order', line: 'This ticket is no longer on the rail.', action: 'See the rail', link: AppLink(LinkKind.order));
     final hour = now.hour + now.minute / 60;
     final ink = KitchenLight(hour, dark: context.hues.dark).ink;
-    final headline = oneLineTitle(context, 'Token ${o.token}', above: nameOn(context.campus, o), below: _line(canteen, o, now), ink: ink);
+    final headline = SceneTitle('Token ${o.token}', above: nameOn(context.campus, o), below: _line(canteen, o, now), ink: ink, oneLine: true);
     void step() => canteen.advance(o.id);
     return ScenePage(
       title: 'Token ${o.token}',
@@ -28,8 +27,8 @@ class OrderPage extends StatelessWidget {
       picture: 200,
       ink: ink,
       edge: SceneEdge.flat,
-      headline: IgnorePointer(child: headline),
-      scene: (context, clear) => KitchenScene(orders: [if (o.live) o], clear: SceneTitle.clearOf(context, headline), hour: hour, now: now, served: canteen.servedToday, hint: o.status == OrderStatus.placed, onStep: (_) => step()),
+      headline: headline,
+      scene: (context, clear) => KitchenScene(orders: [if (o.live) o], clear: clear, hour: hour, now: now, served: canteen.servedToday, hint: o.status == OrderStatus.placed, onStep: (_) => step()),
       footer: o.live ? CampusButton(o.status.step, icon: o.status.stepIcon, onTap: step) : null,
       children: [
         const SizedBox(height: 22),

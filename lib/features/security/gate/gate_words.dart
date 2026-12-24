@@ -1,24 +1,5 @@
 import '../../../core/core.dart';
 import 'callers.dart';
-import 'scene/banyan.dart';
-
-/// The headline on the leaves. It shrinks a little rather than break, because
-/// the gate needs the room below it.
-SceneTitle gateTitle(BuildContext context, {required String line, String? above, String? below}) {
-  final width = MediaQuery.sizeOf(context).width - 2 * Gap.page;
-  final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15);
-  var size = 34.0;
-  while (size > 23) {
-    final p = TextPainter(text: TextSpan(text: line, style: T.hero.size(size)), textDirection: TextDirection.ltr, textScaler: scaler)..layout();
-    final fits = p.width <= width - 4;
-    p.dispose();
-    if (fits) break;
-    size -= 1;
-  }
-  // On a short phone the gate needs that line's room.
-  final short = MediaQuery.sizeOf(context).height < 740;
-  return SceneTitle(line, above: short ? null : above, below: below, ink: BanyanCrown.ink, size: size);
-}
 
 /// `Back by 2:20 pm`, `Back tomorrow at 1:20 am`.
 String dueBack(Outpass p, DateTime now) => sameDay(p.backBy, now) ? 'Back by ${Fmt.time(p.backBy)}' : 'Back ${Fmt.dayTimeIn(p.backBy, now)}';

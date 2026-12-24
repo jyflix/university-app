@@ -5,11 +5,9 @@ import '../plan/plan_ink.dart';
 import 'order.dart';
 
 /// The day of a technician: the campus as a blueprint with a pin for every
-/// open job, and the jobs in the order that makes sense. It is the first tab,
-/// and with [pushed] the page behind a link to the list.
+/// open job, and the jobs in the order that makes sense.
 class JobsPage extends StatefulWidget {
-  const JobsPage({super.key, this.pushed = false});
-  final bool pushed;
+  const JobsPage({super.key});
 
   @override
   State<JobsPage> createState() => _JobsPageState();
@@ -69,55 +67,52 @@ class _JobsPageState extends State<JobsPage> {
             ink: ink.line,
             size: short ? 27 : 32,
           );
-    final actions = [if (picked != null) SceneAction(Icons.zoom_out_map_rounded, 'Whole campus', () => _pick(null))];
-    final headline = _KeyedTitle(title);
-    Widget scene(double clear) => TweenAnimationBuilder(
-          tween: Tween(end: clear),
-          duration: context.motion(Moves.brisk),
-          curve: Moves.ease,
-          builder: (context, clear, _) => Blueprint(clear: clear, jobs: [...others, ...free, ...mine.reversed], next: next, here: here, picked: picked, onPick: _pick),
-        );
-    final children = [
-      Resize(
-        child: Swap(
-          up: 60,
-          child: picked == null
-              ? const SizedBox(width: double.infinity)
-              : Padding(key: ValueKey(picked.id), padding: const EdgeInsets.only(top: 12), child: _Card(picked, onOpen: () => _open(picked), onTake: () => _take(picked))),
-        ),
+    return SceneHome(
+      title: 'Jobs',
+      height: 456,
+      ink: ink.line,
+      edge: SceneEdge.torn,
+      actions: [if (picked != null) SceneAction(Icons.zoom_out_map_rounded, 'Whole campus', () => _pick(null))],
+      controller: _scroll,
+      // One headline passes upwards into the next.
+      headline: SceneHeadline(like: title, child: Swap(child: KeyedSubtree(key: ValueKey('${title.above}${title.line}'), child: title))),
+      scene: TweenAnimationBuilder(
+        tween: Tween(end: SceneTitle.clearOf(context, title)),
+        duration: context.motion(Moves.brisk),
+        curve: Moves.ease,
+        builder: (context, clear, _) => Blueprint(clear: clear, jobs: [...others, ...free, ...mine.reversed], next: next, here: here, picked: picked, onPick: _pick),
       ),
-      if (mine.isEmpty && free.isEmpty)
-        const Padding(padding: EdgeInsets.only(top: 30), child: EmptyState(title: 'No open jobs', line: 'When somebody asks for a repair, its pin drops onto the plan.'))
-      else ...[
-        SectionHead(mine.isEmpty ? 'Yours' : 'Yours, in this order', top: 20),
-        if (mine.isEmpty) Text('You have none. Pick one up below.', style: T.body.tint(context.hues.inkSoft)),
-        for (final (i, j) in mine.indexed) _JobRow(j, now: now, rule: i < mine.length - 1, onTap: () => _open(j), onPin: () => _pick(j)),
-        if (free.isNotEmpty) ...[
-          const SectionHead('Free to pick up'),
-          for (final (i, j) in free.indexed) _JobRow(j, now: now, rule: i < free.length - 1, onTap: () => _open(j), onPin: () => _pick(j), onTake: () => _take(j)),
+      children: [
+        Resize(
+          child: Swap(
+            up: 60,
+            child: picked == null
+                ? const SizedBox(width: double.infinity)
+                : Padding(key: ValueKey(picked.id), padding: const EdgeInsets.only(top: 12), child: _Card(picked, onOpen: () => _open(picked), onTake: () => _take(picked))),
+          ),
+        ),
+        if (mine.isEmpty && free.isEmpty)
+          const Padding(padding: EdgeInsets.only(top: 30), child: EmptyState(title: 'No open jobs', line: 'When somebody asks for a repair, its pin drops onto the plan.'))
+        else ...[
+          SectionHead(mine.isEmpty ? 'Yours' : 'Yours, in this order', top: 20),
+          if (mine.isEmpty) Text('You have none. Pick one up below.', style: T.body.tint(context.hues.inkSoft)),
+          for (final (i, j) in mine.indexed) _JobRow(j, now: now, rule: i < mine.length - 1, onTap: () => _open(j), onPin: () => _pick(j)),
+          if (free.isNotEmpty) ...[
+            const SectionHead('Free to pick up'),
+            for (final (i, j) in free.indexed) _JobRow(j, now: now, rule: i < free.length - 1, onTap: () => _open(j), onPin: () => _pick(j), onTake: () => _take(j)),
+          ],
+        ],
+        if (others.isNotEmpty) ...[
+          const SectionHead('With somebody else'),
+          for (final (i, j) in others.indexed) _JobRow(j, now: now, rule: i < others.length - 1, onTap: () => _open(j), onPin: () => _pick(j)),
+        ],
+        if (done.isNotEmpty) ...[
+          SectionHead(today.isEmpty ? 'Done lately' : 'Done today'),
+          for (final (i, j) in (today.isEmpty ? done.take(4).toList() : today).indexed) _DoneRow(j, now: now, rule: i < (today.isEmpty ? done.take(4) : today).length - 1, onTap: () => _open(j)),
         ],
       ],
-      if (others.isNotEmpty) ...[
-        const SectionHead('With somebody else'),
-        for (final (i, j) in others.indexed) _JobRow(j, now: now, rule: i < others.length - 1, onTap: () => _open(j), onPin: () => _pick(j)),
-      ],
-      if (done.isNotEmpty) ...[
-        SectionHead(today.isEmpty ? 'Done lately' : 'Done today'),
-        for (final (i, j) in (today.isEmpty ? done.take(4).toList() : today).indexed) _DoneRow(j, now: now, rule: i < (today.isEmpty ? done.take(4) : today).length - 1, onTap: () => _open(j)),
-      ],
-    ];
-    if (widget.pushed) return ScenePage(title: 'Jobs', headline: headline.child, ink: ink.line, edge: SceneEdge.torn, height: 456, picture: 200, actions: actions, controller: _scroll, scene: (_, clear) => scene(clear), children: children);
-    return SceneHome(title: 'Jobs', height: 456, ink: ink.line, edge: SceneEdge.torn, actions: actions, controller: _scroll, headline: headline, scene: scene(SceneTitle.clearOf(context, title)), children: children);
+    );
   }
-}
-
-/// A headline that passes upwards into the next one.
-class _KeyedTitle extends StatelessWidget {
-  const _KeyedTitle(this.child);
-  final SceneTitle child;
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(child: Swap(child: KeyedSubtree(key: ValueKey('${child.above}${child.line}'), child: child)));
 }
 
 /// The card of the pin you tapped.

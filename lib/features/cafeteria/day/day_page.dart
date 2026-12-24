@@ -1,6 +1,5 @@
 import '../../../core/core.dart';
 import '../kitchen/kitchen_light.dart';
-import '../rail/kitchen_say.dart';
 import 'day_sums.dart';
 import 'till_scene.dart';
 
@@ -27,19 +26,19 @@ class _DayPageState extends State<DayPage> {
     final at = best.indexWhere((b) => b.$1.id == _dish), picked = at < 0 ? 0 : at;
     final wait = averageWait(canteen, now);
     final hour = now.hour + now.minute / 60;
-    final headline = oneLineTitle(
-      context,
+    final headline = SceneTitle(
       canteen.servedToday == 0 ? 'Nobody served yet' : '${canteen.servedToday} served so far',
       above: Fmt.date(now),
       below: wait == null ? 'The till is still empty' : 'They waited ${wait.round()} min on average',
       ink: h.dark ? KitchenLight.cream : Hues.slipInk,
+      oneLine: true,
     );
     return SceneHome(
       title: 'The day',
       height: 470,
       ink: h.dark ? KitchenLight.cream : Hues.slipInk,
       edge: SceneEdge.flat,
-      headline: IgnorePointer(child: headline),
+      headline: headline,
       scene: TillScene(sold: best, takings: canteen.takingsToday, clear: SceneTitle.clearOf(context, headline), hour: hour, picked: picked, onPick: (i) => setState(() => _dish = best[i].$1.id)),
       children: [
         const SizedBox(height: 20),

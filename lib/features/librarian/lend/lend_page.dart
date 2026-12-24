@@ -69,17 +69,16 @@ class _LendPageState extends State<LendPage> {
       (_, null, final Book b) => ('Who takes it', shortTitle(b.title)),
       (_, final Person p, final Book b) => ('For ${p.first}', shortTitle(b.title)),
     };
-    final title = SceneTitle(line, above: University.library, below: below, ink: Colors.white, size: IssueDesk.headlineSize(context));
+    final title = SceneTitle(line, above: University.library, below: below, ink: Colors.white, oneLine: true);
     return ScenePage(
       title: 'Lend a book',
       height: 470,
-      picture: 0,
       edge: SceneEdge.flat,
       controller: _scroll,
       headline: title,
       scene: (context, clear) => IssueDesk(
         key: _desk,
-        height: SceneHome.heightOf(context, 470),
+        height: SceneHome.heightOf(context, height: 470, headline: title),
         clear: clear,
         queue: [if (who != null || book != null) LendJob(who, book, allowed: why == null)],
         onLend: _lend,

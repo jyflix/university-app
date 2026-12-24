@@ -1,6 +1,5 @@
 import '../../../core/core.dart';
 import '../big_button.dart';
-import '../fit_title.dart';
 import '../walk/walk_page.dart';
 import 'dash.dart';
 import 'delay_sheet.dart';
@@ -10,11 +9,10 @@ import 'stop_line.dart';
 /// One run of one bus. For whoever drives it, everything needed on the road is
 /// one large button; for everybody else it is a window to look through.
 ///
-/// It is the first tab of a driver, and with [pushed] a page of its own.
+/// It is the first tab of a driver, and a page of its own for the other buses.
 class TripView extends StatefulWidget {
-  const TripView(this.routeId, {super.key, this.pushed = false});
+  const TripView(this.routeId, {super.key});
   final String routeId;
-  final bool pushed;
 
   @override
   State<TripView> createState() => _TripViewState();
@@ -24,7 +22,7 @@ class _TripViewState extends State<TripView> {
   final _dash = GlobalKey<DashState>();
   TransitStore get _transit => context.campus.transit;
 
-  void _walk() => context.push(const WalkPage(pushed: true));
+  void _walk() => context.push(const WalkPage());
 
   void _arrive() {
     Buzz.thud(context);
@@ -46,22 +44,19 @@ class _TripViewState extends State<TripView> {
     final hour = now.hour + now.minute / 60;
     final ink = SkyTone.at(hour, dim: context.hues.dark ? .22 : 0).ink;
     final says = _say(transit, route, trip, now, mine);
-    final height = SceneHome.heightOf(context, 470);
-    final headline = fitTitle(context, height: height, room: 158, of: (size) => SceneTitle(says.line, above: '${route.name}, ${route.bus}', below: says.below, ink: ink, size: size));
+    final headline = SceneTitle(says.line, above: '${route.name}, ${route.bus}', below: says.below, ink: ink, size: wheelSize, oneLine: true);
     final queue = trip.status == TripStatus.parked ? [for (final p in transit.riders(route.id)) if (!trip.onBoard.contains(p.id)) p] : const <Person>[];
     final scene = RoadScene(route: route, trip: lookOf(transit, route.id), hour: hour, clear: SceneTitle.clearOf(context, headline), queue: queue, onBoard: mine ? _board : null);
     final start = trip.startedAt ?? transit.nextDeparture(route.id);
+    final over = ModalRoute.canPopOf(context) ?? false;
     final children = [
       const SizedBox(height: 4),
       if (mine) ..._controls(transit, route, trip) else _Driver(route),
       const SectionHead('The stops'),
       StopLine(route: route, trip: trip, start: start),
-      if (!widget.pushed) const _OtherBuses(),
+      if (!over) const _OtherBuses(),
     ];
-    if (widget.pushed) {
-      return ScenePage(title: '${route.name}, ${route.bus}', headline: IgnorePointer(child: headline), ink: ink, height: 470, picture: 0, scene: (_, _) => scene, children: children);
-    }
-    return SceneHome(title: 'Drive', height: 470, ink: ink, headline: IgnorePointer(child: headline), scene: scene, children: children);
+    return SceneHome(title: over ? '${route.name}, ${route.bus}' : 'Drive', height: 470, ink: ink, headline: headline, scene: scene, children: children);
   }
 
   ({String line, String below}) _say(TransitStore transit, BusRoute route, Trip trip, DateTime now, bool mine) {

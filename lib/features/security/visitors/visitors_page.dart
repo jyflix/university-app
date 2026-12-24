@@ -2,7 +2,6 @@ import '../../../core/core.dart';
 import '../gate/callers.dart';
 import '../parcels/shelf.dart';
 import '../parcels/shelf_page.dart';
-import '../scene_shell.dart';
 import 'ask_host_form.dart';
 import 'hook_board.dart';
 
@@ -24,12 +23,13 @@ class VisitorsPage extends StatelessWidget {
       ink: light.ink,
       size: 32,
     );
-    return SceneShell(
+    return SceneHome(
       title: 'Visitors',
       height: 440,
+      ink: light.ink,
       edge: SceneEdge.flat,
       headline: headline,
-      scene: (clear) => HookBoard(clear: clear, guests: due, onTake: (v) => _take(context, v)),
+      scene: HookBoard(clear: SceneTitle.clearOf(context, headline), guests: due, onTake: (v) => _take(context, v)),
       children: [
         const SizedBox(height: 18),
         CampusButton('Somebody not on the list', icon: Icons.person_add_alt_1_rounded, tone: Tone.quiet, onTap: () => context.push(const AskHostForm())),

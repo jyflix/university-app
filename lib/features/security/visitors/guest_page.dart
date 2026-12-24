@@ -55,7 +55,7 @@ class _GuestPageState extends State<GuestPage> {
     if (v == null) return const GonePage(title: 'Visitor', line: 'This pass was taken back.', action: 'See all visitors', link: AppLink(LinkKind.visitor));
     final host = context.campus.people.find(v.hostId) ?? context.campus.people.persona(Role.admin);
     final words = wordsForGuest(context, v, now);
-    final headline = gateTitle(context, line: words.line, above: 'Visitor ${v.code}', below: words.below);
+    final headline = SceneTitle(words.line, above: 'Visitor ${v.code}', below: words.below, ink: BanyanCrown.ink, oneLine: true);
     final caller = Caller.guest(v);
     final waits = v.status == VisitorStatus.expected || v.status == VisitorStatus.inside;
     return ScenePage(
@@ -63,7 +63,7 @@ class _GuestPageState extends State<GuestPage> {
       height: 430,
       picture: 200,
       ink: BanyanCrown.ink,
-      headline: IgnorePointer(child: headline),
+      headline: headline,
       controller: _scroll,
       scene: (context, clear) => GateScene(
         clear: clear,

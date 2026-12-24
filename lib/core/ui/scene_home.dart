@@ -33,7 +33,8 @@ enum SceneEdge {
 
 /// The first page of a role: a living scene on top that shows real things
 /// happening, then a short list. The scene moves slower than the list,
-/// stretches when pulled, and gives way to a small title bar.
+/// stretches when pulled, and gives way to a small title bar. Opened from a
+/// link over the tabs, the same page carries a way back in place of the face.
 class SceneHome extends StatelessWidget {
   const SceneHome({
     super.key,
@@ -42,6 +43,8 @@ class SceneHome extends StatelessWidget {
     required this.children,
     this.headline,
     this.height = 420,
+    this.share = _share,
+    this.picture = _picture,
     this.overlap = 0,
     this.ink = Colors.white,
     this.edge = SceneEdge.lawn,
@@ -50,7 +53,8 @@ class SceneHome extends StatelessWidget {
   });
 
   /// Fills the top of the screen, behind the status bar. It may handle its own
-  /// gestures. Its height is [height], more while the page is pulled down.
+  /// gestures. Its height is that of [heightOf], more while the page is pulled
+  /// down.
   final Widget scene;
 
   /// Usually a [SceneTitle], placed under the avatar.
@@ -63,6 +67,13 @@ class SceneHome extends StatelessWidget {
   /// Height of the scene on a normal phone. It shrinks on short screens.
   final double height;
 
+  /// The most of the screen the scene may take.
+  final double share;
+
+  /// Least room the picture gets below the headline. A long headline makes the
+  /// scene taller rather than the picture smaller.
+  final double picture;
+
   /// How far the first child rides up over the scene.
   final double overlap;
 
@@ -74,44 +85,59 @@ class SceneHome extends StatelessWidget {
   final List<SceneAction> actions;
   final ScrollController? controller;
 
+  static const _share = .54, _picture = 176.0;
+
   /// The scene height that will be used on this screen, for painters that need
   /// it before layout.
-  static double heightOf(BuildContext context, [double height = 420, double share = .54]) {
-    final size = MediaQuery.sizeOf(context);
-    return math.min(height, math.max(size.height * share, 300));
+  static double heightOf(BuildContext context, {double height = 420, double share = _share, double picture = _picture, Widget? headline}) {
+    final tall = math.min(height, math.max(MediaQuery.sizeOf(context).height * share, 300.0));
+    return headline == null ? tall : math.max(tall, SceneTitle.clearOf(context, headline) + picture);
   }
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-        color: context.hues.ground,
-        child: _SceneFrame(
-          scene: scene,
-          headline: headline,
-          title: title,
-          height: heightOf(context, height),
-          overlap: overlap,
-          ink: ink,
-          edge: edge,
-          actions: actions,
-          controller: controller,
-          leading: (context, _, _) => Press(
-            onTap: () => context.openLink(const AppLink(LinkKind.card)),
-            give: .9,
-            label: '${context.me.styled}, your campus card',
-            child: FaceAvatar.of(context.me, size: 44),
-          ),
-          trailing: (context, fill, ink) => RoundButton(
-            Icons.notifications_rounded,
-            label: 'Inbox',
-            badge: context.watch<InboxStore>().unread(context.me.id),
-            onTap: () => context.openLink(const AppLink(LinkKind.inbox)),
-            fill: fill,
-            ink: ink,
-          ),
-          children: children,
-        ),
-      );
+  Widget build(BuildContext context) {
+    final h = context.hues;
+    final over = ModalRoute.canPopOf(context) ?? false;
+    final page = TweenAnimationBuilder<double>(
+      tween: Tween(end: heightOf(context, height: height, share: share, picture: picture, headline: headline)),
+      duration: context.motion(Moves.brisk),
+      curve: Moves.ease,
+      builder: (context, height, _) => _SceneFrame(
+        scene: scene,
+        headline: headline,
+        title: title,
+        height: height,
+        overlap: overlap,
+        ink: ink,
+        edge: edge,
+        actions: actions,
+        controller: controller,
+        leading: over
+            ? _back
+            : (context, _, _) => Press(
+                  onTap: () => context.openLink(const AppLink(LinkKind.card)),
+                  give: .9,
+                  label: '${context.me.styled}, your campus card',
+                  child: FaceAvatar.of(context.me, size: 44),
+                ),
+        trailing: over
+            ? null
+            : (context, fill, ink) => RoundButton(
+                  Icons.notifications_rounded,
+                  label: 'Inbox',
+                  badge: context.watch<InboxStore>().unread(context.me.id),
+                  onTap: () => context.openLink(const AppLink(LinkKind.inbox)),
+                  fill: fill,
+                  ink: ink,
+                ),
+        children: children,
+      ),
+    );
+    return over ? Scaffold(backgroundColor: h.ground, body: page) : ColoredBox(color: h.ground, child: page);
+  }
 }
+
+Widget _back(BuildContext context, Color fill, Color ink) => RoundButton(Icons.arrow_back_rounded, label: 'Back', onTap: () => Navigator.of(context).maybePop(), fill: fill, ink: ink);
 
 /// A page opened over the tabs that starts with a scene. The same manners as
 /// [SceneHome], with a way back in place of the face.
@@ -123,8 +149,8 @@ class ScenePage extends StatelessWidget {
     required this.scene,
     required this.children,
     this.height = 410,
-    this.share = .54,
-    this.picture = 176,
+    this.share = SceneHome._share,
+    this.picture = SceneHome._picture,
     this.ink = Colors.white,
     this.edge = SceneEdge.lawn,
     this.spill = false,
@@ -168,7 +194,7 @@ class ScenePage extends StatelessWidget {
     final h = context.hues;
     final clear = SceneTitle.clearOf(context, headline);
     return TweenAnimationBuilder<Offset>(
-      tween: Tween(end: Offset(clear, math.max(SceneHome.heightOf(context, height, share), clear + picture))),
+      tween: Tween(end: Offset(clear, SceneHome.heightOf(context, height: height, share: share, picture: picture, headline: headline))),
       duration: context.motion(Moves.brisk),
       curve: Moves.ease,
       builder: (context, at, _) => Scaffold(
@@ -186,7 +212,7 @@ class ScenePage extends StatelessWidget {
               actions: actions,
               controller: controller,
               padBottom: footer == null,
-              leading: (context, fill, ink) => RoundButton(Icons.arrow_back_rounded, label: 'Back', onTap: () => Navigator.of(context).maybePop(), fill: fill, ink: ink),
+              leading: _back,
               children: children,
             ),
           ),
@@ -365,58 +391,95 @@ class _SceneFrameState extends State<_SceneFrame> {
   }
 }
 
-/// The large line on a scene, with a small line above and below.
+/// The large line on a scene, with a small line above and below. Touches go
+/// through it to the picture.
 class SceneTitle extends StatelessWidget {
-  const SceneTitle(this.line, {super.key, this.above, this.below, required this.ink, this.size = 34});
+  const SceneTitle(this.line, {super.key, this.above, this.below, required this.ink, this.size = 34, this.oneLine = false});
   final String line;
   final String? above;
   final String? below;
   final Color ink;
   final double size;
 
+  /// Writes [line] smaller rather than break it, where the picture starts right
+  /// below.
+  final bool oneLine;
+
   // Already large, and the picture below needs its room.
   static const _grow = 1.15;
   TextStyle get _aboveStyle => T.label.size(16);
-  TextStyle get _lineStyle => T.hero.size(size);
   TextStyle get _belowStyle => T.body.size(16).weight(520);
+  TextStyle _lineStyle(BuildContext context) {
+    if (!oneLine) return T.hero.size(size);
+    final p = _lay(context, line, T.hero.size(size), 1, double.infinity);
+    final room = _widthIn(context) - 4, wide = p.width;
+    p.dispose();
+    return T.hero.size(wide <= room ? size : math.max(21, size * room / wide));
+  }
+
+  static double _widthIn(BuildContext context) => MediaQuery.sizeOf(context).width - 2 * Gap.page;
+
+  static TextPainter _lay(BuildContext context, String text, TextStyle style, int lines, double width) =>
+      TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: _grow), maxLines: lines)..layout(maxWidth: width);
 
   /// Where a headline starts on a scene, measured from the top of the screen.
   static double topOf(BuildContext context) => _SceneFrame.bar(context) + 6;
 
   /// Where [headline] ends on a scene, measured from the top of the screen.
   /// The subject of the picture belongs below this line.
-  static double clearOf(BuildContext context, Widget headline) {
-    return topOf(context) + (headline is SceneTitle ? headline._heightIn(context, MediaQuery.sizeOf(context).width - 2 * Gap.page) : 86);
-  }
+  static double clearOf(BuildContext context, Widget headline) =>
+      topOf(context) +
+      switch (headline) {
+        final SceneTitle title => title._heightIn(context),
+        SceneHeadline(:final like) => like._heightIn(context),
+        _ => 86,
+      };
 
-  double _heightIn(BuildContext context, double width) {
-    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: _grow);
+  double _heightIn(BuildContext context) {
     double tall(String text, TextStyle style, int lines) {
-      final p = TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: lines)..layout(maxWidth: width);
+      final p = _lay(context, text, style, lines, _widthIn(context));
       final height = p.height;
       p.dispose();
       return height;
     }
 
-    return (above == null ? 0 : tall(above!, _aboveStyle, 1)) + 3 + tall(line, _lineStyle, 3) + (below == null ? 0 : 6 + tall(below!, _belowStyle, 2));
+    return (above == null ? 0 : tall(above!, _aboveStyle, 1)) + 3 + tall(line, _lineStyle(context), 3) + (below == null ? 0 : 6 + tall(below!, _belowStyle, 2));
   }
 
   @override
-  Widget build(BuildContext context) => Semantics(
+  Widget build(BuildContext context) {
+    final style = _lineStyle(context).tint(ink);
+    return IgnorePointer(
+      child: Semantics(
         header: true,
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: _grow,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             if (above != null) Text(above!, maxLines: 1, overflow: TextOverflow.ellipsis, style: _aboveStyle.tint(ink.withValues(alpha: .86))),
             const SizedBox(height: 3),
-            StretchText(line, style: _lineStyle.tint(ink)),
+            StretchText(line, style: style),
             if (below != null) ...[
               const SizedBox(height: 6),
               Text(below!, maxLines: 2, overflow: TextOverflow.ellipsis, style: _belowStyle.tint(ink.withValues(alpha: .88))),
             ],
           ]),
         ),
-      );
+      ),
+    );
+  }
+}
+
+/// A headline that does more than a [SceneTitle], such as fade or count, and
+/// takes about the room of one.
+class SceneHeadline extends StatelessWidget {
+  const SceneHeadline({super.key, required this.like, required this.child});
+
+  /// Measured in its place, see [SceneTitle.clearOf].
+  final SceneTitle like;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(child: child);
 }
 
 class _EdgePainter extends CustomPainter {

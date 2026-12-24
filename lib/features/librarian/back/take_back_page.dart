@@ -63,18 +63,17 @@ class _TakeBackPageState extends State<TakeBackPage> {
       (_, final Loan l) => ('Back from ${campus.people.byId(l.personId).first}', shortTitle(library.book(l.bookId).title)),
       _ => ('Take a book back', 'Find it by title or by reader'),
     };
-    final title = SceneTitle(line, above: University.library, below: below, ink: Colors.white, size: IssueDesk.headlineSize(context));
+    final title = SceneTitle(line, above: University.library, below: below, ink: Colors.white, oneLine: true);
     final fine = loan == null ? 0 : loan.fine(now);
     return ScenePage(
       title: 'Take a book back',
       height: 470,
-      picture: 0,
       edge: SceneEdge.flat,
       controller: _scroll,
       headline: title,
       scene: (context, clear) => IssueDesk(
         key: _desk,
-        height: SceneHome.heightOf(context, 470),
+        height: SceneHome.heightOf(context, height: 470, headline: title),
         clear: clear,
         queue: [if (loan != null) BackJob(loan, campus.people.byId(loan.personId), library.book(loan.bookId))],
         onLend: (_) {},

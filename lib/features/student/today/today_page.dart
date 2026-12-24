@@ -93,6 +93,7 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
         final hour = looking ?? _of(now);
         final at = looking == null ? now : dateOnly(now).add(Duration(minutes: (hour * 60).round()));
         final say = _say(context, classes, at, now, looking == null);
+        final usual = looking == null ? say : _say(context, classes, now, now, true);
         final ink = SkyTone.at(hour, dim: dim).ink;
         return SceneHome(
           title: 'Today',
@@ -115,7 +116,11 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
               child: DayScene(hour: hour, classes: classes, held: _held, hint: !_learned),
             ),
           ),
-          headline: IgnorePointer(child: SceneTitle(say.line, above: say.above, below: say.below, ink: ink)),
+          headline: SceneHeadline(
+            // The picture keeps its height while the sun is moved.
+            like: SceneTitle(usual.line, above: usual.above, below: usual.below, ink: ink),
+            child: SceneTitle(say.line, above: say.above, below: say.below, ink: ink),
+          ),
           children: _below,
         );
       },

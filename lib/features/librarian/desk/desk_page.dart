@@ -14,10 +14,7 @@ import 'late_books.dart';
 /// The librarian's desk. People step up with a reservation or a book to bring
 /// back, and both are dealt with by hand, right in the picture.
 class DeskPage extends StatefulWidget {
-  const DeskPage({super.key, this.pushed = false});
-
-  /// Opened over the tabs, so it needs a way back.
-  final bool pushed;
+  const DeskPage({super.key});
 
   @override
   State<DeskPage> createState() => _DeskPageState();
@@ -82,31 +79,34 @@ class _DeskPageState extends State<DeskPage> {
     final library = context.watch<LibraryStore>();
     final queue = _queue(now);
     final (line, below) = _say(queue, now);
-    final title = SceneTitle(line, above: University.library, below: below, ink: Colors.white, size: IssueDesk.headlineSize(context));
+    final title = SceneTitle(line, above: University.library, below: below, ink: Colors.white, oneLine: true);
     final job = queue.firstOrNull;
-    IssueDesk desk(double clear) => IssueDesk(
-          key: _desk,
-          height: SceneHome.heightOf(context, 470),
-          clear: clear,
-          queue: queue,
-          kept: [for (final j in queue.skip(1)) if (j is LendJob) j.book!],
-          onLend: _lend,
-          onBack: _takeBack,
-          onDone: (_) => setState(() => _news = null),
-          onGap: (loan) => context.openLink(AppLink(LinkKind.loan, loan.id)),
-          onBell: queue.length > 1 ? () => setState(() => _turn++) : null,
-        );
-    final children = [
-      const SizedBox(height: 18),
-      _Actions(job: job, busy: _news != null, onAct: () => unawaited(_desk.currentState?.act())),
-      KeptBooks(onCall: _call),
-      const LateBooks(),
-      DueSoon(library: library),
-    ];
-    if (widget.pushed) {
-      return ScenePage(title: 'Desk', height: 470, picture: 0, edge: SceneEdge.flat, controller: _scroll, headline: title, scene: (_, clear) => desk(clear), children: children);
-    }
-    return SceneHome(title: 'Desk', height: 470, edge: SceneEdge.flat, controller: _scroll, headline: title, scene: desk(SceneTitle.clearOf(context, title)), children: children);
+    return SceneHome(
+      title: 'Desk',
+      height: 470,
+      edge: SceneEdge.flat,
+      controller: _scroll,
+      headline: title,
+      scene: IssueDesk(
+        key: _desk,
+        height: SceneHome.heightOf(context, height: 470, headline: title),
+        clear: SceneTitle.clearOf(context, title),
+        queue: queue,
+        kept: [for (final j in queue.skip(1)) if (j is LendJob) j.book!],
+        onLend: _lend,
+        onBack: _takeBack,
+        onDone: (_) => setState(() => _news = null),
+        onGap: (loan) => context.openLink(AppLink(LinkKind.loan, loan.id)),
+        onBell: queue.length > 1 ? () => setState(() => _turn++) : null,
+      ),
+      children: [
+        const SizedBox(height: 18),
+        _Actions(job: job, busy: _news != null, onAct: () => unawaited(_desk.currentState?.act())),
+        KeptBooks(onCall: _call),
+        const LateBooks(),
+        DueSoon(library: library),
+      ],
+    );
   }
 }
 

@@ -39,7 +39,7 @@ class _PulsePageState extends State<PulsePage> {
       height: 470,
       ink: ink,
       edge: SceneEdge.flat,
-      headline: IgnorePointer(child: headline),
+      headline: headline,
       scene: ClockRoom(
         top: SceneTitle.clearOf(context, usual) + 8,
         clear: SceneTitle.clearOf(context, headline) + 8,

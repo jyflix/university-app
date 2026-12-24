@@ -107,7 +107,7 @@ class _GardenPageState extends State<GardenPage> {
         onLearned: () => setState(() => _learned = true),
         onWalk: (s) => setState(() => _here = s),
       ),
-      headline: IgnorePointer(child: headline),
+      headline: headline,
       children: [
         const SizedBox(height: 4),
         GrowthRail(counts: {for (final s in Stage.values) s: store.count(s)}, here: _here, onGo: (s) => _house.currentState?.walkTo(s)),

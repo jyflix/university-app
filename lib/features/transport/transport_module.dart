@@ -12,8 +12,8 @@ final transportModule = RoleModule(
     RoleTab(label: 'Bus', icon: Icons.fact_check_outlined, activeIcon: Icons.fact_check_rounded, builder: (_) => const WalkPage()),
   ],
   pageFor: (context, link) => switch (link) {
-    AppLink(kind: LinkKind.trip, id: null) => TripView(_mine(context).id, pushed: true),
-    AppLink(kind: LinkKind.trip, :final id?) when TransitStore.routes.any((r) => r.id == id) => TripView(id, pushed: true),
+    AppLink(kind: LinkKind.trip, id: null) => TripView(_mine(context).id),
+    AppLink(kind: LinkKind.trip, :final id?) when TransitStore.routes.any((r) => r.id == id) => TripView(id),
     AppLink(kind: LinkKind.trip) => const GonePage(title: 'No such route', line: 'This bus does not run any more.', action: 'Your own route', link: AppLink(LinkKind.trip)),
     _ => null,
   },

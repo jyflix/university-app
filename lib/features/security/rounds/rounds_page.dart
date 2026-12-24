@@ -39,7 +39,7 @@ class _Round extends StatelessWidget {
       title: 'Rounds',
       height: 455,
       ink: _ink,
-      headline: IgnorePointer(child: headline),
+      headline: headline,
       scene: TorchWalk(clear: SceneTitle.clearOf(context, headline), patrol: safety.patrol, onTag: (c) => _tag(context, c)),
       children: [
         const SizedBox(height: 12),

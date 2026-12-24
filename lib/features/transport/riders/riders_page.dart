@@ -1,6 +1,5 @@
 import '../../../core/core.dart';
 import '../big_button.dart';
-import '../fit_title.dart';
 import 'cabin.dart';
 import 'hop.dart';
 
@@ -69,18 +68,13 @@ class _RidersPageState extends State<RidersPage> {
     final on = trip.onBoard.length;
     final hour = now.hour + now.minute / 60, dim = context.hues.dark ? .22 : 0.0;
     final tone = SkyTone.at(hour, dim: dim);
-    final height = SceneHome.heightOf(context, 424);
-    final headline = fitTitle(
-      context,
-      height: height,
-      room: 168,
-      of: (size) => SceneTitle(
-        on == 0 ? 'Nobody is on yet' : (on >= riders.length ? 'All $on are on' : '$on of ${riders.length} are on'),
-        above: '${_route.name}, ${_route.bus}',
-        below: '${_route.seats - on} of ${_route.seats} seats are free',
-        ink: tone.ink,
-        size: size,
-      ),
+    final headline = SceneTitle(
+      on == 0 ? 'Nobody is on yet' : (on >= riders.length ? 'All $on are on' : '$on of ${riders.length} are on'),
+      above: '${_route.name}, ${_route.bus}',
+      below: '${_route.seats - on} of ${_route.seats} seats are free',
+      ink: tone.ink,
+      size: wheelSize,
+      oneLine: true,
     );
     final left = [for (final p in riders) if (!trip.onBoard.contains(p.id)) p];
     return SceneHome(
@@ -88,7 +82,7 @@ class _RidersPageState extends State<RidersPage> {
       height: 424,
       ink: tone.ink,
       edge: SceneEdge.flat,
-      headline: IgnorePointer(child: headline),
+      headline: headline,
       scene: LayoutBuilder(key: _cabin, builder: (context, box) {
         final at = _layout = CabinLayout(box.biggest, SceneTitle.clearOf(context, headline), riders.length);
         final time = Ambient.of(context);

@@ -35,7 +35,10 @@ class _MoneyPageState extends State<MoneyPage> {
       ink: Colors.white,
       edge: SceneEdge.flat,
       scene: PotScene(fill: _fill, hour: now.hour + now.minute / 60, top: MediaQuery.paddingOf(context).top + 74),
-      headline: IgnorePointer(child: _Balance(wallet.balance(ward.id), name: ward.first, below: lasts(wallet, ward.id, now))),
+      headline: SceneHeadline(
+        like: const SceneTitle('₹', above: 'In the pot', below: 'Lasts about\ntwo lines', ink: Colors.white, size: 48),
+        child: _Balance(wallet.balance(ward.id), name: ward.first, below: lasts(wallet, ward.id, now)),
+      ),
       children: [
         SendLine(fill: _fill, ward: ward),
         SectionHead(bills.isEmpty ? 'Bills' : 'To pay', action: 'All bills', onAction: () => context.push(const BillList())),

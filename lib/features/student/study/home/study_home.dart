@@ -61,14 +61,10 @@ class _StudyHomeState extends State<StudyHome> {
             ink: ink,
             edge: SceneEdge.torn,
             scene: FlowerScene(forecast: forecast, missed: _missed, picked: picked, onPick: _pick),
-            headline: IgnorePointer(
-              child: ValueListenableBuilder<double>(
-                valueListenable: _missed,
-                builder: (context, missed, _) {
-                  final say = _say(context, forecast, picked, missed.round());
-                  return SceneTitle(say.line, above: say.above, below: say.below, ink: ink, size: _fit(context, say.line));
-                },
-              ),
+            headline: SceneHeadline(
+              // The ruler under the picture must not move while it is slid.
+              like: _verdict(context, forecast, picked, 0, ink),
+              child: ValueListenableBuilder<double>(valueListenable: _missed, builder: (context, missed, _) => _verdict(context, forecast, picked, missed.round(), ink)),
             ),
             children: [
               MissRuler(key: ValueKey(picked), forecast: forecast, missed: _missed),
@@ -79,11 +75,9 @@ class _StudyHomeState extends State<StudyHome> {
       );
 }
 
-/// The largest title size that keeps [line] on one line, so it never reaches
-/// the flower.
-double _fit(BuildContext context, String line) {
-  final p = TextPainter(text: TextSpan(text: line, style: T.hero), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15))..layout();
-  return (34 * (MediaQuery.sizeOf(context).width - Gap.page * 2 - 4) / p.width).clamp(20, 34);
+SceneTitle _verdict(BuildContext context, Forecast f, String? picked, int missed, Color ink) {
+  final say = _say(context, f, picked, missed);
+  return SceneTitle(say.line, above: say.above, below: say.below, ink: ink, oneLine: true);
 }
 
 typedef _Say = ({String above, String line, String below});
