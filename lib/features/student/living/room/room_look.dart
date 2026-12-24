@@ -1,0 +1,177 @@
+import 'dart:math' as math;
+
+import '../../../../core/core.dart';
+
+/// The things in the room that open something.
+enum RoomThing { fan, gullak, tiffin, books, bill, parcel, roommate }
+
+/// What the painters need to know about Ira's room at one moment. Everything
+/// in it comes from a store.
+@immutable
+class RoomLook {
+  const RoomLook({
+    required this.hour,
+    required this.dark,
+    required this.fanAiling,
+    required this.fill,
+    required this.order,
+    required this.books,
+    required this.bills,
+    required this.parcels,
+    required this.roommate,
+    required this.roommateIn,
+    required this.tags,
+  });
+
+  final double hour;
+  final bool dark;
+
+  /// A repair for the fan is open.
+  final bool fanAiling;
+
+  /// How full the gullak is, 0 to 1.
+  final double fill;
+
+  /// Where the food order stands, or null when there is none.
+  final OrderStatus? order;
+
+  /// One per open loan: colour index, height, thickness, and due soon.
+  final List<(int, double, double, bool)> books;
+  final int bills;
+  final int parcels;
+  final Person? roommate;
+  final bool roommateIn;
+
+  /// The words on the paper tags.
+  final Map<RoomThing, String> tags;
+
+  /// Deep night. Whoever is in is asleep.
+  bool get asleep => hour >= 23 || hour < 6.5;
+
+  /// Everything the still layer shows. It repaints only when this changes.
+  Object get still => (hour, dark, order != null, Object.hashAll(books), bills, parcels, roommateIn);
+
+  @override
+  bool operator ==(Object other) =>
+      other is RoomLook &&
+      other.still == still &&
+      other.fanAiling == fanAiling &&
+      other.fill == fill &&
+      other.order == order &&
+      other.roommate == roommate &&
+      other.tags.length == tags.length &&
+      other.tags.entries.every((e) => tags[e.key] == e.value);
+
+  @override
+  int get hashCode => Object.hash(still, fanAiling, fill, order, roommate, tags.length);
+}
+
+/// How light falls in the room: daylight through the window, and the desk lamp
+/// after dark.
+@immutable
+class RoomLight {
+  RoomLight(double hour, {required this.dark, required this.lamp}) : sky = SkyTone.at(hour, dim: dark ? .2 : 0);
+
+  final SkyTone sky;
+  final bool dark;
+
+  /// 0 is off, 1 is on.
+  final double lamp;
+
+  double get night => sky.night;
+
+  /// [color] in this light. [near] is how close it stands to the lamp, 0 to 1.
+  Color on(Color color, [double near = 0]) {
+    final shade = math.max(night * (.42 + .34 * night), dark ? .3 : 0.0);
+    final lit = lamp * night * (.04 + .6 * near);
+    // Dusk is rose, night is violet.
+    final deep = Color.lerp(const Color(0xFF7A2C4E), const Color(0xFF17113A), night)!;
+    final base = Color.lerp(color, deep, (shade - lit).clamp(0.0, 1.0))!;
+    final warm = math.max(lamp * night * (.02 + .16 * near), sky.glow * .16);
+    return Color.lerp(base, const Color(0xFFFFB152), warm)!;
+  }
+
+  Color get wall => on(const Color(0xFFFFDDAE), .05);
+
+  /// Text on the wall, whichever of ink and white reads better.
+  Color get ink => wall.computeLuminance() > .2 ? const Color(0xFF241A20) : const Color(0xFFFFF8EC);
+
+  @override
+  bool operator ==(Object other) => other is RoomLight && other.sky == sky && other.lamp == lamp && other.dark == dark;
+
+  @override
+  int get hashCode => Object.hash(sky, lamp, dark);
+}
+
+/// Where everything stands, worked out from the size of the scene. The painters
+/// and the touch targets both read it.
+class RoomPlan {
+  RoomPlan(this.size, this.inset) {
+    final roof = inset + 172;
+    u = ((floor - roof) / 192).clamp(.58, 1.2);
+  }
+
+  final Size size;
+
+  /// Height of the status bar.
+  final double inset;
+
+  /// One drawing unit. Furniture grows with the wall it stands against.
+  late final double u;
+
+  double get w => size.width;
+
+  /// Where the wall meets the floor.
+  double get floor => size.height - 44;
+
+  Rect _box(double left, double bottom, double width, double height) => Rect.fromLTWH(left, floor - (bottom + height) * u, width, height * u);
+
+  Offset get fan => Offset(w / 2, inset + 27);
+
+  /// Half the width of the turning fan. It hangs between the portrait and the
+  /// inbox button.
+  double get fanReach => math.min(w / 2 - 74, 112);
+
+  Rect get window => _box(w * .4, 98, w * .275, 84);
+
+  /// Front edge of the desk top.
+  Rect get desk => _box(w * .375, 58, w * .455, 6);
+  double get deskTop => desk.top;
+
+  Rect get shelf => _box(w * .725, 122, w * .195, 5);
+  /// On the wall beside Ira's bed.
+  Rect get bill => Rect.fromLTWH(w * .075, lowerBed - 55 * u, 34 * u + 2, 43 * u);
+  Rect get door => _box(w * .915, 0, w * .2, 178);
+
+  /// The outer right post of the bunk bed.
+  double get post => w * .32;
+  double get upperBed => floor - 104 * u;
+  double get lowerBed => floor - 30 * u;
+
+  /// Foot of the desk lamp, and its shade.
+  Offset get lampFoot => Offset(w * .425, deskTop);
+  Offset get lampHead => lampFoot + Offset(16 * u, -47 * u);
+  Offset get cord => lampHead + Offset(-7 * u, 5 * u);
+
+  /// Middle of the foot of each thing on the desk.
+  Offset get gullak => Offset(w * .592, deskTop);
+  Offset get tiffin => Offset(w * .736, deskTop);
+  Offset get parcel => Offset(w * .895, floor + 12);
+
+  /// Where a finger lands for each thing, at least 44 across.
+  Rect target(RoomThing t) {
+    final r = switch (t) {
+      RoomThing.fan => Rect.fromCenter(center: fan + const Offset(0, 14), width: fanReach * 2, height: 68),
+      RoomThing.gullak => Rect.fromCenter(center: gullak - Offset(0, 24 * u), width: 50 * u, height: 62 * u),
+      RoomThing.tiffin => Rect.fromCenter(center: tiffin - Offset(0, 20 * u), width: 42 * u, height: 54 * u),
+      RoomThing.books => Rect.fromLTRB(shelf.left, shelf.top - 46 * u, shelf.right, shelf.bottom),
+      RoomThing.bill => bill.inflate(4),
+      RoomThing.parcel => Rect.fromCenter(center: parcel - Offset(0, 14 * u), width: 58 * u, height: 48 * u),
+      RoomThing.roommate => Rect.fromLTRB(0, upperBed - 48 * u, post, upperBed + 16 * u),
+    };
+    return Rect.fromCenter(center: r.center, width: math.max(44, r.width), height: math.max(44, r.height));
+  }
+}
+
+/// A thin strip of steel light, used on everything metal.
+const steelTones = (Color(0xFFDDE3EA), Color(0xFFB4BEC9), Color(0xFF8792A0), Color(0xFFF8FBFD));

@@ -1,5 +1,20 @@
 import '../../../core/core.dart';
+import 'card/card_page.dart';
+import 'help/alert_page.dart';
+import 'help/sos_page.dart';
+import 'inbox/inbox_page.dart';
+import 'messages/thread_page.dart';
+import 'messages/threads_page.dart';
+import 'settings/settings_page.dart';
 
 /// Pages that belong to whoever holds the phone: card, inbox, messages,
 /// settings, requests and help.
-Widget? mePage(BuildContext context, AppLink link) => null;
+Widget? mePage(BuildContext context, AppLink link) => switch (link.kind) {
+      LinkKind.card => const CardPage(),
+      LinkKind.inbox => const InboxPage(),
+      LinkKind.thread => link.id == null ? const ThreadsPage() : ThreadPage(id: link.id),
+      LinkKind.settings => const SettingsPage(),
+      LinkKind.sos => const SosPage(),
+      LinkKind.alert => switch (link.id) { final id? => AlertPage(id: id), _ => const SosPage() },
+      _ => null,
+    };

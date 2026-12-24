@@ -1,0 +1,28 @@
+import '../../../../core/core.dart';
+
+/// Slips one below the other, each opening its own page.
+class SlipList extends StatelessWidget {
+  const SlipList(this.kind, this.items, {super.key, required this.title, this.top = Gap.section});
+  final String kind;
+
+  /// (id, compact slip)
+  final List<(String, Widget)> items;
+  final String title;
+  final double top;
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionHead(title, top: top),
+      for (final (i, (id, slip)) in items.indexed)
+        Padding(
+          padding: EdgeInsets.only(bottom: i == items.length - 1 ? 0 : 12),
+          child: Appear(
+            index: i,
+            child: Press(onTap: () => context.openLink(AppLink(kind, id)), give: .98, child: SlipHero(id: '$kind-$id', child: slip)),
+          ),
+        ),
+    ]);
+  }
+}

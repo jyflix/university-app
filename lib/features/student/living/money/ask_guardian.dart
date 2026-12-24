@@ -1,0 +1,78 @@
+import '../../../../core/core.dart';
+
+/// The person who fills this student's wallet and pays the bills.
+Person guardianOf(BuildContext context) => context.campus.people.find(context.me.guardianId) ?? context.campus.people.persona(Role.guardian);
+
+/// Writes to the guardian, and says so.
+void _write(BuildContext context, String text) {
+  final chat = context.campus.chat;
+  final me = context.me, to = guardianOf(context);
+  chat.send(chat.between(me.id, to.id).id, me.id, text);
+  say(context, 'Sent to ${to.name}', icon: Icons.chat_bubble_rounded);
+}
+
+/// Picks an amount and asks the guardian for it. True when it was sent.
+Future<bool> askForMoney(BuildContext context, {int amount = 500}) async {
+  final to = guardianOf(context);
+  final picked = await showCampusSheet<int>(
+    context,
+    title: 'Ask ${to.first} for money',
+    lead: 'They get a message, and can add it to your wallet from there.',
+    builder: (_) => _Amounts(amount: amount, verb: 'Ask for'),
+  );
+  if (picked == null || !context.mounted) return false;
+  _write(context, 'Could you add ${Fmt.rupees(picked)} to my canteen wallet? It has ${Fmt.rupees(context.campus.wallet.balance(context.me.id))} left.');
+  return true;
+}
+
+/// Asks the guardian to pay one bill.
+void askToPay(BuildContext context, Invoice bill) => _write(context, '${bill.title} is ${Fmt.rupees(bill.amount)}, due on ${Fmt.date(bill.due)}. Could you pay it?');
+
+/// Asks the guardian, who sets the daily limit, for a higher one.
+void askForLimit(BuildContext context) => _write(context, 'Could you raise my daily limit? It is ${Fmt.rupees(context.campus.wallet.dailyLimit(context.me.id))} now, and today needs more.');
+
+/// Adds money without asking anybody. Nothing real is charged.
+Future<void> addByUpi(BuildContext context) async {
+  final me = context.me;
+  final wallet = context.campus.wallet;
+  final picked = await showCampusSheet<int>(
+    context,
+    title: 'Add your own money',
+    lead: 'This is a practice payment. No bank is asked and nothing is charged.',
+    builder: (_) => const _Amounts(amount: 200, verb: 'Add', slide: true),
+  );
+  if (picked != null) wallet.topUp(me.id, picked, byId: me.id);
+}
+
+class _Amounts extends StatefulWidget {
+  const _Amounts({required this.amount, required this.verb, this.slide = false});
+  final int amount;
+  final String verb;
+  final bool slide;
+
+  @override
+  State<_Amounts> createState() => _AmountsState();
+}
+
+class _AmountsState extends State<_Amounts> {
+  late int _amount = widget.amount;
+
+  void _done() => Navigator.pop(context, _amount);
+
+  @override
+  Widget build(BuildContext context) {
+    final label = '${widget.verb} ${Fmt.rupees(_amount)}';
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: RollingNumber(_amount, prefix: '₹', style: T.figureLarge)),
+        RoundButton(Icons.remove_rounded, label: '50 less', onTap: _amount > 50 ? () => setState(() => _amount -= 50) : null),
+        const SizedBox(width: 8),
+        RoundButton(Icons.add_rounded, label: '50 more', onTap: _amount < 5000 ? () => setState(() => _amount += 50) : null),
+      ]),
+      const SizedBox(height: 16),
+      ChoiceWrap(options: {for (final a in const [100, 200, 500, 1000, 2000]) a: Fmt.rupees(a)}, isOn: (a) => a == _amount, onTap: (a) => setState(() => _amount = a)),
+      const SizedBox(height: 22),
+      if (widget.slide) SlideToAct(label: 'Slide to ${label.toLowerCase()}', onDone: _done, reset: false) else CampusButton(label, icon: Icons.send_rounded, onTap: _done),
+    ]);
+  }
+}

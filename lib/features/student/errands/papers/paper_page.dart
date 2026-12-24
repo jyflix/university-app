@@ -1,0 +1,87 @@
+import 'package:flutter/services.dart';
+
+import '../../../../core/core.dart';
+import 'held_paper.dart';
+import 'paper_form.dart';
+
+/// One paper. While it waits it lies on the registrar's desk; once sealed it
+/// is yours to hold.
+class PaperPage extends StatelessWidget {
+  const PaperPage({super.key, required this.id});
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = context.watch<PaperStore>().byId(id);
+    final now = context.watchNow();
+    final h = context.hues;
+    final people = context.campus.people;
+    final registrar = people.persona(Role.admin);
+    final sealed = r.status == PaperStatus.sealed, refused = r.status == PaperStatus.refused;
+    return CampusPage(
+      title: r.kind.label,
+      lead: switch (r.status) {
+        PaperStatus.asked => 'It lies on ${registrar.styled}’s desk in the Clock Tower.',
+        PaperStatus.sealed => 'Drag it sideways and the gold catches the light.',
+        PaperStatus.refused => '${registrar.styled} said no.',
+      },
+      footer: sealed ? CampusButton('Share', icon: Icons.ios_share_rounded, onTap: () => _share(context, r)) : null,
+      children: [
+        const SizedBox(height: 6),
+        Swap(
+          child: sealed
+              ? HeldPaper(r, key: const ValueKey('sealed'), onOpen: () => Buzz.tap(context))
+              : PaperSlip(r, key: const ValueKey('paper'), lift: .6),
+        ),
+        const SizedBox(height: 26),
+        Hands([
+          Hand(people.byId(r.studentId), 'Asked', r.at),
+          Hand(registrar, sealed ? 'Sealed' : (refused ? 'Refused' : 'Seals it'), r.decidedAt, stopped: refused),
+        ]),
+        const SizedBox(height: 20),
+        if (r.status == PaperStatus.asked) ...[Handoff(to: Role.admin, doing: 'to seal it', link: AppLink(LinkKind.paper, r.id)), const SizedBox(height: 14)],
+        if (refused) ...[
+          Text('Visit the Clock Tower office to talk about it, or ask again.', style: T.body.tint(h.inkSoft)),
+          const SizedBox(height: 16),
+          Builder(builder: (button) => CampusButton('Ask again', icon: Icons.edit_rounded, onTap: () => button.pushPaper(PaperForm(r.kind), paper: Paper.white))),
+          const SizedBox(height: 14),
+        ],
+        if (r.kind != PaperKind.nameChange) Fact(r.kind == PaperKind.idCard ? 'Old card' : 'For', r.why),
+        Fact('Asked', '${Fmt.day(r.at, now)} at ${Fmt.time(r.at)}'),
+        Fact('Serial', r.serial),
+      ],
+    );
+  }
+
+  void _share(BuildContext context, PaperRequest r) {
+    final guardian = context.campus.people.find(context.me.guardianId);
+    showCampusSheet<void>(
+      context,
+      title: 'Share this paper',
+      lead: 'Sending is simulated. Nothing leaves this phone.',
+      builder: (sheet) => Column(children: [
+        if (guardian != null)
+          CampusRow(
+            leading: FaceAvatar.of(guardian),
+            title: guardian.name,
+            sub: 'Would get a copy',
+            onTap: () {
+              Navigator.pop(sheet);
+              say(context, 'Simulated: ${guardian.first} would have a copy now', icon: Icons.ios_share_rounded, paper: Paper.white);
+            },
+          ),
+        CampusRow(
+          leading: const GlyphDisc(Icons.tag_rounded),
+          title: 'Copy the serial',
+          sub: '${r.serial}, to paste into a form',
+          rule: false,
+          onTap: () {
+            Clipboard.setData(ClipboardData(text: r.serial));
+            Navigator.pop(sheet);
+            say(context, '${r.serial} copied', icon: Icons.content_copy_rounded, paper: Paper.white);
+          },
+        ),
+      ]),
+    );
+  }
+}

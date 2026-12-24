@@ -1,0 +1,222 @@
+import '../../../core/core.dart';
+import '../kite/kite_scene.dart';
+import '../kite/ward_day.dart';
+import 'day_line.dart';
+import 'kite_chart.dart';
+import 'tug.dart';
+import 'write_to.dart';
+
+/// The guardian's first tab: how the student's day is going, without calling.
+class IraPage extends StatefulWidget {
+  const IraPage({super.key});
+
+  @override
+  State<IraPage> createState() => _IraPageState();
+}
+
+class _IraPageState extends State<IraPage> {
+  final _string = KiteString();
+
+  void _tug() {
+    final campus = context.campus;
+    final day = WardDay.read(campus, context.ward, campus.clock.now);
+    final tug = Tug.read(context, day);
+    if (!tug.ready) return say(context, '${day.ward.first} had one ${Fmt.ago(tug.last!, campus.clock.now)}. Let the string rest.', icon: Icons.air_rounded);
+    final me = context.me;
+    _string.send(() => tug.send(campus, me, day.ward));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = context.watchNow();
+    final day = WardDay.watch(context);
+    final tug = Tug.watch(context, day);
+    final hour = now.hour + now.minute / 60;
+    final ink = SkyTone.at(hour, dim: context.hues.dark ? .22 : 0).ink;
+    final tall = SceneHome.heightOf(context, 470);
+    final title = SceneTitle(day.line, above: '${Fmt.greeting(hour)}, ${context.me.first}', below: day.below, ink: ink, size: tall < 400 ? 28 : 34);
+    return SceneHome(
+      title: day.ward.first,
+      height: 470,
+      ink: ink,
+      edge: SceneEdge.flat,
+      scene: KiteScene(height: tall, day: day, hour: hour, string: _string, headline: title, hint: tug.ready, onTug: _tug),
+      headline: IgnorePointer(child: title),
+      children: [
+        const _ToSign(),
+        _TugLine(day: day, tug: tug, onTug: _tug),
+        SectionHead('${day.ward.first}’s day', top: 22),
+        DayLine(day.marks),
+        const _Standing(),
+        const _Exams(),
+        const _Results(),
+        const SectionHead('Write to'),
+        const PeopleToAsk(),
+        const SizedBox(height: 18),
+        CampusButton('I am coming to visit', tone: Tone.quiet, icon: Icons.directions_car_filled_rounded, onTap: () => context.openLink(const AppLink(LinkKind.visitor))),
+      ],
+    );
+  }
+}
+
+/// The pass that is moving now. One that needs a signature says so.
+class _ToSign extends StatelessWidget {
+  const _ToSign();
+
+  @override
+  Widget build(BuildContext context) {
+    final pass = context.watch<OutpassStore>().activeOf(context.ward.id);
+    if (pass == null) return const SizedBox.shrink();
+    final mine = pass.status == PassStatus.requested;
+    void open() => context.openLink(AppLink(LinkKind.outpass, pass.id));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionHead(mine ? 'Needs your signature' : 'Outpass', top: 22, action: 'All passes', onAction: () => context.openLink(const AppLink(LinkKind.outpass))),
+      Press(onTap: open, give: .98, child: SlipHero(id: '${LinkKind.outpass}-${pass.id}', child: OutpassSlip(pass, compact: true))),
+      if (mine) ...[const SizedBox(height: 12), CampusButton('Read and sign', icon: Icons.draw_rounded, onTap: open)],
+    ]);
+  }
+}
+
+/// The button that does what pulling the kite does.
+class _TugLine extends StatelessWidget {
+  const _TugLine({required this.day, required this.tug, required this.onTug});
+  final WardDay day;
+  final Tug tug;
+  final VoidCallback onTug;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.hues;
+    final name = day.ward.first;
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Row(children: [
+        Expanded(
+          child: Swap(
+            child: Text(
+              key: ValueKey(tug.ready),
+              !tug.ready
+                  ? '“${tug.text.replaceAll('.', '')}” reached $name at ${Fmt.time(tug.last!)}.'
+                  : tug.night
+                      ? 'The kite is down. The lamp on the hill is $name’s.'
+                      : 'Pull the kite and let go. $name feels it, no need to answer.',
+              style: T.body.tint(h.inkSoft),
+            ),
+          ),
+        ),
+        const SizedBox(width: 14),
+        CampusButton(tug.night ? 'Say good night' : 'Tug the string', small: true, wide: false, tone: Tone.quiet, onTap: tug.ready ? onTug : null),
+      ]),
+    );
+  }
+}
+
+/// Attendance against the exam line.
+class _Standing extends StatelessWidget {
+  const _Standing();
+
+  @override
+  Widget build(BuildContext context) {
+    final ward = context.ward;
+    final store = context.watch<AttendanceStore>();
+    if (store.tallies(ward.id).isEmpty) return const SizedBox.shrink();
+    final low = store.tallies(ward.id).values.where((t) => t.rate < University.attendanceBar).length;
+    final bar = Fmt.percent(University.attendanceBar);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionHead('Attendance', action: 'All of it', onAction: () => context.openLink(const AppLink(LinkKind.register))),
+      Text(
+        low == 0 ? '${Fmt.percent(store.overall(ward.id))} in all, and every course is over the $bar an exam asks for.' : '${Fmt.percent(store.overall(ward.id))} in all. ${low == 1 ? 'One course is' : '$low courses are'} under the $bar an exam asks for.',
+        style: T.body.tint(context.hues.inkSoft),
+      ),
+      const SizedBox(height: 8),
+      KiteChart(ward.id),
+    ]);
+  }
+}
+
+/// The next exams, soonest first.
+class _Exams extends StatefulWidget {
+  const _Exams();
+
+  @override
+  State<_Exams> createState() => _ExamsState();
+}
+
+class _ExamsState extends State<_Exams> {
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = context.watchNow();
+    final exams = [for (final e in context.watch<ExamStore>().exams) if (e.start.isAfter(now)) e];
+    if (exams.isEmpty) return const SizedBox.shrink();
+    Widget row(Exam e, bool rule) => _ExamRow(e, now, rule: rule);
+    return Column(children: [
+      SectionHead('Exams', action: exams.length < 3 ? null : (_all ? 'Fewer' : 'All ${exams.length}'), onAction: () => setState(() => _all = !_all)),
+      for (final (i, e) in exams.take(2).indexed) row(e, _all || i == 0),
+      if (exams.length > 2) Fold(open: _all, child: Column(children: [for (final e in exams.skip(2)) row(e, e != exams.last)])),
+    ]);
+  }
+}
+
+class _ExamRow extends StatelessWidget {
+  const _ExamRow(this.e, this.now, {required this.rule});
+  final Exam e;
+  final DateTime now;
+  final bool rule;
+
+  @override
+  Widget build(BuildContext context) => CampusRow(
+        leading: SizedBox(
+          width: 46,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${e.start.day}', style: T.figure.size(25)),
+            Text(Fmt.month(e.start), style: T.tiny.tint(context.hues.inkSoft)),
+          ]),
+        ),
+        title: context.campus.timetable.course(e.code).name,
+        sub: '${Fmt.weekday(e.start)} ${Fmt.time(e.start)}, ${e.hall}, seat ${e.seat}',
+        trailing: Text(Fmt.until(e.start, now), style: T.small.tint(context.hues.inkSoft)),
+        rule: rule,
+      );
+}
+
+/// The latest results, once the student has opened them.
+class _Results extends StatelessWidget {
+  const _Results();
+
+  @override
+  Widget build(BuildContext context) {
+    final exams = context.watch<ExamStore>();
+    final last = ExamStore.terms.where((t) => exams.opened(t.id)).lastOrNull;
+    final sealed = ExamStore.terms.where((t) => !exams.opened(t.id)).lastOrNull;
+    final name = context.ward.first;
+    return Column(children: [
+      SectionHead('Results', action: 'All of them', onAction: () => context.openLink(const AppLink(LinkKind.result))),
+      if (sealed != null)
+        CampusRow(
+          leading: const _Envelope(),
+          title: '${sealed.name} is out',
+          sub: '$name has not opened it yet. You will see it once they do.',
+          rule: last != null,
+          onTap: () => context.openLink(AppLink(LinkKind.result, sealed.id)),
+        ),
+      if (last != null)
+        CampusRow(
+          leading: SizedBox(width: 46, child: Text(last.sgpa.toStringAsFixed(1), style: T.figure.size(25))),
+          title: last.name,
+          sub: 'Out of 10, over ${Fmt.plural(last.grades.length, 'course')}',
+          rule: false,
+          onTap: () => context.openLink(AppLink(LinkKind.result, last.id)),
+        ),
+    ]);
+  }
+}
+
+/// A result nobody has opened.
+class _Envelope extends StatelessWidget {
+  const _Envelope();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(width: 46, child: Align(alignment: Alignment.centerLeft, child: Icon(Icons.mail_rounded, size: 27, color: context.hues.bloomText)));
+}

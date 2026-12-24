@@ -1,0 +1,182 @@
+import 'dart:math' as math;
+
+import '../../../../core/core.dart';
+import '../hold_then.dart';
+import '../solid_button.dart';
+import 'bell.dart';
+import 'fit_words.dart';
+import 'safe_field.dart';
+
+/// Reds of the takeover, the same by day and by night.
+const slabRed = Color(0xFFC4231A);
+const slabDeep = Color(0xFF6E0F0C);
+const slabClear = Color(0xFF12613F);
+
+/// The message itself, before you have answered it.
+class AlarmFace extends StatelessWidget {
+  const AlarmFace({super.key, required this.emergency, required this.onSafe, required this.onHelp});
+  final Emergency emergency;
+  final VoidCallback onSafe;
+  final VoidCallback onHelp;
+
+  @override
+  Widget build(BuildContext context) {
+    final by = context.campus.people.byId(emergency.byId);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Align(alignment: Alignment.centerLeft, child: AlarmBell(size: MediaQuery.sizeOf(context).height < 740 ? 84 : 124, ink: Colors.white, shade: slabDeep)),
+      const SizedBox(height: 14),
+      Expanded(child: Semantics(header: true, child: FitWords(emergency.message, ink: Colors.white))),
+      const SizedBox(height: 14),
+      _From(by, emergency),
+      const SizedBox(height: 18),
+      // The slab is the same red by day and by night, so its slider is too.
+      Theme(
+        data: campusTheme(context.me.role, Brightness.light),
+        child: SlideToAct(label: 'I am safe', color: slabDeep, ink: Colors.white, onDone: onSafe, reset: false),
+      ),
+      const SizedBox(height: 8),
+      Press(
+        onTap: onHelp,
+        child: Container(constraints: const BoxConstraints(minHeight: 48), alignment: Alignment.center, child: Text('I need help', style: T.label.size(16.5).tint(Colors.white))),
+      ),
+    ]);
+  }
+}
+
+class _From extends StatelessWidget {
+  const _From(this.by, this.emergency);
+  final Person by;
+  final Emergency emergency;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+        child: Row(children: [
+          FaceAvatar.of(by, size: 48),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(by.styled, style: T.lead.tint(Colors.white)),
+              const SizedBox(height: 1),
+              Text('${by.title}, ${Fmt.time(emergency.at)}', style: T.small.tint(Colors.white)),
+            ]),
+          ),
+        ]),
+      );
+}
+
+/// After you have answered: how many are safe, one flower each. Whoever sent
+/// the message ends it from here.
+class SafeFace extends StatelessWidget {
+  const SafeFace({super.key, required this.emergency, required this.count, required this.onAside, required this.onStandDown});
+  final Emergency emergency;
+  final int count;
+  final VoidCallback onAside;
+
+  /// Null for everybody but the sender.
+  final VoidCallback? onStandDown;
+
+  @override
+  Widget build(BuildContext context) {
+    final all = context.campus.people.all.length;
+    final short = MediaQuery.sizeOf(context).height < 740;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Semantics(
+        liveRegion: true,
+        label: '$count of $all people are safe',
+        child: ExcludeSemantics(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.1,
+              child: RollingNumber(count, fromZero: true, style: T.style(short ? 96 : 132, 780, width: 84, height: .9, track: -3, tabular: true).tint(Colors.white)),
+            ),
+            const SizedBox(height: 4),
+            Text('of $all people are safe${onStandDown == null ? ', and you are one of them' : ''}', style: T.title.tint(Colors.white)),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 18),
+      Expanded(child: SafeField(safe: emergency.safe, me: context.me.id)),
+      const SizedBox(height: 18),
+      Text(emergency.message, maxLines: short ? 2 : 4, overflow: TextOverflow.ellipsis, style: T.body.size(16).tint(Colors.white)),
+      const SizedBox(height: 16),
+      if (onStandDown case final end?) ...[
+        HoldThen(label: 'Tell everyone it is over', color: Colors.white, ink: slabDeep, onDone: end),
+        const SizedBox(height: 8),
+        Press(
+          onTap: onAside,
+          child: Container(constraints: const BoxConstraints(minHeight: 48), alignment: Alignment.center, child: Text('Put it aside', style: T.label.size(16.5).tint(Colors.white))),
+        ),
+      ] else
+        SolidButton('Put it aside', icon: Icons.vertical_align_top_rounded, fill: Colors.white, ink: slabDeep, onTap: onAside),
+    ]);
+  }
+}
+
+/// What stays at the top of every screen while the emergency goes on.
+class SlabBar extends StatelessWidget {
+  const SlabBar({super.key, required this.emergency, required this.count, required this.onOpen});
+  final Emergency emergency;
+  final int count;
+  final VoidCallback onOpen;
+
+  static const height = 48.0;
+
+  @override
+  Widget build(BuildContext context) => Press(
+        onTap: onOpen,
+        give: .99,
+        label: 'Emergency. ${emergency.message}. $count people are safe',
+        hint: 'Opens the message',
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.15,
+          child: SizedBox(
+            height: height,
+            child: Row(children: [
+              const AlarmBell(size: 26, ink: Colors.white, shade: slabDeep),
+              const SizedBox(width: 12),
+              Expanded(child: Text(emergency.message, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.tint(Colors.white))),
+              const SizedBox(width: 12),
+              RollingNumber(count, style: T.figure.size(18).tint(Colors.white), suffix: ' safe'),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// Said to everyone when it is over, before the slab leaves.
+class ClearFace extends StatelessWidget {
+  const ClearFace({super.key, required this.small});
+
+  /// Only the bar is left to say it on.
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) {
+    const line = 'You can go back to what you were doing.';
+    if (small) return const _Said('All clear. $line');
+    return Semantics(
+      liveRegion: true,
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Blossom(RoleLook.of(context.me.role).flower, size: math.min(190, MediaQuery.sizeOf(context).width * .46), sway: true),
+        const SizedBox(height: 26),
+        StretchText('All clear', style: T.display.tint(Colors.white)),
+        const SizedBox(height: 8),
+        Text(line, style: T.title.size(21).tint(Colors.white)),
+      ]),
+    );
+  }
+}
+
+class _Said extends StatelessWidget {
+  const _Said(this.line);
+  final String line;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        liveRegion: true,
+        child: SizedBox(
+          height: SlabBar.height,
+          child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.1, child: Align(alignment: Alignment.centerLeft, child: Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.tint(Colors.white)))),
+        ),
+      );
+}

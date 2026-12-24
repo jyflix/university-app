@@ -1,0 +1,209 @@
+import '../../../../core/core.dart';
+import '../events/poster.dart';
+import '../map/place_now.dart';
+import '../people/people_page.dart';
+import '../people/person_sheet.dart';
+
+/// Looks like a search field on the Campus tab, and opens the search page.
+class SearchDoor extends StatelessWidget {
+  const SearchDoor({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.hues;
+    return Press(
+      onTap: () => Navigator.of(context).push(PageRouteBuilder<void>(
+        transitionDuration: context.motion(const Duration(milliseconds: 260)),
+        reverseTransitionDuration: context.motion(const Duration(milliseconds: 180)),
+        pageBuilder: (_, _, _) => const SearchPage(),
+        transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
+      )),
+      label: 'Search the campus',
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: ShapeDecoration(color: h.well, shape: Corners.soft(Corners.control)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+            child: Row(children: [
+              Icon(Icons.search_rounded, color: h.inkSoft),
+              const SizedBox(width: 11),
+              Expanded(child: Text('People, dishes, books', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body.size(16.5).tint(h.inkSoft))),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One field for everything on campus. Results are grouped by what they are.
+class SearchPage extends StatefulWidget {
+  const SearchPage({super.key});
+
+  @override
+  State<SearchPage> createState() => _SearchPageState();
+}
+
+/// Something that was found: how it reads and where it leads.
+typedef _Hit = ({IconData icon, String title, String sub, AppLink link});
+
+class _SearchPageState extends State<SearchPage> {
+  final _field = TextEditingController();
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  void _ask(String q) => setState(() => _field.value = TextEditingValue(text: q, selection: TextSelection.collapsed(offset: q.length)));
+
+  /// Words that start with what was typed come before words that contain it.
+  static List<X> _best<X>(Iterable<X> all, String q, String Function(X) name, [String Function(X)? rest]) {
+    final out = <(int, X)>[];
+    for (final x in all) {
+      final n = name(x).toLowerCase();
+      if (n.startsWith(q)) {
+        out.add((0, x));
+      } else if (n.contains(' $q')) {
+        out.add((1, x));
+      } else if (n.contains(q)) {
+        out.add((2, x));
+      } else if (rest != null && q.length > 2 && rest(x).toLowerCase().contains(q)) {
+        out.add((3, x));
+      }
+    }
+    out.sort((a, b) => a.$1.compareTo(b.$1));
+    return [for (final (_, x) in out) x];
+  }
+
+  AppLink _desk(String kind, String place, Set<Role> own) => own.contains(context.me.role) ? AppLink(kind) : AppLink(LinkKind.map, place);
+
+  List<(String, List<_Hit>)> _things(String q) {
+    final c = context.campus;
+    final now = c.clock.now;
+    return [
+      (
+        'Places',
+        [for (final p in _best(University.places, q, (p) => p.name, (p) => p.note)) (icon: Icons.place_rounded, title: p.name, sub: placeNow(c, p).line, link: AppLink(LinkKind.map, p.id))]
+      ),
+      (
+        'Food',
+        [
+          for (final d in _best(c.canteen.menu, q, (d) => d.name, (d) => '${d.note} ${d.section.label}'))
+            (icon: Icons.restaurant_rounded, title: d.name, sub: d.soldOut ? 'Sold out today' : '${Fmt.rupees(d.price)}, ready in ${d.minutes} min', link: _desk(LinkKind.order, 'canteen', const {Role.student, Role.cafeteria}))
+        ]
+      ),
+      (
+        'Books',
+        [
+          for (final b in _best(c.library.books, q, (b) => b.title, (b) => '${b.author} ${b.about}'))
+            (icon: Icons.menu_book_rounded, title: b.title, sub: '${b.author}. ${c.library.available(b.id) > 0 ? '${c.library.available(b.id)} on shelf ${b.shelf}' : 'All copies are out'}', link: _desk(LinkKind.loan, 'library', const {Role.student, Role.librarian}))
+        ]
+      ),
+      (
+        'What is on',
+        [
+          for (final e in _best(c.board.upcoming, q, (e) => e.title, (e) => '${e.about} ${e.host} ${e.place}'))
+            (icon: Icons.local_activity_rounded, title: e.title, sub: '${Fmt.dayTime(e.start, now)}, ${e.place}', link: AppLink(LinkKind.event, e.id))
+        ]
+      ),
+      (
+        'Notices',
+        [
+          for (final n in _best(c.board.noticesFor(context.me.role), q, (n) => n.title, (n) => n.body))
+            (icon: Icons.push_pin_rounded, title: n.title, sub: '${c.people.byId(n.byId).first}, ${Fmt.ago(n.at, now)}', link: AppLink(LinkKind.notice, n.id))
+        ]
+      ),
+      (
+        'Lost and found',
+        [
+          for (final f in _best(c.board.found.where((f) => !f.returned), q, (f) => f.what, (f) => f.note))
+            (icon: Icons.umbrella_rounded, title: f.what, sub: 'Found at ${f.place}', link: AppLink(LinkKind.found, f.id))
+        ]
+      ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.hues;
+    final q = _field.text.trim().toLowerCase();
+    final me = context.me;
+    final people = q.isEmpty
+        ? const <Person>[]
+        : _best(context.campus.people.all.where((p) => mayFind(me, p)), q, (p) => p.name, (p) => p.title);
+    final groups = q.isEmpty ? const <(String, List<_Hit>)>[] : _things(q);
+    final none = people.isEmpty && groups.every((g) => g.$2.isEmpty);
+    return CampusPage(
+      title: 'Search',
+      children: [
+        SearchField(hint: 'People, dishes, books', controller: _field, autofocus: true, onChanged: (_) => setState(() {})),
+        if (q.isEmpty)
+          _Ideas(onAsk: _ask)
+        else if (none)
+          const EmptyState(title: 'Nothing on campus matches', line: 'Check the spelling, or try one word of it.')
+        else ...[
+          if (people.isNotEmpty) ...[
+            const SectionHead('People'),
+            for (final (i, p) in people.take(4).indexed) PersonRow(p, key: ValueKey(p.id), rule: i < people.length - 1 && i < 3),
+            if (people.length > 4) _more('${people.length - 4} more people', () => context.push(PeoplePage(query: _field.text.trim()))),
+          ],
+          for (final (name, hits) in groups)
+            if (hits.isNotEmpty) ...[
+              SectionHead(name),
+              for (final (i, hit) in hits.take(4).indexed)
+                CampusRow(
+                  key: ValueKey('$name ${hit.title}'),
+                  leading: SizedBox(width: 34, child: Icon(hit.icon, size: 24, color: h.bloomText)),
+                  title: hit.title,
+                  sub: hit.sub,
+                  onTap: () => context.openLink(hit.link),
+                  rule: i < hits.length - 1 && i < 3,
+                ),
+            ],
+        ],
+      ],
+    );
+  }
+
+  Widget _more(String text, VoidCallback onTap) => Align(alignment: Alignment.centerLeft, child: CampusButton(text, tone: Tone.ghost, small: true, wide: false, onTap: onTap));
+}
+
+/// What people look for around this time of day.
+class _Ideas extends StatelessWidget {
+  const _Ideas({required this.onAsk});
+  final ValueChanged<String> onAsk;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.hues;
+    final c = context.campus;
+    final event = c.board.upcoming.firstOrNull;
+    final dish = c.canteen.bestSellers.where((s) => !s.$1.soldOut).firstOrNull?.$1 ?? c.canteen.menu.where((d) => !d.soldOut).firstOrNull;
+    final book = c.library.books.where((b) => c.library.available(b.id) > 0).firstOrNull;
+    final near = [for (final id in const ['canteen', 'library', 'clinic', 'bus']) University.place(id)];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SectionHead('Right now'),
+      for (final (i, p) in near.indexed)
+        CampusRow(
+          leading: SizedBox(
+            width: 34,
+            child: Icon(const {'canteen': Icons.restaurant_rounded, 'library': Icons.local_library_rounded, 'clinic': Icons.medical_services_rounded, 'bus': Icons.directions_bus_rounded}[p.id], size: 24, color: h.bloomText),
+          ),
+          title: placeNow(c, p).line,
+          sub: p.name,
+          onTap: () => context.openLink(AppLink(LinkKind.map, p.id)),
+          rule: i < near.length - 1,
+        ),
+      const SectionHead('Try'),
+      ChoiceWrap<String>(
+        options: {
+          for (final s in ['Kavya', ?dish?.name, ?book?.title.split(' ').take(3).join(' '), if (event != null) mainTitle(event.title), 'Umbrella', 'Exams']) s: s,
+        },
+        isOn: (_) => false,
+        onTap: onAsk,
+      ),
+    ]);
+  }
+}

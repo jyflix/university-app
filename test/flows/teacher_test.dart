@@ -1,0 +1,236 @@
+import 'package:campus/core/core.dart';
+import 'package:campus/features/teacher/ask/ask_page.dart';
+import 'package:campus/features/teacher/ask/poll_page.dart';
+import 'package:campus/features/teacher/marking/marking_tab.dart';
+import 'package:campus/features/teacher/marking/pile_page.dart';
+import 'package:campus/features/teacher/marking/post_form.dart';
+import 'package:campus/features/teacher/marking/work_page.dart';
+import 'package:campus/features/teacher/people/pick_page.dart';
+import 'package:campus/features/teacher/register/register_page.dart';
+import 'package:campus/features/teacher/teacher_module.dart';
+import 'package:campus/features/teacher/today/today_page.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/shots.dart';
+import '../support/stage.dart';
+
+const _now = 'a6@2026-7-14';
+
+Future<Campus> _open(WidgetTester tester, Widget child, {bool calm = false, Size size = const Size(390, 844)}) async {
+  usePhone(tester, size: size);
+  final t = testCampus(role: Role.teacher);
+  // A page under it, so that pages which close themselves have somewhere to go.
+  await tester.pumpWidget(stage(
+    campus: t.campus,
+    session: t.session,
+    calm: calm,
+    child: Navigator(onGenerateInitialRoutes: (_, _) => [MaterialPageRoute<void>(builder: (_) => const SizedBox()), MaterialPageRoute<void>(builder: (_) => child)]),
+  ));
+  await settle(tester);
+  return t.campus;
+}
+
+/// Scrolls down to [it] the way a thumb would, and away from the edges.
+Future<void> _reach(WidgetTester tester, Finder it) async {
+  for (var i = 0; i < 12 && it.evaluate().isEmpty; i++) {
+    await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -260));
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+  if (Scrollable.maybeOf(tester.element(it.last)) != null) await Scrollable.ensureVisible(tester.element(it.last), alignment: .5);
+  await tester.pump(const Duration(milliseconds: 50));
+}
+
+Future<void> _press(WidgetTester tester, String text) async {
+  await _reach(tester, find.text(text));
+  await tester.tap(find.text(text).last);
+  await settle(tester);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(loadFonts);
+
+  testWidgets('a sweep marks a bench, a tap changes one, the button does the rest', (tester) async {
+    final c = await _open(tester, const TeacherToday());
+    final s = c.timetable.sessionById(_now)!;
+    final g = await tester.startGesture(const Offset(18, 392));
+    for (var x = 18.0; x <= 372; x += 30) {
+      await g.moveTo(Offset(x, 392));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
+    await tester.pump(const Duration(milliseconds: 400));
+    final marks = c.attendance.registerFor(s).marks;
+    expect(marks.length, inInclusiveRange(7, 9));
+    expect(marks.values, everyElement(Mark.present));
+
+    await tester.tapAt(const Offset(30, 392));
+    await settle(tester);
+    expect(c.attendance.registerFor(s).count(Mark.late), 1);
+
+    await _press(tester, 'Everyone else is here');
+    expect(c.attendance.registerFor(s).marks.length, 36);
+    expect(c.attendance.registerFor(s).submitted, isFalse);
+    await _press(tester, 'Close the register');
+    expect(c.attendance.registerFor(s).submitted, isTrue);
+    expect(find.text('36 of 36 came'), findsOneWidget);
+  });
+
+  testWidgets('a long press names someone and sets their mark', (tester) async {
+    final c = await _open(tester, const RegisterPage(_now), calm: true);
+    await tester.longPressAt(const Offset(35, 600));
+    await settle(tester);
+    await _press(tester, 'Excused');
+    expect(c.attendance.registerFor(c.timetable.sessionById(_now)!).marks.values, [Mark.excused]);
+  });
+
+  testWidgets('the list and the hall share one register', (tester) async {
+    final c = await _open(tester, const RegisterPage(_now, asList: true));
+    await tester.tap(find.byIcon(Icons.close_rounded).at(1));
+    await settle(tester);
+    expect(c.attendance.registerFor(c.timetable.sessionById(_now)!).count(Mark.absent), 1);
+    await tester.tap(find.bySemanticsLabel('Show the hall'));
+    await settle(tester);
+    expect(find.text('1 away'), findsOneWidget);
+  });
+
+  testWidgets('a class moves, comes back, and is cancelled', (tester) async {
+    final c = await _open(tester, const TeacherToday());
+    ClassSession s() => c.timetable.teacherDay(Cast.teacher, c.clock.now).last;
+    final home = s().room;
+    await _press(tester, 'CS-2B, Data Structures');
+    await _press(tester, 'Move it to another room');
+    await tester.tap(find.descendant(of: find.byType(ChoiceWrap<String>), matching: find.byType(Text)).first);
+    await settle(tester);
+    await tester.tap(find.textContaining('Move to '));
+    await settle(tester);
+    expect(s().room, isNot(home));
+    await _press(tester, 'CS-2B, Data Structures');
+    await _press(tester, 'Put it back');
+    expect(s().room, home);
+    await _press(tester, 'CS-2B, Data Structures');
+    await _press(tester, 'Cancel this class');
+    expect(s().cancelled, isFalse);
+    await _press(tester, 'Cancel the class');
+    expect(s().cancelled, isTrue);
+  });
+
+  testWidgets('everyone gets one turn before anyone gets two', (tester) async {
+    await _open(tester, const PickPage('CS-2A', seed: 2), calm: true);
+    for (var i = 1; i <= 36; i++) {
+      await tester.tap(find.textContaining('Pick someone'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.textContaining('$i of 36 had'), findsOneWidget);
+    }
+    await tester.tap(find.textContaining('Pick someone'));
+    await settle(tester);
+    expect(find.textContaining('1 of 36 had'), findsOneWidget);
+  });
+
+  testWidgets('a question goes out in one tap, and stops', (tester) async {
+    final c = await _open(tester, const AskPage(section: 'CS-2A'));
+    await _press(tester, 'Did that make sense?');
+    final poll = c.polls.liveFor('CS-2A')!;
+    expect(poll.question, 'Did that make sense?');
+    expect(c.polls.byId('pl-1').open, isFalse);
+    c.polls.vote(poll.id, Cast.student, 0);
+    await settle(tester);
+    expect(find.text('1 of 36 answered'), findsOneWidget);
+    await _press(tester, 'Stop and show the result');
+    expect(c.polls.byId(poll.id).open, isFalse);
+  });
+
+  testWidgets('a written question needs two different answers', (tester) async {
+    final c = await _open(tester, const AskPage(section: 'CS-4A'));
+    final fields = find.byType(EditableText);
+    await _reach(tester, find.text('Add an answer'));
+    await tester.enterText(fields.at(0), 'Is greedy enough here?');
+    await tester.enterText(fields.at(1), 'Yes');
+    await tester.enterText(fields.at(2), 'Yes');
+    await tester.pump();
+    await tester.tap(find.text('Ask CS-4A'));
+    await settle(tester);
+    expect(c.polls.liveFor('CS-4A'), isNull);
+    await tester.enterText(fields.at(2), 'No');
+    await tester.pump();
+    await _press(tester, 'Ask CS-4A');
+    expect(c.polls.liveFor('CS-4A')!.options, ['Yes', 'No']);
+    expect(find.byType(PollPage), findsOneWidget);
+  });
+
+  testWidgets('marking: a sheet needs a score, then a throw finishes it', (tester) async {
+    final c = await _open(tester, const PilePage('w-2'));
+    final first = (c.work.unmarked('w-2')..sort((a, b) => a.at.compareTo(b.at))).first.studentId;
+    const from = Offset(190, 380);
+    await tester.flingFrom(from, const Offset(220, 10), 1400);
+    await settle(tester);
+    expect(c.work.unmarked('w-2').length, 21);
+
+    // The ruler is flicked one way or the other, and rests on a whole mark.
+    await tester.dragFrom(const Offset(195, 660), const Offset(-120, 0));
+    await settle(tester);
+    await _press(tester, 'Clean work');
+    await tester.flingFrom(from, const Offset(220, 10), 1400);
+    await settle(tester);
+    final s = c.work.submission('w-2', first)!;
+    expect(s.score, greaterThan(10));
+    expect(s.feedback, 'Clean work.');
+    expect(c.work.unmarked('w-2').length, 20);
+
+    // To the left means later, and nothing is marked.
+    await tester.flingFrom(from, const Offset(-220, 0), 1400);
+    await settle(tester);
+    expect(c.work.unmarked('w-2').length, 20);
+  });
+
+  testWidgets('the whole pile ends in a summary', (tester) async {
+    final c = await _open(tester, const PilePage('w-8'), calm: true);
+    for (var i = 0; i < 9; i++) {
+      await tester.tap(find.bySemanticsLabel('One mark more'));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.textContaining('Give '));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await settle(tester);
+    expect(c.work.unmarked('w-8'), isEmpty);
+    expect(find.text('The pile is gone'), findsOneWidget);
+  });
+
+  testWidgets('new work reaches the class', (tester) async {
+    final c = await _open(tester, const PostWorkForm());
+    await _press(tester, 'CS-2B, Data Structures');
+    await tester.enterText(find.byType(EditableText).first, 'Queue simulator');
+    await tester.pump();
+    await _press(tester, 'Next');
+    await _press(tester, 'Pairs are fine');
+    await _press(tester, 'Next');
+    await tester.tap(find.descendant(of: find.byType(DayStrip), matching: find.byType(Press)).at(2));
+    await settle(tester);
+    await _press(tester, 'Next');
+    await _press(tester, '20');
+    await _press(tester, 'Hand it out');
+    await settle(tester, const Duration(seconds: 3));
+    final a = c.work.byTeacher(Cast.teacher).firstWhere((a) => a.title == 'Queue simulator');
+    expect((a.section, a.points, a.brief), ('CS-2B', 20, 'Pairs are fine.'));
+    expect(a.due.isAfter(c.clock.now), isTrue);
+    expect(find.byType(WorkPage), findsOneWidget);
+  });
+
+  testWidgets('links open their pages', (tester) async {
+    late BuildContext at;
+    await _open(tester, Builder(builder: (context) {
+      at = context;
+      return const SizedBox();
+    }));
+    Type? page(String kind, [String? id]) => teacherModule.pageFor!(at, AppLink(kind, id))?.runtimeType;
+    expect(page(LinkKind.register, _now), RegisterPage);
+    expect(page(LinkKind.register), RegisterPage);
+    expect(page(LinkKind.work), MarkingTab);
+    expect(page(LinkKind.work, 'w-2'), WorkPage);
+    expect(page(LinkKind.poll), AskPage);
+    expect(page(LinkKind.poll, 'pl-1'), PollPage);
+    expect(page(LinkKind.outpass), isNull);
+  });
+}

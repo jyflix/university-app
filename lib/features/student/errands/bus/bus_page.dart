@@ -1,0 +1,108 @@
+import 'package:flutter/services.dart';
+
+import '../../../../core/core.dart';
+import '../../../../core/scene/road.dart';
+import '../scene_page.dart';
+import 'bus_sheet.dart';
+
+/// Where a bus is in relation to the stop you wait at.
+enum Reach { parked, coming, near, here, passed, over }
+
+Reach reachOf(TransitStore transit, String routeId, int stop) {
+  final t = transit.trip(routeId);
+  return switch (t.status) {
+    TripStatus.parked => Reach.parked,
+    TripStatus.finished => Reach.over,
+    TripStatus.running when t.leg == stop && t.legProgress < .02 => Reach.here,
+    TripStatus.running when t.leg >= stop => Reach.passed,
+    TripStatus.running when transit.minutesToStop(routeId, stop) == 0 => Reach.near,
+    TripStatus.running => Reach.coming,
+  };
+}
+
+/// The road and the bus on it. A sheet over the lower part has the rest.
+class BusPage extends StatefulWidget {
+  const BusPage({super.key, this.routeId});
+
+  /// Null opens your own route.
+  final String? routeId;
+
+  @override
+  State<BusPage> createState() => _BusPageState();
+}
+
+class _BusPageState extends State<BusPage> {
+  late String _route = widget.routeId ?? context.campus.transit.routeOf(context.me.id)?.id ?? TransitStore.routes.first.id;
+
+  /// The stop you picked on each route, kept while the app runs.
+  static final _picked = <String, int>{};
+
+  void _pickStop(int i) => setState(() => _picked[_route] = i);
+
+  void _pickRoute(String id) => setState(() => _route = id);
+
+  @override
+  Widget build(BuildContext context) {
+    final transit = context.watch<TransitStore>();
+    final now = context.watchNow();
+    final route = transit.route(_route);
+    final stop = _picked[_route] ?? route.stops.length ~/ 2;
+    final hour = now.hour + now.minute / 60;
+    final tone = SkyTone.at(hour, dim: context.hues.dark ? .22 : 0);
+    final me = context.me;
+    final share = MediaQuery.textScalerOf(context).scale(1) > 1.15 ? .46 : .4;
+    final (line, below) = _say(context, transit, route, stop, now);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlayFor(onDark: tone.darkSky),
+      child: Scaffold(
+        backgroundColor: context.hues.ground,
+        body: LayoutBuilder(
+          builder: (context, box) => Stack(children: [
+            Positioned.fill(
+              child: RoadView(
+                route: route,
+                progress: transit.progress(_route),
+                hour: hour,
+                stop: stop,
+                onStop: _pickStop,
+                rider: transit.trip(_route).onBoard.contains(me.id) ? me : null,
+                inset: EdgeInsets.only(top: ScenePage.headlineTop(context) + 118, bottom: box.maxHeight * share - 24),
+              ),
+            ),
+            Positioned(
+              left: Gap.page,
+              right: Gap.page,
+              top: ScenePage.headlineTop(context) - 2,
+              child: IgnorePointer(child: SceneTitle(line, below: below, ink: tone.ink, size: 26)),
+            ),
+            Positioned(
+              left: 14,
+              top: MediaQuery.paddingOf(context).top + 8,
+              child: RoundButton(Icons.arrow_back_rounded, label: 'Back', onTap: () => Navigator.of(context).maybePop(), fill: tone.ink.withValues(alpha: .14), ink: tone.ink),
+            ),
+            BusSheet(route: route, stop: stop, share: share, onStop: _pickStop, onRoute: _pickRoute),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  static (String, String?) _say(BuildContext context, TransitStore transit, BusRoute route, int stop, DateTime now) {
+    final bus = transit.routeOf(context.me.id)?.id == route.id ? 'Your bus' : route.bus;
+    final name = route.stops[stop].name;
+    final next = transit.nextDeparture(route.id);
+    final when = sameDay(next, now) ? 'at ${Fmt.time(next)}' : Fmt.dayTimeIn(next, now);
+    final leaves = 'The next one leaves $when';
+    final to = transit.nextStop(route.id)?.name;
+    if (transit.trip(route.id).onBoard.contains(context.me.id)) return ('You are on ${route.bus}', to == null ? null : 'Next stop: $to');
+    final min = transit.minutesToStop(route.id, stop);
+    return switch (reachOf(transit, route.id, stop)) {
+      Reach.coming => ('$bus reaches $name in $min min', 'Next stop: $to'),
+      Reach.near => ('$bus is almost at $name', 'Next stop: $to'),
+      Reach.here => ('$bus is at $name now', 'Next stop: $to'),
+      Reach.passed => ('$bus has passed $name', leaves),
+      Reach.over => ('$bus has finished this run', leaves),
+      Reach.parked => ('$bus leaves $when', 'It waits at the Bus Bay'),
+    };
+  }
+}

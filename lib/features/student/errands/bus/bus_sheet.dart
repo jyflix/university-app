@@ -1,0 +1,193 @@
+import '../../../../core/core.dart';
+import 'bus_page.dart';
+import 'bus_seats.dart';
+import 'call_sheet.dart';
+
+/// Everything about one bus, over the lower part of the road. It can be pulled
+/// up for the rest.
+class BusSheet extends StatelessWidget {
+  const BusSheet({super.key, required this.route, required this.stop, required this.share, required this.onStop, required this.onRoute});
+  final BusRoute route;
+  final int stop;
+
+  /// Part of the screen it covers at first.
+  final double share;
+  final ValueChanged<int> onStop;
+  final ValueChanged<String> onRoute;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.hues;
+    return DraggableScrollableSheet(
+      initialChildSize: share,
+      minChildSize: .2,
+      maxChildSize: .86,
+      snap: true,
+      snapSizes: [share],
+      builder: (context, scroll) => Material(
+        color: h.ground,
+        shape: const RoundedSuperellipseBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Corners.sheet))),
+        clipBehavior: Clip.antiAlias,
+        child: ListView(
+          controller: scroll,
+          padding: EdgeInsets.fromLTRB(Gap.page, 10, Gap.page, MediaQuery.paddingOf(context).bottom + 28),
+          children: [
+            Center(child: Container(width: 38, height: 4.5, decoration: BoxDecoration(color: h.inkFaint.withValues(alpha: .5), borderRadius: BorderRadius.circular(3)))),
+            const SizedBox(height: 14),
+            ChoiceBar(options: {for (final r in TransitStore.routes) r.id: r.name}, value: route.id, onChanged: onRoute),
+            const SizedBox(height: 16),
+            _Wait(route, stop),
+            _Boarding(route),
+            const SectionHead('Your stop'),
+            Text('Pick it here or tap a sign on the road.', style: T.small.tint(h.inkSoft)),
+            const SizedBox(height: 10),
+            ChoiceWrap<int>(options: {for (final (i, s) in route.stops.indexed) i: s.name}, isOn: (i) => i == stop, onTap: onStop),
+            const SectionHead('On board'),
+            BusSeats(route),
+            const SizedBox(height: 14),
+            _Driver(route),
+            SectionHead('Leaves the ${route.stops.first.name}'),
+            _Departures(route, stop),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// How long until the bus is at the stop, counted down.
+class _Wait extends StatelessWidget {
+  const _Wait(this.route, this.stop);
+  final BusRoute route;
+  final int stop;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.hues;
+    final transit = context.watch<TransitStore>();
+    final now = context.watchNow();
+    var stop = this.stop;
+    var reach = reachOf(transit, route.id, stop);
+    // On board and past your stop, what counts is where you can get off.
+    if (reach == Reach.passed && transit.trip(route.id).onBoard.contains(context.me.id)) {
+      stop = transit.trip(route.id).leg + 1;
+      reach = Reach.coming;
+    }
+    final name = route.stops[stop].name;
+    final delay = transit.trip(route.id).delay;
+    final next = transit.nextDeparture(route.id);
+    final there = next.add(Duration(minutes: route.stops[stop].minute));
+    final min = reach == Reach.coming ? transit.minutesToStop(route.id, stop) : next.difference(now).inMinutes;
+    final long = reach != Reach.coming && min >= 100;
+    final (String title, String sub) = switch (reach) {
+      Reach.coming => ('min to $name', 'There at ${Fmt.time(now.add(Duration(minutes: min)))}'),
+      Reach.near => ('Almost at $name', 'Stand where the driver sees you'),
+      Reach.here => ('At $name now', 'Run, it leaves in a moment'),
+      _ => (long ? 'is the next one' : 'min to the next one', 'At $name ${sameDay(there, now) ? 'about' : '${Fmt.dayIn(there, now)},'} ${Fmt.time(there)}'),
+    };
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        if (reach == Reach.here || reach == Reach.near)
+          Icon(Icons.directions_bus_rounded, size: 40, color: h.bloomText)
+        else if (long)
+          Text(Fmt.timeShort(next), style: T.figureLarge.size(40))
+        else
+          RollingNumber(min, style: T.figureLarge),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: T.lead),
+            const SizedBox(height: 1),
+            Text(sub, style: T.small.tint(h.inkSoft)),
+          ]),
+        ),
+      ]),
+      if (delay > 0 && const {Reach.coming, Reach.near, Reach.here}.contains(reach)) ...[
+        const SizedBox(height: 12),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Pill('$delay min late', tone: PillTone.warn, icon: Icons.schedule_rounded),
+          const SizedBox(width: 10),
+          Expanded(child: Padding(padding: const EdgeInsets.only(top: 5), child: Text(_why(context) ?? 'Counted in already.', style: T.small.tint(h.inkSoft)))),
+        ]),
+      ],
+    ]);
+  }
+
+  /// The driver's reason reaches riders as a message.
+  String? _why(BuildContext context) {
+    final inbox = context.watch<InboxStore>().of(context.me.id);
+    return inbox.where((i) => i.link == AppLink(LinkKind.trip, route.id) && i.title.endsWith('min late')).fold<InboxItem?>(null, (m, i) => m == null || i.at.isAfter(m.at) ? i : m)?.body;
+  }
+}
+
+class _Boarding extends StatelessWidget {
+  const _Boarding(this.route);
+  final BusRoute route;
+
+  @override
+  Widget build(BuildContext context) {
+    final transit = context.watch<TransitStore>();
+    final me = context.me;
+    final trip = transit.trip(route.id);
+    final on = trip.onBoard.contains(me.id);
+    final guardian = context.campus.people.find(me.guardianId);
+    if (trip.status != TripStatus.running) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Swap(
+        child: on
+          ? CampusButton('I got off', key: const ValueKey('off'), tone: Tone.quiet, icon: Icons.directions_walk_rounded, onTap: () => transit.board(route.id, me.id, on: false))
+          : CampusButton(
+              'I am on this bus',
+              key: const ValueKey('on'),
+              icon: Icons.directions_bus_rounded,
+              onTap: () {
+                Buzz.thud(context);
+                transit.board(route.id, me.id, on: true);
+                say(context, guardian == null ? 'You are on ${route.bus}' : '${guardian.first} knows you are on ${route.bus}', icon: Icons.directions_bus_rounded, paper: Paper.canary);
+              },
+            ),
+      ),
+    );
+  }
+}
+
+class _Driver extends StatelessWidget {
+  const _Driver(this.route);
+  final BusRoute route;
+
+  @override
+  Widget build(BuildContext context) {
+    final campus = context.campus;
+    final driver = campus.people.byId(route.driverId);
+    return CampusRow(
+      leading: FaceAvatar.of(driver),
+      title: driver.name,
+      sub: 'Drives ${route.bus}',
+      rule: false,
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        RoundButton(Icons.chat_bubble_rounded, label: 'Write to ${driver.first}', onTap: () => context.openLink(AppLink(LinkKind.thread, campus.chat.between(context.me.id, driver.id).id))),
+        const SizedBox(width: 8),
+        RoundButton(Icons.call_rounded, label: 'Call ${driver.first}', onTap: () => showCall(context, driver)),
+      ]),
+    );
+  }
+}
+
+class _Departures extends StatelessWidget {
+  const _Departures(this.route, this.stop);
+  final BusRoute route;
+  final int stop;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = context.watchNow();
+    final today = [for (final m in route.departs) if (dateOnly(now).add(Duration(minutes: m)).isAfter(now)) dateOnly(now).add(Duration(minutes: m))];
+    final list = today.isEmpty ? [for (final m in route.departs.take(3)) DateTime(now.year, now.month, now.day + 1).add(Duration(minutes: m))] : today;
+    final way = Duration(minutes: route.stops[stop].minute);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (today.isEmpty) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('No more buses today. Tomorrow:', style: T.body.tint(context.hues.inkSoft))),
+      for (final at in list) Fact(Fmt.time(at), stop == 0 ? route.stops.last.name : '${route.stops[stop].name} ${Fmt.time(at.add(way))}'),
+    ]);
+  }
+}
