@@ -128,6 +128,21 @@ void main() {
       expect(second.dy, lessThan(first.dy - 40));
     });
 
+    testWidgets('the student sees the stamp in the same place', (tester) async {
+      Offset share(Type paper, Type ink) {
+        final area = tester.getRect(find.byType(paper)), at = tester.getCenter(find.byType(ink)) - area.topLeft;
+        return Offset(at.dx / area.width, at.dy);
+      }
+
+      final c = await open(tester, const PassPage('op-3'));
+      final paper = tester.getRect(find.byType(PassPaper));
+      await carry(tester, stampOf(tester), paper.topLeft + Offset(paper.width * .3, paper.height * .4));
+      final here = share(PassPaper, InkPrint);
+      await open(tester, SingleChildScrollView(child: OutpassSlip(c.outpass.byId('op-3'))));
+      final there = share(OutpassSlip, RubberStamp);
+      expect((there - here).distance, lessThan(12));
+    });
+
     testWidgets('a stamp let go beside the slip goes back to its pad', (tester) async {
       final c = await open(tester, const PassPage('op-3'));
       await carry(tester, stampOf(tester), stampOf(tester) + const Offset(-120, 20));

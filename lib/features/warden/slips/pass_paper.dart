@@ -1,14 +1,13 @@
 import '../../../core/core.dart';
 
 /// The canary slip as it lies on the warden's desk: filled in, signed, and with
-/// an empty ring for the stamp. [prints] is what has been stamped on it.
+/// an empty ring for the stamp.
 class PassPaper extends StatelessWidget {
-  const PassPaper(this.pass, {super.key, this.prints = const [], required this.stamped, this.ring});
+  const PassPaper(this.pass, {super.key, this.wet = false, this.ring});
   final Outpass pass;
 
-  /// Laid over the slip and cut off at its edge.
-  final List<Widget> prints;
-  final bool stamped;
+  /// The stamp came down just now.
+  final bool wet;
 
   /// On the ring, to find it from outside.
   final Key? ring;
@@ -18,6 +17,7 @@ class PassPaper extends StatelessWidget {
     final who = context.campus.people.byId(pass.studentId);
     final guardian = context.campus.people.find(who.guardianId);
     final now = context.watchNow();
+    final stamped = pass.approvedAt != null;
     return Slip(
       paper: Paper.canary,
       padding: EdgeInsets.zero,
@@ -54,64 +54,54 @@ class PassPaper extends StatelessWidget {
               ]),
             ]),
           ),
-          ...prints,
+          // Ink that misses the paper is not seen.
+          if (stamped) Positioned.fill(child: IgnorePointer(child: CustomSingleChildLayout(delegate: _PrintLayout(pass.stamp), child: InkPrint(pass, wet: wet)))),
         ]),
       ),
     );
   }
 }
 
-/// One impression of the stamp: where its middle hit the slip, and how the
-/// stamp was turned.
-@immutable
-class Print {
-  const Print(this.at, this.angle);
-  final Offset at;
-  final double angle;
+/// Puts the print where the stamp was let go, or on its ring.
+class _PrintLayout extends SingleChildLayoutDelegate {
+  const _PrintLayout(this.mark);
+  final StampMark? mark;
 
-  static const size = 104.0;
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) => const BoxConstraints();
 
-  /// The prints made since the app started, so that a slip opened again looks
-  /// the way it was stamped.
-  static final _made = <String, (DateTime, Print)>{};
-
-  static void keep(Outpass pass, Print print) => _made[pass.id] = (pass.approvedAt!, print);
-
-  static Print? of(Outpass pass) => switch (_made[pass.id]) {
-        (final at, final print) when at == pass.approvedAt => print,
-        _ => null,
+  @override
+  Offset getPositionForChild(Size size, Size child) => switch (mark) {
+        final m? => Offset(size.width * m.x, size.height * m.y) - child.center(Offset.zero),
+        null => Offset(size.width - child.width - 16, size.height - child.height - 14),
       };
+
+  @override
+  bool shouldRelayout(_PrintLayout old) => old.mark != mark;
 }
 
-/// The violet ink of one impression. Rubber never presses evenly: one side is
-/// paler, and a few spots stay dry.
+/// The violet ink on a pass. Rubber never presses evenly: one side is paler,
+/// and a few spots stay dry.
 class InkPrint extends StatelessWidget {
-  const InkPrint(this.print, {super.key, required this.date, required this.seed, this.fresh = false});
-  final Print print;
-  final DateTime date;
-  final int seed;
+  const InkPrint(this.pass, {super.key, this.wet = false});
+  final Outpass pass;
 
   /// Just made. Wet ink shines, then dries.
-  final bool fresh;
+  final bool wet;
 
   @override
   Widget build(BuildContext context) {
-    final lean = Alignment(print.angle < 0 ? -1 : 1, -.6);
-    return Positioned(
-      left: print.at.dx - Print.size / 2,
-      top: print.at.dy - Print.size / 2,
-      child: IgnorePointer(
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: fresh ? 0 : 1, end: 1),
-          duration: context.motion(const Duration(milliseconds: 1600)),
-          builder: (_, dry, _) => ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (r) => LinearGradient(begin: lean, end: -lean, colors: const [Color(0xFFFFFFFF), Color(0xEEFFFFFF), Color(0xB4FFFFFF)], stops: const [0, .55, 1]).createShader(r),
-            child: CustomPaint(
-              foregroundPainter: _DrySpots(seed, Paper.canary.of(context)),
-              child: RubberStamp.round('APPROVED', rim: 'GULMOHAR UNIVERSITY HOSTELS', sub: Fmt.dayMonth(date).toUpperCase(), size: Print.size, angle: print.angle, color: Color.lerp(const Color(0xFF6B45E8), Hues.stampInk, dry)!),
-            ),
-          ),
+    final turn = pass.stamp?.turn ?? -.2;
+    final lean = Alignment(turn < 0 ? -1 : 1, -.6);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: wet ? 0 : 1, end: 1),
+      duration: context.motion(const Duration(milliseconds: 1600)),
+      builder: (_, dry, _) => ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (r) => LinearGradient(begin: lean, end: -lean, colors: const [Color(0xFFFFFFFF), Color(0xEEFFFFFF), Color(0xB4FFFFFF)], stops: const [0, .55, 1]).createShader(r),
+        child: CustomPaint(
+          foregroundPainter: _DrySpots(stableHash(pass.id), Paper.canary.of(context)),
+          child: RubberStamp.round('APPROVED', rim: 'GULMOHAR UNIVERSITY HOSTELS', sub: Fmt.dayMonth(pass.approvedAt!).toUpperCase(), size: 104, angle: turn, color: Color.lerp(const Color(0xFF6B45E8), Hues.stampInk, dry)!),
         ),
       ),
     );

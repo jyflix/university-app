@@ -24,7 +24,7 @@ class _StampPageState extends State<StampPage> with SingleTickerProviderStateMix
   final _slip = GlobalKey();
   final _ring = GlobalKey();
   final _tool = GlobalKey<StampToolState>();
-  Print? _print;
+  bool _wet = false;
 
   /// Pushed to this side when the stamp hit away from the middle.
   double _side = 0;
@@ -44,13 +44,12 @@ class _StampPageState extends State<StampPage> with SingleTickerProviderStateMix
   bool _lands(Offset at) => (Offset.zero & _paper.size).inflate(8).contains(_paper.globalToLocal(at));
 
   void _hit(Offset at, double angle) {
-    final local = _paper.globalToLocal(at);
-    final print = Print(local, angle);
-    context.campus.outpass.approve(widget.pass.id);
-    Print.keep(widget.pass, print);
+    final local = _paper.globalToLocal(at), paper = _paper.size;
+    final mark = (x: local.dx / paper.width, y: local.dy / paper.height, turn: angle);
+    context.campus.outpass.approve(widget.pass.id, stamp: mark);
     setState(() {
-      _print = print;
-      _side = ((local.dx / _paper.size.width) * 2 - 1).clamp(-1, 1);
+      _wet = true;
+      _side = (mark.x * 2 - 1).clamp(-1, 1);
     });
     if (!context.calm) unawaited(_jolt.forward(from: 0));
   }
@@ -70,7 +69,6 @@ class _StampPageState extends State<StampPage> with SingleTickerProviderStateMix
     final pass = widget.pass;
     final who = context.campus.people.byId(pass.studentId);
     final done = pass.status == PassStatus.approved;
-    final print = _print ?? Print.of(pass);
     final day = Theme.of(context);
     // The desk top is dark teal in both themes; only the paper follows them.
     return Theme(
@@ -112,15 +110,7 @@ class _StampPageState extends State<StampPage> with SingleTickerProviderStateMix
                 id: '${LinkKind.outpass}-${pass.id}',
                 child: Theme(
                   data: day,
-                  child: PassPaper(
-                    pass,
-                    key: _slip,
-                    ring: _ring,
-                    stamped: done,
-                    prints: [
-                      if (print != null) InkPrint(print, date: pass.approvedAt!, seed: stableHash(pass.id), fresh: _print != null) else if (done) const _PlainPrint(),
-                    ],
-                  ),
+                  child: PassPaper(pass, key: _slip, ring: _ring, wet: _wet),
                 ),
               ),
             ),
@@ -142,14 +132,6 @@ class _StampPageState extends State<StampPage> with SingleTickerProviderStateMix
       }),
     );
   }
-}
-
-/// Stamped while somebody else was looking at it.
-class _PlainPrint extends StatelessWidget {
-  const _PlainPrint();
-
-  @override
-  Widget build(BuildContext context) => const Positioned(right: 16, bottom: 12, child: RubberStamp('APPROVED', size: 21));
 }
 
 /// The strip of the desk where the stamp stands on its pad.
