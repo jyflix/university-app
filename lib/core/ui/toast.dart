@@ -26,10 +26,14 @@ class _Note {
 /// Shows short messages as a slip that drops in from the top. It listens to
 /// the inbox of [person], and anything can speak up with [say].
 class ToastHost extends StatefulWidget {
-  const ToastHost({super.key, required this.person, required this.child});
+  const ToastHost({super.key, required this.person, this.onScreen, required this.child});
 
   /// Whose inbox to listen to. Null while nobody is signed in.
   final Person? person;
+
+  /// Whether a link is what the person is looking at. News about it is marked
+  /// as read instead of dropping in.
+  final bool Function(AppLink link)? onScreen;
   final Widget child;
 
   @override
@@ -65,9 +69,17 @@ class _ToastHostState extends State<ToastHost> with SingleTickerProviderStateMix
     }
   }
 
-  void _listen() => _sub = context.campus.inbox.arrivals.where((i) => i.to == widget.person?.id).listen(
-        (i) => _show(_Note(title: i.title, body: i.body, icon: i.glyph.icon, link: i.link, tone: i.glyph.paper)),
-      );
+  void _listen() {
+    final inbox = context.campus.inbox;
+    _sub = inbox.arrivals.where((i) => i.to == widget.person?.id).listen((i) {
+      final link = i.link;
+      if (link != null && (widget.onScreen?.call(link) ?? false)) {
+        inbox.markRead(i.id);
+      } else {
+        _show(_Note(title: i.title, body: i.body, icon: i.glyph.icon, link: link, tone: i.glyph.paper));
+      }
+    });
+  }
 
   void _show(_Note note) {
     if (!mounted) return;

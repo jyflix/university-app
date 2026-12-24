@@ -69,17 +69,21 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
     }
   }
 
+  /// Whether the page on top is the one that shows [link].
+  bool _onTop(AppLink link) {
+    String? name;
+    _nav.currentState?.popUntil((r) {
+      name = r.settings.name;
+      return true;
+    });
+    return name == '$link';
+  }
+
   /// Opens the page that shows [link] to the role signed in.
   void _open(BuildContext _, AppLink link) {
     final role = widget.session.role;
     final at = _nav.currentContext;
-    if (role == null || at == null) return;
-    String? top;
-    _nav.currentState!.popUntil((r) {
-      top = r.settings.name;
-      return true;
-    });
-    if (top == '$link') return;
+    if (role == null || at == null || _onTop(link)) return;
     final page = moduleFor(role).pageFor?.call(at, link) ?? sharedPage(at, link);
     if (page == null) return;
     _nav.currentState!.push(MaterialPageRoute<void>(settings: RouteSettings(name: '$link'), builder: (_) => page));
@@ -141,7 +145,7 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
                         child: EmergencyHost(
                           child: Curtain(
                             key: _curtain,
-                            child: ToastHost(person: session.role == null ? null : session.me, child: page!),
+                            child: ToastHost(person: session.role == null ? null : session.me, onScreen: _onTop, child: page!),
                           ),
                         ),
                       ),
