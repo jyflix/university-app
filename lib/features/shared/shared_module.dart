@@ -1,6 +1,7 @@
 import '../../core/core.dart';
 import 'me/me.dart';
 import 'places/places.dart';
+import 'requests/requests.dart';
 
 /// The last tab of every role: things that belong to everybody.
 final campusTab = RoleTab(
@@ -11,4 +12,4 @@ final campusTab = RoleTab(
 );
 
 /// The page every role sees for [link], unless its module has its own.
-Widget? sharedPage(BuildContext context, AppLink link) => placesPage(context, link) ?? mePage(context, link);
+Widget? sharedPage(BuildContext context, AppLink link) => placesPage(context, link) ?? mePage(context, link) ?? requestsPage(context, link);
