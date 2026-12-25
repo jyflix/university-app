@@ -96,7 +96,7 @@ class _GardenPageState extends State<GardenPage> {
     return SceneHome(
       title: 'Garden',
       height: 468,
-      ink: light.sky.ink,
+      ink: light.sky.barInk,
       controller: _scroll,
       scene: Greenhouse(
         key: _house,

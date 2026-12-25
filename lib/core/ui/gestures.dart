@@ -3,9 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../blossom/blossom.dart';
 import '../design/hues.dart';
+import '../design/role_look.dart';
 import '../design/theme.dart';
 import '../design/type.dart';
+import '../motion/appear.dart';
 import '../motion/motion.dart';
 
 /// Has to be held, not tapped. For things that should never happen by accident.
@@ -120,7 +123,7 @@ class _FillPainter extends CustomPainter {
 /// Drag the knob across to do it. For actions with a physical counterpart,
 /// such as opening a barrier or starting a bus.
 class SlideToAct extends StatefulWidget {
-  const SlideToAct({super.key, required this.label, required this.onDone, this.icon = Icons.arrow_forward_rounded, this.color, this.ink, this.track, this.enabled = true, this.reset = true});
+  const SlideToAct({super.key, required this.label, required this.onDone, this.icon = Icons.arrow_forward_rounded, this.color, this.ink, this.track, this.enabled = true, this.reset = true, this.busy = false});
   final String label;
   final VoidCallback onDone;
   final IconData icon;
@@ -134,14 +137,33 @@ class SlideToAct extends StatefulWidget {
   /// Springs back afterwards, ready for the next one.
   final bool reset;
 
+  /// It is being done: the knob waits at the end with a flower opening on it,
+  /// and [label] says what is going on.
+  final bool busy;
+
   @override
   State<SlideToAct> createState() => _SlideToActState();
 }
 
 class _SlideToActState extends State<SlideToAct> with SingleTickerProviderStateMixin {
   late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
-  bool _done = false;
+  late bool _done = widget.busy;
   static const _knob = 50.0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.busy) _c.value = 1;
+  }
+
+  @override
+  void didUpdateWidget(SlideToAct old) {
+    super.didUpdateWidget(old);
+    if (old.busy && !widget.busy) {
+      _done = false;
+      _c.animateBack(0, duration: context.motion(const Duration(milliseconds: 420)), curve: Moves.ease);
+    }
+  }
 
   @override
   void dispose() {
@@ -156,7 +178,7 @@ class _SlideToActState extends State<SlideToAct> with SingleTickerProviderStateM
     widget.onDone();
     if (!widget.reset) return;
     Future<void>.delayed(const Duration(milliseconds: 520), () {
-      if (!mounted) return;
+      if (!mounted || widget.busy) return;
       _done = false;
       _c.animateBack(0, curve: Moves.ease);
     });
@@ -167,11 +189,12 @@ class _SlideToActState extends State<SlideToAct> with SingleTickerProviderStateM
     final h = context.hues;
     final fill = widget.enabled ? widget.color ?? h.bloom : h.well;
     final ink = widget.enabled ? widget.ink ?? h.onBloom : h.inkFaint;
+    final flower = widget.busy && context.session.role != null ? RoleLook.of(context.session.role!).flower : null;
     return Semantics(
       button: true,
-      enabled: widget.enabled,
+      enabled: widget.enabled && !widget.busy,
       label: widget.label,
-      onTap: widget.enabled ? _finish : null,
+      onTap: widget.enabled && !widget.busy ? _finish : null,
       child: ExcludeSemantics(
         child: LayoutBuilder(builder: (context, box) {
           final run = box.maxWidth - _knob - 10;
@@ -202,11 +225,22 @@ class _SlideToActState extends State<SlideToAct> with SingleTickerProviderStateM
                         child: Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.size(16.5).tint(widget.track != null ? Hues.on(widget.track!) : (widget.enabled ? h.ink : h.inkFaint))),
                       ),
                     ),
+                    if (widget.busy)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 14, right: _knob),
+                        child: Appear(child: Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.size(16.5).tint(ink))),
+                      ),
                     Positioned(
                       left: 5 + run * t,
                       child: Transform.rotate(
                         angle: t * math.pi * 2,
-                        child: Container(width: _knob, height: _knob, decoration: ShapeDecoration(color: t > .98 ? ink : fill, shape: Corners.soft(17)), child: Icon(widget.icon, color: t > .98 ? fill : ink)),
+                        child: Container(
+                          width: _knob,
+                          height: _knob,
+                          alignment: Alignment.center,
+                          decoration: ShapeDecoration(color: t > .98 ? ink : fill, shape: Corners.soft(17)),
+                          child: flower == null ? Icon(widget.icon, color: t > .98 ? fill : ink) : BlossomLoader(flower, size: 30, color: fill),
+                        ),
                       ),
                     ),
                   ]),

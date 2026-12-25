@@ -15,6 +15,7 @@ import '../design/theme.dart';
 import '../design/type.dart';
 import '../face/face_avatar.dart';
 import '../fmt.dart';
+import '../motion/resize.dart';
 import 'ink.dart';
 import 'marks.dart';
 import 'slip.dart';
@@ -22,6 +23,10 @@ import 'slip.dart';
 /// The printed forms of the university. Every role that touches a form shows
 /// the same widget, so a mark made by one person is seen by the next. Rebuild
 /// them when their store changes and the new mark plays itself.
+
+/// Room inside a small slip. The full forms start at the same corner, so the
+/// heading stays where it is while one grows into the other.
+const _small = EdgeInsets.fromLTRB(18, 14, 18, 16);
 
 /// A line on a bill: name, a run of dots, an amount.
 class SlipLine extends StatelessWidget {
@@ -80,11 +85,11 @@ class OutpassSlip extends StatelessWidget {
         paper: Paper.canary,
         lift: lift,
         bottom: SlipEdge.cut,
-        padding: const EdgeInsets.fromLTRB(16, 13, 16, 16),
+        padding: _small,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(child: Text('Outpass', style: T.heading.width(88).weight(760))),
-            Text(pass.code, style: T.figureSmall.tint(Hues.stampRed)),
+            Text(pass.code, style: T.figureSmall.tint(Hues.stampRed).size(16)),
           ]),
           const SizedBox(height: 4),
           Text('${who.first} to ${pass.destination}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead),
@@ -104,7 +109,7 @@ class OutpassSlip extends StatelessWidget {
           corner: pass.status == PassStatus.declined ? const Offset(14, 44) : const Offset(16, 12),
           spot: mark == null || pass.status == PassStatus.declined ? null : Offset(mark.x, mark.y),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SlipHead(title: 'Outpass', number: pass.code, issuer: '${University.hostel}, ${University.town}'),
               const SizedBox(height: 14),
@@ -113,9 +118,9 @@ class OutpassSlip extends StatelessWidget {
               SlipField(pass.kind.label, '${pass.destination}. ${pass.reason}'),
               const SizedBox(height: 8),
               Row(children: [
-                Expanded(child: SlipField('Leaves', Fmt.dayTime(pass.leaveAt, now))),
+                Expanded(child: SlipField('Leaves', Fmt.dayTime(pass.leaveAt, now), fit: true)),
                 const SizedBox(width: 18),
-                Expanded(child: SlipField('Back by', Fmt.dayTime(pass.backBy, now))),
+                Expanded(child: SlipField('Back by', Fmt.dayTime(pass.backBy, now), fit: true)),
               ]),
               const SizedBox(height: 12),
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -127,15 +132,13 @@ class OutpassSlip extends StatelessWidget {
                     Text('Guardian', style: T.tiny.tint(Hues.slipInkSoft)),
                   ]),
                 ),
-                StampSpot('Warden’s stamp', size: 104, used: pass.approvedAt != null || pass.status == PassStatus.declined),
+                StampSpot('Warden’s stamp', size: 104, used: pass.approvedAt != null || pass.status == PassStatus.declined || pass.status == PassStatus.cancelled),
               ]),
-              if (pass.declineReason != null) ...[
-                const SizedBox(height: 10),
-                Text('“${pass.declineReason}”', style: T.body.weight(560).tint(Hues.stampRed)),
-              ],
             ]),
           ),
         ),
+        // Below the stamp, which would lie on a long one.
+        if (pass.declineReason != null) Padding(padding: const EdgeInsets.fromLTRB(18, 0, 18, 14), child: Text('“${pass.declineReason}”', style: T.body.weight(560).tint(Hues.stampRed))),
         const _Perforation(),
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
@@ -265,7 +268,7 @@ class InvoiceSlip extends StatelessWidget {
     final paid = i.status == InvoiceStatus.paid;
     final who = context.campus.people.byId(i.studentId);
     final when = switch (i.status) {
-      InvoiceStatus.paid => 'Paid ${Fmt.dayIn(i.paidAt!, now)}${i.method == null ? '' : ' by ${i.method}'}',
+      InvoiceStatus.paid => 'Paid ${Fmt.dayIn(i.paidAt!, now)}${i.how}',
       InvoiceStatus.waived => 'Waived',
       InvoiceStatus.due => i.overdue(now) ? 'Was due ${Fmt.dayMonth(i.due)}' : 'Due ${Fmt.dayMonth(i.due)}',
     };
@@ -274,7 +277,7 @@ class InvoiceSlip extends StatelessWidget {
       return Slip(
         paper: Paper.sky,
         lift: lift,
-        padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
+        padding: _small,
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -302,7 +305,7 @@ class InvoiceSlip extends StatelessWidget {
         paper: Paper.sky,
         lift: lift,
         bottom: SlipEdge.zigzag,
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SlipHead(title: i.title, number: paid ? i.receiptNo : null, issuer: 'Accounts office, ${University.short}'),
           const SizedBox(height: 12),
@@ -311,10 +314,11 @@ class InvoiceSlip extends StatelessWidget {
           for (final l in i.lines) SlipLine(l.what, Fmt.rupees(l.amount)),
           if (i.concession > 0) SlipLine(i.concessionReason ?? 'Concession', Fmt.rupees(-i.concession)),
           const SizedBox(height: 4),
-          SlipLine(paid ? 'Paid' : 'To pay', Fmt.rupees(i.amount), strong: true),
+          SlipLine(paid ? 'Total' : 'To pay', Fmt.rupees(i.amount), strong: true),
           const SizedBox(height: 6),
-          Text(when, style: T.small.weight(600).tint(overdue ? Hues.stampRed : Hues.slipInkSoft)),
-          if (i.status != InvoiceStatus.due) const SizedBox(height: 84),
+          // The stamp says when it was paid.
+          Text(paid ? 'Paid${i.how}' : when, style: T.small.weight(600).tint(overdue ? Hues.stampRed : Hues.slipInkSoft)),
+          Resize(child: SizedBox(height: i.status == InvoiceStatus.due ? 0 : 84, width: double.infinity)),
         ]),
       ),
     );
@@ -394,7 +398,7 @@ class JobSlip extends StatelessWidget {
       child: Slip(
         paper: Paper.buff,
         lift: lift,
-        padding: compact ? const EdgeInsets.fromLTRB(15, 13, 15, 14) : const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        padding: compact ? _small : const EdgeInsets.fromLTRB(18, 14, 18, 18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (!compact) ...[const SlipHead(title: 'Job card', issuer: 'Facilities office'), const SizedBox(height: 12)],
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -418,7 +422,7 @@ class JobSlip extends StatelessWidget {
               const SizedBox(width: 18),
               Expanded(child: SlipField('Given to', fixer?.name ?? 'Nobody yet')),
             ]),
-            if (job.fixNote != null && job.fixNote!.isNotEmpty) ...[const SizedBox(height: 10), SlipField('What was done', job.fixNote!, maxLines: 4)],
+            if (job.fixed case final done?) ...[const SizedBox(height: 10), SlipField('What was done', done, maxLines: 5)],
           ],
         ]),
       ),
@@ -474,7 +478,7 @@ class VisitorSlip extends StatelessWidget {
         paper: Paper.lilac,
         lift: lift,
         bottom: compact ? SlipEdge.plain : SlipEdge.cut,
-        padding: compact ? const EdgeInsets.fromLTRB(15, 13, 15, 14) : const EdgeInsets.fromLTRB(18, 16, 18, 20),
+        padding: compact ? _small : const EdgeInsets.fromLTRB(18, 14, 18, 20),
         child: compact
             ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(v.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead.weight(700)),
@@ -527,7 +531,8 @@ class RestSlip extends StatelessWidget {
         if (visit.medicines.isNotEmpty) ...[
           const SizedBox(height: 10),
           Text('Medicines', style: T.tiny.tint(Hues.slipInkSoft)),
-          for (final m in visit.medicines) Text(m, style: T.body.weight(580)),
+          for (final MapEntry(key: name, value: how) in visit.medicines.entries)
+            Text.rich(TextSpan(text: name, children: [if (how.isNotEmpty) TextSpan(text: '  $how', style: const TextStyle(fontVariations: [FontVariation('wght', 460)]))]), style: T.body.weight(640)),
         ],
         if (visit.restDays > 0) ...[
           const SizedBox(height: 10),
@@ -667,7 +672,7 @@ class ParcelSlip extends StatelessWidget {
       child: Slip(
         paper: Paper.lilac,
         lift: lift,
-        padding: const EdgeInsets.fromLTRB(15, 13, 15, 14),
+        padding: _small,
         child: Row(children: [
           const Icon(Icons.inventory_2_rounded, color: Hues.slipInk),
           const SizedBox(width: 12),
@@ -807,7 +812,7 @@ class SlipNote extends StatelessWidget {
   Widget build(BuildContext context) => Slip(
         paper: paper,
         lift: lift,
-        padding: const EdgeInsets.fromLTRB(16, 13, 16, 15),
+        padding: _small,
         child: Row(children: [
           if (icon != null) ...[Icon(icon, size: 24, color: Hues.slipInk), const SizedBox(width: 13)],
           Expanded(

@@ -27,7 +27,7 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
   Timer? _wait;
   Offset _goal = const Offset(0, -400);
 
-  /// Sunil asked for his name to be written for him.
+  /// Sunil asked for the name to be written instead of signing.
   bool _auto = false;
   bool _written = false;
   bool _sent = false;
@@ -156,7 +156,7 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
         child: Slip(
           paper: Paper.canary,
           bottom: SlipEdge.cut,
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             PassFields(widget.pass),
             const SizedBox(height: 16),

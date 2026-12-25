@@ -32,9 +32,12 @@ class Programme {
   final int taken;
 }
 
+/// A line somebody wrote into a file, and when.
+typedef FileNote = ({String text, DateTime at});
+
 /// The buff file kept for every applicant.
 class Applicant {
-  Applicant({required this.id, required this.name, required this.programmeId, required this.city, required this.phone, required this.score, required this.source, required this.since, required this.face, this.stage = Stage.enquiry, this.withdrawn = false, Map<String, bool>? papers, List<String>? notes, this.interviewAt, this.admissionNo, this.studentId})
+  Applicant({required this.id, required this.name, required this.programmeId, required this.city, required this.phone, required this.score, required this.source, required this.since, required this.face, this.stage = Stage.enquiry, this.withdrawn = false, Map<String, bool>? papers, List<FileNote>? notes, this.interviewAt, this.admissionNo, this.studentId})
       : papers = papers ?? {for (final p in AdmissionStore.paperNames) p: false},
         notes = notes ?? [];
   final String id;
@@ -51,7 +54,9 @@ class Applicant {
   Stage stage;
   bool withdrawn;
   final Map<String, bool> papers;
-  final List<String> notes;
+
+  /// The newest first.
+  final List<FileNote> notes;
   DateTime? interviewAt;
   String? admissionNo;
 
@@ -105,8 +110,8 @@ class AdmissionStore extends CampusStore {
         _ => null,
       };
 
-  Applicant enquire({required String name, required String programmeId, required String city, required String phone, required String source, int score = 0}) {
-    final a = Applicant(id: campus.nextId('ap'), name: name, programmeId: programmeId, city: city, phone: phone, source: source, score: score, since: now, face: Face.seeded(name.length * 131 + city.length));
+  Applicant enquire({required String name, required String programmeId, required String city, required String phone, required String source, int score = 0, Face? face}) {
+    final a = Applicant(id: campus.nextId('ap'), name: name, programmeId: programmeId, city: city, phone: phone, source: source, score: score, since: now, face: face ?? Face.seeded(name.length * 131 + city.length));
     all.insert(0, a);
     commit();
     return a;
@@ -161,7 +166,7 @@ class AdmissionStore extends CampusStore {
   void interviewed(String id) => schedule(id, now);
 
   void note(String id, String text) {
-    byId(id).notes.insert(0, text);
+    byId(id).notes.insert(0, (text: text, at: now));
     commit();
   }
 
@@ -199,6 +204,12 @@ class AdmissionStore extends CampusStore {
       'Varun Nambiar', 'Wasim Ansari', 'Yamini Rao', 'Zubin Mistry', 'Bhavesh Solanki', 'Charu Rawat', 'Deepa Oraon', 'Elvin Fernandes',
       'Gurleen Kaur', 'Hemant Ghosh',
     ];
+    const hair = [
+      Hair.long, Hair.crop, Hair.braid, Hair.side, Hair.crop, Hair.bun, Hair.side, Hair.crop, //
+      Hair.long, Hair.side, Hair.braid, Hair.curls, Hair.bob, Hair.crop, Hair.long, Hair.side,
+      Hair.crop, Hair.side, Hair.braid, Hair.curls, Hair.side, Hair.bob, Hair.bun, Hair.curls,
+      Hair.braid, Hair.crop,
+    ];
     const sources = ['Website', 'School visit', 'Phone call', 'Friend', 'Education fair'];
     final stages = [
       for (final (s, n) in const [(Stage.enquiry, 9), (Stage.applied, 7), (Stage.verified, 5), (Stage.offered, 3), (Stage.enrolled, 2)])
@@ -208,6 +219,7 @@ class AdmissionStore extends CampusStore {
     for (final (i, name) in names.indexed) {
       final d = Dice(i * 61 + 5);
       final s = stages[i];
+      final since = ago(50 + i * 410, from: 8, to: 19);
       final papers = {
         for (final p in paperNames) p: s.index >= Stage.verified.index || (s == Stage.applied && d.chance(i.isEven ? .95 : .55)),
       };
@@ -219,8 +231,8 @@ class AdmissionStore extends CampusStore {
         phone: '97${20 + i}0 555${10 + i * 3 % 90}',
         score: 58 + d.next(40),
         source: sources[d.next(sources.length)],
-        since: now.subtract(Duration(minutes: 50 + i * 410)),
-        face: Face.seeded(900 + i),
+        since: since,
+        face: Face.seeded(900 + i, hair: hair[i]),
         stage: s,
         papers: papers,
         interviewAt: switch (s) {
@@ -229,7 +241,7 @@ class AdmissionStore extends CampusStore {
           _ => null,
         },
         admissionNo: s == Stage.enrolled ? 'GU-${now.year}-${1000 + i * 37}' : null,
-        notes: d.chance(.4) ? [d.pick(const ['Asked about hostel seats.', 'Parents want to visit on a weekend.', 'Has a district swimming medal.', 'Comparing with one other university.'])] : null,
+        notes: d.chance(.4) ? [(text: d.pick(const ['Asked about hostel seats.', 'Parents want to visit on a weekend.', 'Has a district swimming medal.', 'Comparing with one other university.']), at: since)] : null,
       ));
     }
     counter
@@ -280,7 +292,7 @@ class AdmissionStore extends CampusStore {
               's': a.stage.name,
               'w': a.withdrawn,
               'd': a.papers,
-              'nt': a.notes,
+              'nt': [for (final n in a.notes) [n.text, toMs(n.at)]],
               'i': toMs(a.interviewAt),
               'no': a.admissionNo,
               'st': a.studentId,
@@ -313,7 +325,7 @@ class AdmissionStore extends CampusStore {
                 stage: enumOf(Stage.values, j['s'], Stage.enquiry),
                 withdrawn: j['w'] as bool,
                 papers: (j['d'] as Map).cast<String, bool>(),
-                notes: (j['nt'] as List).cast<String>(),
+                notes: [for (final n in j['nt'] as List) (text: n[0] as String, at: fromMs(n[1])!)],
                 interviewAt: fromMs(j['i']),
                 admissionNo: j['no'] as String?,
                 studentId: j['st'] as String?,

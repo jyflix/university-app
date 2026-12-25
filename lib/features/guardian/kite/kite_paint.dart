@@ -104,7 +104,7 @@ class KitePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 1.7
-      ..color = tone.darkSky ? _cream.withValues(alpha: .8) : const Color(0xFF3A2A48).withValues(alpha: .78);
+      ..color = tone.ink == Colors.white ? _cream.withValues(alpha: .8) : const Color(0xFF3A2A48).withValues(alpha: .78);
     final hand = flight.string.first;
     canvas.drawPath(_through(flight.string), line);
     if (flight.down) return;

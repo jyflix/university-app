@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../arrives.dart';
 
 /// Time left as a pencil that gets shorter the more of the line is written.
 class PencilTimer extends StatefulWidget {
@@ -15,7 +14,7 @@ class PencilTimer extends StatefulWidget {
   State<PencilTimer> createState() => _PencilTimerState();
 }
 
-class _PencilTimerState extends State<PencilTimer> with Arrives {
+class _PencilTimerState extends State<PencilTimer> with InView {
   bool _writes = false;
 
   @override

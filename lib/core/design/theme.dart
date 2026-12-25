@@ -7,6 +7,7 @@ import '../campus/campus.dart';
 import '../campus/clock.dart';
 import '../campus/people.dart';
 import '../campus/session.dart';
+import '../motion/motion.dart';
 import 'hues.dart';
 import 'type.dart';
 
@@ -117,10 +118,35 @@ ThemeData campusTheme(Role? role, Brightness brightness) {
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
-      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      // Pages stay alive on their way. As still pictures they would hide what
+      // begins on them, and leave ghosts of the slips that fly out of them.
+      TargetPlatform.android: _Passage(PredictiveBackPageTransitionsBuilder(allowSnapshotting: false)),
+      TargetPlatform.iOS: _Passage(CupertinoPageTransitionsBuilder()),
     }),
   );
+}
+
+/// The phone's own way from page to page. With motion switched off a page only
+/// fades in, unless a finger pulls it.
+class _Passage extends PageTransitionsBuilder {
+  const _Passage(this.own);
+  final PageTransitionsBuilder own;
+
+  @override
+  Duration get transitionDuration => own.transitionDuration;
+
+  @override
+  Duration get reverseTransitionDuration => own.reverseTransitionDuration;
+
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition => (context, animation, secondary, snapshots, child) => context.calm ? child : own.delegatedTransition?.call(context, animation, secondary, snapshots, child);
+
+  @override
+  Widget buildTransitions<R>(PageRoute<R> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+    final fades = context.calm && !route.popGestureInProgress;
+    if (fades && animation.isAnimating) return FadeTransition(opacity: animation, child: child);
+    return own.buildTransitions(route, context, animation, fades ? kAlwaysDismissedAnimation : secondaryAnimation, child);
+  }
 }
 
 /// Status bar icons that read on a dark or a light top edge.

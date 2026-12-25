@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../arrives.dart';
 import '../course_look.dart';
 
 /// Six days of classes on a loom. Time runs down, and a red thread marks now.
@@ -15,7 +14,7 @@ class Weave extends StatefulWidget {
   State<Weave> createState() => _WeaveState();
 }
 
-class _WeaveState extends State<Weave> with SingleTickerProviderStateMixin, Arrives {
+class _WeaveState extends State<Weave> with SingleTickerProviderStateMixin, InView {
   late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1250));
 
   /// The bands of the week that was here before, while they are pulled out.

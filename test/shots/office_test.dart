@@ -251,7 +251,6 @@ void main() {
 
     const tall = Size(390, 1100);
     await _open(tester, Role.health, const VisitPage('vt-1'), pushed: true, size: tall, before: (c) => c.health
-      ..restock('Amoxicillin 250', 30)
       ..callNext());
     await tester.tapAt(tester.getTopLeft(find.byType(Thermometer)) + const Offset(210, 96));
     await _run(tester, 700);
@@ -279,11 +278,8 @@ void main() {
 
     late Visit v;
     await _open(tester, Role.health, Builder(builder: (_) => VisitPage(v.id)), pushed: true, size: tall, before: (c) {
-      final who = c.people.students.firstWhere((p) => p.allergies.contains('Penicillin'));
-      v = c.health.book(personId: who.id, reason: 'Sore throat', at: c.clock.now);
-      c.health
-        ..restock('Amoxicillin 250', 30)
-        ..callNext(v.id);
+      v = c.health.visit('vt-2');
+      c.health.callNext(v.id);
     });
     await press('Next');
     await press('Throat is red');

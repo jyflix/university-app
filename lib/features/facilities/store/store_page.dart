@@ -99,7 +99,7 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
       size: 31,
     );
     final open = _open;
-    final notes = [for (final j in store.assignedTo(context.me.id)) if (j.doneAt != null && now.difference(j.doneAt!).inDays < 7 && (j.fixNote ?? '').isNotEmpty) j]..sort((a, b) => b.doneAt!.compareTo(a.doneAt!));
+    final notes = [for (final j in store.assignedTo(context.me.id)) if (j.doneAt != null && now.difference(j.doneAt!).inDays < 7 && j.fixed != null) j]..sort((a, b) => b.doneAt!.compareTo(a.doneAt!));
     return SceneHome(
       title: 'Store',
       height: 456,
@@ -141,7 +141,7 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
         if (notes.isNotEmpty) ...[
           const SectionHead('On your cards this week'),
           for (final (i, j) in notes.indexed)
-            CampusRow(title: j.fixNote!, sub: '${j.title}, ${j.place}', onTap: () => context.openLink(AppLink(LinkKind.job, j.id)), rule: i < notes.length - 1),
+            CampusRow(title: j.fixed!, sub: '${j.title}, ${j.place}', onTap: () => context.openLink(AppLink(LinkKind.job, j.id)), rule: i < notes.length - 1),
         ],
       ],
     );

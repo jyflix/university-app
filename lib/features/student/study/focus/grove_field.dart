@@ -38,7 +38,7 @@ class GrovePin {
 
 /// The trees planted so far, on grass, in the light of the hour.
 class GroveField extends CustomPainter {
-  GroveField({required this.trees, required this.spots, required this.tone, required this.time, required this.colorOf, required this.ground, this.rise, this.pin, this.hole}) : super(repaint: Listenable.merge([time, rise, pin?.move]));
+  GroveField({required this.trees, required this.spots, required this.tone, required this.time, required this.colorOf, required this.ground, this.rise, this.pin, this.hole, this.young}) : super(repaint: Listenable.merge([time, rise, pin?.move]));
   final List<(int, DateTime, String)> trees;
   final List<GroveSpot> spots;
   final SkyTone tone;
@@ -53,6 +53,9 @@ class GroveField extends CustomPainter {
   /// An empty place for the next one.
   final Offset? hole;
 
+  /// What is growing in that place now: how far it is, and its colour.
+  final (double, Color)? young;
+
   @override
   void paint(Canvas canvas, Size size) {
     paintMeadow(canvas, size, tone, ground);
@@ -66,6 +69,7 @@ class GroveField extends CustomPainter {
       if (up <= 0) continue;
       paintGroveTree(canvas, s.base, s.height * up, tone, growth: (.3 + .7 * up).clamp(0, 1), flower: colorOf(trees[s.index].$3), time: time.value, seed: s.index + 2);
     }
+    if (young case (final growth, final color)?) paintGroveTree(canvas, hole!, size.height - ground + 34, tone, growth: math.max(.04, growth), flower: color, time: time.value, seed: 4);
     _pin(canvas);
   }
 
@@ -105,7 +109,7 @@ class GroveField extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(GroveField old) => old.pin != pin || old.spots.length != spots.length || old.tone != tone || old.ground != ground;
+  bool shouldRepaint(GroveField old) => old.pin != pin || old.spots.length != spots.length || old.tone != tone || old.ground != ground || old.young != young;
 }
 
 /// Grass with a soft back edge, tufts and a few flowers.

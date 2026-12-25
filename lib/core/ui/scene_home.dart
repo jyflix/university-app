@@ -1,10 +1,9 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
-import '../campus/inbox.dart';
 import '../campus/link.dart';
 import '../design/theme.dart';
 import '../design/type.dart';
@@ -13,7 +12,9 @@ import '../motion/motion.dart';
 import '../motion/press.dart';
 import '../motion/stretch.dart';
 import 'buttons.dart';
+import 'inbox_bell.dart';
 import 'links.dart';
+import 'settles.dart';
 
 /// How a scene ends and the page begins. The edge is painted in the page's
 /// ground colour, so the campus lawn simply becomes the list below it.
@@ -120,16 +121,7 @@ class SceneHome extends StatelessWidget {
                   label: '${context.me.styled}, your campus card',
                   child: FaceAvatar.of(context.me, size: 44),
                 ),
-        trailing: over
-            ? null
-            : (context, fill, ink) => RoundButton(
-                  Icons.notifications_rounded,
-                  label: 'Inbox',
-                  badge: context.watch<InboxStore>().unread(context.me.id),
-                  onTap: () => context.openLink(const AppLink(LinkKind.inbox)),
-                  fill: fill,
-                  ink: ink,
-                ),
+        trailing: over ? null : (_, fill, ink) => InboxBell(fill: fill, ink: ink),
         children: children,
       ),
     );
@@ -280,6 +272,9 @@ class _SceneFrameState extends State<_SceneFrame> {
   late final _own = ScrollController();
   ScrollController get _scroll => widget.controller ?? _own;
 
+  /// Keeps what the headline is doing while the mask over it comes and goes.
+  final _headline = GlobalKey();
+
   @override
   void dispose() {
     _own.dispose();
@@ -288,21 +283,31 @@ class _SceneFrameState extends State<_SceneFrame> {
 
   double get _offset => _scroll.hasClients ? _scroll.offset : 0;
 
+  /// The last stretch before the picture is gone, over which the bar comes in.
+  static const _fading = 24.0;
+
+  /// How far the page scrolls until the picture is gone.
+  double _gone(BuildContext context) => widget.height - widget.overlap - _SceneFrame.bar(context);
+
   @override
   Widget build(BuildContext context) => Stack(children: [
-        CustomScrollView(
-          controller: _scroll,
-          paintOrder: SliverPaintOrder.lastIsTop,
-          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          slivers: [
-            SliverToBoxAdapter(child: _picture(context)),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-              sliver: SliverList.list(children: widget.children),
-            ),
-            SliverToBoxAdapter(child: SizedBox(height: widget.padBottom ? MediaQuery.paddingOf(context).bottom + 40 : 24)),
-          ],
+        Settles(
+          from: _gone(context) - _fading,
+          to: _gone(context),
+          child: CustomScrollView(
+            controller: _scroll,
+            paintOrder: SliverPaintOrder.lastIsTop,
+            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            slivers: [
+              SliverToBoxAdapter(child: _picture(context)),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: Gap.page),
+                sliver: SliverList.list(children: widget.children),
+              ),
+              SliverToBoxAdapter(child: SizedBox(height: widget.padBottom ? MediaQuery.paddingOf(context).bottom + 40 : 24)),
+            ],
+          ),
         ),
         AnimatedBuilder(animation: _scroll, builder: (context, _) => _bar(context)),
       ]);
@@ -334,7 +339,7 @@ class _SceneFrameState extends State<_SceneFrame> {
                   left: Gap.page,
                   right: Gap.page,
                   top: SceneTitle.topOf(context) + slide * .5,
-                  child: Opacity(opacity: (1 - _offset / 170).clamp(0, 1), child: widget.headline),
+                  child: _underBar(_offset - slide * .5, widget.headline!),
                 ),
               Positioned(left: 0, right: 0, bottom: -1, height: 36, child: IgnorePointer(child: CustomPaint(painter: _EdgePainter(widget.edge, context.hues.ground)))),
             ]);
@@ -344,9 +349,21 @@ class _SceneFrameState extends State<_SceneFrame> {
     );
   }
 
+  /// The headline has gone up by [up]. What has reached the row with the face
+  /// fades, so the two never cover each other.
+  Widget _underBar(double up, Widget headline) {
+    final line = KeyedSubtree(key: _headline, child: headline);
+    if (up <= 0) return line;
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (r) => ui.Gradient.linear(Offset(0, up - 6), Offset(0, up + 14), const [Color(0x00000000), Color(0xFF000000)]),
+      child: line,
+    );
+  }
+
   Widget _bar(BuildContext context) {
     final h = context.hues;
-    final t = ((_offset - (widget.height - widget.overlap - _SceneFrame.bar(context) - 24)) / 24).clamp(0.0, 1.0);
+    final t = ((_offset - _gone(context) + _fading) / _fading).clamp(0.0, 1.0);
     final ink = Color.lerp(widget.ink, h.ink, t)!;
     final fill = Color.lerp(widget.ink.withValues(alpha: .16), h.well, t)!;
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -449,18 +466,20 @@ class SceneTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = _lineStyle(context).tint(ink);
+    // Dark letters need all their ink where the evening sky is darker.
+    final soft = ink.computeLuminance() > .3 ? ink.withValues(alpha: .87) : ink;
     return IgnorePointer(
       child: Semantics(
         header: true,
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: _grow,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            if (above != null) Text(above!, maxLines: 1, overflow: TextOverflow.ellipsis, style: _aboveStyle.tint(ink.withValues(alpha: .86))),
+            if (above != null) Text(above!, maxLines: 1, overflow: TextOverflow.ellipsis, style: _aboveStyle.tint(soft)),
             const SizedBox(height: 3),
             StretchText(line, style: style),
             if (below != null) ...[
               const SizedBox(height: 6),
-              Text(below!, maxLines: 2, overflow: TextOverflow.ellipsis, style: _belowStyle.tint(ink.withValues(alpha: .88))),
+              Text(below!, maxLines: 2, overflow: TextOverflow.ellipsis, style: _belowStyle.tint(soft)),
             ],
           ]),
         ),

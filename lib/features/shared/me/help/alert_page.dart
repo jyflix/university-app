@@ -1,5 +1,4 @@
 import '../../../../core/core.dart';
-import '../../sky_ink.dart';
 import '../messages/thread_page.dart';
 import 'alert_scene.dart';
 import 'call_page.dart';
@@ -37,15 +36,15 @@ class _AlertView extends StatelessWidget {
     final helper = switch (alert.responderId) { final id? => people.byId(id), _ => null };
     final mine = who.id == me.id;
     final (line, below) = _words(who, helper, mine: mine, going: helper?.id == me.id);
-    final title = SceneTitle(line, below: below, ink: sky.inkAt(.6));
+    final title = SceneTitle(line, below: below, ink: sky.ink);
     return ScenePage(
       title: line,
       headline: SceneHeadline(like: title, child: Semantics(liveRegion: true, child: Swap(child: KeyedSubtree(key: ValueKey(line), child: title)))),
-      ink: sky.ink,
+      ink: sky.barInk,
       height: 456,
       picture: 214,
       scene: (context, clear) => Stack(fit: StackFit.expand, children: [
-        Sky(hour: hour, dim: dim, clouds: 3, horizon: .85, peak: .5, seed: clearSky),
+        Sky(hour: hour, dim: dim, clouds: 3, horizon: .85, peak: .5),
         // People and houses keep some light at night.
         AlertScene(alert: alert, status: status, hour: hour, tone: SkyTone(sky.top, sky.middle, sky.low, sky.night * .62, glow: sky.glow), clear: clear),
       ]),

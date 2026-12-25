@@ -436,7 +436,7 @@ class WorkStore extends CampusStore {
     void hand(String a, String who, int minutesAgo, String file, [int? score, String? feedback]) => _subs.add(Submission(
           assignmentId: a,
           studentId: who,
-          at: now.subtract(Duration(minutes: minutesAgo)),
+          at: ago(minutesAgo),
           fileName: file,
           score: score,
           feedback: feedback,
@@ -701,7 +701,7 @@ class PollStore extends CampusStore {
       section: 'CS-2A',
       question: 'What does popping an empty stack cost you?',
       options: const ['Nothing', 'An underflow error', 'A memory leak', 'A silent zero'],
-      at: now.subtract(const Duration(minutes: 9)),
+      at: ago(9),
       votes: {for (final p in sec.where((p) => p.id != Cast.student).take(17)) p.id: d.pick(const [1, 1, 1, 0, 3, 2, 1])},
     ));
     notifyListeners();

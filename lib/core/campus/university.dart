@@ -27,7 +27,7 @@ abstract final class University {
     Place('admin', 'Clock Tower', 'Registrar, accounts, admissions', PlaceKind.office, .50, .66),
     Place('banyan', 'Banyan Block', 'Computer science and engineering', PlaceKind.academic, .24, .50),
     Place('library', 'Peepal Library', 'Reading room, stacks, seminar rooms', PlaceKind.library, .74, .50),
-    Place('canteen', 'Annapurna Canteen', 'Breakfast from 7:30, dinner until 21:30', PlaceKind.food, .50, .40),
+    Place('canteen', 'Annapurna Canteen', 'Breakfast from 7:30 am, dinner until 9:30 pm', PlaceKind.food, .50, .40),
     Place('kaveri', 'Kaveri House', 'Hostel, rooms 101 to 508', PlaceKind.hostel, .18, .24),
     Place('narmada', 'Narmada House', 'Hostel, rooms 101 to 412', PlaceKind.hostel, .42, .16),
     Place('clinic', 'Neem House', 'Health centre, open all night', PlaceKind.clinic, .82, .29),

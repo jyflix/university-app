@@ -14,7 +14,7 @@ enum Fault {
   leg(JobKind.furniture, 'Loose chair leg', 'Leg is loose', Offset(41, 86), ['leg', 'bench', 'chair', 'wobble']),
   signal(JobKind.network, 'Weak Wi-Fi signal', 'Signal is weak', Offset(11, 10), ['weak', 'signal', 'slow', 'corner', 'drops']),
   offline(JobKind.network, 'Wi-Fi is down', 'Nothing at all', Offset(30, 28), ['down', 'no wi-fi', 'offline']),
-  cable(JobKind.network, 'Loose network cable', 'Cable is loose', Offset(24, 58), ['cable', 'port', 'wire']),
+  cable(JobKind.network, 'Loose network cable', 'Cable is loose', Offset(34, 58), ['cable', 'port', 'wire']),
   web(JobKind.cleaning, 'Cobwebs in the corner', 'Cobwebs', Offset(12, 14), ['cobweb', 'web', 'nest', 'insect', 'pest']),
   bin(JobKind.cleaning, 'Bin is overflowing', 'Bin is full', Offset(43, 72), ['bin', 'waste', 'trash', 'garbage']),
   floor(JobKind.cleaning, 'Floor needs a wash', 'Floor is dirty', Offset(12, 96), ['floor', 'spill', 'wash', 'mop']),

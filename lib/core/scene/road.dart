@@ -543,6 +543,12 @@ class _RoadPainter extends CustomPainter {
     final bus = land.place(view.at);
     final y = bus.at.dy - view.top;
     if (y > -4) _standing(canvas, bus.at, y + 4, () => _bus(canvas, bus.at, bus.heading, tone));
+    // The names stand in front of the rider's face.
+    for (var i = 0; i < land.stops.length; i++) {
+      final y = land.stops[i].dy - view.top;
+      // Further up it is too far away to read.
+      if (y >= 26) _standing(canvas, land.shelter(i).bottomCenter, y, () => _sign(canvas, i, tone));
+    }
     canvas.restore();
   }
 
@@ -671,8 +677,10 @@ class _RoadPainter extends CustomPainter {
     if (tone.night > .3) {
       canvas.drawCircle(r.center, 26, Paint()..shader = ui.Gradient.radial(r.center, 26, [const Color(0xFFFFE2A0).withValues(alpha: .5 * tone.night), const Color(0x00FFE2A0)]));
     }
-    // Too far away to read.
-    if (land.stops[i].dy - view.top < 26) return;
+  }
+
+  void _sign(Canvas canvas, int i, SkyTone tone) {
+    final on = i == stop, p = Paint();
     final s = land.sign(i), name = land.names[i];
     final gone = land.route.stops[i].minute < view.at * land.route.minutes - .4;
     canvas.drawRRect(RRect.fromRectAndRadius(s.translate(0, 1.6), const Radius.circular(8)), p..color = const Color(0x40140F22));

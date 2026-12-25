@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import '../../../core/core.dart';
-import '../today/day_roll.dart';
 import 'counter_painter.dart';
 import 'jar_painter.dart';
 import 'jar_plan.dart';
@@ -73,8 +72,7 @@ class _JarSceneState extends State<JarScene> with TickerProviderStateMixin {
       if (!mounted) return;
       more > 0 ? _drop(more) : _liquid.settleAt(finance.collectedShare, calm: context.calm);
     });
-    context.watch<InboxStore>();
-    final rolls = rollsOf(context.campus, context.campus.clock.now).length;
+    final rolls = finance.rollsToday.length;
     if (rolls > (_rolls ?? rolls) && !context.calm) _landing.value = 0;
     _rolls = rolls;
     // Not before the page over this one goes away.
@@ -117,7 +115,7 @@ class _JarSceneState extends State<JarScene> with TickerProviderStateMixin {
       _words = JarWords(amount: full, share: share, ink: light.cream, shade: light.wallDeep.withValues(alpha: .8));
     }
     final today = [for (final i in finance.paid) if (sameDay(i.paidAt!, now)) i], receipts = today.length;
-    final roll = rollsOf(context.campus, now).firstOrNull;
+    final roll = finance.rollsToday.firstOrNull;
     final torn = roll == null ? null : today.where((i) => !i.paidAt!.isAfter(roll)).length;
     final time = Ambient.of(context);
     return LayoutBuilder(builder: (context, box) {

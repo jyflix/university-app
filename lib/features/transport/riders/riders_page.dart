@@ -80,7 +80,7 @@ class _RidersPageState extends State<RidersPage> {
     return SceneHome(
       title: 'Riders',
       height: 424,
-      ink: tone.ink,
+      ink: tone.barInk,
       edge: SceneEdge.flat,
       headline: headline,
       scene: LayoutBuilder(key: _cabin, builder: (context, box) {

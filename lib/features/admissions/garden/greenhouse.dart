@@ -6,7 +6,6 @@ import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/semantics.dart';
 
 import '../../../core/core.dart';
-import '../plant/in_view.dart';
 import '../plant/plant_brush.dart';
 import '../plant/plant_look.dart';
 import '../plant/pot_motion.dart';

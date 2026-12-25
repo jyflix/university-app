@@ -4,7 +4,6 @@ import '../bills/bills_page.dart';
 import '../jar/jar_scene.dart';
 import '../mail/letters.dart';
 import 'day_close_page.dart';
-import 'day_roll.dart';
 import 'fortnight.dart';
 import 'late_bills.dart';
 
@@ -16,8 +15,8 @@ class AccountsToday extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final finance = context.watch<FinanceStore>();
-    context.watch<InboxStore>();
-    final closed = closedAt(context.campus, context.watchNow());
+    context.watchNow();
+    final closed = finance.closedAt;
     final late = finance.overdue, today = finance.collectedToday;
     const ink = Color(0xFFFFF4E2);
     final line = today == 0 ? 'Nothing in yet' : '${Fmt.rupees(today)} in today';

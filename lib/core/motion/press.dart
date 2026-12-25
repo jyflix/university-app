@@ -96,19 +96,19 @@ class _PressState extends State<Press> with SingleTickerProviderStateMixin {
               builder: (context, child) {
                 final forward = _c.status == AnimationStatus.forward || _c.status == AnimationStatus.completed;
                 final t = forward ? Curves.easeOut.transform(_c.value) : 1 - Moves.bouncy.transform(1 - _c.value);
-                Widget out = child ?? widget.builder!(context, t.clamp(0.0, 1.0));
-                if (t != 0) {
-                  final m = Matrix4.identity();
-                  if (widget.tilt) {
-                    m
-                      ..setEntry(3, 2, .0012)
-                      ..rotateX(-_at.dy * .09 * t)
-                      ..rotateY(_at.dx * .09 * t);
-                  }
-                  m.scaleByDouble(1 - (1 - widget.give) * t, 1 - (1 - widget.give) * t, 1, 1);
-                  out = Transform(alignment: Alignment.center, transform: m, child: out);
+                final m = Matrix4.identity();
+                if (widget.tilt && t != 0) {
+                  m
+                    ..setEntry(3, 2, .0012)
+                    ..rotateX(-_at.dy * .09 * t)
+                    ..rotateY(_at.dx * .09 * t);
                 }
-                return _focused ? _ring(out) : out;
+                m.scaleByDouble(1 - (1 - widget.give) * t, 1 - (1 - widget.give) * t, 1, 1);
+                // The same widgets whether it is pressed or not. A child that
+                // moves in the tree is built anew: what plays inside would
+                // start again, and a button in a row would forget the finger
+                // that is on it.
+                return _ring(Transform(alignment: Alignment.center, transform: m, child: child ?? widget.builder!(context, t.clamp(0.0, 1.0))));
               },
             ),
           ),
@@ -119,10 +119,12 @@ class _PressState extends State<Press> with SingleTickerProviderStateMixin {
 
   Widget _ring(Widget child) => DecoratedBox(
         position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: DefaultTextStyle.of(context).style.color ?? const Color(0xFF000000), width: 2),
-        ),
+        decoration: _focused
+            ? BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: DefaultTextStyle.of(context).style.color ?? const Color(0xFF000000), width: 2),
+              )
+            : const BoxDecoration(),
         child: child,
       );
 }

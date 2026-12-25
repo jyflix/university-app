@@ -1,34 +1,11 @@
 import '../../../core/core.dart';
 import '../store/part_art.dart';
 
-/// The name of a part inside a sentence: `fan capacitor`, but `LED tube`.
-String partName(String part) => part.startsWith(RegExp('[A-Z]{2}')) ? part : part[0].toLowerCase() + part.substring(1);
-
-/// `2 tap washers`, `1 box of bolts`, `3 network cables of 5 m`.
-String partCount(int n, String part) {
-  final [name, ...more] = partName(part).split(', ');
-  if (more.firstOrNull == 'box') return '$n ${n == 1 ? 'box' : 'boxes'} of $name';
-  return ['$n $name${n == 1 ? '' : 's'}', ...more].join(' of ');
-}
-
-/// `Used 2 tap washers and 1 door hinge.` Nothing when [used] is empty. A card
-/// has only its note to say this, so [wentTo] reads it back from there.
-String usedLine(Map<String, int> used) {
-  final all = [for (final MapEntry(:key, :value) in used.entries) if (value > 0) partCount(value, key)];
-  if (all.isEmpty) return '';
-  return 'Used ${all.length == 1 ? all.single : '${all.take(all.length - 1).join(', ')} and ${all.last}'}.';
-}
-
 /// The jobs that took some of [part], the latest first.
-List<({Job job, int n})> wentTo(String part, Iterable<Job> jobs) {
-  final one = RegExp.escape(partCount(1, part).substring(2)), many = RegExp.escape(partCount(2, part).substring(2));
-  final said = RegExp('Used .*?\\b(\\d+) (?:$many|$one)\\b');
-  return [
-    for (final job in jobs)
-      if (job.doneAt != null)
-        if (said.firstMatch(job.fixNote ?? '')?.group(1) case final n?) (job: job, n: int.parse(n)),
-  ]..sort((a, b) => b.job.doneAt!.compareTo(a.job.doneAt!));
-}
+List<({Job job, int n})> wentTo(String part, Iterable<Job> jobs) => [
+      for (final job in jobs)
+        if (job.doneAt != null && (job.used[part] ?? 0) > 0) (job: job, n: job.used[part]!),
+    ]..sort((a, b) => b.job.doneAt!.compareTo(a.job.doneAt!));
 
 /// Steppers for the parts a job took. The likely ones come first; the rest of
 /// the store is one tap away.

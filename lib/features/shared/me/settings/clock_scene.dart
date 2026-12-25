@@ -4,7 +4,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 
 import '../../../../core/core.dart';
-import '../../sky_ink.dart';
 import 'planet_scene.dart';
 
 /// The planet as a control. Take the sun or the moon and carry it to another
@@ -133,7 +132,7 @@ class ClockSceneState extends State<ClockScene> with SingleTickerProviderStateMi
         animation: _turning,
         builder: (context, _) {
           final hour = _moving ? _turning.value % 24 : clock.hour;
-          final ink = SkyTone.at(hour, dim: dim).inkAt(.4);
+          final ink = SkyTone.at(hour, dim: dim).inkOver(.25, .55);
           return Stack(fit: StackFit.expand, children: [
             Semantics(
               slider: true,

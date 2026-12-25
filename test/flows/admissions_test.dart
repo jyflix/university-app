@@ -108,14 +108,14 @@ void main() {
     final a = campus.admissions.byId('ap-s13');
     await tap(tester, find.text('Call'), const Duration(seconds: 4));
     await tap(tester, find.text('Did not pick up'));
-    expect(a.notes.first, 'Called on 14 Jul: did not pick up.');
+    expect(a.notes.first.text, 'Called, did not pick up.');
     await tap(tester, find.text('Write'));
     await tap(tester, find.text('How to find us'));
-    expect(a.notes.first, 'Wrote on 14 Jul: how to find us.');
+    expect(a.notes.first.text, 'Wrote: how to find us.');
     await tester.enterText(find.byType(TextField), 'Plays the tabla');
     await tester.pump();
     await tap(tester, find.bySemanticsLabel('Write it down'));
-    expect(a.notes.first, '14 Jul: Plays the tabla');
+    expect(a.notes.first, (text: 'Plays the tabla', at: campus.clock.now));
     expect(find.text('Plays the tabla'), findsOneWidget);
     expect(find.text('Called, did not pick up.'), findsOneWidget);
     expect(find.text('14 Jul'), findsNWidgets(3));

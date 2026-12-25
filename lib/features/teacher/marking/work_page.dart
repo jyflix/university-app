@@ -3,9 +3,6 @@ import '../people/student_page.dart';
 import 'pile_page.dart';
 import 'spread.dart';
 
-/// `Sat 11 Jul, 11:59 pm`. The pm never stands on a line of its own.
-String dueLine(DateTime due, DateTime now) => Fmt.dayTime(due, now).replaceFirst(RegExp(r' (?=[ap]m$)'), '\u00A0');
-
 /// One piece of work a class was given: the task as they see it, who has
 /// handed in, and how it went.
 class WorkPage extends StatelessWidget {
@@ -39,7 +36,7 @@ class WorkPage extends StatelessWidget {
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(child: SlipField('Set', Fmt.day(a.postedAt, now))),
               const SizedBox(width: 16),
-              Expanded(child: SlipField('Due', dueLine(a.due, now))),
+              Expanded(child: SlipField('Due', Fmt.dayTime(a.due, now))),
             ]),
           ]),
         ),

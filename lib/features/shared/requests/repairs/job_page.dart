@@ -44,7 +44,7 @@ class _JobPageState extends State<JobPage> {
       JobStatus.assigned => ('$name has the card', 'Not started yet. Raised ${Fmt.ago(job.raisedAt, now)}.'),
       JobStatus.started => ('$name is on it', 'Since ${job.startedAt == null ? 'a moment' : Fmt.time(job.startedAt!)}, in ${job.place}.'),
       JobStatus.done => (mine ? 'Does it work?' : 'Fixed', mine ? 'Touch it and see.' : 'Waiting for ${people.byId(job.raisedBy).first} to try it.'),
-      JobStatus.confirmed => ('It works again', job.fixNote ?? job.place),
+      JobStatus.confirmed => ('It works again', job.fixed ?? job.place),
     };
     return ScenePage(
       title: job.title,

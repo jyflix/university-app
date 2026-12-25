@@ -113,7 +113,7 @@ class _LendPageState extends State<LendPage> {
 
   void _keep() {
     final who = _who!, book = _book!;
-    context.campus.library.reserve(book.id, who.id);
+    context.campus.library.reserve(book.id, who.id, atDesk: true);
     say(context, '${who.first} is in the queue', icon: Icons.hourglass_top_rounded, paper: Paper.mint);
     setState(() => _book = null);
   }

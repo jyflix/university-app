@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../../sky_ink.dart';
 import 'guests.dart';
 import 'paper_plane.dart';
 
@@ -34,7 +33,7 @@ class GateScene extends StatelessWidget {
       final size = box.biggest;
       final gate = _Gate(size, clear);
       return Stack(clipBehavior: Clip.none, children: [
-        Positioned.fill(child: Sky(hour: hour, dim: context.hues.dark ? .22 : 0, sun: false, clouds: 3, seed: clearSky)),
+        Positioned.fill(child: Sky(hour: hour, dim: context.hues.dark ? .22 : 0, sun: false, clouds: 3)),
         Positioned.fill(
           child: TweenAnimationBuilder<double>(
             tween: Tween(end: inside.isEmpty ? 0 : 1),

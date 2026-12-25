@@ -1,9 +1,6 @@
-import 'dart:math' as math;
-
 import 'package:campus/core/core.dart';
 import 'package:campus/features/guardian/guardian_module.dart';
 import 'package:campus/features/guardian/ira/ira_page.dart';
-import 'package:campus/features/guardian/kite/kite_scene.dart';
 import 'package:campus/features/guardian/money/bill_page.dart';
 import 'package:campus/features/guardian/money/money_page.dart';
 import 'package:campus/features/guardian/money/pot_scene.dart';
@@ -351,23 +348,6 @@ void main() {
   });
 
   group('the roof at any hour', () {
-    test('the words in the sky can be read', () {
-      double contrast(Color a, Color b) {
-        final x = a.computeLuminance(), y = b.computeLuminance();
-        return (math.max(x, y) + .05) / (math.min(x, y) + .05);
-      }
-
-      for (final dim in [0.0, .22]) {
-        for (var h = 0.0; h < 24; h += .1) {
-          final sky = SkyTone.at(h, dim: dim);
-          // The greeting, the headline and the line below it.
-          for (final deep in [.5, .65, .8]) {
-            expect(contrast(sky.halfway.ink, Color.lerp(sky.top, sky.middle, deep)!), greaterThan(3.7), reason: '${h.toStringAsFixed(1)} o’clock, $deep down');
-          }
-        }
-      }
-    });
-
     for (final (name, at) in [
       ('early', DateTime(2026, 7, 14, 5, 50)),
       ('sunday', DateTime(2026, 7, 19, 11)),

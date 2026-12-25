@@ -16,6 +16,6 @@ Working notes for resuming the build. Removed when the app ships.
 - [x] Shared pieces moved into lib/core (scene pages, trails, figures, props, handwriting, person links)
 - [x] Wave two: cafeteria, security, warden, admin, admissions, librarian, movement (transport and facilities), office (accounts and health)
 - [x] Wave two integrated: reports worked in, every link, screen and sentence of the search checked for every role
-- [ ] Review and polish, round one: seven area reviewers (workflow run wf_d1dd55d5-6a5), then work in what they report about lib/core
+- [x] Review and polish, round one: seven area reviewers, and what they reported about lib/core worked in
 - [ ] Review and polish, round two: whole flows across roles, then motion, tablets and code
 - [ ] README, video, preview, Android build

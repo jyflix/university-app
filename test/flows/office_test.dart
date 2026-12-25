@@ -23,7 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
-/// Priya at the counter and Dr. Samuel in his room.
+/// Priya at the counter and Dr. Samuel in the clinic.
 void main() {
   setUpAll(loadFonts);
 
@@ -162,7 +162,7 @@ void main() {
       await say(tester, 'Sign the roll', ms: 3000);
       expect(c.inbox.of(Cast.admin).first.body, '₹2,500 from 1 payment. Priya Bansal signed the roll.');
       await say(tester, 'Put it on the spike');
-      expect(find.text('Closed at 10:20 am'), findsOneWidget);
+      expect(find.text('Closed at 10:20\u00A0am'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Till. See the day roll'));
       await settle(tester);
       expect(find.text('The day is closed'), findsWidgets);
@@ -173,7 +173,7 @@ void main() {
       c.clock.shift = const Duration(minutes: 5);
       c.finance.pay('iv-2', method: 'Cash');
       await settle(tester);
-      expect(find.text('Closed at 10:20 am'), findsNothing);
+      expect(find.text('Closed at 10:20\u00A0am'), findsNothing);
       expect(find.bySemanticsLabel('Till. Close the day'), findsOneWidget);
     });
 
@@ -215,8 +215,8 @@ void main() {
       await tester.tap(find.descendant(of: find.byType(RoomScene), matching: find.byType(SceneFigure)).at(1));
       await settle(tester);
       expect(find.text('Token 8'), findsOneWidget);
-      await say(tester, 'Call Tenzin in', ms: 6000);
-      expect(find.text('Tenzin is in'), findsWidgets);
+      await say(tester, 'Call Neel in', ms: 6000);
+      expect(find.text('Neel is in'), findsWidgets);
     });
 
     testWidgets('a note with rest reaches everyone it says', (tester) async {
@@ -243,7 +243,7 @@ void main() {
       final v = c.health.visit('vt-1');
       expect(v.status, VisitStatus.done);
       expect(v.restDays, 2);
-      expect(v.medicines, ['Lozenges']);
+      expect(v.medicines, {'Lozenges': 'morning, noon and night'});
       expect(v.temperature, greaterThan(38));
       expect(c.health.shelf['Lozenges'], 27);
       expect(c.inbox.unread(Cast.warden), before + 1);
@@ -253,10 +253,8 @@ void main() {
 
     testWidgets('an allergy has to be overruled', (tester) async {
       final c = await open(tester, Role.health, const QueuePage(), set: (c) {
-        final who = c.people.students.firstWhere((p) => p.allergies.contains('Penicillin'));
-        c.health
-          ..restock('Amoxicillin 250', 20)
-          ..callNext(c.health.book(personId: who.id, reason: 'Sore throat', at: c.clock.now).id);
+        // Neel is waiting, and the shelf has what they must not take.
+        c.health.callNext('vt-2');
       });
       await say(tester, 'Write the note');
       await say(tester, 'Next');
@@ -278,19 +276,19 @@ void main() {
       await tap(tester, find.text('Cetirizine 10'));
       expect(find.text('Only 9 strips of Cetirizine 10 are left.'), findsOneWidget);
       await tap(tester, find.text('From the chemist'));
-      await tap(tester, find.text('Amoxicillin 250').last);
-      expect(find.text('Morning, noon and night'), findsOneWidget);
-      await tap(tester, find.bySemanticsLabel('Amoxicillin 250 at noon'));
+      await tap(tester, find.text('Eye drops').last);
+      expect(find.text('Morning and night'), findsOneWidget);
+      await tap(tester, find.bySemanticsLabel('Eye drops at noon'));
       await say(tester, 'Next');
       await tester.tapAt(tester.getTopLeft(find.byType(RestMoons)) + const Offset(75, 36));
       await settle(tester);
       await say(tester, 'Done');
       await say(tester, 'Sign and tear off', ms: 3500);
       final v = c.health.visit('vt-1');
-      expect(v.medicines, ['Cetirizine 10', 'Amoxicillin 250']);
-      expect(v.note, endsWith('Cetirizine 10 at night. Amoxicillin 250 morning and night, from the chemist.'));
+      expect(v.medicines, {'Cetirizine 10': 'at night', 'Eye drops': 'morning, noon and night, from the chemist'});
+      expect(v.note, 'Throat is red.');
       expect(c.health.shelf['Cetirizine 10'], 8);
-      expect(c.health.shelf.containsKey('Amoxicillin 250'), isFalse, reason: 'the chemist gives it out, not the shelf');
+      expect(c.health.shelf.containsKey('Eye drops'), isFalse, reason: 'the chemist gives it out, not the shelf');
     });
 
     testWidgets('a long pull opens the door by itself', (tester) async {

@@ -1,5 +1,4 @@
 import '../../../../core/core.dart';
-import '../../sky_ink.dart';
 import '../others/item_page.dart';
 import 'gate_scene.dart';
 import 'guests.dart';
@@ -33,10 +32,10 @@ class _VisitorPageState extends State<VisitorPage> {
     final (line, below) = one == null ? _all(here, mine, now) : _about(one, me, now);
     return ScenePage(
       title: one?.name ?? 'Visitors',
-      ink: sky.ink,
+      ink: sky.barInk,
       height: 440,
       picture: 216,
-      headline: SceneTitle(line, above: University.mainGate, below: below, ink: sky.inkAt(.75)),
+      headline: SceneTitle(line, above: University.mainGate, below: below, ink: sky.ink),
       scene: (context, clear) => GateScene(clear: clear, guests: here, planeKey: _plane, onSend: canSend ? () => _landed(one) : null),
       footer: one == null
           ? Builder(builder: (button) => CampusButton(me.wardId == null ? 'Expect a visitor' : 'I am coming to see ${context.campus.people.byId(me.wardId!).first}', icon: Icons.person_add_rounded, onTap: () => button.pushPaper(const VisitorForm(), paper: Paper.lilac)))

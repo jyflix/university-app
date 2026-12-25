@@ -82,7 +82,7 @@ class _AlarmPageState extends State<AlarmPage> {
         child: DecoratedBox(
           decoration: ShapeDecoration(color: const Color(0xFFB3190F), shape: Corners.soft()),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Icon(Icons.notifications_active_rounded, color: Color(0xFFFFFFFF)),
               const SizedBox(width: 13),

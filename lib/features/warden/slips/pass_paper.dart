@@ -24,7 +24,7 @@ class PassPaper extends StatelessWidget {
       child: ClipRect(
         child: Stack(children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SlipHead(title: 'Outpass', number: pass.code, issuer: '${University.hostel}, ${University.town}'),
               const SizedBox(height: 14),
@@ -33,9 +33,9 @@ class PassPaper extends StatelessWidget {
               SlipField(pass.kind.label, '${pass.destination}. ${pass.reason}'),
               const SizedBox(height: 8),
               Row(children: [
-                Expanded(child: SlipField('Leaves', _when(pass.leaveAt, now))),
+                Expanded(child: SlipField('Leaves', Fmt.dayTime(pass.leaveAt, now))),
                 const SizedBox(width: 18),
-                Expanded(child: SlipField('Back by', _when(pass.backBy, now))),
+                Expanded(child: SlipField('Back by', Fmt.dayTime(pass.backBy, now))),
               ]),
               const SizedBox(height: 10),
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -61,10 +61,6 @@ class PassPaper extends StatelessWidget {
     );
   }
 }
-
-/// `Thursday, 8:00 am`. In large letters it breaks after the day, not before
-/// the `am`.
-String _when(DateTime at, DateTime now) => Fmt.dayTime(at, now).replaceFirstMapped(RegExp(' ([ap]m)\$'), (m) => '\u00A0${m[1]}');
 
 /// Puts the print where the stamp was let go, or on its ring.
 class _PrintLayout extends SingleChildLayoutDelegate {

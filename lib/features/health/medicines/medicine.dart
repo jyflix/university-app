@@ -24,7 +24,7 @@ String doseLine(Set<Daytime> when) => switch ((when.contains(Daytime.morning), w
     };
 
 /// What the shelf does not have, but the chemist at the gate does.
-const atTheChemist = ['Amoxicillin 250', 'Vitamin C', 'Eye drops', 'Plasters'];
+const atTheChemist = ['Azithromycin 250', 'Vitamin C', 'Eye drops', 'Plasters'];
 
 /// How a medicine on the shelf is drawn, and what to know before giving it.
 @immutable
@@ -67,6 +67,7 @@ class Medicine {
     'antiseptic': Medicine(Piece.vial, Color(0xFF3F8FCB), glass: Glass.canister, unit: 'bottle', use: 'Cuts and scrapes', dose: null),
     'ibuprofen': Medicine(Piece.capsule, Color(0xFFE8703A), glass: Glass.bottle, use: 'Swelling and pain'),
     'amoxicillin': Medicine(Piece.capsule, Color(0xFFC23B5A), second: Color(0xFFF2C75C), glass: Glass.bottle, use: 'Bacterial infections', dose: _thrice),
+    'azithromycin': Medicine(Piece.tablet, Color(0xFFE9D9F2), second: Color(0xFFA98CC4), glass: Glass.bottle, use: 'Bacterial infections', dose: {Daytime.morning}),
     'vitamin': Medicine(Piece.sweet, Color(0xFFF7A93B), unit: 'pack', use: 'A small push', dose: {Daytime.morning}),
     'eye': Medicine(Piece.vial, Color(0xFF3FA58A), glass: Glass.canister, unit: 'bottle', use: 'Dry, itchy eyes'),
     'plaster': Medicine(Piece.sachet, Color(0xFFE8A77E), glass: Glass.canister, unit: 'box', use: 'Small cuts', dose: null),

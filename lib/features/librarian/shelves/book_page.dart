@@ -26,7 +26,7 @@ class BookPage extends StatelessWidget {
             _ when !p.active => '${p.first}’s card is paused',
             _ => null,
           };
-          if (no == null) library.reserve(book.id, p.id);
+          if (no == null) library.reserve(book.id, p.id, atDesk: true);
           Buzz.tap(context);
           Navigator.of(sheet).pop();
           say(context, no ?? '${p.first} is in the queue', icon: Icons.hourglass_top_rounded, paper: Paper.mint);

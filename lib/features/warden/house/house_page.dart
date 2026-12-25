@@ -106,7 +106,7 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
     return SceneHome(
       title: 'House',
       height: _height,
-      ink: tone.ink,
+      ink: tone.barInk,
       controller: _scroll,
       // The windows are small. This finds a room by its number or a name.
       actions: [SceneAction(Icons.person_search_rounded, 'Find a room or a name', () => context.push(const ResidentsPage()))],

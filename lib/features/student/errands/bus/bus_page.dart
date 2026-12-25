@@ -76,7 +76,7 @@ class _BusPageState extends State<BusPage> {
             Positioned(
               left: 14,
               top: MediaQuery.paddingOf(context).top + 8,
-              child: RoundButton(Icons.arrow_back_rounded, label: 'Back', onTap: () => Navigator.of(context).maybePop(), fill: tone.ink.withValues(alpha: .14), ink: tone.ink),
+              child: RoundButton(Icons.arrow_back_rounded, label: 'Back', onTap: () => Navigator.of(context).maybePop(), fill: tone.barInk.withValues(alpha: .14), ink: tone.barInk),
             ),
             BusSheet(route: route, stop: stop, share: share, onStop: _pickStop, onRoute: _pickRoute),
           ]),

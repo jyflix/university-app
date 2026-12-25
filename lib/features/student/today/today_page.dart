@@ -140,7 +140,7 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
         final at = spoken == null ? now : dateOnly(now).add(Duration(minutes: (spoken * 60).round()));
         final usual = _say(context, classes, now, now, true);
         final say = spoken == null ? usual : _say(context, classes, at, now, false);
-        final ink = DayScene.inkAt(hour, dim);
+        final sky = SkyTone.at(hour, dim: dim), ink = sky.ink;
         final headline = SceneHeadline(
           // The picture keeps its height while the sun is moved.
           like: SceneTitle(usual.line, above: usual.above, below: usual.below, ink: ink),
@@ -151,7 +151,7 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
           title: 'Today',
           height: _height,
           picture: _picture,
-          ink: ink,
+          ink: sky.barInk,
           scene: Semantics(
             slider: true,
             label: 'The day',

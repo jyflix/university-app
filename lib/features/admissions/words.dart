@@ -78,20 +78,7 @@ extension ApplicantWords on Applicant {
       };
 
   /// Somebody wrote or called about the missing things today.
-  bool remindedToday(DateTime now) => notes.any((n) => n.startsWith('Reminded') && n.endsWith('${Fmt.dayMonth(now)}.'));
-}
-
-/// A line for the file. It says when it was written: `14 Jul: Plays the tabla`,
-/// `Called on 14 Jul: did not pick up.`
-String dated(DateTime now, String text, {String? did}) => '${did == null ? '' : '$did on '}${Fmt.dayMonth(now)}: $text';
-
-/// Takes such a line apart again, so that the day can stand in the margin. What
-/// came with the enquiry has none.
-({String? day, String text}) readNote(String line) {
-  final m = RegExp(r'^(?:(\w+) on )?(\d{1,2} \w{3,4}): (.+)$', dotAll: true).firstMatch(line);
-  if (m != null) return (day: m[2], text: m[1] == null ? m[3]! : '${m[1]}, ${m[3]}');
-  final r = RegExp(r'^(Reminded about .+) on (\d{1,2} \w{3,4})\.$').firstMatch(line);
-  return r == null ? (day: null, text: line) : (day: r[2], text: '${r[1]}.');
+  bool remindedToday(DateTime now) => notes.any((n) => n.text.startsWith('Reminded') && sameDay(n.at, now));
 }
 
 /// `Photo ID` becomes `photo ID`.
@@ -107,7 +94,6 @@ void talked(BuildContext context, Applicant a) {
 /// Writes to somebody about what is missing, and keeps a note of it. Nothing
 /// leaves this phone.
 void remind(BuildContext context, Applicant a) {
-  final now = context.campus.clock.now;
   final about = a.stage == Stage.verified ? 'an interview time' : (a.missing.length == 1 ? 'the ${inSentence(a.missing.first)}' : '${a.missing.length} papers');
-  context.campus.admissions.note(a.id, 'Reminded about $about on ${Fmt.dayMonth(now)}.');
+  context.campus.admissions.note(a.id, 'Reminded about $about.');
 }

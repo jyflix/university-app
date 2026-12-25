@@ -21,13 +21,6 @@ class DayScene extends StatelessWidget {
   /// Height of the picture below the headline.
   final double room;
 
-  /// Text colour that reads on the sky where the headline stands. In the
-  /// evening that part is far brighter than the top.
-  static Color inkAt(double hour, double dim) {
-    final tone = SkyTone.at(hour, dim: dim), behind = Color.lerp(tone.top, tone.middle, .7)!;
-    return SkyTone(behind, behind, behind, tone.night).ink;
-  }
-
   /// How far the sun walks to each side, as a share of the width.
   static const _reach = .43;
 
@@ -104,7 +97,7 @@ class _ArcPainter extends CustomPainter {
         ..fillType = PathFillType.evenOdd
         ..addRect(Offset.zero & size)
         ..addOval(Rect.fromCircle(center: sun, radius: ring + 4)));
-    final ink = DayScene.inkAt(hour, dim);
+    final ink = tone.ink;
     final dot = Paint()..color = ink.withValues(alpha: tone.darkSky ? .42 : .3);
     for (var h = sunrise; h <= sunset; h += .22) {
       if (!classes.any((c) => h > _h(c.start) && h < _h(c.end))) canvas.drawCircle(at(h), 1.1, dot);

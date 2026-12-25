@@ -278,17 +278,22 @@ class OutpassStore extends CampusStore {
     final dark = campus.clock.dark;
     final leaving = dark ? (kind: PassKind.home, reason: 'Night bus home', to: 'Nagpur', backBy: at(3, 19)) : (kind: PassKind.outing, reason: 'Eye check-up', to: 'Vasan clinic, Station Road', backBy: now.add(const Duration(hours: 4)));
     final next = dark ? (kind: PassKind.home, reason: 'A cousin’s wedding', to: 'Mysuru', backBy: at(2, 20)) : (kind: PassKind.outing, reason: 'Books from the old market', to: 'Old Town, Vanagiri', backBy: now.add(const Duration(hours: 5)));
-    final out = dark ? (kind: PassKind.home, reason: 'A night at an uncle’s', backBy: at(now.hour < 6 ? 0 : 1, 9)) : (kind: PassKind.outing, reason: now.hour < 12 ? 'Breakfast with an uncle' : 'Lunch with an uncle', backBy: now.add(const Duration(hours: 2)));
-    final late = now.hour < 12 ? (kind: PassKind.home, reason: 'A night at home', since: at(-1, 18)) : (kind: PassKind.outing, reason: 'Movie with friends', since: now.subtract(const Duration(hours: 6)));
+    // Nobody goes out before breakfast: until ten they left the evening before.
+    final out = now.hour < 10
+        ? (kind: PassKind.home, reason: 'A night at an uncle’s', since: at(-1, 18, 20), backBy: at(0, now.hour < 6 ? 9 : 12))
+        : dark
+            ? (kind: PassKind.home, reason: 'A night at an uncle’s', since: ago(170), backBy: at(1, 9))
+            : (kind: PassKind.outing, reason: now.hour < 12 ? 'Breakfast with an uncle' : 'Lunch with an uncle', since: ago(170), backBy: now.add(const Duration(hours: 2)));
+    final late = now.hour < 12 ? (kind: PassKind.home, reason: 'A night at home', since: at(-1, 18)) : (kind: PassKind.outing, reason: 'Movie with friends', since: at(0, now.hour < 15 ? 9 : now.hour - 6, 10));
     all
       ..clear()
       ..addAll([
-        Outpass(id: 'op-2', studentId: Cast.student, kind: PassKind.home, reason: 'Weekend at home', destination: 'Old Town, Vanagiri', leaveAt: saturday.add(const Duration(hours: 14)), backBy: saturday.add(const Duration(days: 1, hours: 20)), requestedAt: now.subtract(const Duration(minutes: 40))),
-        Outpass(id: 'op-3', studentId: 's-26', kind: PassKind.outing, reason: 'Passport appointment', destination: 'Passport office, Civil Lines', leaveAt: at(1, 9, 30), backBy: at(1, 16), requestedAt: now.subtract(const Duration(hours: 4)), consentAt: now.subtract(const Duration(hours: 2)), status: PassStatus.consented),
-        Outpass(id: 'op-4', studentId: 's-41', kind: PassKind.home, reason: 'Sister’s engagement', destination: 'Nashik', leaveAt: at(2, 8), backBy: at(4, 19), requestedAt: now.subtract(const Duration(hours: 9)), consentAt: now.subtract(const Duration(minutes: 50)), status: PassStatus.consented),
-        Outpass(id: 'op-5', studentId: 's-7', kind: leaving.kind, reason: leaving.reason, destination: leaving.to, leaveAt: now.subtract(const Duration(minutes: 10)), backBy: leaving.backBy, requestedAt: now.subtract(const Duration(hours: 26)), consentAt: now.subtract(const Duration(hours: 25)), approvedAt: now.subtract(const Duration(hours: 20)), status: PassStatus.approved),
-        Outpass(id: 'op-6', studentId: 's-58', kind: next.kind, reason: next.reason, destination: next.to, leaveAt: now.add(const Duration(minutes: 35)), backBy: next.backBy, requestedAt: now.subtract(const Duration(hours: 22)), consentAt: now.subtract(const Duration(hours: 21)), approvedAt: now.subtract(const Duration(hours: 19)), status: PassStatus.approved),
-        Outpass(id: 'op-7', studentId: 's-33', kind: out.kind, reason: out.reason, destination: 'Lake Road', leaveAt: now.subtract(const Duration(hours: 3)), backBy: out.backBy, requestedAt: at(-2, 19), consentAt: at(-2, 20, 10), approvedAt: at(-1, 9, 30), outAt: now.subtract(const Duration(hours: 3)), status: PassStatus.out),
+        Outpass(id: 'op-2', studentId: Cast.student, kind: PassKind.home, reason: 'Weekend at home', destination: 'Old Town, Vanagiri', leaveAt: saturday.add(const Duration(hours: 14)), backBy: saturday.add(const Duration(days: 1, hours: 20)), requestedAt: ago(40)),
+        Outpass(id: 'op-3', studentId: 's-26', kind: PassKind.outing, reason: 'Passport appointment', destination: 'Passport office, Civil Lines', leaveAt: at(1, 9, 30), backBy: at(1, 16), requestedAt: ago(240), consentAt: ago(120), status: PassStatus.consented),
+        Outpass(id: 'op-4', studentId: 's-41', kind: PassKind.home, reason: 'Sister’s engagement', destination: 'Nashik', leaveAt: at(2, 8), backBy: at(4, 19), requestedAt: ago(540), consentAt: ago(50), status: PassStatus.consented),
+        Outpass(id: 'op-5', studentId: 's-7', kind: leaving.kind, reason: leaving.reason, destination: leaving.to, leaveAt: now.subtract(const Duration(minutes: 10)), backBy: leaving.backBy, requestedAt: ago(1560), consentAt: ago(1500), approvedAt: ago(1200), status: PassStatus.approved),
+        Outpass(id: 'op-6', studentId: 's-58', kind: next.kind, reason: next.reason, destination: next.to, leaveAt: now.add(const Duration(minutes: 35)), backBy: next.backBy, requestedAt: ago(1320), consentAt: ago(1260), approvedAt: ago(1140), status: PassStatus.approved),
+        Outpass(id: 'op-7', studentId: 's-33', kind: out.kind, reason: out.reason, destination: 'Lake Road', leaveAt: out.since, backBy: out.backBy, requestedAt: at(-2, 19), consentAt: at(-2, 20, 10), approvedAt: at(-1, 9, 30), outAt: out.since, status: PassStatus.out),
         Outpass(id: 'op-8', studentId: 's-19', kind: late.kind, reason: late.reason, destination: 'City Centre', leaveAt: late.since, backBy: now.subtract(const Duration(minutes: 50)), requestedAt: at(-2, 17), consentAt: at(-2, 21, 5), approvedAt: at(-1, 9, 40), outAt: late.since, status: PassStatus.out),
         Outpass(id: 'op-1', studentId: Cast.student, kind: PassKind.outing, reason: 'Dentist', destination: 'Civil Lines', leaveAt: at(-9, 15), backBy: at(-9, 19), requestedAt: at(-10, 11), consentAt: at(-10, 12, 20), approvedAt: at(-10, 18, 5), outAt: at(-9, 15, 12), inAt: at(-9, 18, 31), status: PassStatus.returned),
         Outpass(id: 'op-0', studentId: Cast.student, kind: PassKind.home, reason: 'Long weekend at home', destination: 'Old Town, Vanagiri', leaveAt: at(-40, 14), backBy: at(-36, 20), requestedAt: at(-44, 10), consentAt: at(-44, 13), approvedAt: at(-43, 9, 40), outAt: at(-40, 14, 25), inAt: at(-36, 19, 2), status: PassStatus.returned),
@@ -508,6 +513,16 @@ enum JobKind {
 }
 
 /// A repair, from the first complaint to the last bolt.
+/// The name of a part inside a sentence: `fan capacitor`, but `LED tube`.
+String partName(String part) => part.startsWith(RegExp('[A-Z]{2}')) ? part : part[0].toLowerCase() + part.substring(1);
+
+/// `2 tap washers`, `1 box of bolts`, `3 network cables of 5 m`.
+String partCount(int n, String part) {
+  final [name, ...more] = partName(part).split(', ');
+  if (more.firstOrNull == 'box') return '$n ${n == 1 ? 'box' : 'boxes'} of $name';
+  return ['$n $name${n == 1 ? '' : 's'}', ...more].join(' of ');
+}
+
 class Job {
   Job({
     required this.id,
@@ -526,8 +541,9 @@ class Job {
     this.doneAt,
     this.confirmedAt,
     this.fixNote,
+    Map<String, int>? used,
     this.rating,
-  });
+  }) : used = used ?? {};
   final String id;
   final JobKind kind;
   final String title;
@@ -548,7 +564,23 @@ class Job {
   DateTime? doneAt;
   DateTime? confirmedAt;
   String? fixNote;
+
+  /// Parts from the store that went into it.
+  final Map<String, int> used;
   int? rating;
+
+  /// `Used 2 tap washers and 1 door hinge.` Nothing when it took no parts.
+  String get usedLine {
+    final all = [for (final MapEntry(key: part, value: n) in used.entries) if (n > 0) partCount(n, part)];
+    if (all.isEmpty) return '';
+    return 'Used ${all.length == 1 ? all.single : '${all.take(all.length - 1).join(', ')} and ${all.last}'}.';
+  }
+
+  /// What was done and what it took, as one text. Null when nobody wrote it down.
+  String? get fixed {
+    final all = [fixNote ?? '', usedLine].where((s) => s.isNotEmpty).join(' ');
+    return all.isEmpty ? null : all;
+  }
 
   bool get open => status != JobStatus.done && status != JobStatus.confirmed;
 
@@ -631,12 +663,16 @@ class JobStore extends CampusStore {
     commit();
   }
 
+  /// A job that had to be done again keeps what was written the first time.
   void finish(String id, {String note = '', Map<String, int> used = const {}}) {
     final j = byId(id)
       ..status = JobStatus.done
-      ..doneAt = now
-      ..fixNote = note;
-    used.forEach((name, n) => parts[name] = ((parts[name] ?? 0) - n).clamp(0, 999));
+      ..doneAt = now;
+    j.fixNote = [j.fixNote ?? '', note].where((s) => s.isNotEmpty).join(' ');
+    used.forEach((part, n) {
+      parts[part] = ((parts[part] ?? 0) - n).clamp(0, 999);
+      j.used[part] = (j.used[part] ?? 0) + n;
+    });
     campus.inbox.send(
         to: j.raisedBy,
         glyph: InboxGlyph.job,
@@ -684,7 +720,6 @@ class JobStore extends CampusStore {
 
   @override
   void seed() {
-    DateTime ago(int minutes) => now.subtract(Duration(minutes: minutes));
     all
       ..clear()
       ..addAll([
@@ -693,8 +728,8 @@ class JobStore extends CampusStore {
         Job(id: 'jb-3', kind: JobKind.power, title: 'Fan makes a grinding noise', detail: 'Worse at speed 4 and 5.', place: 'Kaveri 206', raisedBy: Cast.student, raisedAt: ago(1500), status: JobStatus.assigned, assigneeId: Cast.fixer, assignedAt: ago(1380)),
         Job(id: 'jb-4', kind: JobKind.water, title: 'Water cooler not cooling', detail: 'Second floor, next to the stairs.', place: 'Banyan Block', placeId: 'banyan', raisedBy: Cast.teacher, raisedAt: ago(400), urgent: true, status: JobStatus.assigned, assigneeId: Cast.fixer, assignedAt: ago(390)),
         Job(id: 'jb-5', kind: JobKind.power, title: 'Reading lamp out', detail: 'Desk 14 by the window.', place: 'Peepal Library', placeId: 'library', raisedBy: Cast.librarian, raisedAt: ago(600), status: JobStatus.started, assigneeId: Cast.fixer, assignedAt: ago(520), startedAt: ago(35)),
-        Job(id: 'jb-6', kind: JobKind.furniture, title: 'Broken bench', detail: 'One leg is loose near the serving counter.', place: 'Annapurna Canteen', placeId: 'canteen', raisedBy: Cast.cook, raisedAt: ago(2600), status: JobStatus.done, assigneeId: Cast.fixer, assignedAt: ago(2400), startedAt: ago(1500), doneAt: ago(1420), fixNote: 'New bolt and bracket.'),
-        Job(id: 'jb-7', kind: JobKind.water, title: 'Geyser not heating', detail: 'Third floor bathroom.', place: 'Kaveri 3rd floor', raisedBy: 's-44', raisedAt: ago(5200), status: JobStatus.confirmed, assigneeId: 'p-vinay', assignedAt: ago(4900), startedAt: ago(4300), doneAt: ago(4100), confirmedAt: ago(3900), fixNote: 'Replaced the element.', rating: 5),
+        Job(id: 'jb-6', kind: JobKind.furniture, title: 'Broken bench', detail: 'One leg is loose near the serving counter.', place: 'Annapurna Canteen', placeId: 'canteen', raisedBy: Cast.cook, raisedAt: ago(2600), status: JobStatus.done, assigneeId: Cast.fixer, assignedAt: ago(2400), startedAt: ago(1500), doneAt: ago(1420), fixNote: 'New bolt and bracket.', used: {'Bolts, box': 1}),
+        Job(id: 'jb-7', kind: JobKind.water, title: 'Geyser not heating', detail: 'Third floor bathroom.', place: 'Kaveri 3rd floor', raisedBy: 's-44', raisedAt: ago(5200), status: JobStatus.confirmed, assigneeId: 'p-vinay', assignedAt: ago(4900), startedAt: ago(4300), doneAt: ago(4100), confirmedAt: ago(3900), fixNote: 'Replaced the element.', used: {'Geyser element': 1}, rating: 5),
         Job(id: 'jb-8', kind: JobKind.cleaning, title: 'Pigeon nest above the stairs', detail: 'Moved with care, please.', place: 'Kaveri 5th floor', raisedBy: 's-71', raisedAt: ago(8800), status: JobStatus.confirmed, assigneeId: Cast.fixer, assignedAt: ago(8500), startedAt: ago(7600), doneAt: ago(7300), confirmedAt: ago(7200), fixNote: 'Nest moved to the neem tree.', rating: 4),
       ]);
     parts
@@ -725,6 +760,7 @@ class JobStore extends CampusStore {
               'dn': toMs(j.doneAt),
               'cf': toMs(j.confirmedAt),
               'n': j.fixNote,
+              'ps': j.used,
               'r': j.rating,
             },
         ],
@@ -756,6 +792,7 @@ class JobStore extends CampusStore {
                 doneAt: fromMs(j['dn']),
                 confirmedAt: fromMs(j['cf']),
                 fixNote: j['n'] as String?,
+                used: {...?(j['ps'] as Map?)?.cast<String, int>()},
                 rating: j['r'] as int?,
               )));
     notifyListeners();

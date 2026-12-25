@@ -45,9 +45,9 @@ class _TripViewState extends State<TripView> {
     final trip = transit.trip(route.id);
     final mine = route.driverId == context.me.id;
     final hour = now.hour + now.minute / 60;
-    final ink = SkyTone.at(hour, dim: context.hues.dark ? .22 : 0).ink;
+    final tone = SkyTone.at(hour, dim: context.hues.dark ? .22 : 0);
     final says = _say(transit, route, trip, now, mine);
-    final headline = SceneTitle(says.line, above: '${route.name}, ${route.bus}', below: says.below, ink: ink, size: wheelSize, oneLine: true);
+    final headline = SceneTitle(says.line, above: '${route.name}, ${route.bus}', below: says.below, ink: tone.ink, size: wheelSize, oneLine: true);
     // Nobody waits at the Bus Bay the evening before.
     final soon = trip.status == TripStatus.parked && sameDay(transit.nextDeparture(route.id), now);
     final queue = soon ? [for (final p in transit.riders(route.id)) if (!trip.onBoard.contains(p.id)) p] : const <Person>[];
@@ -61,7 +61,7 @@ class _TripViewState extends State<TripView> {
       StopLine(route: route, trip: trip, start: start),
       if (!over) const _OtherBuses(),
     ];
-    return SceneHome(title: over ? '${route.name}, ${route.bus}' : 'Drive', height: 470, ink: ink, headline: headline, scene: scene, children: children);
+    return SceneHome(title: over ? '${route.name}, ${route.bus}' : 'Drive', height: 470, ink: tone.barInk, headline: headline, scene: scene, children: children);
   }
 
   ({String line, String below}) _say(TransitStore transit, BusRoute route, Trip trip, DateTime now, bool mine) {

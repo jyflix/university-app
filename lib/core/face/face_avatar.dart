@@ -400,7 +400,7 @@ class FaceStack extends StatelessWidget {
               constraints: BoxConstraints(minWidth: size + 4),
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              decoration: BoxDecoration(color: const Color(0xFF1C1726), borderRadius: BorderRadius.circular(size), border: Border.all(color: edge, width: 2)),
+              decoration: BoxDecoration(color: edge.computeLuminance() < .1 ? const Color(0xFF4A4060) : const Color(0xFF1C1726), borderRadius: BorderRadius.circular(size), border: Border.all(color: edge, width: 2)),
               child: Text('+$rest', style: countStyle ?? TextStyle(fontFamily: 'Anek', fontSize: size * .4, color: const Color(0xFFFFFFFF), fontVariations: const [FontVariation('wght', 650)])),
             ),
           ),

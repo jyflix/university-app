@@ -116,7 +116,9 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
   void _reveal() {
     final box = _ask.currentContext;
     if (!mounted || box == null || !box.mounted) return;
-    Scrollable.ensureVisible(box, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd, duration: context.motion(const Duration(milliseconds: 380)), curve: Curves.easeOutCubic);
+    // One that is taller than the window starts at its top.
+    final tall = _scroll.hasClients && (box.size?.height ?? 0) > _scroll.position.viewportDimension - 70;
+    Scrollable.ensureVisible(box, alignment: tall ? .1 : 0, alignmentPolicy: tall ? ScrollPositionAlignmentPolicy.explicit : ScrollPositionAlignmentPolicy.keepVisibleAtEnd, duration: context.motion(const Duration(milliseconds: 380)), curve: Curves.easeOutCubic);
   }
 
   bool _filled(SlipStep s) => s.value != null;
@@ -305,7 +307,7 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
       paper: widget.paper,
       top: SlipEdge.cut,
       lift: lift * 1.6,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SlipHead(title: widget.form, issuer: widget.issuer),
         const SizedBox(height: 8),

@@ -128,10 +128,10 @@ class _BillPageState extends State<BillPage> {
   Widget _action(Invoice bill) {
     if (_fresh) return CampusButton('Done', key: const ValueKey('done'), tone: Tone.quiet, onTap: () => Navigator.of(context).maybePop());
     final sum = Fmt.rupees(bill.amount);
-    return Column(key: ValueKey(_asking), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return Column(key: const ValueKey('pay'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(_asking ? 'Asking your bank' : 'A trial payment. No real money moves.', textAlign: TextAlign.center, style: T.small.tint(context.hues.inkSoft)),
       const SizedBox(height: 8),
-      _asking ? CampusButton('Paying $sum', busy: true, onTap: null) : SlideToAct(label: 'Slide to pay $sum', icon: Icons.currency_rupee_rounded, reset: false, onDone: _pay),
+      SlideToAct(label: _asking ? 'Paying $sum' : 'Slide to pay $sum', icon: Icons.currency_rupee_rounded, busy: _asking, reset: false, onDone: _pay),
     ]);
   }
 }
@@ -191,7 +191,7 @@ class PaidThisYear extends StatelessWidget {
       for (final i in paid)
         CampusRow(
           title: i.title,
-          sub: '${Fmt.dayMonth(i.paidAt!)}${i.method == null ? '' : ', by ${i.method}'}',
+          sub: '${Fmt.dayMonth(i.paidAt!)}${i.how.isEmpty ? '' : ',${i.how}'}',
           trailing: Text(Fmt.rupees(i.amount), style: T.figureSmall.size(17)),
           onTap: () => context.push(BillPage(i.id)),
           rule: i != paid.last,

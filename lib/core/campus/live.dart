@@ -9,6 +9,7 @@ import 'hostel.dart';
 import 'inbox.dart';
 import 'people.dart';
 import 'session.dart';
+import 'store.dart';
 import 'transit.dart';
 import 'university.dart';
 
@@ -45,12 +46,14 @@ class LiveCampus {
   void beat() {
     if (!session.live || !session.signedIn) return;
     _beat++;
+    campus.grove.ripen();
     _kitchen();
     _buses();
     _gate();
     _classroom();
     _clinic();
     _desk();
+    _accounts();
     _safety();
     _chat();
   }
@@ -170,6 +173,18 @@ class LiveCampus {
     if (_every(11, 4) && campus.admissions.counter.length < 6) {
       campus.admissions.takeToken(_pick(const ['Document check', 'Fee question', 'New enquiry', 'Hostel form']));
     }
+  }
+
+  /// Families pay now and then, those who were just reminded first.
+  void _accounts() {
+    if (session.role != Role.accounts || !_every(9, 3)) return;
+    final finance = campus.finance, now = campus.clock.now;
+    if (finance.paid.where((i) => sameDay(i.paidAt!, now)).length >= 12) return;
+    final due = [for (final i in finance.outstanding) if (i.studentId != Cast.student) i];
+    if (due.isEmpty) return;
+    final told = [for (final i in due) if (i.remindedAt != null) i]..sort((a, b) => b.remindedAt!.compareTo(a.remindedAt!));
+    final next = told.isEmpty ? _pick(due) : told.first;
+    finance.pay(next.id, method: _pick(const ['UPI', 'UPI', 'Card', 'Net banking']));
   }
 
   void _safety() {

@@ -7,7 +7,7 @@ enum VisitStatus { booked, waiting, inRoom, done, cancelled }
 
 /// A visit to Neem House, from booking to the written note.
 class Visit {
-  Visit({required this.id, required this.personId, required this.reason, required this.at, required this.token, this.status = VisitStatus.booked, this.note, this.medicines = const [], this.restDays = 0, this.temperature, this.seenAt});
+  Visit({required this.id, required this.personId, required this.reason, required this.at, required this.token, this.status = VisitStatus.booked, this.note, this.medicines = const {}, this.restDays = 0, this.temperature, this.seenAt});
   final String id;
   final String personId;
   final String reason;
@@ -15,7 +15,9 @@ class Visit {
   final int token;
   VisitStatus status;
   String? note;
-  List<String> medicines;
+
+  /// What they were given, and how to take it: `morning and night`.
+  Map<String, String> medicines;
   int restDays;
   double? temperature;
   DateTime? seenAt;
@@ -78,7 +80,7 @@ class HealthStore extends CampusStore {
     return next;
   }
 
-  void finish(String id, {required String note, List<String> medicines = const [], int restDays = 0, double? temperature}) {
+  void finish(String id, {required String note, Map<String, String> medicines = const {}, int restDays = 0, double? temperature}) {
     final v = visit(id)
       ..status = VisitStatus.done
       ..note = note
@@ -86,7 +88,7 @@ class HealthStore extends CampusStore {
       ..restDays = restDays
       ..temperature = temperature
       ..seenAt = now;
-    for (final m in medicines) {
+    for (final m in medicines.keys) {
       if (shelf.containsKey(m)) shelf[m] = (shelf[m]! - 1).clamp(0, 999);
     }
     final p = campus.people.byId(v.personId);
@@ -130,22 +132,21 @@ class HealthStore extends CampusStore {
 
   @override
   void seed() {
-    DateTime ago(int m) => now.subtract(Duration(minutes: m));
     final t = campus.clock.today;
     visits
       ..clear()
       ..addAll([
         Visit(id: 'vt-1', personId: 's-9', reason: 'Fever since last night', at: ago(18), token: 7, status: VisitStatus.waiting),
-        Visit(id: 'vt-2', personId: 's-45', reason: 'Sprained wrist', at: ago(11), token: 8, status: VisitStatus.waiting),
+        Visit(id: 'vt-2', personId: 's-16', reason: 'Sore throat, hard to swallow', at: ago(11), token: 8, status: VisitStatus.waiting),
         Visit(id: 'vt-3', personId: 's-70', reason: 'Allergy, itchy eyes', at: now.add(const Duration(minutes: 35)), token: 9),
         Visit(id: 'vt-4', personId: 'p-anjali', reason: 'Blood pressure check', at: now.add(const Duration(minutes: 70)), token: 10),
-        Visit(id: 'vt-5', personId: 's-31', reason: 'Stomach ache', at: ago(75), token: 6, status: VisitStatus.done, note: 'Mild food upset. Plain food and water.', medicines: const ['ORS sachet'], seenAt: ago(60)),
-        Visit(id: 'vt-6', personId: 's-17', reason: 'Headache', at: ago(110), token: 5, status: VisitStatus.done, note: 'Lack of sleep. Rest and a glass of water every hour.', medicines: const ['Paracetamol 500'], restDays: 1, seenAt: ago(98), temperature: 37.1),
-        Visit(id: 'vt-7', personId: Cast.student, reason: 'Sore throat', at: DateTime(t.year, t.month, t.day - 21, 17), token: 4, status: VisitStatus.done, note: 'Viral. Warm water, no cold drinks for a week.', medicines: const ['Lozenges'], temperature: 37.6, seenAt: DateTime(t.year, t.month, t.day - 21, 17, 20)),
+        Visit(id: 'vt-5', personId: 's-31', reason: 'Stomach ache', at: ago(75), token: 6, status: VisitStatus.done, note: 'Mild food upset. Plain food and water.', medicines: const {'ORS sachet': 'morning, noon and night'}, seenAt: ago(60)),
+        Visit(id: 'vt-6', personId: 's-17', reason: 'Headache', at: ago(110), token: 5, status: VisitStatus.done, note: 'Lack of sleep. Rest and a glass of water every hour.', medicines: const {'Paracetamol 500': 'when needed'}, restDays: 1, seenAt: ago(98), temperature: 37.1),
+        Visit(id: 'vt-7', personId: Cast.student, reason: 'Sore throat', at: DateTime(t.year, t.month, t.day - 21, 17), token: 4, status: VisitStatus.done, note: 'Viral. Warm water, no cold drinks for a week.', medicines: const {'Lozenges': 'morning, noon and night'}, temperature: 37.6, seenAt: DateTime(t.year, t.month, t.day - 21, 17, 20)),
       ]);
     shelf
       ..clear()
-      ..addAll({'Paracetamol 500': 64, 'Lozenges': 28, 'ORS sachet': 42, 'Cetirizine 10': 9, 'Antacid': 31, 'Crepe bandage': 14, 'Antiseptic, 100 ml': 6, 'Ibuprofen 400': 22});
+      ..addAll({'Paracetamol 500': 64, 'Lozenges': 28, 'ORS sachet': 42, 'Cetirizine 10': 9, 'Amoxicillin 250': 18, 'Crepe bandage': 14, 'Antiseptic, 100 ml': 6, 'Ibuprofen 400': 22});
     notifyListeners();
   }
 
@@ -175,7 +176,7 @@ class HealthStore extends CampusStore {
               token: j['t'] as int,
               status: enumOf(VisitStatus.values, j['s'], VisitStatus.booked),
               note: j['n'] as String?,
-              medicines: (j['m'] as List).cast<String>(),
+              medicines: (j['m'] as Map).cast<String, String>(),
               restDays: j['d'] as int,
               temperature: (j['c'] as num?)?.toDouble(),
               seenAt: fromMs(j['x']))));

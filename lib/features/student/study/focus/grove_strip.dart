@@ -15,6 +15,11 @@ class GroveStrip extends StatelessWidget {
     final tone = SkyTone.at(hour, dim: context.hues.dark ? .22 : 0);
     final last = grove.trees.length > 6 ? grove.trees.sublist(grove.trees.length - 6) : grove.trees;
     final time = Ambient.of(context);
+    // Still growing, because the app was closed on the way.
+    final young = switch (grove.growing) {
+      (final minutes, final from, final code) => (left: Duration(minutes: (grove.doneAt!.difference(now).inSeconds / 60).ceil()), share: (now.difference(from).inSeconds / (minutes * 60)).clamp(0.0, 1.0), color: Hues.toneSolid(context.campus.timetable.course(code).tone)),
+      _ => null,
+    };
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHead('Focus grove', top: 34, action: 'All trees', onAction: () => context.push(const GrovePage())),
       Press(
@@ -40,6 +45,7 @@ class GroveStrip extends StatelessWidget {
                       colorOf: (c) => Hues.toneSolid(context.campus.timetable.course(c).tone),
                       ground: ground,
                       hole: Offset(box.maxWidth - 38, 141),
+                      young: young == null ? null : (young.share, young.color),
                     ),
                   ),
                 ),
@@ -52,12 +58,16 @@ class GroveStrip extends StatelessWidget {
       Row(children: [
         Expanded(
           child: Text(
-            grove.trees.isEmpty ? 'Work without the phone and a tree grows' : '${grove.streak < 2 ? '' : '${grove.streak} days in a row, '}${Fmt.span(Duration(minutes: grove.minutesTotal))} in all',
+            switch (young) {
+              final y? => 'A tree is growing, ${Fmt.span(y.left)} to go',
+              _ when grove.trees.isEmpty => 'Work without the phone and a tree grows',
+              _ => '${grove.streak < 2 ? '' : '${grove.streak} days in a row, '}${Fmt.span(Duration(minutes: grove.minutesTotal))} in all',
+            },
             style: T.body.tint(context.hues.inkSoft),
           ),
         ),
         const SizedBox(width: 12),
-        CampusButton('Plant one', icon: Icons.park_rounded, tone: Tone.quiet, small: true, wide: false, onTap: () => context.push(const FocusPage())),
+        CampusButton(young == null ? 'Plant one' : 'See it', icon: Icons.park_rounded, tone: Tone.quiet, small: true, wide: false, onTap: () => context.push(const FocusPage())),
       ]),
     ]);
   }

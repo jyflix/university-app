@@ -247,7 +247,7 @@ void main() {
     await _press(tester, 'Free ${seatName(seat)}');
     expect((c.library.seatsTaken, c.library.seats.containsKey(seat)), (n - 1, false));
     await _press(tester, 'Say we close in 15 minutes');
-    expect(c.board.notices.first.body, contains('10:35 am'));
+    expect(c.board.notices.first.body, contains('10:35\u00A0am'));
     expect(find.text('Everyone has been told'), findsOneWidget);
     // The page goes back up by itself, so that the lamps are seen going out.
     await _press(tester, 'Lights out');

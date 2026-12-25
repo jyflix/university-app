@@ -10,7 +10,8 @@ Future<void> callApplicant(BuildContext context, Applicant a) => showCampusSheet
 /// Writes to an applicant with one of the messages the desk sends every day.
 Future<void> writeToApplicant(BuildContext context, Applicant a, {VoidCallback? onReminded}) => showCampusSheet(context, title: 'Write to ${a.first}', lead: 'The message stays on this phone. The file remembers what you sent.', builder: (sheet) => _Write(a, onReminded: onReminded));
 
-void _log(BuildContext context, Applicant a, String did, String what) => context.campus.admissions.note(a.id, dated(context.campus.clock.now, '${inSentence(what)}.', did: did));
+/// Keeps in the file what was said: `Called, did not pick up.`
+void _log(BuildContext context, Applicant a, String did, String what) => context.campus.admissions.note(a.id, '$did ${inSentence(what)}.');
 
 class _Call extends StatefulWidget {
   const _Call(this.a);
@@ -83,7 +84,7 @@ class _CallState extends State<_Call> {
         options: {for (final o in _outcomes) o: o},
         isOn: (_) => false,
         onTap: (o) {
-          _log(context, a, 'Called', o);
+          _log(context, a, 'Called,', o);
           Navigator.of(context).pop();
         },
       ),
@@ -146,7 +147,7 @@ class _Write extends StatelessWidget {
           trailing: const Icon(Icons.send_rounded, size: 20),
           rule: i < messages.length - 1,
           onTap: () {
-            _log(context, a, 'Wrote', title);
+            _log(context, a, 'Wrote:', title);
             done('Written to ${a.first}');
           },
         ),

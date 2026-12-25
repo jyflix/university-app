@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 
 import '../../../core/core.dart';
-import '../sky_ink.dart';
 import 'events/poster_strip.dart';
 import 'map/campus_life.dart';
 import 'map/campus_view.dart';
@@ -115,7 +114,7 @@ class _CampusTabState extends State<CampusTab> with TickerProviderStateMixin {
     return SceneHome(
       title: 'Campus',
       height: 456,
-      ink: tone.ink,
+      ink: tone.barInk,
       actions: [SceneAction(Icons.map_rounded, 'Open the map', () => _open(_chosen))],
       scene: LayoutBuilder(
         key: _scene,
@@ -131,7 +130,7 @@ class _CampusTabState extends State<CampusTab> with TickerProviderStateMixin {
               if (id != null) _choose(id);
             },
             child: Stack(fit: StackFit.expand, children: [
-              Sky(hour: life.hour, dim: context.hues.dark ? .22 : 0, sun: life.sunOrMoon, horizon: .52, peak: .08, seed: clearSky),
+              Sky(hour: life.hour, dim: context.hues.dark ? .22 : 0, sun: life.sunOrMoon, horizon: .52, peak: .08),
               CampusView(life: life, camera: _camera, springs: _springs, onOpen: _open),
             ]),
           );
@@ -141,7 +140,7 @@ class _CampusTabState extends State<CampusTab> with TickerProviderStateMixin {
         line,
         above: chosen == null ? '${Fmt.weekday(now)}, ${Fmt.time(now)}' : University.place(chosen).name,
         below: here?.below ?? (_learned ? all.below : 'Run a finger over the buildings'),
-        ink: tone.inkAt(1),
+        ink: tone.inkOver(.8, 1),
         oneLine: true,
       ),
       children: const [SizedBox(height: 6), SearchDoor(), NoticeStrip(), PosterStrip(), _Doors()],

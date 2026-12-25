@@ -7,10 +7,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../design/theme.dart';
 import '../design/type.dart';
+import '../motion/motion.dart';
 import 'buttons.dart';
+import 'inbox_bell.dart';
+import 'settles.dart';
 
 /// A page opened over the tabs. The title starts wide and large, tightens as
-/// you scroll, and stretches when you pull the page down.
+/// you scroll, and stretches when you pull the page down. As a tab it carries
+/// the inbox in place of the way back.
 class CampusPage extends StatelessWidget {
   const CampusPage({super.key, required this.title, this.lead, this.actions = const [], this.children = const [], this.slivers, this.footer, this.controller, this.ground, this.gutter = Gap.page, this.onBack});
 
@@ -43,29 +47,31 @@ class CampusPage extends StatelessWidget {
     final back = ground ?? h.ground;
     final media = MediaQuery.of(context);
     final scale = media.textScaler.scale(16) / 16;
+    final leave = onBack ?? (ModalRoute.canPopOf(context) ?? false ? () => Navigator.of(context).maybePop() : null);
+    final bar = _TitleBar(title: title, actions: [...actions, if (leave == null) InboxBell(fill: ground == null ? null : Color.lerp(back, h.ink, .12))], top: media.padding.top, scale: scale, ground: back, onBack: leave);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlayFor(onDark: back.computeLuminance() < .3),
       child: Scaffold(
         backgroundColor: back,
         body: Column(children: [
           Expanded(
-            child: CustomScrollView(
-              controller: controller,
-              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              slivers: [
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _TitleBar(title: title, actions: actions, top: media.padding.top, scale: scale, ground: back, onBack: onBack ?? (ModalRoute.canPopOf(context) ?? false ? () => Navigator.of(context).maybePop() : null)),
-                ),
-                if (lead != null)
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 10),
-                    sliver: SliverToBoxAdapter(child: Text(lead!, style: T.body.size(16).tint(h.inkSoft))),
-                  ),
-                if (slivers != null) ...slivers! else SliverPadding(padding: EdgeInsets.symmetric(horizontal: gutter), sliver: SliverList.list(children: children)),
-                SliverToBoxAdapter(child: SizedBox(height: footer == null ? media.padding.bottom + 32 : 24)),
-              ],
+            child: Settles(
+              to: bar.maxExtent - bar.minExtent,
+              child: CustomScrollView(
+                controller: controller,
+                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                slivers: [
+                  SliverPersistentHeader(pinned: true, delegate: bar),
+                  if (lead != null)
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 10),
+                      sliver: SliverToBoxAdapter(child: Text(lead!, style: T.body.size(16).tint(h.inkSoft))),
+                    ),
+                  if (slivers != null) ...slivers! else SliverPadding(padding: EdgeInsets.symmetric(horizontal: gutter), sliver: SliverList.list(children: children)),
+                  SliverToBoxAdapter(child: SizedBox(height: footer == null ? media.padding.bottom + 32 : 24)),
+                ],
+              ),
             ),
           ),
           if (footer != null)
@@ -122,12 +128,19 @@ class _TitleBar extends SliverPersistentHeaderDelegate {
               left: left,
               right: right,
               bottom: lerpDouble(8, (_bar - 18.5 * 1.12 * scale) / 2, t),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.bottomLeft,
-                child: Semantics(
-                  header: true,
-                  child: Text(title, maxLines: 1, style: T.style(size, lerpDouble(740, 670, t)!, width: (lerpDouble(110, 98, t)! + pulled * .12).clamp(75, 125), height: 1.12, track: lerpDouble(-.6, 0, t)!).tint(h.ink)),
+              child: AnimatedSwitcher(
+                duration: context.motion(Moves.brisk),
+                switchInCurve: const Interval(.4, 1),
+                switchOutCurve: const Interval(.4, 1),
+                layoutBuilder: (now, was) => Stack(alignment: Alignment.bottomLeft, children: [...was, ?now]),
+                child: FittedBox(
+                  key: ValueKey(title),
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.bottomLeft,
+                  child: Semantics(
+                    header: true,
+                    child: Text(title, maxLines: 1, style: T.style(size, lerpDouble(740, 670, t)!, width: (lerpDouble(110, 98, t)! + pulled * .12).clamp(75, 125), height: 1.12, track: lerpDouble(-.6, 0, t)!).tint(h.ink)),
+                  ),
                 ),
               ),
             ),

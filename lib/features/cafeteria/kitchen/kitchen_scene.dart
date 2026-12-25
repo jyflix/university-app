@@ -51,15 +51,12 @@ class KitchenScene extends StatefulWidget {
 
 enum _Drag { none, undecided, rail, ticket, page }
 
-class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderStateMixin {
+class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderStateMixin, InView {
   late final KitchenWorld _world = KitchenWorld(this, onLand: _landed, onRest: _rested);
   final _ink = TicketInk();
   final _plates = PlateSheet();
   KitchenLayout? _layout;
   bool _begun = false;
-
-  /// How far this page has come in, and how far another one covers it.
-  ModalRoute<void>? _route;
 
   _Drag _drag = _Drag.none;
   Offset _from = Offset.zero;
@@ -70,14 +67,6 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final route = ModalRoute.of(context);
-    if (route != _route) {
-      _leaveRoute();
-      _route = route;
-      route?.animation?.addStatusListener(_look);
-      route?.secondaryAnimation?.addStatusListener(_look);
-      _look();
-    }
     _world.sync(widget.orders, calm: context.calm);
     if (!_begun && !context.calm) afterFrame(this, _world.stir);
     _begun = true;
@@ -93,21 +82,14 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
 
   @override
   void dispose() {
-    _leaveRoute();
     _world.dispose();
     _ink.dispose();
     _plates.dispose();
     super.dispose();
   }
 
-  /// While pages change hardly anything is seen. The tickets wait until this
-  /// one stands still and on top.
-  void _look([AnimationStatus? _]) => _world.waits = !(_route?.animation?.isCompleted ?? true) || !(_route?.secondaryAnimation?.isDismissed ?? true);
-
-  void _leaveRoute() {
-    _route?.animation?.removeStatusListener(_look);
-    _route?.secondaryAnimation?.removeStatusListener(_look);
-  }
+  @override
+  void inView(bool on) => _world.waits = !on;
 
   void _landed(Ticket t) {
     if (!mounted) return;

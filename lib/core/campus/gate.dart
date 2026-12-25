@@ -198,7 +198,6 @@ class GateStore extends CampusStore {
 
   @override
   void seed() {
-    DateTime ago(int m) => now.subtract(Duration(minutes: m));
     final t = campus.clock.today;
     book.clear();
     final people = campus.people.students;
@@ -218,14 +217,14 @@ class GateStore extends CampusStore {
         Visitor(id: 'vs-2', name: 'Suresh Kulkarni', phone: '98900 55512', purpose: dark ? 'Geyser on the third floor' : 'Water purifier service', hostId: Cast.warden, expectedAt: now.add(const Duration(minutes: 70))),
         Visitor(id: 'vs-3', name: 'Farida Khan', phone: '98110 55547', purpose: dark ? 'Bringing the exam papers' : 'Meeting the registrar', hostId: Cast.admin, expectedAt: now.add(const Duration(minutes: 140)), vehicle: 'DL 8C 2210', sent: true),
         Visitor(id: 'vs-4', name: 'Ajit Deshpande', phone: '98230 55571', purpose: dark ? 'Dinner with the family' : 'Campus tour with family', hostId: Cast.admissions, expectedAt: ago(80), status: VisitorStatus.inside, inAt: ago(74), vehicle: 'MH 12 QT 9034'),
-        Visitor(id: 'vs-5', name: 'Rukhsar Bano', phone: '98390 55526', purpose: 'Vegetable delivery', hostId: Cast.cook, expectedAt: ago(260), status: VisitorStatus.left, inAt: ago(255), outAt: ago(218)),
+        Visitor(id: 'vs-5', name: 'Rukhsar Bano', phone: '98390 55526', purpose: 'Vegetable delivery', hostId: Cast.cook, expectedAt: ago(260, from: 5), status: VisitorStatus.left, inAt: ago(255, from: 5), outAt: ago(218, from: 5)),
       ]);
     parcels
       ..clear()
       ..addAll([
         Parcel(id: 'pc-1', personId: Cast.student, carrier: 'BlueDart', at: ago(12), note: 'Small box'),
         Parcel(id: 'pc-2', personId: 's-20', carrier: 'India Post', at: ago(130), note: 'Registered letter'),
-        Parcel(id: 'pc-3', personId: Cast.teacher, carrier: 'Delhivery', at: ago(310), note: 'Books'),
+        Parcel(id: 'pc-3', personId: Cast.teacher, carrier: 'Delhivery', at: ago(310, from: 8, to: 18), note: 'Books'),
         Parcel(id: 'pc-4', personId: 's-52', carrier: 'DTDC', at: DateTime(t.year, t.month, t.day - 1, 16, 20), note: 'Large box'),
         Parcel(id: 'pc-5', personId: Cast.student, carrier: 'India Post', at: DateTime(t.year, t.month, t.day - 6, 11, 5), collectedAt: DateTime(t.year, t.month, t.day - 6, 18, 40), note: 'Envelope'),
       ]);
@@ -425,7 +424,7 @@ class SafetyStore extends CampusStore {
 
   @override
   void seed() {
-    DateTime ago(int m) => now.subtract(Duration(minutes: m));
+    final t = campus.clock.today;
     emergency = null;
     alerts
       ..clear()
@@ -434,7 +433,7 @@ class SafetyStore extends CampusStore {
       ..clear()
       ..addAll([
         Incident(id: 'ic-1', title: 'Street light out', place: 'Path behind the library', detail: 'Told facilities. Extra round until it is fixed.', at: ago(700), byId: Cast.guard),
-        Incident(id: 'ic-2', title: 'Unlocked lab', place: 'Banyan Block, Lab 3', detail: 'Locked at 22:40 and told the lab assistant.', at: ago(2100), byId: 'p-babu'),
+        Incident(id: 'ic-2', title: 'Unlocked lab', place: 'Banyan Block, Lab 3', detail: 'Locked at 10:40 pm and told the lab assistant.', at: DateTime(t.year, t.month, t.day - 2, 22, 45), byId: 'p-babu'),
       ]);
     patrol
       ..clear()

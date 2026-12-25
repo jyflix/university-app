@@ -126,13 +126,13 @@ void main() {
     PlaceNow at(String place, int day, int hour, [int minute = 0]) => placeNow(testCampus(at: DateTime(2026, 7, day, hour, minute)).campus, University.place(place));
     // The 14th is a Tuesday, the 18th a Saturday.
     expect(at('admin', 14, 10).line, endsWith('in line'));
-    expect(at('admin', 14, 7).below, 'They open today at 9:00 am');
-    expect((at('admin', 14, 23).line, at('admin', 14, 23).below), ('Counters are closed', 'They open tomorrow at 9:00 am'));
-    expect(at('admin', 18, 18).below, 'They open Monday at 9:00 am');
+    expect(at('admin', 14, 7).below, 'They open today at 9:00\u00A0am');
+    expect((at('admin', 14, 23).line, at('admin', 14, 23).below), ('Counters are closed', 'They open tomorrow at 9:00\u00A0am'));
+    expect(at('admin', 18, 18).below, 'They open Monday at 9:00\u00A0am');
     expect(at('banyan', 14, 18).line, 'Classes are over');
     expect(at('banyan', 19, 18).line, 'No classes today');
-    expect(at('bus', 14, 10, 20).line, 'Station bus at 4:20 pm');
-    expect((at('canteen', 14, 23).line, at('canteen', 14, 23).below), ('Kitchen is closed', 'Breakfast from 7:30 am'));
+    expect(at('bus', 14, 10, 20).line, 'Station bus at 4:20\u00A0pm');
+    expect((at('canteen', 14, 23).line, at('canteen', 14, 23).below), ('Kitchen is closed', 'Breakfast from 7:30\u00A0am'));
   });
 
   test('where people are fits the hour too', () {
@@ -142,10 +142,10 @@ void main() {
     }
 
     expect(at(Role.admin, 14, 10), 'Clock Tower');
-    expect(at(Role.admin, 14, 23), 'Clock Tower, tomorrow at 9:00 am');
-    expect(at(Role.accounts, 18, 20), 'Clock Tower, Monday at 9:00 am');
+    expect(at(Role.admin, 14, 23), 'Clock Tower, tomorrow at 9:00\u00A0am');
+    expect(at(Role.accounts, 18, 20), 'Clock Tower, Monday at 9:00\u00A0am');
     expect(at(Role.cafeteria, 14, 10), University.canteen);
-    expect(at(Role.cafeteria, 14, 5), '${University.canteen}, today at 7:30 am');
+    expect(at(Role.cafeteria, 14, 5), '${University.canteen}, today at 7:30\u00A0am');
     expect(at(Role.student, 14, 23), 'No class now');
     expect(at(Role.health, 14, 23), University.clinic);
   });

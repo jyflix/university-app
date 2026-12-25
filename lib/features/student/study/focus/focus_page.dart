@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 import '../../../../core/core.dart';
-import '../../today/day_scene.dart' show DayScene;
 import '../course_look.dart';
 import 'focus_dial.dart';
 import 'focus_scene.dart';
@@ -15,7 +14,7 @@ enum _Phase { choosing, growing, grown }
 
 /// Work without the phone. Choose a course and a time, press a seed into the
 /// ground, and a tree grows for exactly that long. The campus clock measures
-/// it, so it is right after the app was away.
+/// it, and the grove remembers it, so it goes on while the app is closed.
 class FocusPage extends StatefulWidget {
   const FocusPage({super.key});
 
@@ -47,6 +46,22 @@ class _FocusPageState extends State<FocusPage> with TickerProviderStateMixin {
   final _field = GlobalKey();
 
   @override
+  void initState() {
+    super.initState();
+    // Comes back to a tree that was growing when the app was closed.
+    if (context.campus.grove.growing case (final minutes, final from, final code)?) {
+      _minutes = minutes;
+      _code = code;
+      _since = from;
+      _phase = _Phase.growing;
+      _sown.value = 1;
+      _up = true;
+      _growth.value = 1 - _left.inMilliseconds / Duration(minutes: minutes).inMilliseconds;
+      _tick = Timer.periodic(const Duration(seconds: 1), (_) => _follow());
+    }
+  }
+
+  @override
   void dispose() {
     _tick?.cancel();
     _flight.dispose();
@@ -63,6 +78,7 @@ class _FocusPageState extends State<FocusPage> with TickerProviderStateMixin {
   }
 
   void _plant() {
+    context.campus.grove.begin(_minutes, _code);
     _since = context.campus.clock.now;
     setState(() => _phase = _Phase.growing);
     _tick = Timer.periodic(const Duration(seconds: 1), (_) => _follow());
@@ -94,7 +110,7 @@ class _FocusPageState extends State<FocusPage> with TickerProviderStateMixin {
     if (_phase != _Phase.growing) return;
     _tick?.cancel();
     _growth.value = 1;
-    context.campus.grove.plant(_minutes, _code);
+    context.campus.grove.finish();
     Buzz.thud(context);
     setState(() => _phase = _Phase.grown);
     if (_field.currentContext?.findRenderObject() case final RenderBox box) {
@@ -105,7 +121,9 @@ class _FocusPageState extends State<FocusPage> with TickerProviderStateMixin {
 
   Future<void> _leave() async {
     final go = await confirm(context, title: 'Stop growing this tree?', line: 'It has ${_clock(_left)} to go. If you stop now, nothing is planted.', yes: 'Stop', no: 'Keep growing');
-    if (go && mounted) Navigator.of(context).pop();
+    if (!go || !mounted) return;
+    context.campus.grove.giveUp();
+    Navigator.of(context).pop();
   }
 
   static String _clock(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
@@ -141,13 +159,13 @@ class _FocusPageState extends State<FocusPage> with TickerProviderStateMixin {
               Positioned(
                 left: 14,
                 top: pad.top + 8,
-                child: RoundButton(_phase == _Phase.growing ? Icons.close_rounded : Icons.arrow_back_rounded, label: _phase == _Phase.growing ? 'Stop early' : 'Back', fill: tone.ink.withValues(alpha: .14), ink: tone.ink, onTap: () => Navigator.of(context).maybePop()),
+                child: RoundButton(_phase == _Phase.growing ? Icons.close_rounded : Icons.arrow_back_rounded, label: _phase == _Phase.growing ? 'Stop early' : 'Back', fill: tone.barInk.withValues(alpha: .14), ink: tone.barInk, onTap: () => Navigator.of(context).maybePop()),
               ),
               Positioned(
                 left: Gap.page,
                 right: Gap.page,
                 top: top,
-                child: IgnorePointer(child: Swap(duration: const Duration(milliseconds: 460), child: KeyedSubtree(key: ValueKey(_phase), child: _headline(DayScene.inkAt(hour, dim), course)))),
+                child: IgnorePointer(child: Swap(duration: const Duration(milliseconds: 460), child: KeyedSubtree(key: ValueKey(_phase), child: _headline(tone.ink, course)))),
               ),
               if (_phase == _Phase.choosing) ...[
                 Positioned.fromRect(rect: plan.dial, child: _dial(plan, color)),

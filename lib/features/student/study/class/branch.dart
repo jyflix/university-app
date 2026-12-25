@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../arrives.dart';
 
 /// Attendance in one course as a branch. Every class you came to is a leaf on
 /// it, every one you missed lies on the ground.
@@ -14,7 +13,7 @@ class LeafBranch extends StatefulWidget {
   State<LeafBranch> createState() => _LeafBranchState();
 }
 
-class _LeafBranchState extends State<LeafBranch> with SingleTickerProviderStateMixin, Arrives {
+class _LeafBranchState extends State<LeafBranch> with SingleTickerProviderStateMixin, InView {
   late final _grown = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
 
   @override

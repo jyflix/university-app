@@ -51,8 +51,22 @@ class SkyTone {
   /// How golden the light is, strongest at sunrise and sunset.
   final double glow;
 
-  /// Text colour that reads on the upper sky.
-  Color get ink => top.computeLuminance() > .19 ? const Color(0xFF17131F) : const Color(0xFFFFFFFF);
+  static const _night = Color(0xFF17131F), _day = Color(0xFFFFFFFF);
+
+  /// Text colour for words between two heights, counted from the top of the sky
+  /// (0) to its middle (1). In the evening it is far brighter down there than
+  /// at the top, so the one wins that reads better at its worse end.
+  Color inkOver(double from, double to) {
+    final a = Color.lerp(top, middle, from)!.computeLuminance(), b = Color.lerp(top, middle, to)!.computeLuminance();
+    final dark = (math.min(a, b) + .05) / (_night.computeLuminance() + .05), light = 1.05 / (math.max(a, b) + .05);
+    return dark > light ? _night : _day;
+  }
+
+  /// Reads where a headline stands.
+  Color get ink => inkOver(.5, .8);
+
+  /// Reads at the upper edge, where the buttons are.
+  Color get barInk => inkOver(.15, .4);
   Color get inkSoft => ink.withValues(alpha: .82);
   bool get darkSky => top.computeLuminance() <= .19;
 
@@ -120,9 +134,13 @@ Offset moonAt(Size size, double hour, {double horizon = .78, double peak = .16})
   return Offset(size.width / 2 + math.cos(a) * size.width * .42, size.height * horizon - math.sin(a) * size.height * (horizon - peak));
 }
 
+/// Seed of a sky whose clouds all sail above the words of a headline and never
+/// behind them.
+const clearSky = 4002;
+
 /// Gradient, stars, sun, moon and clouds. Fills its box.
 class Sky extends StatelessWidget {
-  const Sky({super.key, required this.hour, this.dim = 0, this.sun = true, this.clouds = 5, this.horizon = .78, this.peak = .2, this.seed = 4});
+  const Sky({super.key, required this.hour, this.dim = 0, this.sun = true, this.clouds = 5, this.horizon = .78, this.peak = .2, this.seed = clearSky});
   final double hour;
   final double dim;
   final bool sun;
@@ -138,7 +156,7 @@ class Sky extends StatelessWidget {
 }
 
 class SkyPainter extends CustomPainter {
-  SkyPainter({required this.hour, required this.time, this.dim = 0, this.sun = true, this.clouds = 5, this.horizon = .78, this.peak = .2, this.seed = 4}) : super(repaint: time);
+  SkyPainter({required this.hour, required this.time, this.dim = 0, this.sun = true, this.clouds = 5, this.horizon = .78, this.peak = .2, this.seed = clearSky}) : super(repaint: time);
   final double hour;
   final ValueNotifier<double> time;
   final double dim;

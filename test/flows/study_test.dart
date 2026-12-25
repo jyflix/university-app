@@ -114,6 +114,25 @@ void main() {
     expect(find.textContaining('25 minutes, today'), findsOneWidget);
   });
 
+  testWidgets('a tree goes on growing while the app is closed', (tester) async {
+    final first = testCampus(role: Role.student).campus..grove.begin(25, 'CS201');
+    final saved = first.encode(), trees = first.grove.trees.length;
+    final t = await open(tester, const FocusPage(), before: (c) {
+      c.clock.shift = const Duration(minutes: 10);
+      c.decode(saved);
+    });
+    expect(find.text('15:00'), findsOneWidget);
+    t.campus.clock.shift = const Duration(minutes: 25);
+    await settle(tester);
+    expect(find.text('It is in the grove'), findsWidgets);
+    expect(t.campus.grove.trees.length, trees + 1);
+    // One that grew to its end unseen stands in the grove from the start.
+    t.campus.decode(saved);
+    expect(t.campus.grove.growing, isNull);
+    expect(t.campus.grove.trees.length, trees + 1);
+    expect(t.campus.grove.trees.last.$2, DateTime(2026, 7, 14, 10, 45));
+  });
+
   testWidgets('leaving early asks once and plants nothing', (tester) async {
     final t = await open(tester, Builder(builder: (context) => CampusButton('Go', onTap: () => context.push(const FocusPage()))));
     final trees = t.campus.grove.trees.length;
@@ -127,6 +146,7 @@ void main() {
     await tester.tap(find.text('Stop'));
     await settle(tester, const Duration(seconds: 1));
     expect(find.byType(FocusPage), findsNothing);
+    expect(t.campus.grove.growing, isNull);
     expect(t.campus.grove.trees.length, trees);
   });
 

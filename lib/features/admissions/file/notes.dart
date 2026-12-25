@@ -1,5 +1,4 @@
 import '../../../core/core.dart';
-import '../words.dart';
 
 /// What the desk knows about somebody, written in pen on a ruled sheet. The
 /// newest note is on top and writes itself in.
@@ -25,14 +24,14 @@ class _NotesPartState extends State<NotesPart> {
     final text = _text.text.trim();
     if (text.isEmpty) return;
     FocusScope.of(context).unfocus();
-    context.campus.admissions.note(widget.a.id, dated(context.campus.clock.now, text));
+    context.campus.admissions.note(widget.a.id, text);
     Buzz.tick(context);
     setState(_text.clear);
   }
 
   @override
   Widget build(BuildContext context) {
-    final a = widget.a, notes = a.notes;
+    final notes = widget.a.notes;
     final fresh = notes.length > _known;
     if (fresh) afterFrame(this, () => _known = notes.length);
     final rule = MediaQuery.textScalerOf(context).scale(25);
@@ -54,15 +53,14 @@ class _NotesPartState extends State<NotesPart> {
                     padding: EdgeInsets.only(left: margin - 18 + 10),
                     child: Text('A clean sheet. Write down what will matter later.', strutStyle: _line, style: T.body.tint(Hues.slipInkSoft)),
                   ),
-                for (final (i, line) in notes.indexed)
-                  if (readNote(line) case (:final day, :final text))
-                    MergeSemantics(
-                      key: ValueKey(notes.length - i),
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        SizedBox(width: margin - 18 + 10, child: Text(day ?? Fmt.dayMonth(a.since), maxLines: 1, softWrap: false, strutStyle: _line, style: T.small.width(88).tint(Hues.slipInkSoft))),
-                        Expanded(child: _Penned(text, rule: rule, writes: i == 0 && fresh)),
-                      ]),
-                    ),
+                for (final (i, note) in notes.indexed)
+                  MergeSemantics(
+                    key: ValueKey(notes.length - i),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SizedBox(width: margin - 18 + 10, child: Text(Fmt.dayMonth(note.at), maxLines: 1, softWrap: false, strutStyle: _line, style: T.small.width(88).tint(Hues.slipInkSoft))),
+                      Expanded(child: _Penned(note.text, rule: rule, writes: i == 0 && fresh)),
+                    ]),
+                  ),
               ]),
             ),
           ),

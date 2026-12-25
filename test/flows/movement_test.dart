@@ -5,7 +5,6 @@ import 'package:campus/features/facilities/jobs/bolt.dart';
 import 'package:campus/features/facilities/jobs/job_page.dart';
 import 'package:campus/features/facilities/jobs/jobs_page.dart';
 import 'package:campus/features/facilities/jobs/order.dart';
-import 'package:campus/features/facilities/jobs/parts_used.dart';
 import 'package:campus/features/facilities/plan/buildings.dart';
 import 'package:campus/features/facilities/plan/walks.dart';
 import 'package:campus/features/facilities/store/store_page.dart';
@@ -298,21 +297,20 @@ void main() {
       await _circle(tester, bolt, 60, 4);
       final job = c.jobs.byId('jb-3');
       expect(job.status, JobStatus.done);
-      expect(job.fixNote, 'New capacitor. Used 1 fan capacitor.');
+      expect(job.fixed, 'New capacitor. Used 1 fan capacitor.');
       expect(c.jobs.parts['Fan capacitor'], stock - 1);
       expect(find.byType(Handoff), findsOneWidget);
     });
 
     testWidgets('a drawer knows where its parts went', (tester) async {
       final links = <AppLink>[];
-      final used = {'Tap washer': 2, 'Bolts, box': 1, 'Door hinge': 0};
-      expect(usedLine(used), 'Used 2 tap washers and 1 box of bolts.');
-      expect(usedLine(const {'LED tube': 0}), '');
-      await _open(tester, Role.facilities, const StorePage(), links: links, before: (c) {
+      final campus = await _open(tester, Role.facilities, const StorePage(), links: links, before: (c) {
         c.jobs
-          ..finish('jb-1', note: 'New washer. ${usedLine(used)}', used: used)
+          ..finish('jb-1', note: 'New washer.', used: {'Tap washer': 2, 'Bolts, box': 1, 'Door hinge': 0})
           ..finish('jb-4', note: 'Thermostat reset.');
       });
+      expect(campus.jobs.byId('jb-1').fixed, 'New washer. Used 2 tap washers and 1 box of bolts.');
+      expect(campus.jobs.byId('jb-4').fixed, 'Thermostat reset.');
       await tester.tap(find.bySemanticsLabel(RegExp('^Tap washer')).first);
       await settle(tester);
       expect(find.text('2 for Kaveri 304'), findsOneWidget);

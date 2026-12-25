@@ -16,7 +16,7 @@ import 'pulse/parts.dart';
 import 'pulse/pulse_page.dart';
 
 /// Farhan's office behind the great clock: how the campus is doing, what waits
-/// for his hand, and everyone in it.
+/// for a decision, and everyone in it.
 final adminModule = RoleModule(
   role: Role.admin,
   tabs: [

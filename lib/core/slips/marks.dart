@@ -592,6 +592,9 @@ class _UnfoldState extends State<Unfold> with SingleTickerProviderStateMixin {
   late final _c = AnimationController(vsync: this, duration: widget.duration);
   bool _begun = false;
 
+  /// What lives in the letter goes on when the last fold is open.
+  final _letter = GlobalKey();
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -615,10 +618,11 @@ class _UnfoldState extends State<Unfold> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: _c,
         builder: (context, _) {
-          if (_c.isCompleted) return widget.child;
+          final letter = KeyedSubtree(key: _letter, child: widget.child);
+          if (_c.isCompleted) return letter;
           final a = Curves.easeOutCubic.transform((_c.value / .55).clamp(0, 1));
           final b = Curves.easeOutBack.transform(((_c.value - .38) / .62).clamp(0, 1));
-          Widget third(int i) => ClipRect(child: Align(alignment: Alignment(0, -1.0 + i), heightFactor: 1 / 3, child: widget.child));
+          Widget third(int i) => ClipRect(child: Align(alignment: Alignment(0, -1.0 + i), heightFactor: 1 / 3, child: i == 0 ? letter : widget.child));
           Widget flap(int i, double open, Widget child) => Align(
                 alignment: Alignment.topCenter,
                 heightFactor: open.clamp(.0, 1.0),
@@ -666,6 +670,8 @@ class _CodePainter extends CustomPainter {
     final n = image.moduleCount;
     final u = size.width / n;
     final ink = Paint()..color = color;
+    // One path: drawn one by one, neighbours would show hairlines between them.
+    final all = Path();
     bool corner(int r, int c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
     bool on(int r, int c) => r >= 0 && c >= 0 && r < n && c < n && !corner(r, c) && image.isDark(r, c);
     for (var r = 0; r < n; r++) {
@@ -674,15 +680,15 @@ class _CodePainter extends CustomPainter {
         final cell = Rect.fromLTWH(c * u, r * u, u, u);
         // Neighbours melt together; loose ends stay round.
         final round = Radius.circular(u * .5);
-        canvas.drawRRect(
+        all.addRRect(
             RRect.fromRectAndCorners(cell.inflate(.12),
                 topLeft: on(r - 1, c) || on(r, c - 1) ? Radius.zero : round,
                 topRight: on(r - 1, c) || on(r, c + 1) ? Radius.zero : round,
                 bottomLeft: on(r + 1, c) || on(r, c - 1) ? Radius.zero : round,
-                bottomRight: on(r + 1, c) || on(r, c + 1) ? Radius.zero : round),
-            ink);
+                bottomRight: on(r + 1, c) || on(r, c + 1) ? Radius.zero : round));
       }
     }
+    canvas.drawPath(all, ink);
     for (final (r, c) in [(0, 0), (0, n - 7), (n - 7, 0)]) {
       final o = Rect.fromLTWH(c * u, r * u, u * 7, u * 7);
       canvas

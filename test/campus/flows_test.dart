@@ -15,6 +15,7 @@ import 'package:campus/core/campus/session.dart';
 import 'package:campus/core/campus/timetable.dart';
 import 'package:campus/core/campus/transit.dart';
 import 'package:campus/core/fmt.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A Tuesday, twenty past ten.
@@ -179,7 +180,7 @@ void main() {
     c.timetable.moveRoom(lecture(), 'Seminar 1', by: Cast.admin);
     expect((lecture().teacherId, lecture().room, lecture().cancelled), ('p-thomas', 'Seminar 1', false));
     expect(c.inbox.of(Cast.student).first.title, 'Data Structures moved to Seminar 1');
-    expect(c.inbox.of(Cast.student).first.body, startsWith('Tomorrow, 11:10 am'));
+    expect(c.inbox.of(Cast.student).first.body, startsWith('Tomorrow, 11:10\u00A0am'));
     expect(c.inbox.of(Cast.teacher).first.body, startsWith('CS-2A. Tomorrow'));
     expect(c.inbox.of('p-thomas').first.title, 'Data Structures moved to Seminar 1');
 
@@ -235,7 +236,7 @@ void main() {
     expect(c.admissions.advance(a.id), isTrue);
     expect(c.admissions.advance(a.id), isFalse);
     c.admissions.schedule(a.id, tuesday.add(const Duration(days: 1)));
-    expect(c.admissions.blocker(a), 'The interview is tomorrow at 10:20 am');
+    expect(c.admissions.blocker(a), 'The interview is tomorrow at 10:20\u00A0am');
     expect(c.admissions.advance(a.id), isFalse, reason: 'nobody has talked to them');
     c.admissions.interviewed(a.id);
     expect(c.admissions.advance(a.id), isTrue);
@@ -283,7 +284,7 @@ void main() {
     final first = c.health.callNext()!;
     expect(first.token, 7);
     expect(c.health.callNext(), isNull);
-    c.health.finish(first.id, note: 'Rest.', restDays: 2, medicines: ['Paracetamol 500']);
+    c.health.finish(first.id, note: 'Rest.', restDays: 2, medicines: {'Paracetamol 500': 'when needed'});
     expect(c.inbox.of(Cast.teacher).first.title, contains('rest for 2 days'));
     expect(c.health.shelf['Paracetamol 500'], 63);
     expect(c.health.callNext()!.token, 8);
@@ -336,6 +337,103 @@ void main() {
     expect(j.waitingOn, Role.student);
     c.jobs.confirm(j.id, 5);
     expect(j.open, isFalse);
+  });
+
+  test('a repair done twice keeps both notes and all its parts', () {
+    final c = campusAt(tuesday);
+    final stock = c.jobs.parts['Tap washer']!;
+    c.jobs
+      ..finish('jb-1', note: 'New washer.', used: {'Tap washer': 1})
+      ..reopen('jb-1');
+    final j = c.jobs.byId('jb-1');
+    expect(j.status, JobStatus.assigned);
+    expect(j.fixed, 'New washer. Used 1 tap washer.', reason: 'the next one sees what was tried');
+    c.jobs.finish('jb-1', note: 'New seat as well.', used: {'Tap washer': 2, 'Bolts, box': 1});
+    expect(j.fixed, 'New washer. New seat as well. Used 3 tap washers and 1 box of bolts.');
+    expect(c.jobs.parts['Tap washer'], stock - 3);
+  });
+
+  test('a day that is closed opens again when money comes in', () {
+    final at = ValueNotifier(tuesday);
+    final c = Campus(clock: CampusClock(source: () => at.value), persist: false)..reset();
+    final f = c.finance;
+    expect(f.closedAt, isNull);
+    f.closeDay(Cast.accounts);
+    expect(f.closedAt, tuesday);
+    expect(c.inbox.of(Cast.admin).first.title, 'The day is closed');
+    at.value = tuesday.add(const Duration(minutes: 5));
+    f.pay('iv-2', method: 'UPI');
+    expect(f.closedAt, isNull);
+    f.closeDay(Cast.accounts);
+    expect(f.closedAt, at.value);
+    expect(f.rollsToday, hasLength(2));
+    at.value = tuesday.add(const Duration(days: 1));
+    expect((f.closedAt, f.rollsToday.length), (null, 0));
+  });
+
+  test('whenever the app is opened, nobody works at night in the example day', () {
+    for (var hour = 0; hour < 24; hour++) {
+      final c = campusAt(DateTime(2026, 7, 14, hour, 25)), now = c.clock.now;
+      void awake(DateTime? d, String what) {
+        if (d == null || now.difference(d).inMinutes < 180) return;
+        expect(d.hour, allOf(greaterThanOrEqualTo(6), lessThan(23)), reason: '$what at $d, opened at $hour');
+        expect(d.isAfter(now), isFalse, reason: '$what at $d, opened at $hour');
+      }
+
+      for (final j in c.jobs.all) {
+        for (final d in [j.raisedAt, j.assignedAt, j.startedAt, j.doneAt, j.confirmedAt]) {
+          awake(d, j.title);
+        }
+        final order = [j.raisedAt, ?j.assignedAt, ?j.startedAt, ?j.doneAt, ?j.confirmedAt];
+        for (var i = 1; i < order.length; i++) {
+          expect(order[i].isBefore(order[i - 1]), isFalse, reason: '${j.title} goes back in time, opened at $hour');
+        }
+      }
+      for (final p in c.outpass.all) {
+        for (final d in [p.requestedAt, p.consentAt, p.approvedAt, p.outAt]) {
+          awake(d, p.reason);
+        }
+        final order = [p.requestedAt, ?p.consentAt, ?p.approvedAt, ?p.outAt, ?p.inAt];
+        for (var i = 1; i < order.length; i++) {
+          expect(order[i].isBefore(order[i - 1]), isFalse, reason: '${p.reason} goes back in time, opened at $hour');
+        }
+        if (p.status == PassStatus.out) expect(p.backBy.isAfter(p.outAt!), isTrue, reason: '${p.reason}, opened at $hour');
+      }
+      for (final n in c.board.notices) {
+        awake(n.at, n.title);
+      }
+      for (final a in c.admissions.all) {
+        awake(a.since, a.name);
+      }
+      for (final t in c.chat.threads) {
+        for (final (i, l) in t.lines.indexed) {
+          awake(l.at, l.text);
+          if (i > 0) expect(l.at.isBefore(t.lines[i - 1].at), isFalse, reason: '${l.text} opened at $hour');
+        }
+      }
+      for (final p in c.gate.parcels) {
+        awake(p.at, p.carrier);
+      }
+      for (final f in c.board.found) {
+        awake(f.at, f.what);
+      }
+    }
+  });
+
+  test('families pay while the accounts officer looks on, those just reminded first', () {
+    final c = campusAt(tuesday);
+    final session = Session(c, persist: false)..enter(Role.accounts);
+    final late = c.finance.outstanding.firstWhere((i) => i.studentId != Cast.student);
+    c.finance.remind(late.id);
+    final live = LiveCampus(c, session, seed: 5);
+    final before = c.finance.paid.length;
+    for (var i = 0; i < 400; i++) {
+      live.beat();
+    }
+    expect(late.status, InvoiceStatus.paid);
+    expect(c.finance.paid.length, greaterThan(before));
+    expect(c.finance.outstanding.where((i) => i.studentId == Cast.student), hasLength(2), reason: 'the Sens pay by themselves');
+    expect(c.finance.outstanding.length, greaterThan(4), reason: 'there is work left');
   });
 
   test('the hostel has eighty beds, seventy-nine of them taken', () {
@@ -451,8 +549,8 @@ void main() {
     expect(Fmt.count(1250000), '12,50,000');
     expect(Fmt.rupees(9800), '₹9,800');
     expect(Fmt.rupeesShort(1420000), '₹14.2 lakh');
-    expect(Fmt.time(DateTime(2026, 1, 1, 0, 5)), '12:05 am');
-    expect(Fmt.time(DateTime(2026, 1, 1, 14, 5)), '2:05 pm');
+    expect(Fmt.time(DateTime(2026, 1, 1, 0, 5)), '12:05\u00A0am');
+    expect(Fmt.time(DateTime(2026, 1, 1, 14, 5)), '2:05\u00A0pm');
     expect(Fmt.day(tuesday.add(const Duration(days: 1)), tuesday), 'Tomorrow');
     expect(Fmt.ago(tuesday.subtract(const Duration(minutes: 12)), tuesday), '12 min ago');
     expect(Fmt.until(tuesday.add(const Duration(minutes: 90)), tuesday), 'in 1 h 30 min');

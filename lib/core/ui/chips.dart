@@ -206,9 +206,9 @@ class ChoicePill extends StatelessWidget {
       child: AnimatedContainer(
         duration: context.motion(Moves.brisk),
         curve: Moves.ease,
-        constraints: const BoxConstraints(minHeight: 42),
+        constraints: const BoxConstraints(minHeight: 44),
         padding: EdgeInsets.symmetric(horizontal: on ? 18 : 15, vertical: 8),
-        decoration: ShapeDecoration(color: on ? h.bloom : h.well, shape: Corners.soft(on ? 21 : 14)),
+        decoration: ShapeDecoration(color: on ? h.bloom : h.well, shape: Corners.soft(on ? 22 : 14)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Icon(icon, size: 18, color: ink), const SizedBox(width: 7)],
           Flexible(child: Text(label, style: T.style(14.5, on ? 680 : 560, height: 1.15).tint(ink))),

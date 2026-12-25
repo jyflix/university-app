@@ -169,11 +169,10 @@ class BoardStore extends CampusStore {
   void seed() {
     final t = campus.clock.today;
     DateTime at(int day, int hour, [int minute = 0]) => DateTime(t.year, t.month, t.day + day, hour, minute);
-    DateTime ago(int m) => now.subtract(Duration(minutes: m));
     notices
       ..clear()
       ..addAll([
-        Notice(id: 'nt-1', title: 'Mid-semester exams start in nine days', body: 'The timetable is final. Hall tickets open in the app once attendance in every course is above 75 percent. If you are short in one course, talk to the teacher this week, not on the day of the exam.', byId: Cast.admin, at: ago(260), kind: NoticeKind.exam, audience: const {}, pinned: true),
+        Notice(id: 'nt-1', title: 'Mid-semester exams start in nine days', body: 'The timetable is final. Hall tickets open in the app once attendance in every course is above 75 percent. If you are short in one course, talk to the teacher this week, not on the day of the exam.', byId: Cast.admin, at: ago(260, from: 8, to: 18), kind: NoticeKind.exam, audience: const {}, pinned: true),
         Notice(id: 'nt-2', title: 'No water in Kaveri House from 11 to 1', body: 'The tank on the east side is being cleaned. Fill a bucket before eleven. The ground-floor taps will keep running.', byId: Cast.warden, at: ago(95), kind: NoticeKind.hostel, audience: const {Role.student, Role.warden, Role.facilities, Role.security}),
         Notice(id: 'nt-3', title: 'The gulmohars are out', body: 'Two hundred and eleven trees are in flower this week. Botany is running a walk at 6:30 every morning from the Clock Tower. Come before the crows do.', byId: Cast.admin, at: ago(1500), kind: NoticeKind.general, audience: const {}),
         Notice(id: 'nt-4', title: 'Library stays open until midnight', body: 'From tonight until the last exam. Bring your card, the side door is locked after ten.', byId: Cast.librarian, at: ago(2900), kind: NoticeKind.general, audience: const {}),
@@ -344,63 +343,64 @@ class ChatStore extends CampusStore {
 
   @override
   void seed() {
-    DateTime ago(int m) => now.subtract(Duration(minutes: m));
-    ChatThread chat(String id, String a, String b, List<(String, int, String)> lines) => ChatThread(
+    ChatThread chat(String id, String a, String b, List<(String, DateTime, String)> lines) => ChatThread(
           id: id,
           members: [a, b],
-          lines: [for (final (who, m, text) in lines) ChatLine(who, text, ago(m))],
-          seen: {lines.last.$1: ago(lines.last.$2)},
+          lines: [for (final (who, at, text) in lines) ChatLine(who, text, at)],
+          seen: {lines.last.$1: lines.last.$2},
         );
+    final t = campus.clock.today;
+    DateTime lastEvening(int minute) => DateTime(t.year, t.month, t.day - 1, 19, minute);
     typing.clear();
     threads
       ..clear()
       ..addAll([
-        chat('ch-1', Cast.guardian, Cast.teacher, const [
-          (Cast.guardian, 1510, 'Good evening. Ira says probability is going badly. Is there anything we can do at home?'),
-          (Cast.teacher, 1475, 'Good evening. The basics are fine. It is the homework that comes late.'),
-          (Cast.teacher, 1474, 'Ten quiet minutes on it every evening would help more than a tutor.'),
-          (Cast.guardian, 1440, 'That we can do. Thank you.'),
+        chat('ch-1', Cast.guardian, Cast.teacher, [
+          (Cast.guardian, lastEvening(10), 'Good evening. Ira says probability is going badly. Is there anything we can do at home?'),
+          (Cast.teacher, lastEvening(42), 'Good evening. The basics are fine. It is the homework that comes late.'),
+          (Cast.teacher, lastEvening(43), 'Ten quiet minutes on it every evening would help more than a tutor.'),
+          (Cast.guardian, lastEvening(58), 'That we can do. Thank you.'),
         ]),
-        chat('ch-2', Cast.student, Cast.teacher, const [
-          (Cast.student, 330, 'Ma’am, may I use an array for the stack machine, or does it have to be a linked list?'),
-          (Cast.teacher, 310, 'Either. Tell me why you chose it and you get the mark.'),
+        chat('ch-2', Cast.student, Cast.teacher, [
+          (Cast.student, ago(330), 'Ma’am, may I use an array for the stack machine, or does it have to be a linked list?'),
+          (Cast.teacher, ago(310), 'Either. Tell me why you chose it and you get the mark.'),
         ]),
-        chat('ch-3', Cast.student, Cast.warden, const [
-          (Cast.warden, 65, 'Ira, the electrician is coming for your fan after lunch. Is someone in the room?'),
+        chat('ch-3', Cast.student, Cast.warden, [
+          (Cast.warden, ago(65), 'Ira, the electrician is coming for your fan after lunch. Is someone in the room?'),
         ]),
-        chat('ch-4', Cast.warden, Cast.guard, const [
-          (Cast.guard, 140, 'One student is past the time on the pass. GP on file. Shall I call?'),
-          (Cast.warden, 132, 'I will call the guardian. Please note it in the book.'),
-          (Cast.guard, 130, 'Noted.'),
+        chat('ch-4', Cast.warden, Cast.guard, [
+          (Cast.guard, ago(140), 'One student is past the time on the pass. GP on file. Shall I call?'),
+          (Cast.warden, ago(132), 'I will call the guardian. Please note it in the book.'),
+          (Cast.guard, ago(130), 'Noted.'),
         ]),
-        chat('ch-5', Cast.admin, Cast.teacher, const [
-          (Cast.admin, 800, 'Could you take one of Dr. Nusrat’s classes this week?'),
+        chat('ch-5', Cast.admin, Cast.teacher, [
+          (Cast.admin, ago(800), 'Could you take one of Dr. Nusrat’s classes this week?'),
         ]),
-        chat('ch-6', Cast.cook, Cast.warden, const [
-          (Cast.cook, 210, 'Dinner count is up by twenty tonight. Is there a match?'),
-          (Cast.warden, 200, 'Yes, the final is on. Please keep some food until ten.'),
+        chat('ch-6', Cast.cook, Cast.warden, [
+          (Cast.cook, ago(210), 'Dinner count is up by twenty tonight. Is there a match?'),
+          (Cast.warden, ago(200), 'Yes, the final is on. Please keep some food until ten.'),
         ]),
-        chat('ch-7', Cast.fixer, Cast.warden, const [
-          (Cast.fixer, 95, 'Fan capacitor for 206 is in stock. I can be there by two.'),
+        chat('ch-7', Cast.fixer, Cast.warden, [
+          (Cast.fixer, ago(95), 'Fan capacitor for 206 is in stock. I can be there by two.'),
         ]),
-        chat('ch-8', Cast.accounts, Cast.guardian, const [
-          (Cast.accounts, 2900, 'The mess fee for this quarter is open. You can pay it in two parts if that helps.'),
-          (Cast.guardian, 2860, 'One payment is fine. I will do it this week.'),
+        chat('ch-8', Cast.accounts, Cast.guardian, [
+          (Cast.accounts, ago(2900), 'The mess fee for this quarter is open. You can pay it in two parts if that helps.'),
+          (Cast.guardian, ago(2860), 'One payment is fine. I will do it this week.'),
         ]),
-        chat('ch-9', Cast.admissions, Cast.admin, const [
-          (Cast.admissions, 420, 'Design has nine seats left and eleven offers out. Shall I pause?'),
-          (Cast.admin, 400, 'Let the offers run. Two always go elsewhere.'),
+        chat('ch-9', Cast.admissions, Cast.admin, [
+          (Cast.admissions, ago(420), 'Design has nine seats left and eleven offers out. Shall I pause?'),
+          (Cast.admin, ago(400), 'Let the offers run. Two always go elsewhere.'),
         ]),
-        chat('ch-10', Cast.driver, Cast.guard, const [
-          (Cast.driver, 50, 'Lake Road is dug up. I will leave by Palash Gate, please keep it open.'),
-          (Cast.guard, 48, 'Open. Drive safely.'),
+        chat('ch-10', Cast.driver, Cast.guard, [
+          (Cast.driver, ago(50), 'Lake Road is dug up. I will leave by Palash Gate, please keep it open.'),
+          (Cast.guard, ago(48), 'Open. Drive safely.'),
         ]),
-        chat('ch-11', Cast.doctor, Cast.warden, const [
-          (Cast.doctor, 100, 'Sending one student back with a day of rest. Please keep food in the room.'),
-          (Cast.warden, 92, 'Done. Thank you, doctor.'),
+        chat('ch-11', Cast.doctor, Cast.warden, [
+          (Cast.doctor, ago(100), 'Sending one student back with a day of rest. Please keep food in the room.'),
+          (Cast.warden, ago(92), 'Done. Thank you, doctor.'),
         ]),
-        chat('ch-12', Cast.librarian, Cast.student, const [
-          (Cast.librarian, 1600, 'Your algorithms book is due soon and two people have asked about it.'),
+        chat('ch-12', Cast.librarian, Cast.student, [
+          (Cast.librarian, ago(1600), 'Your algorithms book is due soon and two people have asked about it.'),
         ]),
       ]);
     notifyListeners();
@@ -508,13 +508,12 @@ class PaperStore extends CampusStore {
 
   @override
   void seed() {
-    DateTime ago(int m) => now.subtract(Duration(minutes: m));
     all
       ..clear()
       ..addAll([
         PaperRequest(id: 'pp-1', studentId: 's-24', kind: PaperKind.bonafide, why: 'Education loan at the bank', at: ago(210)),
         PaperRequest(id: 'pp-2', studentId: 's-77', kind: PaperKind.transcript, why: 'Applying for a master’s abroad', at: ago(600)),
-        PaperRequest(id: 'pp-3', studentId: Cast.student, kind: PaperKind.bonafide, why: 'Student rail pass', at: ago(20000), status: PaperStatus.sealed, decidedAt: ago(18800)),
+        PaperRequest(id: 'pp-3', studentId: Cast.student, kind: PaperKind.bonafide, why: 'Student rail pass', at: ago(20000), status: PaperStatus.sealed, decidedAt: ago(18800, from: 9, to: 17)),
       ]);
     notifyListeners();
   }
@@ -546,13 +545,20 @@ class PaperStore extends CampusStore {
   }
 }
 
-/// Finished focus sessions. Each one plants a tree in the student's grove.
+/// Focus sessions. Each finished one plants a tree in the student's grove.
 class GroveStore extends CampusStore {
   @override
   String get key => 'grove';
 
   /// (minutes, finished at, course code or empty)
   final List<(int, DateTime, String)> trees = [];
+
+  /// The session that is running: (minutes, started at, course code or empty).
+  /// It is saved, so the tree goes on growing while the app is closed.
+  (int, DateTime, String)? growing;
+
+  /// When the tree that is growing will be done.
+  DateTime? get doneAt => growing?.$2.add(Duration(minutes: growing!.$1));
 
   int get minutesToday => trees.where((t) => sameDay(t.$2, now)).fold(0, (s, t) => s + t.$1);
   int get minutesTotal => trees.fold(0, (s, t) => s + t.$1);
@@ -569,6 +575,31 @@ class GroveStore extends CampusStore {
     return n;
   }
 
+  void begin(int minutes, String code) {
+    growing = (minutes, now, code);
+    commit();
+  }
+
+  void giveUp() {
+    growing = null;
+    commit();
+  }
+
+  /// Puts the tree that was growing into the grove.
+  void finish() {
+    if (growing case (final minutes, final from, final code)?) {
+      final done = from.add(Duration(minutes: minutes));
+      growing = null;
+      trees.add((minutes, done.isBefore(now) ? done : now, code));
+      commit();
+    }
+  }
+
+  /// Does so for a tree nobody is watching, once its time is over.
+  void ripen() {
+    if (doneAt case final at? when !at.isAfter(now)) finish();
+  }
+
   void plant(int minutes, String code) {
     trees.add((minutes, now, code));
     commit();
@@ -577,6 +608,7 @@ class GroveStore extends CampusStore {
   @override
   void seed() {
     trees.clear();
+    growing = null;
     final t = campus.clock.today;
     const plan = [(6, 25, 'MA202'), (5, 45, 'CS201'), (4, 25, 'CS203'), (4, 25, 'CS201'), (3, 50, 'HS204'), (2, 25, 'CS205'), (2, 45, 'CS201'), (1, 25, 'MA202'), (1, 25, 'MA202')];
     for (final (i, (day, min, code)) in plan.indexed) {
@@ -588,6 +620,7 @@ class GroveStore extends CampusStore {
   @override
   Json toJson() => {
         't': [for (final t in trees) [t.$1, toMs(t.$2), t.$3]],
+        if (growing case (final minutes, final from, final code)?) 'g': [minutes, toMs(from), code],
       };
 
   @override
@@ -595,6 +628,11 @@ class GroveStore extends CampusStore {
     trees
       ..clear()
       ..addAll([for (final t in json['t'] as List) (t[0] as int, fromMs(t[1])!, t[2] as String)]);
+    growing = switch (json['g']) {
+      [final int minutes, final int from, final String code] => (minutes, fromMs(from)!, code),
+      _ => null,
+    };
     notifyListeners();
+    ripen();
   }
 }

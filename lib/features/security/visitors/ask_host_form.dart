@@ -81,7 +81,7 @@ class _AskHostFormState extends State<AskHostForm> {
         SlipStep(
           label: 'Vehicle',
           question: 'By car?',
-          value: plate.isNotEmpty ? plate : (_walks ? 'None' : null),
+          value: plate.isNotEmpty ? plate : (_walks ? 'On foot' : null),
           optional: true,
           ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             CampusField(label: 'Number plate', controller: _plate, hint: 'KA 05 MJ 4410', maxLength: 14, capitals: TextCapitalization.characters, icon: Icons.directions_car_rounded, onChanged: (_) => setState(() => _walks = false)),

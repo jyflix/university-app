@@ -55,8 +55,9 @@ class _AppearState extends State<Appear> with SingleTickerProviderStateMixin {
     return AnimatedBuilder(
       animation: _c,
       child: widget.child,
+      // The same wrappers to the end, or the child would be built anew and play
+      // its own beginning twice.
       builder: (context, child) {
-        if (_c.isCompleted) return child!;
         final t = _move.value;
         return Opacity(
           opacity: _fade.value,

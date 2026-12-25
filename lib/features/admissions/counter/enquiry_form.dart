@@ -1,6 +1,7 @@
 import '../../../core/core.dart';
 import '../file/file_page.dart';
 import '../plant/plant_look.dart';
+import 'hall.dart';
 
 /// Somebody new asks about a place. The slip becomes a buff file, and a seed
 /// falls into a pot.
@@ -53,7 +54,7 @@ class _EnquiryFormState extends State<EnquiryForm> {
       issuer: 'Admissions, Clock Tower',
       send: 'Plant the seed',
       onSend: (context) {
-        final a = store.enquire(name: _tidy(_name.text), programmeId: _programme!, city: _tidy(_city.text), phone: _phone.text.trim(), source: _source!, score: _marks ?? 0);
+        final a = store.enquire(name: _tidy(_name.text), programmeId: _programme!, city: _tidy(_city.text), phone: _phone.text.trim(), source: _source!, score: _marks ?? 0, face: store.errand == 'New enquiry' ? faceOf(store.serving) : null);
         Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => FilePage(a.id, fresh: true)));
       },
       ready: (context) => Row(children: [

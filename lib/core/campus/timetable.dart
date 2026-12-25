@@ -388,7 +388,7 @@ class LeaveStore extends CampusStore {
           from: t.add(const Duration(days: 2)),
           to: t.add(const Duration(days: 3)),
           reason: 'Presenting at the statistics conference in Kochi',
-          askedAt: now.subtract(const Duration(hours: 5)),
+          askedAt: ago(300),
         ),
         Leave(
           id: 'lv-2',
@@ -396,7 +396,7 @@ class LeaveStore extends CampusStore {
           from: t.add(const Duration(days: 1)),
           to: t.add(const Duration(days: 1)),
           reason: 'Daughter’s school admission',
-          askedAt: now.subtract(const Duration(hours: 20)),
+          askedAt: ago(1200),
         ),
         Leave(
           id: 'lv-3',

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import '../../core/core.dart';
-import 'garden_parts.dart';
 import 'garden_plan.dart';
 
 /// When things happen in the opening, in milliseconds.

@@ -71,7 +71,7 @@ void main() {
     expect(ModalRoute.of(tester.element(find.byType(OutpassPage)))!.settings.name, '${AppLink(LinkKind.outpass, p.id)}');
   });
 
-  testWidgets('marks made while the student looked elsewhere are made in front of her', (tester) async {
+  testWidgets('marks made while the student looked elsewhere are made in front of them', (tester) async {
     late String id;
     await show(tester, (c) {
       id = c.outpass.activeOf(Cast.student)!.id;

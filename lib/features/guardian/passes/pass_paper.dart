@@ -10,7 +10,6 @@ class PassFields extends StatelessWidget {
     final who = context.campus.people.byId(pass.studentId);
     final now = context.watchNow();
     // The pm never stands on a line of its own.
-    String when(DateTime d) => Fmt.dayTime(d, now).replaceFirst(RegExp(r' (?=[ap]m$)'), '\u00A0');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SlipHead(title: 'Outpass', number: pass.code, issuer: '${University.hostel}, ${University.town}'),
       const SizedBox(height: 14),
@@ -19,9 +18,9 @@ class PassFields extends StatelessWidget {
       SlipField(pass.kind.label, '${pass.destination}. ${pass.reason}'),
       const SizedBox(height: 8),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: SlipField('Leaves', when(pass.leaveAt))),
+        Expanded(child: SlipField('Leaves', Fmt.dayTime(pass.leaveAt, now))),
         const SizedBox(width: 18),
-        Expanded(child: SlipField('Back by', when(pass.backBy))),
+        Expanded(child: SlipField('Back by', Fmt.dayTime(pass.backBy, now))),
       ]),
     ]);
   }

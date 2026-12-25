@@ -123,7 +123,7 @@ class _PaidSlip extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(bill.title, style: T.lead.weight(680).tint(Hues.slipInk)),
               const SizedBox(height: 2),
-              Text(bill.paidAt == null ? Fmt.rupees(bill.gross) : '${Fmt.rupees(bill.amount)}, ${Fmt.dayMonth(bill.paidAt!)}${bill.method == null ? '' : ' by ${bill.method}'}', style: T.small.weight(560).tint(Hues.slipInkSoft)),
+              Text(bill.paidAt == null ? Fmt.rupees(bill.gross) : '${Fmt.rupees(bill.amount)}, ${Fmt.dayMonth(bill.paidAt!)}${bill.how}', style: T.small.weight(560).tint(Hues.slipInkSoft)),
             ]),
           ),
           const SizedBox(width: 12),

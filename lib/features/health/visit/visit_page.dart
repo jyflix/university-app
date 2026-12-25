@@ -46,7 +46,7 @@ class _Coming extends StatelessWidget {
                       context.campus.health.callNext(visit.id);
                       Navigator.of(context).popUntil((r) => r.isFirst);
                     })
-                  : CampusButton("Finish ${context.campus.people.byId(inside.personId).first}'s note first", tone: Tone.quiet, onTap: () => context.openLink(AppLink(LinkKind.visit, inside.id))),
+                  : CampusButton('Finish ${context.campus.people.byId(inside.personId).first}’s note first', tone: Tone.quiet, onTap: () => context.openLink(AppLink(LinkKind.visit, inside.id))),
       children: [
         const SizedBox(height: 6),
         PatientFile(visit),
@@ -81,7 +81,7 @@ class _Written extends StatelessWidget {
     final next = health.queue.firstOrNull;
     final names = [for (final r in receiversOf(context.campus, who, restDays: visit.restDays)) r.who.first];
     return CampusPage(
-      title: "${who.first}'s note",
+      title: '${who.first}’s note',
       lead: '${names.length == 1 ? names.single : '${names.take(names.length - 1).join(', ')} and ${names.last}'} ${names.length == 1 ? 'has' : 'have'} it.',
       footer: health.inRoom == null && next != null && sameDay(visit.seenAt!, context.watchNow())
           ? CampusButton('Next, please', icon: Icons.meeting_room_rounded, onTap: () {

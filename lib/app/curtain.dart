@@ -27,6 +27,10 @@ class CurtainState extends State<Curtain> with SingleTickerProviderStateMixin {
   (Offset, double) _from = (Offset.zero, 0);
   (Offset, double)? _into;
 
+  /// Milliseconds until the flower fills the screen, and until its name has
+  /// been read.
+  static const _cover = 640, _read = 1040;
+
   @override
   void dispose() {
     _c.dispose();
@@ -50,9 +54,7 @@ class CurtainState extends State<Curtain> with SingleTickerProviderStateMixin {
       _from = from ?? (MediaQuery.sizeOf(context).center(Offset.zero), 0);
       _into = into;
     });
-    if (!await _run(const Duration(milliseconds: 640))) return;
-    if (named) await Future<void>.delayed(const Duration(milliseconds: 380));
-    if (!mounted) return;
+    if (!await _run(Duration(milliseconds: named ? _read : _cover))) return;
     change();
     // The new home lays itself out while it cannot be seen.
     await SchedulerBinding.instance.endOfFrame;
@@ -78,7 +80,7 @@ class CurtainState extends State<Curtain> with SingleTickerProviderStateMixin {
             child: AnimatedBuilder(
               animation: _c,
               builder: (context, _) => Stack(fit: StackFit.expand, children: [
-                CustomPaint(painter: _CurtainPainter(look: RoleLook.of(_flower), t: _c.value, covering: _covering, from: _from, into: _into)),
+                CustomPaint(painter: _CurtainPainter(look: RoleLook.of(_flower), t: _covering && _named ? math.min(1, _c.value * _read / _cover) : _c.value, covering: _covering, from: _from, into: _into)),
                 if (_named) _name(context),
               ]),
             ),
@@ -89,7 +91,9 @@ class CurtainState extends State<Curtain> with SingleTickerProviderStateMixin {
     final look = RoleLook.of(_flower);
     final person = context.campus.people.persona(_flower);
     final ink = look.darkOnBloom ? Hues.slipInk : Colors.white;
-    final t = Curves.easeOutCubic.transform(_covering ? ((_c.value - .6) / .4).clamp(0, 1) : (1 - _c.value * 3.6).clamp(0, 1));
+    // Comes once nothing of the flower is left to see behind it, and leaves
+    // before the opening cuts into it.
+    final t = _covering ? Curves.easeOutCubic.transform(((_c.value - .5) / .3).clamp(0, 1)) : (1 - _c.value * 5).clamp(0.0, 1.0);
     if (t == 0) return const SizedBox.shrink();
     return Opacity(
       opacity: t,
@@ -146,7 +150,7 @@ class _CurtainPainter extends CustomPainter {
       if (wash > 0) canvas.drawRect(whole, Paint()..color = look.bloom.withValues(alpha: wash));
       return;
     }
-    final r = size.longestSide * 1.6 * math.pow(t, 2.1);
+    final r = size.longestSide * 1.6 * math.pow(((t - .16) / .84).clamp(0, 1), 2);
     canvas
       ..saveLayer(whole, Paint())
       ..drawRect(whole, Paint()..color = look.bloom);

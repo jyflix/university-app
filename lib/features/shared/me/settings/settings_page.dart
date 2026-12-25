@@ -109,7 +109,7 @@ class _Bar extends StatelessWidget {
       builder: (context, _) {
         final sky = SkyTone.at(carried.value ?? now.hour + now.minute / 60, dim: h.dark ? .22 : 0);
         final t = (((scroll.hasClients ? scroll.offset : 0) - (height - pad - 90)) / 26).clamp(0.0, 1.0);
-        final ink = Color.lerp(sky.ink, h.ink, t)!;
+        final ink = Color.lerp(sky.barInk, h.ink, t)!;
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: overlayFor(onDark: ink.computeLuminance() > .5),
           child: DecoratedBox(
@@ -117,7 +117,7 @@ class _Bar extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.fromLTRB(14, pad + 6, 14, 6),
               child: Row(children: [
-                RoundButton(Icons.arrow_back_rounded, label: 'Back', onTap: () => Navigator.of(context).maybePop(), fill: Color.lerp(sky.ink.withValues(alpha: .14), Colors.transparent, t), ink: ink),
+                RoundButton(Icons.arrow_back_rounded, label: 'Back', onTap: () => Navigator.of(context).maybePop(), fill: Color.lerp(sky.barInk.withValues(alpha: .14), Colors.transparent, t), ink: ink),
                 const SizedBox(width: 10),
                 Expanded(child: Opacity(opacity: t, child: Text('Settings', style: T.heading.tint(h.ink)))),
               ]),

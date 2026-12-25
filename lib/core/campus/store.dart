@@ -20,6 +20,18 @@ abstract class CampusStore extends ChangeNotifier {
 
   DateTime get now => campus.clock.now;
 
+  /// A moment [minutes] ago, for the example day. Whenever the app is opened,
+  /// nothing older than three hours has happened at night: the hours between
+  /// [to] and [from] shrink into the one after [to]. What came first still
+  /// comes first.
+  @protected
+  DateTime ago(int minutes, {int from = 7, int to = 21}) {
+    final d = now.subtract(Duration(minutes: minutes));
+    if (minutes < 180 || (d.hour >= from && d.hour < to)) return d;
+    final evening = DateTime(d.year, d.month, d.day - (d.hour < from ? 1 : 0), to);
+    return evening.add(d.difference(evening) * (1 / (24 - to + from)));
+  }
+
   /// Call after every change: rebuilds listeners and schedules a save.
   @protected
   void commit() {

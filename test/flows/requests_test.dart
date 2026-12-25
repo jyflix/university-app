@@ -147,7 +147,7 @@ void main() {
       ..callNext(visit.id);
     await settle(tester);
     expect(find.text('Go in, room 1'), findsWidgets);
-    health.finish(visit.id, note: 'Viral.', medicines: const ['Lozenges'], restDays: 2);
+    health.finish(visit.id, note: 'Viral.', medicines: const {'Lozenges': 'morning, noon and night'}, restDays: 2);
     await settle(tester, const Duration(seconds: 5));
     expect(find.text('Rest for 2 days'), findsWidgets);
     expect(find.byType(RestSlip), findsOneWidget);
@@ -265,7 +265,7 @@ void main() {
     await tap(tester, 'Friend');
     await tap(tester, 'Next');
     expect(find.text('In half an hour'), findsNothing);
-    await tap(tester, '10:00 am');
+    await tap(tester, '10:00\u00A0am');
     await tap(tester, 'Next');
     await tap(tester, 'On foot');
     await tap(tester, 'Done');
@@ -278,7 +278,7 @@ void main() {
     await tap(tester, 'See the doctor');
     await tester.enterText(find.byType(EditableText), 'Sore wrist');
     await tap(tester, 'Next');
-    await tap(tester, '9:30 am');
+    await tap(tester, '9:30\u00A0am');
     await tap(tester, 'Done');
     await tear(tester, 'Tear off and book');
     final visit = t.campus.health.visits.firstWhere((x) => x.personId == Cast.student && x.reason == 'Sore wrist');
@@ -323,7 +323,7 @@ void main() {
     await tap(tester, 'Coming to see Ira');
     await tap(tester, 'Next');
     await tap(tester, 'Tomorrow');
-    await tap(tester, '10:00 am');
+    await tap(tester, '10:00\u00A0am');
     await tap(tester, 'Next');
     await tap(tester, 'On foot');
     await tap(tester, 'Done');

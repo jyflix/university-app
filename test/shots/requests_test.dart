@@ -140,7 +140,7 @@ void main() {
     health.callNext(v.id);
     await settle(tester);
     await shoot(tester, 'clinicflow_1_inside', dpr: 1);
-    health.finish(v.id, note: 'Too little sleep. Drink water, stay off the phone tonight.', medicines: ['Paracetamol 500'], restDays: 2, temperature: 37.4);
+    health.finish(v.id, note: 'Too little sleep. Drink water, stay off the phone tonight.', medicines: {'Paracetamol 500': 'when needed'}, restDays: 2, temperature: 37.4);
     await settle(tester, const Duration(seconds: 6));
     await shoot(tester, 'clinicflow_2_note', dpr: 1);
   });

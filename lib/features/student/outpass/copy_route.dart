@@ -7,10 +7,8 @@ import 'outpass_page.dart';
 /// the pad becomes your copy: the page grows from its edges, while the copy
 /// slides up into its place.
 class CopyRoute extends MaterialPageRoute<void> {
-  /// On the way out the slip leaves for the desk, so the page may not be a
-  /// frozen picture with the slip still in it.
   CopyRoute(Outpass pass, {required this.pad})
-      : super(settings: RouteSettings(name: '${AppLink(LinkKind.outpass, pass.id)}'), allowSnapshotting: false, builder: (_) => OutpassPage(pass.id, torn: true));
+      : super(settings: RouteSettings(name: '${AppLink(LinkKind.outpass, pass.id)}'), builder: (_) => OutpassPage(pass.id, torn: true));
 
   /// Where the pad lies.
   final Rect? pad;

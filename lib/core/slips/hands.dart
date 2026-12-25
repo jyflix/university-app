@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../blossom/blossom.dart';
 import '../campus/hostel.dart';
 import '../campus/people.dart';
+import '../campus/store.dart';
 import '../design/role_look.dart';
 import '../design/theme.dart';
 import '../design/type.dart';
@@ -59,7 +60,7 @@ class Hands extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final h = context.hues;
+    final h = context.hues, now = context.watchNow();
     final done = _done;
     final stopped = hands.any((x) => x.stopped);
     const face = 46.0;
@@ -82,7 +83,7 @@ class Hands extends StatelessWidget {
             for (final (i, x) in hands.indexed)
               Expanded(
                 child: Semantics(
-                  label: '${x.who.first}: ${x.verb}${x.at == null ? '' : ' at ${Fmt.time(x.at!)}'}',
+                  label: '${x.who.first}: ${x.verb}${x.at == null ? '' : '${sameDay(x.at!, now) ? '' : ' ${Fmt.onDay(x.at!, now)}'} at ${Fmt.time(x.at!)}'}',
                   child: ExcludeSemantics(
                     child: Column(children: [
                       const SizedBox(height: 9),
@@ -105,7 +106,7 @@ class Hands extends StatelessWidget {
                       ]),
                       const SizedBox(height: 7),
                       Text(x.who.first, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.weight(620).tint(h.ink)),
-                      Text(x.at == null ? x.verb : Fmt.time(x.at!), maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: T.tiny.tint(x.stopped ? h.bad : h.inkSoft)),
+                      Text(x.at == null ? x.verb : [if (!sameDay(x.at!, now)) Fmt.day(x.at!, now) == 'Yesterday' ? 'Yesterday' : Fmt.dayMonth(x.at!), Fmt.time(x.at!)].join('\n'), maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: T.tiny.tint(x.stopped ? h.bad : h.inkSoft)),
                     ]),
                   ),
                 ),

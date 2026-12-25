@@ -276,7 +276,7 @@ class _FigurePainter extends CustomPainter {
     final sway = math.sin(t * .9) * .035;
     paintFigure(
       canvas,
-      Offset(size.width / 2, over + (of.sitting ? of.height * (_seat - _feet + _tall) / _tall : of.height)),
+      Offset(size.width / 2, over + (of.sitting && still ? of.height * (_seat - _feet + _tall) / _tall : of.height)),
       of.height,
       of.face,
       tone: of.tone,

@@ -1,3 +1,4 @@
+import '../fmt.dart';
 import 'inbox.dart';
 import 'link.dart';
 import 'people.dart';
@@ -161,14 +162,18 @@ class LibraryStore extends CampusStore {
     return true;
   }
 
-  void reserve(String bookId, String personId) {
+  /// Puts [personId] on the list for a book. The librarian hears about it,
+  /// unless they wrote it down themselves at the desk.
+  void reserve(String bookId, String personId, {bool atDesk = false}) {
     if (held(bookId, personId)) return;
     holds.add(Hold(bookId, personId, now));
-    campus.inbox.sendRole(Role.librarian,
-        glyph: InboxGlyph.book,
-        title: '${campus.people.byId(personId).name} reserved a book',
-        body: book(bookId).title,
-        link: const AppLink(LinkKind.loan));
+    if (!atDesk) {
+      campus.inbox.sendRole(Role.librarian,
+          glyph: InboxGlyph.book,
+          title: '${campus.people.byId(personId).name} reserved a book',
+          body: book(bookId).title,
+          link: const AppLink(LinkKind.loan));
+    }
     commit();
   }
 
@@ -183,7 +188,7 @@ class LibraryStore extends CampusStore {
         to: l.personId,
         glyph: InboxGlyph.book,
         title: '${book(l.bookId).title} is ${l.daysLate(now)} days late',
-        body: 'The fine is ₹${l.fine(now)} so far.',
+        body: 'The fine is ${Fmt.rupees(l.fine(now))} so far.',
         link: AppLink(LinkKind.loan, l.id));
     commit();
   }

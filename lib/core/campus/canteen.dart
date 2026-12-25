@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import '../fmt.dart';
 import 'inbox.dart';
 import 'link.dart';
 import 'people.dart';
@@ -187,7 +190,7 @@ class CanteenStore extends CampusStore {
           to: o.personId,
           glyph: InboxGlyph.food,
           title: 'Token ${o.token} is cancelled',
-          body: '$why ${o.cash ? 'The counter has ₹${o.total} for you.' : '₹${o.total} is back in your wallet.'}',
+          body: '$why ${o.cash ? 'The counter has ${Fmt.rupees(o.total)} for you.' : '${Fmt.rupees(o.total)} is back in your wallet.'}',
           link: AppLink(LinkKind.order, o.id));
     }
     commit();
@@ -297,12 +300,14 @@ class CanteenStore extends CampusStore {
     _token = 0;
     final people = campus.people.students.where((p) => p.id != Cast.student).toList();
     final d = Dice(29);
-    // A morning of collected orders, then a rail with work on it.
+    // Everything collected since the doors opened, then a rail with work on it.
+    final open = now.difference(campus.clock.today.add(const Duration(hours: 7, minutes: 30))).inMinutes;
+    final since = open < 90 ? 300.0 : math.min(300.0, open.toDouble());
     for (var i = 0; i < 41; i++) {
       final a = menu[d.next(menu.length)];
       final b = menu[d.next(menu.length)];
       final lines = {a.id: 1 + (d.chance(.2) ? 1 : 0), if (d.chance(.5)) b.id: 1};
-      final at = now.subtract(Duration(minutes: 300 - i * 7));
+      final at = now.subtract(Duration(minutes: (since - i * (since - 20) / 41).round()));
       orders.insert(
           0,
           Order(id: 'or-s$i', token: ++_token, personId: people[d.next(people.length)].id, lines: lines, total: priceOf(lines), placedAt: at, status: OrderStatus.collected, startedAt: at.add(const Duration(minutes: 1)), readyAt: at.add(const Duration(minutes: 6)), collectedAt: at.add(const Duration(minutes: 8)), rating: d.chance(.4) ? 3 + d.next(3) : null));
@@ -435,10 +440,10 @@ class WalletStore extends CampusStore {
 
   /// Why a payment would be refused, or null when it would go through.
   String? refusal(String personId, int amount) {
-    if (balance(personId) < amount) return 'The wallet is short by ₹${amount - balance(personId)}.';
+    if (balance(personId) < amount) return 'The wallet is short by ${Fmt.rupees(amount - balance(personId))}.';
     final cap = dailyLimit(personId);
     if (cap > 0 && spentToday(personId) + amount > cap) {
-      return 'This goes over the daily limit of ₹$cap.';
+      return 'This goes over the daily limit of ${Fmt.rupees(cap)}.';
     }
     return null;
   }
@@ -460,7 +465,7 @@ class WalletStore extends CampusStore {
       campus.inbox.send(
           to: studentId,
           glyph: InboxGlyph.money,
-          title: '₹$amount added to your wallet',
+          title: '${Fmt.rupees(amount)} added to your wallet',
           body: 'From ${by.name}.',
           link: const AppLink(LinkKind.wallet));
     }
@@ -559,6 +564,15 @@ class Invoice {
 
   int get gross => lines.fold(0, (s, l) => s + l.amount);
   int get amount => gross - concession;
+
+  /// How it was paid, to follow a word: ` by UPI`, ` in cash`. Empty when
+  /// nobody wrote it down.
+  String get how => switch (method) {
+        null => '',
+        'UPI' => ' by UPI',
+        'Cash' => ' in cash',
+        final m => ' by ${m.toLowerCase()}',
+      };
   String get receiptNo => 'R-${100000 + stableHash(id) % 900000}';
   bool overdue(DateTime now) => status == InvoiceStatus.due && dateOnly(due).isBefore(dateOnly(now));
 }
@@ -588,6 +602,30 @@ class FinanceStore extends CampusStore {
   int get collectedToday => daily.last + _paidInApp.fold(0, (s, id) => s + byId(id).amount);
   final Set<String> _paidInApp = {};
 
+  /// When the day roll was signed, the newest first.
+  final List<DateTime> rolls = [];
+
+  /// Rolls signed today.
+  List<DateTime> get rollsToday => [for (final r in rolls) if (sameDay(r, now)) r];
+
+  /// When today was closed. Null again as soon as more money has come in.
+  DateTime? get closedAt {
+    final last = rollsToday.firstOrNull;
+    return last == null || paid.any((i) => i.paidAt!.isAfter(last)) ? null : last;
+  }
+
+  /// Closes the day. The registrar gets a copy of the roll.
+  void closeDay(String byId) {
+    final today = [for (final i in paid) if (sameDay(i.paidAt!, now)) i];
+    rolls.insert(0, now);
+    campus.inbox.sendRole(Role.admin,
+        glyph: InboxGlyph.money,
+        title: 'The day is closed',
+        body: '${today.isEmpty ? 'No payments today.' : '${Fmt.rupees(today.fold(0, (s, i) => s + i.amount))} from ${Fmt.plural(today.length, 'payment')}.'} ${campus.people.byId(byId).name} signed the roll.',
+        link: const AppLink(LinkKind.invoice));
+    commit();
+  }
+
   void pay(String id, {required String method, String? byId}) {
     final i = this.byId(id);
     if (i.status != InvoiceStatus.due) return;
@@ -599,7 +637,7 @@ class FinanceStore extends CampusStore {
     final s = campus.people.byId(i.studentId);
     campus.inbox.sendRole(Role.accounts,
         glyph: InboxGlyph.money,
-        title: '${s.name} paid ₹${i.amount}',
+        title: '${s.name} paid ${Fmt.rupees(i.amount)}',
         body: '${i.title}, by $method.',
         link: AppLink(LinkKind.invoice, id));
     campus.inbox.send(
@@ -626,7 +664,7 @@ class FinanceStore extends CampusStore {
         to: s.guardianId ?? i.studentId,
         glyph: InboxGlyph.money,
         title: i.overdue(now) ? '${i.title} is overdue' : '${i.title} is due soon',
-        body: '₹${i.amount} for ${s.first}.',
+        body: '${Fmt.rupees(i.amount)} for ${s.first}.',
         link: AppLink(LinkKind.invoice, id));
     commit();
   }
@@ -639,7 +677,7 @@ class FinanceStore extends CampusStore {
     campus.inbox.send(
         to: campus.people.byId(i.studentId).guardianId ?? i.studentId,
         glyph: InboxGlyph.money,
-        title: '₹$amount taken off ${i.title}',
+        title: '${Fmt.rupees(amount)} taken off ${i.title}',
         body: reason,
         link: AppLink(LinkKind.invoice, id));
     commit();
@@ -652,7 +690,7 @@ class FinanceStore extends CampusStore {
         to: campus.people.byId(studentId).guardianId ?? studentId,
         glyph: InboxGlyph.money,
         title: 'New invoice: $title',
-        body: '₹${i.amount}, due soon.',
+        body: '${Fmt.rupees(i.amount)}, due ${Fmt.onDay(i.due, now)}.',
         link: AppLink(LinkKind.invoice, i.id));
     commit();
     return i;
@@ -690,6 +728,7 @@ class FinanceStore extends CampusStore {
       ));
     }
     _paidInApp.clear();
+    rolls.clear();
     daily
       ..clear()
       ..addAll([
@@ -703,6 +742,7 @@ class FinanceStore extends CampusStore {
   Json toJson() => {
         'daily': daily,
         'inapp': _paidInApp.toList(),
+        'rolls': [for (final r in rolls) toMs(r)],
         'all': [
           for (final i in all)
             {
@@ -729,6 +769,9 @@ class FinanceStore extends CampusStore {
     _paidInApp
       ..clear()
       ..addAll((json['inapp'] as List).cast<String>());
+    rolls
+      ..clear()
+      ..addAll([for (final r in json['rolls'] as List? ?? const []) fromMs(r)!]);
     all
       ..clear()
       ..addAll(listOf(

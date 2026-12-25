@@ -436,16 +436,19 @@ class _TrendPainter extends CustomPainter {
             ..strokeCap = StrokeCap.round
             ..color = color)
       ..restore();
-    // The picked point always has its label. The others are named as far as they
-    // fit, starting from both ends.
-    final taken = <(double, double)>[];
-    for (final i in {on, 0, labels.length - 1, for (var i = 1; i < labels.length - 1; i++) i}) {
-      if (labels[i].isEmpty) continue;
-      final w = _words(labels[i], T.tiny.tint(i == on ? ink : soft), scaler);
-      final x = math.max(0.0, math.min(at(i).dx - w.width / 2, size.width - w.width));
-      if (taken.any((t) => x < t.$2 + 10 && x + w.width + 10 > t.$1)) continue;
-      taken.add((x, x + w.width));
-      w.paint(canvas, Offset(x, base + 5));
+    // The picked point always has its name. Of the others every one is named, or
+    // every second, third and so on, counted from the last.
+    final words = [for (final (i, l) in labels.indexed) l.isEmpty ? null : _words(l, T.tiny.tint(i == on ? ink : soft), scaler)];
+    double from(int i) => math.max(0, math.min(at(i).dx - words[i]!.width / 2, size.width - words[i]!.width));
+    bool clear(int a, int b) => from(a) + words[a]!.width + 10 <= from(b);
+    List<int> every(int step) => [for (var i = labels.length - 1; i >= 0; i -= step) if (words[i] != null) i];
+    var step = 1;
+    while (step < labels.length && every(step).indexed.any((e) => e.$1 > 0 && !clear(e.$2, every(step)[e.$1 - 1]))) {
+      step++;
+    }
+    for (final i in {if (words[on] != null) on, ...every(step)}) {
+      if (i != on && words[on] != null && !(i < on ? clear(i, on) : clear(on, i))) continue;
+      words[i]!.paint(canvas, Offset(from(i), base + 5));
     }
     if (t < .98) return;
     final o = at(on);

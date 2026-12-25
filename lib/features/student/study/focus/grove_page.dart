@@ -1,8 +1,6 @@
 import 'package:flutter/services.dart';
 
 import '../../../../core/core.dart';
-import '../../today/day_scene.dart' show DayScene;
-import '../arrives.dart';
 import 'focus_page.dart';
 import 'grove_field.dart';
 
@@ -18,7 +16,7 @@ class GrovePage extends StatefulWidget {
   State<GrovePage> createState() => _GrovePageState();
 }
 
-class _GrovePageState extends State<GrovePage> with TickerProviderStateMixin, Arrives {
+class _GrovePageState extends State<GrovePage> with TickerProviderStateMixin, InView {
   late final _rise = AnimationController(vsync: this, duration: const Duration(milliseconds: 1050));
   late final _move = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
 
@@ -139,7 +137,7 @@ class _GrovePageState extends State<GrovePage> with TickerProviderStateMixin, Ar
                 Positioned(
                   left: 14,
                   top: pad.top + 8,
-                  child: RoundButton(Icons.arrow_back_rounded, label: 'Back', fill: tone.ink.withValues(alpha: .14), ink: tone.ink, onTap: () => Navigator.of(context).maybePop()),
+                  child: RoundButton(Icons.arrow_back_rounded, label: 'Back', fill: tone.barInk.withValues(alpha: .14), ink: tone.barInk, onTap: () => Navigator.of(context).maybePop()),
                 ),
                 Positioned(
                   left: Gap.page,
@@ -150,7 +148,7 @@ class _GrovePageState extends State<GrovePage> with TickerProviderStateMixin, Ar
                       trees.isEmpty ? 'An empty field' : Fmt.plural(trees.length, 'tree'),
                       above: 'Focus grove',
                       below: trees.isEmpty ? 'The first tree takes 25 minutes' : '${Fmt.span(Duration(minutes: grove.minutesTotal))} of quiet work${grove.streak < 2 ? '' : ', ${grove.streak} days in a row'}',
-                      ink: DayScene.inkAt(hour, dim),
+                      ink: tone.ink,
                     ),
                   ),
                 ),

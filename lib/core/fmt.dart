@@ -21,10 +21,10 @@ abstract final class Fmt {
       if (head.isNotEmpty) parts.insert(0, head);
       s = '${parts.join(',')},$tail';
     }
-    return neg ? '-$s' : s;
+    return neg ? '−$s' : s;
   }
 
-  static String rupees(int n) => '${n < 0 ? '-' : ''}₹${count(n.abs())}';
+  static String rupees(int n) => '${n < 0 ? '−' : ''}₹${count(n.abs())}';
 
   /// `₹4.2 lakh`, `₹85k`, `₹640`.
   static String rupeesShort(int n) {
@@ -41,8 +41,8 @@ abstract final class Fmt {
 
   static String percent(double share) => '${(share * 100).round()}%';
 
-  /// `2:05 pm`
-  static String time(DateTime d) => '${timeShort(d)} ${d.hour < 12 ? 'am' : 'pm'}';
+  /// `2:05 pm`, never broken over two lines.
+  static String time(DateTime d) => '${timeShort(d)}\u00A0${d.hour < 12 ? 'am' : 'pm'}';
 
   /// `2:05`
   static String timeShort(DateTime d) {
@@ -101,9 +101,10 @@ abstract final class Fmt {
     return dayMonth(d);
   }
 
-  /// `in 25 min`, `in 3 h`, `tomorrow`, `in 4 days`
+  /// `in 25 min`, `in 3 h`, `tomorrow`, `in 4 days`. A minute that has begun
+  /// still counts.
   static String until(DateTime d, DateTime now) {
-    final m = d.difference(now).inMinutes;
+    final m = (d.difference(now).inSeconds / 60).ceil();
     if (m <= 0) return 'now';
     if (m < 60) return 'in $m min';
     if (sameDay(d, now)) return 'in ${m ~/ 60} h${m % 60 >= 10 ? ' ${m % 60} min' : ''}';
@@ -126,7 +127,6 @@ abstract final class Fmt {
         < 4 => 'Up late',
         < 12 => 'Good morning',
         < 17 => 'Good afternoon',
-        < 22 => 'Good evening',
-        _ => 'Good night',
+        _ => 'Good evening',
       };
 }

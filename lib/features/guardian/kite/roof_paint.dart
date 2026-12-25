@@ -18,7 +18,7 @@ class RoofPlan {
   /// Top of the parapet.
   final double wall;
 
-  /// Height of the man, as far down as we see him.
+  /// Height of the person, as far down as we see them.
   final double man;
 
   /// On a short scene the town is built smaller, so the kite keeps its sky.
@@ -27,7 +27,7 @@ class RoofPlan {
   /// The highest of the roofs. The kite and its tail stay above.
   double get roofs => wall - 58 * fit;
 
-  /// Middle of his head.
+  /// Middle of the head.
   Offset get head => Offset(math.max(man * .3, size.width * .13), size.height - man * .81);
 
   /// The hand that holds the string. At night it holds a glass of tea.
@@ -349,7 +349,7 @@ class RoofPainter extends CustomPainter {
     }
     canvas.restore();
 
-    // Collar, neck, ears, and the back of his head tipped towards the kite.
+    // Collar, neck, ears, and the back of the head tipped towards the kite.
     canvas
       ..drawPath(
           Path()

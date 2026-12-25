@@ -77,7 +77,7 @@ class _Letter extends StatelessWidget {
           child: Stack(children: [
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 98, 12),
+                padding: const EdgeInsets.fromLTRB(18, 14, 98, 12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(paper.kind.label, style: T.heading),
                   const SizedBox(height: 3),

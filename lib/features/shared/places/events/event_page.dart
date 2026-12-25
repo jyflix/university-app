@@ -122,10 +122,10 @@ class _EventPageState extends State<EventPage> {
         const SizedBox(height: 18),
         MeterBar((e.count / e.seats).clamp(0, 1), label: '${e.count} of ${e.seats} seats taken'),
         const SizedBox(height: 9),
-        Row(children: [
-          RollingNumber(left, style: T.figureSmall.size(17)),
-          Expanded(child: Text(left == 0 ? ' seats left. Someone may still give one back.' : ' of ${e.seats} seats left', style: T.body.tint(h.inkSoft))),
-        ]),
+        if (left == 0)
+          Text('No seats left. Someone may still give one back.', style: T.body.tint(h.inkSoft))
+        else
+          Row(children: [RollingNumber(left, style: T.figureSmall.size(17)), Expanded(child: Text(' of ${e.seats} seats left', style: T.body.tint(h.inkSoft)))]),
       ],
     );
   }

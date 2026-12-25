@@ -167,7 +167,7 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
       const SizedBox(height: 10),
       Text('The pump is only played here. No fuel moves.', textAlign: TextAlign.center, style: T.small.tint(context.hues.inkSoft)),
     ];
-    return SceneHome(title: over ? 'Walk round' : 'Bus', height: 440, ink: tone.ink, headline: headline, scene: scene, children: children);
+    return SceneHome(title: over ? 'Walk round' : 'Bus', height: 440, ink: tone.barInk, headline: headline, scene: scene, children: children);
   }
 
   Widget _scene(SkyTone tone, double hour, double clear, Trip trip) => GestureDetector(

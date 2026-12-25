@@ -7,12 +7,6 @@ import 'kite_paint.dart';
 import 'roof_paint.dart';
 import 'ward_day.dart';
 
-/// The sky where the headline stands and the string runs. It is paler there
-/// than at its top, so at dusk dark ink reads longer.
-extension HalfwaySky on SkyTone {
-  SkyTone get halfway => SkyTone(Color.lerp(top, middle, .6)!, middle, low, night, glow: glow);
-}
-
 /// Lets the page below send a message up the string.
 class KiteString {
   _KiteSceneState? _scene;
@@ -22,7 +16,7 @@ class KiteString {
   void send(VoidCallback onDelivered) => _scene == null ? onDelivered() : _scene!._send(onDelivered);
 }
 
-/// Sunil's roof at the present hour. The kite is his student: where it flies
+/// Sunil's roof at the present hour. The kite is the student: where it flies
 /// says where they are, the bows on its tail are the day, and pulling it down
 /// sends them a thought.
 class KiteScene extends StatefulWidget {
@@ -185,7 +179,7 @@ class _KiteSceneState extends State<KiteScene> with SingleTickerProviderStateMix
     final day = widget.day;
     final night = day.spot == Spot.night;
     final dim = context.hues.dark ? .22 : 0.0;
-    final tone = SkyTone.at(widget.hour, dim: dim).halfway;
+    final tone = SkyTone.at(widget.hour, dim: dim);
     final flight = _flight!;
     return LayoutBuilder(builder: (context, box) {
       final size = box.biggest;

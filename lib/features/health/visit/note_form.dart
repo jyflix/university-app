@@ -38,19 +38,22 @@ class _NoteFormState extends State<NoteForm> {
     return [for (final f in _found) '$f.', if (own.isNotEmpty) RegExp(r'[.?]$').hasMatch(own) ? own : '$own.'].join(' ');
   }
 
-  /// `Paracetamol 500 morning and night.`
-  String get _medicinesLine {
+  /// Every medicine, and how to take it: `morning and night, from the chemist`.
+  Map<String, String> get _given {
     final shelf = context.campus.health.shelf;
-    return [
-      for (final MapEntry(key: name, value: times) in _medicines.entries) '$name${times == null ? '' : ' ${doseLine(times)}'}${shelf.containsKey(name) ? '' : ', from the chemist'}.',
-    ].join(' ');
+    return {
+      for (final MapEntry(key: name, value: times) in _medicines.entries) name: [if (times != null) doseLine(times), if (!shelf.containsKey(name)) 'from the chemist'].join(', '),
+    };
   }
+
+  /// `Paracetamol 500 morning and night.`
+  String get _medicinesLine => [for (final MapEntry(key: name, value: how) in _given.entries) '$name $how'.trim()].map((s) => '$s.').join(' ');
 
   @override
   Widget build(BuildContext context) {
     final rest = _rest;
     return SlipForm(
-      title: "${_who.first}'s note",
+      title: '${_who.first}’s note',
       paper: Paper.mint,
       form: 'Medical note',
       issuer: '${University.clinic}, token ${widget.visit.token}',
@@ -58,7 +61,7 @@ class _NoteFormState extends State<NoteForm> {
       toDoes: 'came in with: ${_lower(widget.visit.reason)}',
       send: 'Sign and tear off',
       // The page underneath sees that the note is done and shows it.
-      onSend: (context) => context.campus.health.finish(widget.visit.id, note: [_findingsLine, _medicinesLine].where((s) => s.isNotEmpty).join(' '), medicines: [..._medicines.keys], restDays: _rest!, temperature: _temperature),
+      onSend: (context) => context.campus.health.finish(widget.visit.id, note: _findingsLine, medicines: _given, restDays: _rest!, temperature: _temperature),
       ready: (_) => _Ready(_who, rest ?? 0),
       steps: [
         SlipStep(

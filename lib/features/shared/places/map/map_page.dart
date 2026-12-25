@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../../sky_ink.dart';
 import '../search/search_page.dart';
 import 'camera_mover.dart';
 import 'campus_life.dart';
@@ -212,7 +211,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     final land = Stack(fit: StackFit.expand, children: [
       AnimatedBuilder(
         animation: _grown,
-        child: Sky(hour: life.hour, dim: dim, sun: life.sunOrMoon, horizon: .52, peak: .08, seed: clearSky),
+        child: Sky(hour: life.hour, dim: dim, sun: life.sunOrMoon, horizon: .52, peak: .08),
         // The same sky as on the tab, drawn out to the size of the screen.
         builder: (context, sky) => switch (_window) {
           null => sky!,

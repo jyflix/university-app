@@ -57,6 +57,7 @@ class PollPage extends StatelessWidget {
                 : 'You can change your mind until it closes.',
         style: T.body.tint(h.inkSoft),
       ),
+      if (poll.open) Text('This phone makes up the other answers.', style: T.body.tint(h.inkSoft)),
     ]);
   }
 }

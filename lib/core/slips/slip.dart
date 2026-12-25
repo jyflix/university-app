@@ -53,7 +53,7 @@ enum SlipEdge {
 /// A piece of coloured paper. Everything on campus that needs a decision is
 /// one of these. Text on it is always dark, in both themes.
 class Slip extends StatelessWidget {
-  const Slip({super.key, required this.paper, required this.child, this.top = SlipEdge.plain, this.bottom = SlipEdge.plain, this.padding = const EdgeInsets.fromLTRB(18, 16, 18, 18), this.lift = 1, this.lines = false});
+  const Slip({super.key, required this.paper, required this.child, this.top = SlipEdge.plain, this.bottom = SlipEdge.plain, this.padding = const EdgeInsets.fromLTRB(18, 14, 18, 18), this.lift = 1, this.lines = false});
 
   final Paper paper;
   final Widget child;
@@ -228,11 +228,14 @@ class SlipHead extends StatelessWidget {
 
 /// A filled-in blank on a form: small label, value, dotted line.
 class SlipField extends StatelessWidget {
-  const SlipField(this.label, this.value, {super.key, this.strong = false, this.maxLines = 2});
+  const SlipField(this.label, this.value, {super.key, this.strong = false, this.maxLines = 2, this.fit = false});
   final String label;
   final String value;
   final bool strong;
   final int maxLines;
+
+  /// Rather a little smaller than broken in two. For dates and times.
+  final bool fit;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -241,11 +244,13 @@ class SlipField extends StatelessWidget {
         children: [
           Text(label, style: T.tiny.tint(Hues.slipInkSoft)),
           const SizedBox(height: 1),
-          Text(value, maxLines: maxLines, overflow: TextOverflow.ellipsis, style: (strong ? T.lead.weight(700) : T.body.weight(560)).tint(Hues.slipInk)),
+          if (fit) FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _value(1)) else _value(maxLines),
           const SizedBox(height: 4),
           const DottedRule(),
         ],
       );
+
+  Widget _value(int lines) => Text(value, maxLines: lines, overflow: TextOverflow.ellipsis, style: (strong ? T.lead.weight(700) : T.body.weight(560)).tint(Hues.slipInk));
 }
 
 class DottedRule extends StatelessWidget {
@@ -274,7 +279,7 @@ class _DotsPainter extends CustomPainter {
 
 /// A slip in two parts. When [torn] turns true the stub rips away and falls.
 class TearSlip extends StatefulWidget {
-  const TearSlip({super.key, required this.paper, required this.body, required this.stub, this.torn = false, this.onTorn, this.lift = 1, this.top = SlipEdge.plain, this.bodyPadding = const EdgeInsets.fromLTRB(18, 16, 18, 16), this.stubPadding = const EdgeInsets.fromLTRB(18, 14, 18, 16)});
+  const TearSlip({super.key, required this.paper, required this.body, required this.stub, this.torn = false, this.onTorn, this.lift = 1, this.top = SlipEdge.plain, this.bodyPadding = const EdgeInsets.fromLTRB(18, 14, 18, 16), this.stubPadding = const EdgeInsets.fromLTRB(18, 14, 18, 16)});
   final Paper paper;
   final Widget body;
   final Widget stub;

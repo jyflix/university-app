@@ -106,7 +106,7 @@ class _FilePageState extends State<FilePage> {
     final flower = a.stage == Stage.enrolled;
     return ScenePage(
       title: a.name,
-      ink: light.sky.ink,
+      ink: light.sky.barInk,
       height: 440,
       picture: 214,
       edge: SceneEdge.flat,

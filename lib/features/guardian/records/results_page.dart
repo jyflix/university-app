@@ -61,7 +61,7 @@ class _Marks extends StatelessWidget {
                 Expanded(child: Text(g.name, style: T.body.weight(540).tint(Hues.slipInk))),
                 const SizedBox(width: 12),
                 Text('${g.marks}', style: T.figureSmall.size(17).tint(Hues.slipInkSoft)),
-                SizedBox(width: 44, child: Text(g.letter, textAlign: TextAlign.right, style: T.figure.size(20).tint(Hues.slipInk))),
+                SizedBox(width: 44, child: Text(g.letter, textAlign: TextAlign.right, style: T.title.size(20).tint(Hues.slipInk))),
               ]),
             ),
           const SizedBox(height: 8),

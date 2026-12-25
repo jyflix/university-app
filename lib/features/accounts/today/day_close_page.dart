@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import '../../../core/core.dart';
-import 'day_roll.dart';
 import 'till.dart';
 
 /// Closes the day: the till prints everything that came in, Priya signs the
@@ -24,7 +23,7 @@ class _DayClosePageState extends State<DayClosePage> {
   @override
   void initState() {
     super.initState();
-    _closed = closedAt(context.campus, context.campus.clock.now);
+    _closed = context.campus.finance.closedAt;
     _old = _printed = _signed = _closed != null;
     WidgetsBinding.instance.addPostFrameCallback(_follow);
   }
@@ -51,7 +50,7 @@ class _DayClosePageState extends State<DayClosePage> {
 
   void _close() {
     if (!mounted) return;
-    closeDay(context.campus, context.me);
+    context.campus.finance.closeDay(context.me.id);
     setState(() => _closed = context.campus.clock.now);
   }
 

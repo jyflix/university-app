@@ -1,0 +1,50 @@
+import 'package:flutter/widgets.dart';
+
+/// Tells a widget how its page stands. While pages change hardly anything on
+/// them is looked at, so whatever has to grow had better wait.
+mixin InView<T extends StatefulWidget> on State<T> {
+  ModalRoute<Object?>? _route;
+  Animation<double>? _comes, _covers;
+  bool? _on;
+  bool _been = false;
+
+  /// The page stands still and on top, or it is on its way or covered.
+  void inView(bool on) {}
+
+  /// It stands there for the first time.
+  void arrived() {}
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+    if (_route?.animation != _comes || _route?.secondaryAnimation != _covers) {
+      _forgetRoute();
+      _comes = _route?.animation?..addStatusListener(_look);
+      _covers = _route?.secondaryAnimation?..addStatusListener(_look);
+    }
+    _look();
+  }
+
+  void _look([AnimationStatus? _]) {
+    // For its first frame a page is laid out unseen, as if it had arrived.
+    if (_route?.offstage ?? false) return;
+    final on = (_comes?.isCompleted ?? true) && (_covers?.isDismissed ?? true);
+    if (on == _on) return;
+    inView(_on = on);
+    if (!on || _been) return;
+    _been = true;
+    arrived();
+  }
+
+  void _forgetRoute() {
+    _comes?.removeStatusListener(_look);
+    _covers?.removeStatusListener(_look);
+  }
+
+  @override
+  void dispose() {
+    _forgetRoute();
+    super.dispose();
+  }
+}

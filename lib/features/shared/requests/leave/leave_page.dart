@@ -1,5 +1,4 @@
 import '../../../../core/core.dart';
-import '../../sky_ink.dart';
 import '../others/item_page.dart';
 import 'branch.dart';
 import 'classes_hit.dart';
@@ -37,12 +36,12 @@ class LeavePage extends StatelessWidget {
     };
     return ScenePage(
       title: 'Leave',
-      ink: sky.ink,
+      ink: sky.barInk,
       height: 430,
       picture: 210,
-      headline: SceneTitle(line, above: 'Casual leave', below: below, ink: sky.inkAt(.75)),
+      headline: SceneTitle(line, above: 'Casual leave', below: below, ink: sky.ink),
       scene: (context, clear) => Stack(fit: StackFit.expand, children: [
-        Sky(hour: hour, dim: dim, sun: false, clouds: 4, seed: clearSky),
+        Sky(hour: hour, dim: dim, sun: false, clouds: 4),
         LeaveBranch(left: left, asked: asked, top: clear + 24, hour: hour),
       ]),
       footer: leave == null ? Builder(builder: (button) => CampusButton('Ask for leave', icon: Icons.edit_calendar_rounded, onTap: left == 0 ? null : () => button.pushPaper(const LeaveForm(), paper: Paper.buff))) : null,

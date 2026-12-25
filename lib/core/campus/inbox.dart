@@ -92,7 +92,7 @@ class InboxStore extends CampusStore {
         to: to,
         title: title,
         body: body,
-        at: now.subtract(Duration(minutes: minutesAgo)),
+        at: ago(minutesAgo),
         glyph: glyph,
         link: link,
         read: read,
@@ -113,7 +113,7 @@ class InboxStore extends CampusStore {
         const AppLink(LinkKind.work, 'w-2'));
     add(Cast.warden, 25, InboxGlyph.pass, 'Two outpasses need your stamp', 'Both already signed by a guardian.',
         const AppLink(LinkKind.outpass, 'op-3'));
-    add(Cast.warden, 70, InboxGlyph.job, 'Leaking tap in room 304', 'Reported this morning.', const AppLink(LinkKind.job, 'jb-1'));
+    add(Cast.warden, 70, InboxGlyph.job, 'Leaking tap in room 304', 'It drips all night, and the drain is slow.', const AppLink(LinkKind.job, 'jb-1'));
     add(Cast.guard, 30, InboxGlyph.visitor, 'Three visitors expected today', 'One is a guest lecturer.',
         const AppLink(LinkKind.visitor));
     add(Cast.admin, 300, InboxGlyph.leave, 'Dr. Nusrat Alam asked for leave', '2 days. Statistics conference in Kochi.',
@@ -122,8 +122,8 @@ class InboxStore extends CampusStore {
         const AppLink(LinkKind.applicant));
     add(Cast.librarian, 90, InboxGlyph.book, 'Four loans are overdue', 'Send one reminder to all of them.',
         const AppLink(LinkKind.loan));
-    add(Cast.driver, 45, InboxGlyph.bus, 'Diversion at Lake Road', 'Water main work until 18:00.', const AppLink(LinkKind.trip, 'r-lake'));
-    add(Cast.accounts, 65, InboxGlyph.money, '14 invoices fall due this week', 'Reminders go out at 10:00.',
+    add(Cast.driver, 45, InboxGlyph.bus, 'Diversion at Lake Road', 'Work on the water main. Three minutes longer.', const AppLink(LinkKind.trip, 'r-lake'));
+    add(Cast.accounts, 65, InboxGlyph.money, '14 invoices fall due this week', 'Three of them are already late.',
         const AppLink(LinkKind.invoice));
     add(Cast.doctor, 20, InboxGlyph.health, 'Two people are in the waiting room', 'First token was called 8 minutes ago.',
         const AppLink(LinkKind.visit));

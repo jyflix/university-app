@@ -65,7 +65,7 @@ class ApplicantPage extends StatelessWidget {
                   if (!there) Text('Missing', style: T.small.tint(Hues.slipInkSoft)),
                 ]),
               ),
-            for (final n in a.notes) Padding(padding: const EdgeInsets.only(top: 10), child: SlipField('Note', n, maxLines: 4)),
+            for (final n in a.notes) Padding(padding: const EdgeInsets.only(top: 10), child: SlipField(Fmt.dayMonth(n.at), n.text, maxLines: 4)),
           ]),
         ),
         const SectionHead('Where it stands'),

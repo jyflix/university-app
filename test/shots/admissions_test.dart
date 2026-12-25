@@ -42,8 +42,8 @@ void main() {
     testWidgets('file $name', (tester) async {
       usePhone(tester, size: size);
       final t = testCampus(role: Role.admissions, at: DateTime(2026, 7, 14).add(Duration(minutes: (hour * 60).round())));
-      for (final n in const ['Called on 10 Jul: will send it this week.', '13 Jul: Has a cousin in second year and would like to live in the same hostel', 'Reminded about 4 papers on 14 Jul.']) {
-        t.campus.admissions.note(id, n);
+      for (final (n, day) in const [('Called, will send it this week.', 10), ('Has a cousin in second year and would like to live in the same hostel', 13), ('Reminded about 4 papers.', 14)]) {
+        t.campus.admissions.byId(id).notes.insert(0, (text: n, at: DateTime(2026, 7, day, 9)));
       }
       await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: b, textScale: scale, child: FilePage(id, spot: name == 'sapling' ? FileSpot.interview : null)));
       await settle(tester);
