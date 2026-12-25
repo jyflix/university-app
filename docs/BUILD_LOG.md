@@ -17,5 +17,5 @@ Working notes for resuming the build. Removed when the app ships.
 - [x] Wave two: cafeteria, security, warden, admin, admissions, librarian, movement (transport and facilities), office (accounts and health)
 - [x] Wave two integrated: reports worked in, every link, screen and sentence of the search checked for every role
 - [x] Review and polish, round one: seven area reviewers, and what they reported about lib/core worked in
-- [ ] Review and polish, round two: whole flows across roles, then motion, tablets and code
+- [ ] Review and polish, round two: five reviewers who look at the app as a whole (workflow run wf_29558126-a75; briefs in the scratchpad under brief/round_two.md, their diaries under notes/round2)
 - [ ] README, video, preview, Android build

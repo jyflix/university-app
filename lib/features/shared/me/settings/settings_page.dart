@@ -79,7 +79,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   rule: false,
                 ),
                 const SizedBox(height: 18),
-                Text('${University.name} is made up, and so is everyone in it. Nothing you do here leaves this phone.', style: T.body.tint(h.inkSoft)),
+                Text('${University.name} is made up, and so is everyone in it. Nothing you do here leaves this phone, and every new day starts afresh.', style: T.body.tint(h.inkSoft)),
               ]),
             ),
           ],
