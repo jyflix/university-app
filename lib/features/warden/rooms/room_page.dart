@@ -114,8 +114,8 @@ class _Resident extends StatelessWidget {
   Future<void> _move(BuildContext context) => showCampusSheet(
         context,
         title: 'Another room for ${person.first}',
-        lead: '${person.first} and their family hear it at once.',
-        builder: (sheet) => FreeBeds(person, onGiven: () => Navigator.pop(sheet)),
+        lead: FreeBeds.of(context.campus.hostel, person).isEmpty ? null : '${person.first} and their family hear it at once.',
+        builder: (sheet) => FreeBeds(person, none: 'Nobody can move before someone leaves.', onGiven: () => Navigator.pop(sheet)),
       );
 
   @override

@@ -15,7 +15,7 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   final _clock = GlobalKey<ClockSceneState>();
   final _carried = ValueNotifier<double?>(null);
 

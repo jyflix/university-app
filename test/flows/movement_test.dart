@@ -159,6 +159,30 @@ void main() {
       await settle(tester);
       expect(c.transit.trip(_r).status, TripStatus.parked);
       expect(c.transit.checksDone(_r), isFalse);
+      // The next run is only spoken of as such once the bus is back.
+      expect(find.text('Back to the bay'), findsWidgets);
+      expect(find.text('Nobody rode along'), findsOneWidget);
+      expect(find.text('Walk round the bus'), findsNothing);
+      for (var i = 0; i < 300 && find.text('Walk round the bus').evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 33));
+      }
+      await settle(tester);
+      expect(find.text('Back to the bay'), findsNothing);
+      expect(find.text('Walk round the bus'), findsOneWidget);
+    });
+
+    testWidgets('without motion the bus is back at once', (tester) async {
+      final c = await _open(tester, Role.transport, const TripView(_r), calm: true, before: (c) {
+        _checked(c);
+        c.transit.start(_r);
+        while (c.transit.trip(_r).status == TripStatus.running) {
+          c.transit.arrive(_r);
+        }
+      });
+      await tester.tap(find.text('Park the bus'));
+      await settle(tester);
+      expect(c.transit.trip(_r).status, TripStatus.parked);
+      expect(find.text('Walk round the bus'), findsOneWidget);
     });
 
     testWidgets('the riders at the Bus Bay get on, or are left behind', (tester) async {

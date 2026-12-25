@@ -26,8 +26,10 @@ void main() {
   testWidgets('whoever comes without a booking is found, taken in and called', (tester) async {
     final c = await _open(tester, const QueuePage());
     await _tap(tester, find.bySemanticsLabel('Find a file'));
-    await tester.enterText(find.byType(EditableText), 'ira s');
+    await tester.enterText(find.byType(EditableText), 'ira');
     await settle(tester);
+    // Not those who only have it somewhere inside their name.
+    expect(find.textContaining('Chirag'), findsNothing);
     // The allergy is what the folder says first.
     expect(find.text('Allergic to peanuts'), findsOneWidget);
     await _tap(tester, find.text('Ira Sen'));

@@ -31,7 +31,7 @@ class FilePage extends StatefulWidget {
 class _FilePageState extends State<FilePage> {
   final _scene = GlobalKey<PottingSceneState>();
   final _papers = GlobalKey(), _interview = GlobalKey();
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   late final Stage? _cameAs = context.campus.admissions.all.where((a) => a.id == widget.id).firstOrNull?.stage;
   bool _learned = false;
 

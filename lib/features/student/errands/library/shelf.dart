@@ -26,7 +26,7 @@ class LibraryShelf extends StatefulWidget {
 
 class _LibraryShelfState extends State<LibraryShelf> with TickerProviderStateMixin {
   final _motion = ShelfMotion();
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   late final _ticker = createTicker(_tick);
   late final _search = AnimationController(vsync: this, duration: const Duration(milliseconds: 420))..addListener(_searchMoved);
   late final _pull = AnimationController.unbounded(vsync: this)..addListener(_pullMoved);

@@ -19,12 +19,10 @@ class _FilesPageState extends State<FilesPage> {
     super.dispose();
   }
 
-  bool _fits(Person p, String q) => q.isEmpty || p.name.toLowerCase().contains(q) || p.title.toLowerCase().contains(q) || (p.section ?? '').toLowerCase().contains(q) || (p.room ?? '') == q || p.cardNo.toLowerCase().contains(q);
-
   @override
   Widget build(BuildContext context) {
-    final q = _search.text.trim().toLowerCase();
-    final found = [for (final p in context.campus.people.all) if (p.role != Role.guardian && _fits(p, q)) p]..sort((a, b) => a.name.compareTo(b.name));
+    final q = _search.text;
+    final found = [for (final p in context.campus.people.all) if (p.role != Role.guardian && (p.answersTo(q) || finds(q, p.cardNo))) p]..sort((a, b) => a.name.compareTo(b.name));
     return CampusPage(
       title: 'Files',
       slivers: [

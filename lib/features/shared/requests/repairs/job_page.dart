@@ -14,7 +14,7 @@ class JobPage extends StatefulWidget {
 
 class _JobPageState extends State<JobPage> {
   final _scene = GlobalKey<RepairSceneState>();
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   int _petals = 5;
 
   @override

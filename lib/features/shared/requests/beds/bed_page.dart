@@ -16,6 +16,8 @@ class BedPage extends StatelessWidget {
     final who = people.byId(b.personId), warden = people.persona(Role.warden);
     final decides = me.role == Role.warden, mine = b.personId == me.id;
     final mate = b.status == BedStatus.given && who.room == b.room ? people.inRoom(b.room!).where((p) => p.id != who.id).firstOrNull : null;
+    // One bed leaves nothing to choose, so both answers lie under the thumb.
+    final free = FreeBeds.of(hostel, who), only = free.length == 1 ? free.single : null;
     return CampusPage(
       title: switch (b.status) {
         BedStatus.given => 'Room ${b.room}',
@@ -27,11 +29,19 @@ class BedPage extends StatelessWidget {
         BedStatus.declined => 'The answer is on the slip.',
         _ => decides ? null : '${warden.first} looks for one.',
       },
-      footer: decides && b.open ? CampusButton('Not this time', tone: Tone.quiet, onTap: () => _refuse(context, b, who)) : null,
+      footer: !decides || !b.open
+          ? null
+          : Row(children: [
+              Expanded(flex: 2, child: CampusButton('Not this time', tone: Tone.quiet, onTap: () => _refuse(context, b, who))),
+              if (only != null) ...[
+                const SizedBox(width: 10),
+                Expanded(flex: 3, child: CampusButton('Give it to ${who.first}', onTap: () => FreeBeds.give(context, who, only))),
+              ],
+            ]),
       children: [
         const SizedBox(height: 14),
         SlipHero(id: '${LinkKind.bed}-${b.id}', child: BedSlip(b)),
-        if (b.open && decides) FreeBeds(who, onGiven: () {}),
+        if (b.open && decides) FreeBeds(who, pick: only == null, none: 'The slip waits here until someone leaves.'),
         if (!decides || !b.open) ...[
           const SizedBox(height: 18),
           Hands([
@@ -83,18 +93,29 @@ class BedPage extends StatelessWidget {
 
 /// Every free bed in the house, to give one to [person].
 class FreeBeds extends StatelessWidget {
-  const FreeBeds(this.person, {super.key, required this.onGiven});
+  const FreeBeds(this.person, {super.key, this.pick = true, required this.none, this.onGiven});
   final Person person;
-  final VoidCallback onGiven;
+
+  /// Each bed has a button. Without, somebody else offers it.
+  final bool pick;
+
+  /// What to do while every bed is taken.
+  final String none;
+  final VoidCallback? onGiven;
+
+  static List<String> of(HostelStore hostel, Person person) => [for (final r in hostel.freeBeds) if (r != person.room) r];
+
+  static void give(BuildContext context, Person person, String room) {
+    Buzz.thud(context);
+    context.campus.hostel.moveTo(person.id, room);
+    say(context, '${person.first} lives in $room now', icon: Icons.bed_rounded, paper: Paper.canary);
+  }
 
   @override
   Widget build(BuildContext context) {
     final people = context.campus.people;
-    final hostel = context.watch<HostelStore>();
-    final free = [for (final r in hostel.freeBeds) if (r != person.room) r];
-    if (free.isEmpty) {
-      return const Padding(padding: EdgeInsets.only(top: 24), child: EmptyState(compact: true, title: 'Every bed is taken', line: 'The slip can wait here until someone moves out.'));
-    }
+    final free = of(context.watch<HostelStore>(), person);
+    if (free.isEmpty) return Padding(padding: const EdgeInsets.only(top: 24), child: EmptyState(compact: true, title: 'Every bed is taken', line: none));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHead(free.length == 1 ? 'The free bed' : 'Free beds'),
       for (final (i, room) in free.indexed)
@@ -102,12 +123,12 @@ class FreeBeds extends StatelessWidget {
           leading: SizedBox(width: 52, child: Text(room, textScaler: TextScaler.noScaling, style: T.figure.size(25))),
           title: switch (people.inRoom(room).firstOrNull) { final mate? => 'With ${mate.name}', _ => 'Nobody lives here' },
           sub: HostelStore.floorOf(room),
-          trailing: CampusButton('Give it to ${person.first}', small: true, wide: false, onTap: () {
-            Buzz.thud(context);
-            hostel.moveTo(person.id, room);
-            say(context, '${person.first} lives in $room now', icon: Icons.bed_rounded, paper: Paper.canary);
-            onGiven();
-          }),
+          trailing: !pick
+              ? null
+              : CampusButton('Give it to ${person.first}', small: true, wide: false, onTap: () {
+                  give(context, person, room);
+                  onGiven?.call();
+                }),
           rule: i < free.length - 1,
         ),
     ]);

@@ -58,12 +58,11 @@ class _BillsPageState extends State<BillsPage> {
     final people = context.campus.people;
     final now = context.watchNow();
     final h = context.hues;
-    final q = _query.toLowerCase();
     final all = [
       ...finance.outstanding,
       ...finance.paid,
       for (final i in finance.all) if (i.status == InvoiceStatus.waived) i,
-    ].where((i) => q.isEmpty || people.byId(i.studentId).name.toLowerCase().contains(q) || i.title.toLowerCase().contains(q)).toList();
+    ].where((i) => finds(_query, '${people.byId(i.studentId).name} ${i.title}')).toList();
     final late = finance.overdue.fold(0, (s, i) => s + i.amount);
     final due = finance.outstanding.fold(0, (s, i) => s + i.amount) - late;
     final pages = [for (final p in _pages(all, now)) if (p.$2.isNotEmpty) p];

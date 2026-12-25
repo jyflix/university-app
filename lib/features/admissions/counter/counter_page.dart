@@ -30,7 +30,7 @@ enum Errand {
 }
 
 class _CounterPageState extends State<CounterPage> {
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
 
   @override
   void dispose() {

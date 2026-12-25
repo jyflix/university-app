@@ -631,6 +631,14 @@ class _UnfoldState extends State<Unfold> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  /// How much of its height a flap shows on its way down, so that it pushes
+  /// along what follows instead of lying under it.
+  static double _seen(double open) {
+    if (open >= 1) return 1;
+    final up = (1 - open) * math.pi / 2;
+    return (math.cos(up) / (1 - .16 * math.sin(up))).clamp(0, 1);
+  }
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: _c,
@@ -642,7 +650,7 @@ class _UnfoldState extends State<Unfold> with SingleTickerProviderStateMixin {
           Widget third(int i) => ClipRect(child: Align(alignment: Alignment(0, -1.0 + i), heightFactor: 1 / 3, child: i == 0 ? letter : widget.child));
           Widget flap(int i, double open, Widget child) => Align(
                 alignment: Alignment.topCenter,
-                heightFactor: open.clamp(.0, 1.0),
+                heightFactor: _seen(open),
                 child: Transform(
                   alignment: Alignment.topCenter,
                   transform: Matrix4.identity()

@@ -13,7 +13,7 @@ class AssignmentPage extends StatefulWidget {
 
 class _AssignmentPageState extends State<AssignmentPage> {
   final _note = TextEditingController();
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   final _sheet = GlobalKey();
   final _face = GlobalKey();
   final _choices = GlobalKey();

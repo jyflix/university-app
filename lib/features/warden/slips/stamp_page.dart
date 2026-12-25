@@ -20,7 +20,7 @@ class StampPage extends StatefulWidget {
 
 class _StampPageState extends State<StampPage> with SingleTickerProviderStateMixin {
   late final _jolt = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   final _slip = GlobalKey();
   final _ring = GlobalKey();
   final _tool = GlobalKey<StampToolState>();

@@ -20,11 +20,23 @@ class Journey {
   /// Pictures of every station are written when `PICTURES` is set.
   static final _pictures = Platform.environment.containsKey('PICTURES');
 
+  /// Who holds the phone, so that every journey can be walked by somebody who
+  /// wants things to stand still, reads in the dark or needs large letters:
+  /// `LOOK=calm,dark,small`. With `still` it is the phone that takes the
+  /// animations out, which Android does by running them twenty times as fast.
+  static final _look = {...?Platform.environment['LOOK']?.split(',')};
+
   static Future<Journey> begin(WidgetTester tester, Role role, {DateTime? at, Size size = const Size(390, 844), void Function(Campus c)? before}) async {
-    usePhone(tester, size: size);
+    usePhone(tester, size: _look.contains('small') ? const Size(360, 640) : size);
     WidgetController.hitTestWarningShouldBeFatal = true;
     addTearDown(() => WidgetController.hitTestWarningShouldBeFatal = false);
+    final phone = tester.platformDispatcher
+      ..platformBrightnessTestValue = _look.contains('dark') ? Brightness.dark : Brightness.light
+      ..textScaleFactorTestValue = _look.contains('small') ? 1.3 : 1
+      ..accessibilityFeaturesTestValue = FakeAccessibilityFeatures(disableAnimations: _look.contains('still'));
+    addTearDown(phone.clearAllTestValues);
     final t = testCampus(at: at, role: role);
+    t.session.calm = _look.contains('calm');
     before?.call(t.campus);
     await tester.pumpWidget(RepaintBoundary(key: shotKey, child: CampusApp(campus: t.campus, session: t.session, alive: false)));
     final j = Journey._(tester, t.campus, t.session);
@@ -71,6 +83,9 @@ class Journey {
 
   /// Finds [what] on the page on top, scrolling to it when it has to.
   Future<Finder> _reach(Object what, {bool last = false}) async {
+    while (_slides) {
+      await wait(100);
+    }
     final all = _of(what);
     // Long lists build only what is near.
     for (final way in [1, -1]) {
@@ -85,9 +100,24 @@ class Journey {
     if (last || all.hitTestable().evaluate().isEmpty) {
       await Scrollable.ensureVisible(last ? all.evaluate().last : all.evaluate().first, alignment: .5);
       await _still();
-      expect(all.hitTestable(), findsWidgets, reason: '"$what" is covered or off the screen');
+      // A slip that dropped in from the top goes away by itself.
+      for (var i = 0; i < 30 && all.hitTestable().evaluate().isEmpty; i++) {
+        await wait(160);
+      }
+      // A finder in words looks at what it found before, which may be gone.
+      expect(all.hitTestable(), findsWidgets, reason: '"${what is Finder ? what.describeMatch(Plurality.many) : what}" is covered or off the screen');
     }
     return last ? all.hitTestable().last : all.hitTestable().first;
+  }
+
+  /// Whether a page still slides in or out. People wait for it.
+  bool get _slides {
+    ModalRoute<Object?>? top;
+    tester.state<NavigatorState>(find.byType(Navigator).first).popUntil((r) {
+      top = r is ModalRoute ? r : null;
+      return true;
+    });
+    return (top?.animation?.isAnimating ?? false) || (top?.secondaryAnimation?.isAnimating ?? false);
   }
 
   /// While a list still moves, a finger would only stop it.
@@ -132,10 +162,8 @@ class Journey {
 
   /// Writes into the field called [into], or into the only one.
   Future<void> type(String text, {String? into}) async {
-    final box = into == null ? find.byType(EditableText).hitTestable() : find.descendant(of: find.byWidgetPredicate((w) => w is CampusField && w.label == into, description: 'field "$into"'), matching: find.byType(EditableText));
-    if (into != null && box.evaluate().isEmpty) await _reach(box);
-    expect(box, findsWidgets, reason: 'Nowhere to write. On the screen: ${script()}');
-    await tester.enterText(box.first, text);
+    final any = into == null ? find.byType(EditableText) : find.descendant(of: find.byWidgetPredicate((w) => w is CampusField && w.label == into, description: 'field "$into"'), matching: find.byType(EditableText));
+    await tester.enterText(any.hitTestable().evaluate().isEmpty ? await _reach(any, last: true) : any.hitTestable().first, text);
     await wait(300);
   }
 

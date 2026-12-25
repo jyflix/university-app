@@ -23,7 +23,7 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
   final _slip = GlobalKey();
   final _face = GlobalKey();
   final _line = GlobalKey();
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   Timer? _wait;
   Offset _goal = const Offset(0, -400);
 

@@ -16,7 +16,7 @@ class LivingHome extends StatefulWidget {
 class _LivingHomeState extends State<LivingHome> {
   static const _height = 455.0;
   final _room = GlobalKey<RoomSceneState>();
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   bool _lamp = true;
 
   @override

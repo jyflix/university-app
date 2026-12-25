@@ -27,7 +27,7 @@ class BillPage extends StatefulWidget {
 
 class _BillPageState extends State<BillPage> {
   static const _ways = {'UPI': 'UPI', 'Card': 'Card', 'Net banking': 'Net banking'};
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   String _way = 'UPI';
   bool _asking = false;
 

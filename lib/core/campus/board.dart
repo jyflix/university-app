@@ -21,7 +21,7 @@ class Notice {
       : readBy = readBy ?? {};
   final String id;
   final String title;
-  final String body;
+  String body;
   final String byId;
   final DateTime at;
   final NoticeKind kind;
@@ -152,6 +152,14 @@ class BoardStore extends CampusStore {
 
   void setPinned(String noticeId, bool pinned) {
     notice(noticeId).pinned = pinned;
+    commit();
+  }
+
+  /// Writes something else on a notice that hangs already.
+  void rewrite(String id, String body) {
+    final n = notices.where((n) => n.id == id).firstOrNull;
+    if (n == null) return;
+    n.body = body;
     commit();
   }
 

@@ -14,7 +14,7 @@ class GuestPage extends StatefulWidget {
 }
 
 class _GuestPageState extends State<GuestPage> {
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   Caller? _passing;
   Caller? _away;
 

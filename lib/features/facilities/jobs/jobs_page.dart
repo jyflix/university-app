@@ -15,7 +15,7 @@ class JobsPage extends StatefulWidget {
 }
 
 class _JobsPageState extends State<JobsPage> {
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   String? _picked;
 
   @override
@@ -100,20 +100,20 @@ class _JobsPageState extends State<JobsPage> {
         else ...[
           SectionHead(mine.isEmpty ? 'Yours' : 'Yours, in this order', top: 20),
           if (mine.isEmpty) Text('You have none. Pick one up below.', style: T.body.tint(context.hues.inkSoft)),
-          for (final (i, j) in mine.indexed) _JobRow(j, now: now, rule: i < mine.length - 1, onTap: () => _open(j), onPin: () => _pick(j)),
+          for (final (i, j) in mine.indexed) _JobRow(j, key: ValueKey(j.id), now: now, rule: i < mine.length - 1, onTap: () => _open(j), onPin: () => _pick(j)),
           if (free.isNotEmpty) ...[
             const SectionHead('Free to pick up'),
-            for (final (i, j) in free.indexed) _JobRow(j, now: now, rule: i < free.length - 1, onTap: () => _open(j), onPin: () => _pick(j), onTake: () => _take(j)),
+            for (final (i, j) in free.indexed) _JobRow(j, key: ValueKey(j.id), now: now, rule: i < free.length - 1, onTap: () => _open(j), onPin: () => _pick(j), onTake: () => _take(j)),
           ],
         ],
         if (others.isNotEmpty) ...[
           const SectionHead('With someone else'),
-          for (final (i, j) in others.indexed) _JobRow(j, now: now, rule: i < others.length - 1, onTap: () => _open(j), onPin: () => _pick(j)),
+          for (final (i, j) in others.indexed) _JobRow(j, key: ValueKey(j.id), now: now, rule: i < others.length - 1, onTap: () => _open(j), onPin: () => _pick(j)),
         ],
         const _Mains(),
         if (done.isNotEmpty) ...[
           SectionHead(today.isEmpty ? 'Done lately' : 'Done today'),
-          for (final (i, j) in (today.isEmpty ? done.take(4).toList() : today).indexed) _DoneRow(j, now: now, rule: i < (today.isEmpty ? done.take(4) : today).length - 1, onTap: () => _open(j)),
+          for (final (i, j) in (today.isEmpty ? done.take(4).toList() : today).indexed) _DoneRow(j, key: ValueKey(j.id), now: now, rule: i < (today.isEmpty ? done.take(4) : today).length - 1, onTap: () => _open(j)),
         ],
       ],
     );
@@ -153,7 +153,7 @@ class _Card extends StatelessWidget {
 
 /// One open job. The tile on the left shows it on the plan.
 class _JobRow extends StatefulWidget {
-  const _JobRow(this.job, {required this.now, required this.rule, required this.onTap, required this.onPin, this.onTake});
+  const _JobRow(this.job, {super.key, required this.now, required this.rule, required this.onTap, required this.onPin, this.onTake});
   final Job job;
   final DateTime now;
   final bool rule;
@@ -190,7 +190,7 @@ class _JobRowState extends State<_JobRow> {
 
 /// One that is behind you, with the petals it earned.
 class _DoneRow extends StatelessWidget {
-  const _DoneRow(this.job, {required this.now, required this.rule, required this.onTap});
+  const _DoneRow(this.job, {super.key, required this.now, required this.rule, required this.onTap});
   final Job job;
   final DateTime now;
   final bool rule;

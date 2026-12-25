@@ -11,7 +11,7 @@ class RoleStrip extends StatefulWidget {
 
 class _RoleStripState extends State<RoleStrip> {
   static const _wide = 88.0;
-  late final _scroll = ScrollController(initialScrollOffset: (context.me.role.index * _wide - 130).clamp(0, Role.values.length * _wide));
+  late final _scroll = PageScroll(initialScrollOffset: (context.me.role.index * _wide - 130).clamp(0, Role.values.length * _wide));
 
   @override
   void dispose() {

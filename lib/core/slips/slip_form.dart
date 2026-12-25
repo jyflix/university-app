@@ -13,6 +13,7 @@ import '../motion/appear.dart';
 import '../motion/motion.dart';
 import '../ui/buttons.dart';
 import '../ui/page.dart';
+import '../ui/page_scroll.dart';
 import '../ui/sheet.dart';
 import 'pad.dart';
 import 'slip.dart';
@@ -91,7 +92,7 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
   final _slip = GlobalKey();
   final _ask = GlobalKey();
   final _face = GlobalKey();
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   Offset _goal = const Offset(0, -500);
   Timer? _next;
   bool _sent = false;

@@ -19,7 +19,7 @@ class TakeBackPage extends StatefulWidget {
 
 class _TakeBackPageState extends State<TakeBackPage> {
   final _desk = GlobalKey<IssueDeskState>();
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   late Loan? _loan = widget.loan;
   bool _paid = true;
   Loan? _done;
@@ -92,16 +92,15 @@ class _TakeBackPageState extends State<TakeBackPage> {
   }
 
   List<Widget> _choose(Campus campus, LibraryStore library, DateTime now) {
-    final q = _query.trim().toLowerCase();
     final found = [
       for (final l in library.openLoans)
-        if (q.isEmpty || library.book(l.bookId).title.toLowerCase().contains(q) || campus.people.byId(l.personId).name.toLowerCase().contains(q)) l,
+        if (finds(_query, '${library.book(l.bookId).title} ${campus.people.byId(l.personId).name}')) l,
     ];
     return [
       const SizedBox(height: 20),
       SearchField(hint: 'Title or reader', onChanged: (v) => setState(() => _query = v)),
       const SizedBox(height: 8),
-      if (found.isEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(q.isEmpty ? 'Every book is on the shelf.' : 'Nothing like that is out.', style: T.body.tint(context.hues.inkSoft))),
+      if (found.isEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_query.trim().isEmpty ? 'Every book is on the shelf.' : 'Nothing like that is out.', style: T.body.tint(context.hues.inkSoft))),
       for (final l in found)
         CampusRow(
           key: ValueKey(l.id),

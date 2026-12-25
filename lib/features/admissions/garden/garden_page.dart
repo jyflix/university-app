@@ -21,7 +21,7 @@ class GardenPage extends StatefulWidget {
 
 class _GardenPageState extends State<GardenPage> {
   final _house = GlobalKey<GreenhouseState>();
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   String? _picked;
   Stage _here = Stage.verified;
   bool _learned = false;

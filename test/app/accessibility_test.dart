@@ -26,7 +26,7 @@ void main() {
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: tab.label);
         final page = find.descendant(of: find.byType(RoleShell), matching: find.byType(CustomScrollView)).hitTestable();
         if (page.evaluate().isEmpty) continue;
-        await tester.drag(page.first, const Offset(0, -500), warnIfMissed: false);
+        await scrollOn(tester, page.first, 500);
         await settle(tester, const Duration(milliseconds: 600));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: '${tab.label}, further down');
       }

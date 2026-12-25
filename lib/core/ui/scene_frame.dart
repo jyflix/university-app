@@ -12,6 +12,7 @@ import '../motion/glide.dart';
 import '../motion/motion.dart';
 import 'buttons.dart';
 import 'me_button.dart';
+import 'page_scroll.dart';
 import 'scene_title.dart';
 import 'settles.dart';
 
@@ -80,7 +81,7 @@ class SceneFrame extends StatefulWidget {
 }
 
 class _SceneFrameState extends State<SceneFrame> {
-  late final _own = ScrollController();
+  late final _own = PageScroll();
   ScrollController get _scroll => widget.controller ?? _own;
 
   /// Keeps what the headline is doing while the mask over it comes and goes.

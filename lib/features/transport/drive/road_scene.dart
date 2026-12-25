@@ -12,7 +12,7 @@ import 'weather.dart';
 /// hour, with whoever is in it. It follows the trip: it leaves when the engine
 /// is started, brakes when a stop comes near, and opens its door there.
 class RoadScene extends StatefulWidget {
-  const RoadScene({super.key, required this.route, required this.trip, required this.hour, required this.clear, this.queue = const [], this.onBoard});
+  const RoadScene({super.key, required this.route, required this.trip, required this.hour, required this.clear, this.queue = const [], this.onBoard, this.onHome});
   final BusRoute route;
 
   /// Compared by value, because stores change trips in place.
@@ -25,6 +25,9 @@ class RoadScene extends StatefulWidget {
   /// Riders waiting beside the bus at the Bus Bay. Tapping one lets them on.
   final List<Person> queue;
   final ValueChanged<Person>? onBoard;
+
+  /// It is back at the Bus Bay after a run.
+  final VoidCallback? onHome;
 
   @override
   State<RoadScene> createState() => _RoadSceneState();
@@ -100,7 +103,7 @@ class _RoadSceneState extends State<RoadScene> with TickerProviderStateMixin {
         _motion.pullIn(_stops.last, open: true, stays: true, takes: 1.6 + _off.length * .45);
       case TripStatus.parked when a.status == TripStatus.finished:
         // Far enough that the campus comes into view from the side.
-        _motion.goHome(_stops.first, after: math.max(620, _layout.size.width * 2 / _layout.k));
+        _motion.goHome(_stops.first, after: math.max(620, _layout.size.width * 2 / _layout.k), onHome: () => mounted ? widget.onHome?.call() : null);
       default:
         _motion.place(widget.route, _trip, still: false);
     }

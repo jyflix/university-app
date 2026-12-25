@@ -18,7 +18,7 @@ class EventPage extends StatefulWidget {
 enum _Ticket { none, printing, held, tearing }
 
 class _EventPageState extends State<EventPage> {
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   final _slot = GlobalKey();
   _Ticket _ticket = _Ticket.none;
 

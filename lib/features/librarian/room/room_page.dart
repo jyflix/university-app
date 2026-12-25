@@ -30,7 +30,7 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
   late List<double> _from = _lamps;
   late final _dim = AnimationController(vsync: this, duration: const Duration(milliseconds: 620))..addListener(_glow);
   bool _shutting = false;
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
 
   @override
   void dispose() {

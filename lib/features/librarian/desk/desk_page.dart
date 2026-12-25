@@ -23,7 +23,7 @@ class DeskPage extends StatefulWidget {
 
 class _DeskPageState extends State<DeskPage> {
   final _desk = GlobalKey<IssueDeskState>();
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
 
   /// How many people have been sent to the back by the bell.
   int _turn = 0;

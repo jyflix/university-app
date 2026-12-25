@@ -209,7 +209,7 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
         still: context.calm || before == null || before.size != plan.size || before.clear != plan.clear,
       );
       final start = plan.spots[widget.picked]?.at.dx ?? 0;
-      final walk = _walk ??= ScrollController(initialScrollOffset: plan.walkTo(start))..addListener(_walked);
+      final walk = _walk ??= PageScroll(initialScrollOffset: plan.walkTo(start))..addListener(_walked);
       if (_here == null) _begin(plan, plan.walkTo(start));
       final light = widget.light;
       final ready = [for (final a in all) if (a.stage.index > 0 && a.stage != Stage.enrolled && a.holds(now) == null) a.id];

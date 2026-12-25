@@ -12,6 +12,7 @@ import '../motion/motion.dart';
 import 'buttons.dart';
 import 'inbox_bell.dart';
 import 'me_button.dart';
+import 'page_scroll.dart';
 import 'settles.dart';
 
 /// A page opened over the tabs. The title starts wide and large, tightens as
@@ -59,10 +60,8 @@ class CampusPage extends StatelessWidget {
           Expanded(
             child: Settles(
               to: bar.maxExtent - bar.minExtent,
-              child: CustomScrollView(
+              child: _Scrolls(
                 controller: controller,
-                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 slivers: [
                   SliverPersistentHeader(pinned: true, delegate: bar),
                   if (lead != null)
@@ -88,6 +87,35 @@ class CampusPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The part of a page that scrolls, by itself or moved by whoever holds
+/// [controller].
+class _Scrolls extends StatefulWidget {
+  const _Scrolls({required this.controller, required this.slivers});
+  final ScrollController? controller;
+  final List<Widget> slivers;
+
+  @override
+  State<_Scrolls> createState() => _ScrollsState();
+}
+
+class _ScrollsState extends State<_Scrolls> {
+  late final _own = PageScroll();
+
+  @override
+  void dispose() {
+    _own.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomScrollView(
+        controller: widget.controller ?? _own,
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: widget.slivers,
+      );
 }
 
 /// The room under a page. A page that scrolls at all scrolls [least] at least,

@@ -19,21 +19,23 @@ class SectionHead extends StatelessWidget {
   final double top;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(top: top, bottom: 10),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Expanded(child: Semantics(header: true, child: Text(title, style: T.heading.size(20)))),
-          if (action != null)
-            Press(
-              onTap: onAction,
-              give: .92,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 0, 2),
-                child: Text(action!, style: T.label.tint(context.hues.bloomText)),
+  Widget build(BuildContext context) => Glide(
+        child: Padding(
+          padding: EdgeInsets.only(top: top, bottom: 10),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(child: Semantics(header: true, child: Text(title, style: T.heading.size(20)))),
+            if (action != null)
+              Press(
+                onTap: onAction,
+                give: .92,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 0, 2),
+                  child: Text(action!, style: T.label.tint(context.hues.bloomText)),
+                ),
               ),
-            ),
-          ?trailing,
-        ]),
+            ?trailing,
+          ]),
+        ),
       );
 }
 

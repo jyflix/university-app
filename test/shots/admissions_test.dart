@@ -254,7 +254,23 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
     }
     await g.up();
-    await film('bud', [160, 700, 1200, 2400]);
+    // An offer is signed first, so the letter opens and the plant stays small.
+    await film('offer', [160, 700]);
+    Navigator.of(tester.element(find.byType(OfferPage))).pop();
+    await settle(tester);
+    // One whose papers are all in grows by itself.
+    for (final paper in t.campus.admissions.byId('ap-s15').papers.keys.toList()) {
+      t.campus.admissions.setPaper('ap-s15', paper, received: true);
+    }
+    await tester.pump();
+    g = await tester.startGesture(tester.getCenter(pot('Utkarsh')));
+    for (var i = 0; i < 12; i++) {
+      await g.moveBy(const Offset(0, -6));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
+    await film('sapling', [160, 700, 1200, 2400]);
+    expect(t.campus.admissions.byId('ap-s15').stage, Stage.verified);
     t.campus.admissions.advance('ap-s22');
     await film('bloom', [300, 700, 1000, 1600, 3200]);
     t.campus.admissions.enquire(name: 'Asmi Rana', programmeId: 'des', city: 'Leh', phone: '', source: 'Friend');

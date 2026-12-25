@@ -15,7 +15,7 @@ class JobPage extends StatefulWidget {
 
 class _JobPageState extends State<JobPage> {
   final _bench = GlobalKey<BenchState>();
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
 
   /// Keep a thumb on the buttons of whoever asked while their row gives way.
   final _call = GlobalKey(), _write = GlobalKey();

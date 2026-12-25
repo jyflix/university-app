@@ -1,6 +1,7 @@
 import '../../core/core.dart';
 import '../shared/requests/beds/bed_form.dart';
 import 'errands/errands.dart';
+import 'errands/library/library_page.dart';
 import 'errands/library/wish_form.dart';
 import 'living/living.dart';
 import 'living/mess/mess_page.dart';
@@ -36,7 +37,7 @@ final studentModule = RoleModule(
     Deed('Look at my grades', icon: Icons.school_rounded, words: 'marks results result grade cgpa sgpa exam score', go: (row) => row.openLink(const AppLink(LinkKind.result))),
     Deed('Show my hall ticket', icon: Icons.confirmation_number_rounded, words: 'exam exams seat admit card hall', go: (row) => row.pushPaper(const HallTicketPage(), paper: Paper.white)),
     Deed('Find a book', icon: Icons.menu_book_rounded, words: 'library borrow read renew return due shelf reserve seat fine', go: (row) => row.openLink(const AppLink(LinkKind.loan))),
-    Deed('Ask the library for a book', icon: Icons.library_add_rounded, words: 'wish buy get missing order novel title', go: (row) => row.pushPaper(const WishForm(), paper: Paper.mint)),
+    Deed('Ask the library for a book', icon: Icons.library_add_rounded, words: 'wish buy get missing order novel title', go: (row) => row.pushPaper(const WishForm(then: LibraryPage()), paper: Paper.mint)),
     Deed('Ask for a certificate', icon: Icons.workspace_premium_rounded, words: 'bonafide transcript paper document letter id card new name correction visa bank loan job', go: (row) => row.openLink(const AppLink(LinkKind.paper))),
     Deed('Ask for another room', icon: Icons.bed_rounded, words: 'change move roommate hostel bed loud noise swap warden', go: (row) => row.pushPaper(const BedForm(), paper: Paper.canary)),
     Deed('Look into my pot', icon: Icons.savings_rounded, words: 'money wallet balance coins spent spend cash limit', go: (row) => row.openLink(const AppLink(LinkKind.wallet))),

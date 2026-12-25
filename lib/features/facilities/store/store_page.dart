@@ -21,7 +21,7 @@ class StorePage extends StatefulWidget {
 class _StorePageState extends State<StorePage> with SingleTickerProviderStateMixin {
   /// How far the open drawer is out.
   late final _pull = AnimationController.unbounded(vsync: this);
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   String? _open;
 
   /// The buttons under the open drawer.

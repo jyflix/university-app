@@ -21,7 +21,7 @@ class ThreadPage extends StatefulWidget {
 }
 
 class _ThreadPageState extends State<ThreadPage> {
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
 
   /// Lines that were there when the page opened do not move.
   int? _known;

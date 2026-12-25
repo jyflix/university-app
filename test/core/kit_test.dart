@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:campus/core/core.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
@@ -65,6 +66,45 @@ void main() {
     expect(height(), lessThan(large * .7));
     await pull(-300);
     expect(page.pixels, greaterThan(300), reason: 'further down the page stays where it is');
+  });
+
+  testWidgets('a tap counts while the page moves by itself', (tester) async {
+    final scroll = PageScroll(), taps = <int>[];
+    addTearDown(scroll.dispose);
+    await open(
+      tester,
+      CampusPage(title: 'Letters', controller: scroll, onBack: () {}, children: [for (var i = 0; i < 30; i++) SizedBox(height: 60, child: Press(onTap: () => taps.add(i), child: Text('$i')))]),
+    );
+    unawaited(scroll.animateTo(600, duration: const Duration(milliseconds: 400), curve: Curves.linear));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    final finger = await tester.startGesture(tester.getCenter(find.text('10')));
+    await tester.pump(const Duration(milliseconds: 60));
+    await finger.up();
+    await settle(tester);
+    expect(taps, [10]);
+    // The finger has stopped it.
+    expect(scroll.offset, lessThan(400));
+  });
+
+  testWidgets('a tap on the clock of the iPhone leads to the top of the page in front', (tester) async {
+    await open(tester, CampusPage(title: 'Letters', onBack: () {}, children: [for (var i = 0; i < 30; i++) SizedBox(height: 60, child: Text('$i'))]));
+    final page = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    Future<void> tapClock() async {
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(SystemChannels.statusBar.name, SystemChannels.statusBar.codec.encodeMethodCall(const MethodCall('handleScrollToTop')), (_) {});
+      await settle(tester);
+    }
+
+    page.jumpTo(700);
+    await tester.pump();
+    unawaited(showCampusSheet<void>(tester.element(find.text('12')), title: 'A sheet', builder: (_) => const Text('over it')));
+    await settle(tester);
+    await tapClock();
+    expect(page.pixels, 700);
+    Navigator.of(tester.element(find.text('over it'))).pop();
+    await settle(tester);
+    await tapClock();
+    expect(page.pixels, 0);
   });
 
   testWidgets('a page that hardly scrolls still closes its title', (tester) async {
@@ -383,6 +423,16 @@ void main() {
       await settle(tester);
       expect(read(tester).skipWhile((s) => !s.startsWith('Where is it')).take(3), ['Where is it?, A few words', 'Room >', 'You can leave this blank.']);
     });
+  });
+
+  test('what somebody types finds words from their beginning', () {
+    expect(finds('ira', 'Ira Sen'), isTrue);
+    expect(finds('ira', 'Chirag Pawar'), isFalse);
+    expect(finds(' sen  IRA ', 'Ira Sen'), isTrue);
+    expect(finds('cs-2a', '2nd year, Computer Science CS-2A'), isTrue);
+    expect(finds('2a', 'CS-2A'), isTrue);
+    expect(finds('', 'Anyone'), isTrue);
+    expect(finds('ira x', 'Ira Sen'), isFalse);
   });
 
   test('times stay in one piece and minutes that have begun count', () {

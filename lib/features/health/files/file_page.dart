@@ -46,7 +46,9 @@ class FilePage extends StatelessWidget {
             ),
       children: [
         const SizedBox(height: 6),
-        SlipHero(id: 'file-$personId', child: PatientFile.whole(personId)),
+        // Once somebody is taken in, the way leads to the bench and not back
+        // into the drawer.
+        HeroMode(enabled: open == null, child: SlipHero(id: 'file-$personId', child: PatientFile.whole(personId))),
         if (home != null) ...[
           const SectionHead('If something happens'),
           CampusRow(

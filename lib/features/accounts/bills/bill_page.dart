@@ -18,7 +18,7 @@ class BillPage extends StatefulWidget {
 }
 
 class _BillPageState extends State<BillPage> {
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   final _slip = GlobalKey();
   final _face = GlobalKey();
 

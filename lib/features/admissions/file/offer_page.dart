@@ -15,7 +15,7 @@ class OfferPage extends StatefulWidget {
 class _OfferPageState extends State<OfferPage> {
   final _letter = GlobalKey();
   final _face = GlobalKey();
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   bool _signed = false;
 
   /// The ink is dry.

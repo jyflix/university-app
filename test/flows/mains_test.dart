@@ -50,6 +50,7 @@ void main() {
       await _tap(tester, find.text('30 min more'));
       expect(o.until, DateTime(2026, 7, 14, 12, 50));
       expect(c.inbox.of(Cast.student).first.title, 'No water until 12:50\u00A0pm');
+      expect(c.board.notice(o.noticeId!).body, 'A pipe has burst. It is back at 12:50\u00A0pm.');
 
       await _tap(tester, find.bySemanticsLabel('Water, off'));
       expect(c.outages.off(Supply.water, 'kaveri'), isNull);

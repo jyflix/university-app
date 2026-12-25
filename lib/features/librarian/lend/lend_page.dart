@@ -21,7 +21,7 @@ class LendPage extends StatefulWidget {
 
 class _LendPageState extends State<LendPage> {
   final _desk = GlobalKey<IssueDeskState>();
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   late Person? _who = widget.who;
   late Book? _book = widget.book;
 

@@ -86,7 +86,7 @@ void main() {
 
   testWidgets('a poll that closes keeps showing its answers', (tester) async {
     final t = await open(tester, linked(LinkKind.poll), before: (c) => c.polls.close('pl-1'));
-    expect(find.text('The poll is closed.'), findsOneWidget);
+    expect(find.textContaining('The poll is closed. Most said “'), findsOneWidget);
     await tester.tap(find.text('Nothing'));
     await settle(tester, const Duration(seconds: 1));
     expect(t.campus.polls.byId('pl-1').votes[Cast.student], isNull);

@@ -60,6 +60,20 @@ void main() {
     expect(before(), findsNothing);
   });
 
+  testWidgets('a phone that asks for less motion is heard, whichever phone it is', (tester) async {
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await open(tester);
+    bool calm() => tester.element(find.byType(RoleShell)).calm;
+    expect(calm(), isFalse);
+    for (final asks in const [FakeAccessibilityFeatures(disableAnimations: true), FakeAccessibilityFeatures(reduceMotion: true)]) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = asks;
+      await tester.pump();
+      expect(calm(), isTrue);
+      tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+      await tester.pump();
+    }
+  });
+
   testWidgets('a setting that is not to be seen builds no page again', (tester) async {
     final session = await open(tester);
     session.haptics = !session.haptics;

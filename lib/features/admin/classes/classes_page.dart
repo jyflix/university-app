@@ -24,9 +24,8 @@ class _ClassesPageState extends State<ClassesPage> {
 
   bool _isOn(ClassSession s) {
     if (_section != null && s.slot.section != _section) return false;
-    if (_query.isEmpty) return true;
     final teacher = context.campus.people.byId(s.teacherId).styled;
-    return '${s.room} ${s.slot.section} ${s.course.name} ${s.course.code} $teacher'.toLowerCase().contains(_query);
+    return finds(_query, '${s.room} ${s.slot.section} ${s.course.name} ${s.course.code} $teacher');
   }
 
   @override
@@ -38,7 +37,7 @@ class _ClassesPageState extends State<ClassesPage> {
     final looking = _query.isNotEmpty || _section != null;
     return CampusPage(title: 'Classes', lead: _line(classes, now), children: [
       const SizedBox(height: 6),
-      SearchField(hint: 'Room, section, course or teacher', onChanged: (q) => setState(() => _query = q.trim().toLowerCase())),
+      SearchField(hint: 'Room, section, course or teacher', onChanged: (q) => setState(() => _query = q)),
       const SizedBox(height: 12),
       ChoiceWrap<String?>(options: {null: 'All sections', for (final s in sections) s: s}, isOn: (s) => s == _section, onTap: (s) => setState(() => _section = s), scroll: true),
       const SizedBox(height: 12),

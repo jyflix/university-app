@@ -1,12 +1,15 @@
 import '../../../../core/core.dart';
 
-/// Asks the library for a book that is not on its shelves. Closes with true
-/// once the slip has gone out.
+/// Asks the library for a book that is not on its shelves. Once the slip has
+/// gone out it goes on to [then], or closes with true.
 class WishForm extends StatefulWidget {
-  const WishForm({super.key, this.title = ''});
+  const WishForm({super.key, this.title = '', this.then});
 
   /// What was searched for in vain.
   final String title;
+
+  /// The library, where the slip lies, for whoever does not come from there.
+  final Widget? then;
 
   @override
   State<WishForm> createState() => _WishFormState();
@@ -42,7 +45,11 @@ class _WishFormState extends State<WishForm> {
       send: 'Ask ${librarian.first}',
       onSend: (context) {
         context.campus.library.miss(title: _title.text.trim(), author: _author.text.trim(), personId: context.me.id, why: _why.text.trim());
-        Navigator.of(context).pop(true);
+        if (widget.then case final library?) {
+          context.goOn(const AppLink(LinkKind.loan), library);
+        } else {
+          Navigator.of(context).pop(true);
+        }
       },
       ready: (context) => Text('If the library gets it, the first copy is kept for you.', style: T.body.size(16.5).tint(context.hues.inkSoft)),
       steps: [

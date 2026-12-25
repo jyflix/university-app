@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../fmt.dart';
 import 'store.dart';
 
 enum Role {
@@ -128,6 +129,10 @@ class Person {
   String get styled => honorific == null ? name : '$honorific $name';
   String get initials => name.split(' ').map((w) => w[0]).take(2).join();
 
+  /// Whether somebody may mean them when they type this: a name, a job, a
+  /// section or a room.
+  bool answersTo(String typed) => finds(typed, '$styled $title ${section ?? ''} ${room ?? ''}');
+
   /// Number printed on the ID card. Every new card has one of its own.
   String get cardNo => 'GU${stableHash(cardsLost == 0 ? id : '$id/$cardsLost') % 900000 + 100000}';
 }
@@ -193,18 +198,8 @@ class PeopleStore extends CampusStore {
 
   List<Person> ofRole(Role role) => [for (final p in all) if (p.role == role) p];
 
-  List<Person> search(String query) {
-    final q = query.trim().toLowerCase();
-    if (q.isEmpty) return const [];
-    return [
-      for (final p in all)
-        if (p.name.toLowerCase().contains(q) ||
-            p.title.toLowerCase().contains(q) ||
-            (p.section ?? '').toLowerCase().contains(q) ||
-            (p.room ?? '') == q)
-          p,
-    ];
-  }
+  /// Whoever is meant by a name, a job, a section or a room.
+  List<Person> search(String query) => query.trim().isEmpty ? const [] : [for (final p in all) if (p.answersTo(query)) p];
 
   void setActive(String id, bool active) {
     byId(id).active = active;

@@ -38,3 +38,7 @@ Future<void> settle(WidgetTester tester, [Duration by = const Duration(seconds: 
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
+
+/// Moves [page] up by [by], the way a thumb does: from near its lower end. In
+/// the middle there may be a scene that wants the finger for itself.
+Future<void> scrollOn(WidgetTester tester, Finder page, double by) => tester.dragFrom(tester.getRect(page).bottomCenter - const Offset(0, 40), Offset(0, -by));

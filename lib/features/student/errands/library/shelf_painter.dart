@@ -40,9 +40,12 @@ class ShelfFrame {
   ShelfFrame(this.height);
   final double height;
   double get floor => height - 54;
-  double get beam => height * .47;
+  double get beam => height * reach;
   double get tall => floor - beam;
   static const board = 12.0, front = 27.0;
+
+  /// The share of the height above the shelf that hands can reach.
+  static const reach = .47;
 }
 
 /// The bookcase: the lit shelf within reach, the dark ones above it, a window

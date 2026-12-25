@@ -18,8 +18,7 @@ class _BookPageState extends State<BookPage> {
   String? _gate;
 
   bool _fits(GateEntry e) {
-    final q = _query.trim().toLowerCase();
-    return (_way == _Way.all || e.into == (_way == _Way.into)) && (_gate == null || e.gate == _gate) && (q.isEmpty || e.name.toLowerCase().contains(q) || e.note.toLowerCase().contains(q));
+    return (_way == _Way.all || e.into == (_way == _Way.into)) && (_gate == null || e.gate == _gate) && finds(_query, '${e.name} ${e.note}');
   }
 
   @override

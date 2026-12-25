@@ -1,5 +1,14 @@
 import 'campus/store.dart';
 
+final _gaps = RegExp(r'[\s\-.,/]+');
+
+/// Whether [text] has what somebody [typed]: every word of it begins a word
+/// there. `ira` finds Ira Sen and leaves Chirag alone.
+bool finds(String typed, String text) {
+  final there = text.toLowerCase().split(_gaps);
+  return typed.toLowerCase().split(_gaps).every((w) => there.any((t) => t.startsWith(w)));
+}
+
 /// Short, consistent ways to write money, times and dates.
 abstract final class Fmt {
   static const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

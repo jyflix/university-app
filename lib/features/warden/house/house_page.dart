@@ -29,7 +29,7 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
 
   /// The list steps aside while the camera goes up to a window.
   late final _list = _lean.drive(Tween(begin: 1.0, end: 0.0).chain(CurveTween(curve: const Interval(0, .6, curve: Curves.easeOut))));
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   RoomSight? _peek;
   int _waved = 0;
 

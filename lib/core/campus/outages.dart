@@ -71,18 +71,21 @@ class OutageStore extends CampusStore {
   Outage switchOff(Supply supply, String placeId, {required DateTime until, required String why, required String byId}) {
     if (off(supply, placeId) case final o?) return o;
     final place = University.place(placeId).name;
-    final n = campus.board.post(title: '${supply.gone} in $place', body: '$why. It is back ${Fmt.at(until, now)}.', byId: byId, kind: placeId == 'kaveri' ? NoticeKind.hostel : NoticeKind.urgent, audience: {...?concerns[placeId], Role.facilities});
+    final n = campus.board.post(title: '${supply.gone} in $place', body: _word(why, until), byId: byId, kind: placeId == 'kaveri' ? NoticeKind.hostel : NoticeKind.urgent, audience: {...?concerns[placeId], Role.facilities});
     final o = Outage(id: campus.nextId('out'), supply: supply, placeId: placeId, why: why, byId: byId, from: now, until: until, noticeId: n.id);
     all.insert(0, o);
     commit();
     return o;
   }
 
+  String _word(String why, DateTime until) => '$why. It is back ${Fmt.at(until, now)}.';
+
   /// It takes longer than thought.
   void extend(String id, Duration by) {
     final o = open.where((o) => o.id == id).firstOrNull;
     if (o == null) return;
     o.until = o.until.add(by);
+    if (o.noticeId case final id?) campus.board.rewrite(id, _word(o.why, o.until));
     _tell(o, '${o.supply.gone} until ${Fmt.time(o.until)}', 'It takes longer in ${University.place(o.placeId).name}. ${o.why}.');
     commit();
   }
@@ -129,7 +132,7 @@ class OutageStore extends CampusStore {
     final dry = campus.board.waterOff;
     all
       ..clear()
-      ..add(Outage(id: 'out-1', supply: Supply.water, placeId: 'kaveri', why: 'The tank on the east side is being cleaned', byId: Cast.fixer, from: dayPlus(dry, 0, 11 * 60), until: dayPlus(dry, 0, 13 * 60), noticeId: 'nt-2'));
+      ..add(Outage(id: 'out-1', supply: Supply.water, placeId: 'kaveri', why: 'The east tank is being cleaned', byId: Cast.fixer, from: dayPlus(dry, 0, 11 * 60), until: dayPlus(dry, 0, 13 * 60), noticeId: 'nt-2'));
     notifyListeners();
   }
 

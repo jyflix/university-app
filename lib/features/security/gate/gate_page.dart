@@ -22,7 +22,7 @@ class GatePage extends StatefulWidget {
 }
 
 class _GatePageState extends State<GatePage> {
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
 
   /// Called to the bar before their turn.
   String? _picked;

@@ -13,7 +13,7 @@ class DayClosePage extends StatefulWidget {
 }
 
 class _DayClosePageState extends State<DayClosePage> {
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
 
   /// Whether it was closed before this page opened.
   late final bool _old;

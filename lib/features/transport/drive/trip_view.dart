@@ -25,11 +25,30 @@ class _TripViewState extends State<TripView> {
   final _call = GlobalKey();
   TransitStore get _transit => context.campus.transit;
 
+  /// Who rode to the last stop.
+  int _riders = 0;
+
+  /// The run that is over, while the bus still rolls back to the Bus Bay.
+  ({int riders, int delay, DateTime at})? _over;
+
   void _walk() => context.push(const WalkPage());
 
   void _arrive() {
     Buzz.thud(context);
+    _riders = _transit.trip(widget.routeId).onBoard.length;
     _transit.arrive(widget.routeId);
+  }
+
+  void _park() {
+    Buzz.tap(context);
+    setState(() => _over = (riders: _riders, delay: _transit.trip(widget.routeId).delay, at: context.campus.clock.now));
+    _transit.park(widget.routeId);
+  }
+
+  void _home() {
+    if (_over == null) return;
+    Buzz.thud(context);
+    setState(() => _over = null);
   }
 
   void _board(Person p) {
@@ -44,6 +63,9 @@ class _TripViewState extends State<TripView> {
     final now = context.watchNow();
     final route = transit.route(widget.routeId);
     final trip = transit.trip(route.id);
+    // The picture says when the bus is back. Where there is none that moves,
+    // it is back already.
+    if (_over case final run? when context.calm || now.difference(run.at).inMinutes > 0) _over = null;
     final mine = route.driverId == context.me.id;
     final hour = now.hour + now.minute / 60;
     final tone = SkyTone.at(hour, dim: context.hues.dark ? .22 : 0);
@@ -52,7 +74,7 @@ class _TripViewState extends State<TripView> {
     // Nobody waits at the Bus Bay the evening before.
     final soon = trip.status == TripStatus.parked && sameDay(transit.nextDeparture(route.id), now);
     final queue = soon ? [for (final p in transit.riders(route.id)) if (!trip.onBoard.contains(p.id)) p] : const <Person>[];
-    final scene = RoadScene(route: route, trip: lookOf(transit, route.id), hour: hour, clear: SceneTitle.clearOf(context, headline), queue: queue, onBoard: mine ? _board : null);
+    final scene = RoadScene(route: route, trip: lookOf(transit, route.id), hour: hour, clear: SceneTitle.clearOf(context, headline), queue: queue, onBoard: mine ? _board : null, onHome: _home);
     final over = ModalRoute.canPopOf(context) ?? false;
     final children = [
       const SizedBox(height: 4),
@@ -65,6 +87,7 @@ class _TripViewState extends State<TripView> {
   }
 
   ({String line, String below}) _say(TransitStore transit, BusRoute route, Trip trip, DateTime now, bool mine) {
+    if (_over case final run?) return (line: 'Back to the bay', below: 'The run is done, ${run.delay > 0 ? '${run.delay} min late' : 'on time'}');
     switch (trip.status) {
       case TripStatus.parked:
         final bad = transit.faults(route.id).firstOrNull;
@@ -88,6 +111,7 @@ class _TripViewState extends State<TripView> {
   }
 
   List<Widget> _controls(TransitStore transit, BusRoute route, Trip trip) {
+    if (_over case final run?) return [_Done(run.riders, transit.nextDeparture(route.id))];
     final ready = transit.checksDone(route.id);
     return switch (trip.status) {
       TripStatus.parked => [
@@ -106,9 +130,27 @@ class _TripViewState extends State<TripView> {
             ]),
           ),
         ],
-      TripStatus.finished => [BigButton('Park the bus', icon: Icons.local_parking_rounded, onTap: () => transit.park(route.id))],
+      TripStatus.finished => [BigButton('Park the bus', icon: Icons.local_parking_rounded, onTap: _park)],
     };
   }
+}
+
+/// What the run was good for and when the next one begins, for as long as there
+/// is nothing to press.
+class _Done extends StatelessWidget {
+  const _Done(this.riders, this.next);
+  final int riders;
+  final DateTime next;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 92),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(riders == 0 ? 'Nobody rode along' : '${Fmt.plural(riders, 'person', 'people')} rode with you', style: T.title),
+          const SizedBox(height: 4),
+          Text('The next run leaves ${Fmt.at(next, context.watchNow())}.', style: T.lead.tint(context.hues.inkSoft)),
+        ]),
+      );
 }
 
 /// Who drives it, for a bus that is not yours.

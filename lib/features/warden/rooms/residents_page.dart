@@ -32,7 +32,7 @@ class _ResidentsPageState extends State<ResidentsPage> {
   bool _fits(Person p, String? guardian) {
     if (_floor > 0 && !p.room!.startsWith('$_floor')) return false;
     final q = _query.trim().toLowerCase();
-    return q.isEmpty || p.name.toLowerCase().contains(q) || p.room!.startsWith(q) || p.phone.replaceAll(' ', '').contains(q.replaceAll(' ', '')) || (guardian?.toLowerCase().contains(q) ?? false);
+    return finds(q, p.name) || p.room!.startsWith(q) || p.phone.replaceAll(' ', '').startsWith(q.replaceAll(' ', '')) || finds(q, guardian ?? '');
   }
 
   @override

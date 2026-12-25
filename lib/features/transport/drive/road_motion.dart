@@ -50,6 +50,7 @@ class RoadMotion extends ChangeNotifier {
 
   /// Where the Bus Bay is, or was, if the trip has been there.
   double? bay;
+  VoidCallback? _onHome;
 
   /// Drives slowly while it rains.
   bool slow = false;
@@ -126,9 +127,10 @@ class RoadMotion extends ChangeNotifier {
   }
 
   /// The run is over: back to [stop], where the next one begins, [after] that
-  /// distance.
-  void goHome(BusStop stop, {required double after}) {
+  /// distance. Says so when it stands there.
+  void goHome(BusStop stop, {required double after, VoidCallback? onHome}) {
     bay = s + after;
+    _onHome = onHome;
     pullIn(stop, open: true, stays: true, after: after);
   }
 
@@ -171,6 +173,10 @@ class RoadMotion extends ChangeNotifier {
           v = 0;
           _gear = _Gear.still;
           if (_opens) _open();
+          if (s == bay) {
+            _onHome?.call();
+            _onHome = null;
+          }
         }
       case _Gear.doorsOpen:
         _held += dt;

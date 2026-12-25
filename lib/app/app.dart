@@ -196,7 +196,8 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
               final media = MediaQuery.of(context);
               return MediaQuery(
                 data: media.copyWith(
-                  disableAnimations: media.disableAnimations || session.calm,
+                  // Android and the iPhone each have their own word for it.
+                  disableAnimations: media.disableAnimations || media.reduceMotion || session.calm,
                   textScaler: media.textScaler.clamp(minScaleFactor: .9, maxScaleFactor: 1.4),
                 ),
                 // For the lower end of the screen, and for pages that say nothing.

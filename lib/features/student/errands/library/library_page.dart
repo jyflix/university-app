@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import '../../../../core/core.dart';
 import 'book_page.dart';
 import 'reading_room.dart';
 import 'shelf.dart';
+import 'shelf_painter.dart';
 import 'wish_form.dart';
 
 /// Peepal Library: the shelf, the books you have, and a seat to read them in.
@@ -14,7 +17,7 @@ class LibraryPage extends StatefulWidget {
 
 class _LibraryPageState extends State<LibraryPage> {
   final _query = TextEditingController();
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   bool _searching = false;
 
   @override
@@ -40,7 +43,9 @@ class _LibraryPageState extends State<LibraryPage> {
   @override
   Widget build(BuildContext context) {
     final library = context.watch<LibraryStore>();
-    final height = SceneHome.heightOf(context, height: 540, share: .66);
+    final title = _headline(context, library);
+    // The words end above the board that carries the lamps.
+    final height = math.max(SceneHome.heightOf(context, height: 540, share: .66), (SceneTitle.clearOf(context, title) + 16) / ShelfFrame.reach);
     final typed = _query.text.trim().isNotEmpty;
     final found = _searching && typed ? library.search(_query.text) : null;
     return PopScope(
@@ -48,32 +53,28 @@ class _LibraryPageState extends State<LibraryPage> {
       onPopInvokedWithResult: (done, _) => done ? null : _toggle(),
       child: ScenePage(
         title: University.library,
-        height: 540,
-        share: .66,
+        height: height,
+        share: 1,
+        picture: 0,
         spill: true,
         edge: SceneEdge.flat,
         controller: _scroll,
         actions: [SceneAction(_searching ? Icons.close_rounded : Icons.search_rounded, _searching ? 'Stop searching' : 'Find a book', _toggle)],
         scene: (_, _) => LibraryShelf(height: height, found: found == null ? null : {for (final b in found) b.id}),
         headline: Swap(
-          child: _searching ? SearchField(key: const ValueKey('search'), hint: 'Title, author or shelf', controller: _query, autofocus: true, onChanged: (_) => setState(() {})) : const IgnorePointer(key: ValueKey('line'), child: _Headline()),
+          child: _searching ? SearchField(key: const ValueKey('search'), hint: 'Title, author or shelf', controller: _query, autofocus: true, onChanged: (_) => setState(() {})) : KeyedSubtree(key: const ValueKey('line'), child: title),
         ),
         children: _searching ? [_Found(found, all: library.books, onMiss: _miss)] : const [_Holds(), _Loans(), _Room(), _Before()],
       ),
     );
   }
-}
 
-class _Headline extends StatelessWidget {
-  const _Headline();
-
-  @override
-  Widget build(BuildContext context) {
-    final now = context.watchNow();
-    final library = context.watch<LibraryStore>();
-    final me = context.me.id;
+  static SceneTitle _headline(BuildContext context, LibraryStore library) {
+    final now = context.watchNow(), me = context.me.id;
     final (line, below) = _say(library, library.openLoansOf(me)..sort((a, b) => a.dueAt.compareTo(b.dueAt)), me, now);
-    return SceneTitle(line, above: University.library, below: below, ink: Colors.white, size: 31, oneLine: true);
+    // On a short screen the books need the room more.
+    final short = MediaQuery.sizeOf(context).height < 700;
+    return SceneTitle(line, above: short ? null : University.library, below: below, ink: Colors.white, size: 31, oneLine: true);
   }
 
   /// Enough of a long title to know the book by.

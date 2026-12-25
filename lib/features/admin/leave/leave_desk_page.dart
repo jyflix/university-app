@@ -15,7 +15,7 @@ class LeaveDeskPage extends StatefulWidget {
 }
 
 class _LeaveDeskPageState extends State<LeaveDeskPage> {
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   final _slip = GlobalKey();
 
   /// Who takes the classes. Null until somebody chose, then `(id)` or `(null)`

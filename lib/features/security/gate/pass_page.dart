@@ -22,7 +22,7 @@ class PassPage extends StatefulWidget {
 
 class _PassPageState extends State<PassPage> {
   final _desk = GlobalKey<PunchDeskState>();
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   Caller? _passing;
   late bool _here = widget.here || callersNow(context.campus).any((c) => c.link.id == widget.id) || context.campus.outpass.all.any((p) => p.id == widget.id && p.status != PassStatus.out);
 

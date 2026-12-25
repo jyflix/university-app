@@ -115,6 +115,7 @@ export 'ui/module.dart';
 export 'ui/nav_bar.dart';
 export 'ui/outage_line.dart';
 export 'ui/page.dart';
+export 'ui/page_scroll.dart';
 export 'ui/rows.dart';
 export 'ui/scene_frame.dart' show SceneAction, SceneEdge;
 export 'ui/scene_home.dart';

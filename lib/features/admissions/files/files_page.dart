@@ -58,7 +58,7 @@ class _FilesPageState extends State<FilesPage> {
     return (_stage == null || (a.stage == _stage && !a.withdrawn)) &&
         (!_stuck || (a.need != null && !a.withdrawn)) &&
         (_programme == null || a.programmeId == _programme) &&
-        (q.isEmpty || a.name.toLowerCase().contains(q) || a.city.toLowerCase().contains(q) || a.phone.replaceAll(' ', '').contains(q.replaceAll(' ', '')) || a.fileNo.toLowerCase().contains(q));
+        (finds(q, '${a.name} ${a.city} ${a.fileNo}') || a.phone.replaceAll(' ', '').startsWith(q.replaceAll(' ', '')));
   }
 
   /// Closest to an offer first: those are the ones worth a call. Among equals,

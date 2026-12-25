@@ -20,13 +20,13 @@ class _FilesPageState extends State<FilesPage> {
     final store = context.watch<AdmissionStore>();
     final found = [
       for (final a in store.all)
-        if (!a.withdrawn && (_stage == null || a.stage == _stage) && (_query.isEmpty || '${a.name} ${a.city} ${store.programme(a.programmeId).name}'.toLowerCase().contains(_query))) a,
+        if (!a.withdrawn && (_stage == null || a.stage == _stage) && finds(_query, '${a.name} ${a.city} ${store.programme(a.programmeId).name}')) a,
     ]..sort((a, b) => a.stage == b.stage ? b.since.compareTo(a.since) : b.stage.index - a.stage.index);
     return CampusPage(title: 'Applicants', lead: 'Read only. The admissions counter moves the files.', slivers: [
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(Gap.page, 6, Gap.page, 8),
         sliver: SliverList.list(children: [
-          SearchField(hint: 'Name, city or programme', onChanged: (q) => setState(() => _query = q.trim().toLowerCase())),
+          SearchField(hint: 'Name, city or programme', onChanged: (q) => setState(() => _query = q)),
           const SizedBox(height: 12),
           ChoiceWrap<Stage?>(options: {null: 'All', for (final s in Stage.values) s: '${s.label} ${store.count(s)}'}, isOn: (s) => s == _stage, onTap: (s) => setState(() => _stage = s), scroll: true),
         ]),

@@ -28,10 +28,10 @@ class _PeoplePageState extends State<PeoplePage> {
     final me = context.me;
     final open = [for (final p in store.all) if (mayFind(me, p)) p];
     final roles = [for (final r in Role.values) if (open.any((p) => p.role == r)) r];
-    final q = _field.text.trim().toLowerCase();
+    final q = _field.text;
     final found = [
       for (final p in open)
-        if ((_role == null || p.role == _role) && (q.isEmpty || p.styled.toLowerCase().contains(q) || p.title.toLowerCase().contains(q) || (p.section?.toLowerCase().contains(q) ?? false))) p,
+        if ((_role == null || p.role == _role) && p.answersTo(q)) p,
     ]..sort((a, b) => (a.role == Role.student) != (b.role == Role.student) ? (a.role == Role.student ? 1 : -1) : a.name.compareTo(b.name));
     return CampusPage(
       title: 'People',

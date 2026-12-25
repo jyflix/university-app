@@ -20,7 +20,7 @@ class _PickPersonState extends State<PickPerson> {
     final q = _query.trim().toLowerCase();
     final hits = [
       for (final p in widget.from)
-        if (q.isEmpty ? p.id == widget.picked?.id || Cast.byRole.containsValue(p.id) : p.name.toLowerCase().contains(q) || p.room == q || (p.section ?? '').toLowerCase() == q || p.title.toLowerCase().contains(q)) p,
+        if (q.isEmpty ? p.id == widget.picked?.id || Cast.byRole.containsValue(p.id) : p.answersTo(q)) p,
     ].take(5).toList();
     final h = context.hues;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

@@ -19,7 +19,7 @@ class RailPage extends StatefulWidget {
 }
 
 class _RailPageState extends State<RailPage> {
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
 
   /// The arrows under the oldest ticket stay until somebody pulled one.
   bool _pulled = false;

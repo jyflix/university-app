@@ -76,7 +76,10 @@ class Everything {
     'ring for the roll': () => c.hostel.startRoll,
     'ask for a bed': () => _in((_who, _text), (it) => it.$1.role == Role.student ? c.hostel.askForBed(it.$1.id, why: it.$2) : null),
     'give a bed': () => _in((_one(c.people.students), _one(c.hostel.residents).room!), (it) => c.hostel.moveTo(it.$1.id, it.$2)),
-    'give a free bed': () => _on(c.hostel.toHouse, (b) => c.hostel.moveTo(b.personId, c.hostel.freeBeds.firstOrNull ?? '508')),
+    'give a free bed': () {
+      final room = c.hostel.freeBeds.firstOrNull ?? '508';
+      return _on(c.hostel.toHouse, (b) => c.hostel.moveTo(b.personId, room));
+    },
     'refuse a bed': () => _on(c.hostel.beds, (b) => c.hostel.refuseBed(b.id, 'Every bed is taken')),
     'take back a wish for a bed': () => _on(c.hostel.beds, (b) => c.hostel.cancelBed(b.id)),
     'give a job away': () => _in((_one(c.jobs.all), _one(c.people.ofRole(Role.facilities)), _one([null, true, false])), (it) => c.jobs.assign(it.$1.id, it.$2.id, urgent: it.$3)),

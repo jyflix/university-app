@@ -36,7 +36,7 @@ void main() {
           final page = find.descendant(of: find.byType(RoleShell), matching: find.byType(CustomScrollView)).hitTestable();
           if (page.evaluate().isEmpty) continue;
           for (var i = 0; i < 5; i++) {
-            await tester.drag(page.first, const Offset(0, -420), warnIfMissed: false);
+            await scrollOn(tester, page.first, 420);
             await settle(tester, const Duration(milliseconds: 200));
           }
         }

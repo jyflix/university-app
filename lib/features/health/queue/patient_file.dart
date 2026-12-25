@@ -61,7 +61,7 @@ class PatientFile extends StatelessWidget {
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   ConstrainedBox(constraints: const BoxConstraints(minWidth: 62), child: Text(Fmt.day(v.seenAt!, now), style: T.small.weight(640).tint(Hues.slipInk))),
                   const SizedBox(width: 10),
-                  Expanded(child: Text('${v.reason}. ${v.note ?? ''}', maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.tint(Hues.slipInkSoft))),
+                  Expanded(child: Text('${v.reason}. ${v.note ?? ''}', maxLines: visit == null ? null : 2, overflow: visit == null ? null : TextOverflow.ellipsis, style: T.small.tint(Hues.slipInkSoft))),
                 ]),
               ),
             ),

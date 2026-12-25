@@ -19,7 +19,7 @@ class ShelvesPage extends StatefulWidget {
 
 class _ShelvesPageState extends State<ShelvesPage> {
   final _search = TextEditingController();
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   final _case = GlobalKey();
   _Show _show = _Show.all;
   String? _arriving;

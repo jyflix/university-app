@@ -22,7 +22,7 @@ class OutpassPage extends StatefulWidget {
 }
 
 class _OutpassPageState extends State<OutpassPage> {
-  final _scroll = ScrollController();
+  final _scroll = PageScroll();
   final _slip = GlobalKey();
   final _card = GlobalKey();
   final _hands = GlobalKey();
