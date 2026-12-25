@@ -35,35 +35,19 @@ class _PeoplePageState extends State<PeoplePage> {
     ]..sort((a, b) => (a.role == Role.student) != (b.role == Role.student) ? (a.role == Role.student ? 1 : -1) : a.name.compareTo(b.name));
     return CampusPage(
       title: 'People',
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(Gap.page, 4, Gap.page, 6),
-          sliver: SliverList.list(children: [
-            SearchField(hint: 'Name, section or job', controller: _field, onChanged: (_) => setState(() {})),
-            const SizedBox(height: 12),
-            ChoiceWrap<Role?>(
-              scroll: true,
-              options: {null: 'Everyone', for (final r in roles) r: r == Role.health ? 'Health' : r.label},
-              isOn: (r) => r == _role,
-              onTap: (r) => setState(() => _role = r),
-            ),
-          ]),
+      children: [
+        const SizedBox(height: 4),
+        SearchField(hint: 'Name, section or job', controller: _field, onChanged: (_) => setState(() {})),
+        const SizedBox(height: 12),
+        ChoiceWrap<Role?>(
+          scroll: true,
+          options: {null: 'Everyone', for (final r in roles) r: r == Role.health ? 'Health' : r.label},
+          isOn: (r) => r == _role,
+          onTap: (r) => setState(() => _role = r),
         ),
-        if (found.isEmpty)
-          const SliverToBoxAdapter(child: EmptyState(title: 'Nobody by that name', line: 'Try a first name, or a job like nurse or driver.'))
-        else
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-            sliver: SliverList.builder(
-              itemCount: found.length,
-              // Whoever stays while the list gets shorter keeps their row.
-              findChildIndexCallback: (key) => switch (found.indexWhere((p) => ValueKey(p.id) == key)) { -1 => null, final i => i },
-              itemBuilder: (context, i) {
-                final row = PersonRow(found[i], rule: i < found.length - 1);
-                return KeyedSubtree(key: ValueKey(found[i].id), child: i < 9 ? Appear(index: i, child: row) : row);
-              },
-            ),
-          ),
+        const SizedBox(height: 6),
+        if (found.isEmpty) const EmptyState(title: 'Nobody by that name', line: 'Try a first name, or a job like nurse or driver.'),
+        for (final p in found) PersonRow(p, key: ValueKey(p.id), rule: p != found.last),
       ],
     );
   }

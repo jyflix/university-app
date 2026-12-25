@@ -39,7 +39,7 @@ class _MainsPageState extends State<MainsPage> {
     final others = [for (final o in mains.open) if (!off.containsValue(o)) o];
     final first = off.values.firstOrNull;
     return ScenePage(
-      title: 'Mains',
+      title: 'Switches',
       height: 480,
       share: .6,
       picture: 236,
@@ -58,6 +58,7 @@ class _MainsPageState extends State<MainsPage> {
         ChoiceWrap<String>(scroll: true, options: {for (final id in OutageStore.concerns.keys) id: University.place(id).name}, isOn: (id) => id == _place, onTap: (id) => setState(() => _place = id)),
         for (final o in off.values)
           CampusRow(
+            key: ValueKey(o.id),
             leading: GlyphDisc(o.supply.icon, fill: context.hues.warnWash, ink: context.hues.warn),
             title: '${o.supply.label} back at ${Fmt.time(o.until)}',
             sub: o.why,
@@ -68,6 +69,7 @@ class _MainsPageState extends State<MainsPage> {
         if (others.isNotEmpty) const SectionHead('Elsewhere and later'),
         for (final (i, o) in others.indexed)
           CampusRow(
+            key: ValueKey(o.id),
             leading: GlyphDisc(o.supply.icon),
             title: '${o.supply.gone}, ${University.place(o.placeId).name}',
             sub: '${o.isAhead(now) ? '${Fmt.day(o.from, now)}, ${Fmt.timeShort(o.from)} to' : 'Until'} ${Fmt.time(o.until)}. ${o.why}',

@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
 import '../../../core/core.dart';
-import '../words.dart';
 import 'plant_brush.dart';
 import 'plant_look.dart';
+import 'words.dart';
 
 /// Somebody's plant in its pot, small, for lists.
 class PlantThumb extends StatelessWidget {

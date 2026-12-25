@@ -1,7 +1,7 @@
 import '../../../core/core.dart';
-import '../plant/plant_look.dart';
-import '../plant/plant_picture.dart';
-import '../words.dart';
+import '../../shared/applicants/plant_look.dart';
+import '../../shared/applicants/plant_picture.dart';
+import '../../shared/applicants/words.dart';
 
 /// One buff folder standing in the drawer. The next one leans against it, so
 /// only its tab and the top of its front can be seen. It lifts under the

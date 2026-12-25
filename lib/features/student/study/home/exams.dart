@@ -1,7 +1,7 @@
 import '../../../../core/core.dart';
 
-/// The exams ahead: the next one on a tear-off calendar, the rest as a list,
-/// and the hall ticket that gets you in.
+/// The next exam on a tear-off calendar, and the hall ticket that gets you
+/// into all of them.
 class ExamSection extends StatelessWidget {
   const ExamSection({super.key});
 
@@ -32,19 +32,7 @@ class ExamSection extends StatelessWidget {
           ]),
         ),
       ]),
-      const SizedBox(height: 18),
-      for (final e in exams.skip(1))
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 11),
-          decoration: BoxDecoration(border: Border(top: BorderSide(color: h.line))),
-          child: Row(children: [
-            SizedBox(width: MediaQuery.textScalerOf(context).scale(62), child: Text(Fmt.dayMonth(e.start), style: T.figureSmall.size(17).tint(h.ink))),
-            Expanded(child: Text(table.course(e.code).name, style: T.body.weight(540))),
-            const SizedBox(width: 10),
-            if (marks.maySit(me.id, e.code)) Text('Seat ${e.seat}', style: T.figureSmall.tint(h.inkSoft)) else const Pill('Not yet', tone: PillTone.warn, icon: Icons.lock_rounded),
-          ]),
-        ),
-      const SizedBox(height: 8),
+      const SizedBox(height: 20),
       Builder(
         builder: (slip) => Press(
           onTap: () => slip.pushPaper(const HallTicketPage(), paper: Paper.white),

@@ -111,7 +111,8 @@ class _CampusButtonState extends State<CampusButton> {
                   SizedBox(width: small ? 7 : 9),
                 ],
                 Flexible(
-                  child: Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: T.style(size, 660, width: 102 + 9 * t, height: 1.12).tint(ink)),
+                  // No wider than its longer line, so an icon stays beside it.
+                  child: Text(label, maxLines: 2, textAlign: TextAlign.center, textWidthBasis: TextWidthBasis.longestLine, overflow: TextOverflow.ellipsis, style: T.style(size, 660, width: 102 + 9 * t, height: 1.12).tint(ink)),
                 ),
               ],
             ),

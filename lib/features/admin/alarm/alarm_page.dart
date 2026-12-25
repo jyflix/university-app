@@ -109,7 +109,7 @@ class _AlarmPageState extends State<AlarmPage> {
       Text(students == 0 ? 'Every student has answered.' : '${Fmt.plural(students, 'student')} did not answer yet.', style: T.body.tint(h.inkSoft)),
       if (missing.isNotEmpty) SectionHead('Staff without an answer, ${missing.length}'),
       for (final (i, p) in missing.take(8).indexed)
-        CampusRow(leading: FaceAvatar.of(p), title: p.styled, sub: p.title, rule: i < missing.length - 1 && i < 7, onTap: () => context.showPerson(p), trailing: RoundButton(Icons.call_rounded, label: 'Call ${p.first}', onTap: () => context.call(p))),
+        CampusRow(key: ValueKey(p.id), leading: FaceAvatar.of(p), title: p.styled, sub: p.title, rule: i < missing.length - 1 && i < 7, onTap: () => context.showPerson(p), trailing: RoundButton(Icons.call_rounded, label: 'Call ${p.first}', onTap: () => context.call(p))),
     ];
   }
 }

@@ -68,7 +68,7 @@ class _ClassesPageState extends State<ClassesPage> {
         ),
         SectionHead(looking ? 'Found, ${found.length}' : Fmt.day(_day, now)),
         if (found.isEmpty) Text('Nothing here goes by that name ${Fmt.onDay(_day, now)}.', style: T.body.tint(h.inkSoft)),
-        for (final (i, s) in found.indexed) _ClassRow(s, now: now, rule: i < found.length - 1),
+        for (final (i, s) in found.indexed) _ClassRow(s, key: ValueKey(s.id), now: now, rule: i < found.length - 1),
       ],
     ]);
   }
@@ -86,7 +86,7 @@ class _ClassesPageState extends State<ClassesPage> {
 }
 
 class _ClassRow extends StatelessWidget {
-  const _ClassRow(this.s, {required this.now, required this.rule});
+  const _ClassRow(this.s, {super.key, required this.now, required this.rule});
   final ClassSession s;
   final DateTime now;
   final bool rule;

@@ -20,7 +20,7 @@ class _PassPageState extends State<PassPage> {
   @override
   Widget build(BuildContext context) {
     final pass = context.watch<OutpassStore>().all.where((p) => p.id == widget.id).firstOrNull;
-    if (pass == null) return const GonePage(title: 'No such slip', line: 'This outpass is not in the book any more.', action: 'All slips', link: AppLink(LinkKind.outpass));
+    if (pass == null) return const GonePage(title: 'Outpass', line: 'This pass is not in the book any more.', action: 'See all slips', link: AppLink(LinkKind.outpass));
     if (pass.status == PassStatus.consented) _desk = true;
     if (pass.status == PassStatus.requested && pass.kind == PassKind.urgent) _desk = true;
     final stamped = pass.status == PassStatus.approved;

@@ -31,6 +31,7 @@ class InboxPage extends StatelessWidget {
             ),
           for (final (n, MapEntry(key: day, value: items)) in days.entries.indexed) ...[
             Padding(
+              key: ValueKey(day),
               padding: const EdgeInsets.symmetric(horizontal: 6),
               child: SectionHead(
                 Fmt.day(day, now),

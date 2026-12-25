@@ -1,9 +1,9 @@
 import '../../../core/core.dart';
+import '../../shared/applicants/plant_picture.dart';
+import '../../shared/applicants/words.dart';
 import '../file/file_page.dart';
 import '../file/offer_page.dart';
 import '../files/files_page.dart';
-import '../plant/plant_picture.dart';
-import '../words.dart';
 import 'beds.dart';
 import 'greenhouse.dart';
 import 'greenhouse_light.dart';
@@ -152,6 +152,7 @@ class _GardenPageState extends State<GardenPage> {
       if (upstairs.isNotEmpty) SectionHead('With $registrar for the seal'),
       for (final (i, a) in upstairs.indexed)
         CampusRow(
+          key: ValueKey('upstairs ${a.id}'),
           leading: PlantThumb(a),
           title: a.name,
           sub: 'Signed ${Fmt.dayTimeIn(a.signedAt!, now)}',
@@ -162,6 +163,7 @@ class _GardenPageState extends State<GardenPage> {
       if (soon.isNotEmpty) SectionHead('Interviews', action: 'All files', onAction: () => context.push(const FilesPage())),
       for (final (i, a) in soon.indexed)
         CampusRow(
+          key: ValueKey('soon ${a.id}'),
           leading: _TimeBlock(a.interviewAt!, now),
           title: a.name,
           sub: '${store.programme(a.programmeId).short}. Entrance score ${a.score}.',
@@ -171,6 +173,7 @@ class _GardenPageState extends State<GardenPage> {
       if (stuck.isNotEmpty) SectionHead('Thirsty', action: dry.length > 1 ? 'Remind all ${dry.length}' : null, onAction: () => _remindAll(dry)),
       for (final (i, a) in stuck.take(shown).indexed)
         CampusRow(
+          key: ValueKey('thirsty ${a.id}'),
           leading: PlantThumb(a),
           title: a.name,
           sub: a.remindedToday(now) ? '${a.need}. Reminded today.' : a.need,

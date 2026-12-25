@@ -83,8 +83,8 @@ void main() {
     j.sees('of 1 is in. The other 73 have paper tickets.');
     await j.tap('Tear off the stub', then: 2200);
     j
-      ..sees('Ira is in')
       ..sees('Everyone is in')
+      ..sees('Inside')
       ..misses('Tear off the stub');
     await j.become(Role.student);
     await j.mail('You are in');

@@ -53,7 +53,7 @@ class WorkSection extends StatelessWidget {
     final away = [for (final a in all) if (store.stateOf(a, me.id) == WorkState.submitted) a];
     final back = [for (final a in all.reversed) if (store.stateOf(a, me.id) == WorkState.marked) a];
     final list = [...open.take(3), ...away.take(1), ...back.take(1)];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       SectionHead('Work', action: 'All work', onAction: () => context.openLink(const AppLink(LinkKind.work))),
       if (list.isEmpty) Text('Nothing set yet. New work lands here.', style: T.body.tint(context.hues.inkSoft)),
       for (final (i, a) in list.indexed) Appear(key: ValueKey(a.id), index: i, child: WorkRow(a, rule: i < list.length - 1)),
@@ -72,7 +72,7 @@ class WorkPage extends StatelessWidget {
     final all = store.forSection(me.section!);
     List<Assignment> of(WorkState s) => [for (final a in all) if (store.stateOf(a, me.id) == s) a];
     final open = store.toHandIn(me), late = of(WorkState.late).length;
-    Widget part(String title, List<Assignment> list) => Column(children: [
+    Widget part(String title, List<Assignment> list) => GlideColumn(key: ValueKey(title), children: [
           SectionHead(title),
           for (final (i, a) in list.indexed) WorkRow(a, key: ValueKey(a.id), rule: i < list.length - 1),
         ]);

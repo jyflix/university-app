@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import '../../../core/core.dart';
-import '../plant/plant_brush.dart';
+import '../../shared/applicants/plant_brush.dart';
 import '../plant/pot_motion.dart';
 
 /// Part of the bench where everybody is at the same stage.

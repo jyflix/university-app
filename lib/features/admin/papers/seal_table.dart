@@ -36,7 +36,7 @@ class SealTable extends StatefulWidget {
 }
 
 class _SealTableState extends State<SealTable> with TickerProviderStateMixin {
-  late final _down = AnimationController(vsync: this, duration: const Duration(milliseconds: 1700), reverseDuration: const Duration(milliseconds: 420))..addListener(_feel);
+  late final _down = AnimationController(vsync: this, duration: const Duration(milliseconds: 1700), reverseDuration: const Duration(milliseconds: 420), animationBehavior: AnimationBehavior.preserve)..addListener(_feel);
   late final _away = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
   final _seal = GlobalKey();
   bool _holding = false;

@@ -56,6 +56,7 @@ class WorkPage extends StatelessWidget {
           const SectionHead('Marks'),
           for (final (i, s) in marked.indexed)
             CampusRow(
+              key: ValueKey(s.studentId),
               leading: FaceAvatar.of(context.campus.people.byId(s.studentId), size: 40),
               title: context.campus.people.byId(s.studentId).name,
               sub: s.feedback,

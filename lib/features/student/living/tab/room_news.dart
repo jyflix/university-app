@@ -64,7 +64,7 @@ RoomLook lookAtRoom(BuildContext context, DateTime now) {
 Job? openRepair(JobStore jobs, Person me) => jobs.raisedBy(me.id).where((j) => j.open).lastOrNull;
 
 String _dueTag(Invoice bill, DateTime now) => switch (daysBetween(now, bill.due)) {
-      < 0 => 'Overdue',
+      < 0 => 'Late',
       0 => 'Due today',
       1 => 'Tomorrow',
       final d => '$d days left',

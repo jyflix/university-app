@@ -23,6 +23,7 @@ class ShelfPage extends StatelessWidget {
         if (done.isNotEmpty) const SectionHead('Handed over'),
         for (final p in done.take(12))
           CampusRow(
+            key: ValueKey(p.id),
             leading: FaceAvatar.of(context.campus.people.byId(p.personId)),
             title: context.campus.people.byId(p.personId).name,
             sub: '${p.carrier}, ${Fmt.dayTimeIn(p.collectedAt!, now)}',

@@ -70,48 +70,38 @@ class _BillsPageState extends State<BillsPage> {
       title: 'Bills',
       lead: '${Fmt.rupeesShort(finance.billed)} billed this semester, ${Fmt.percent(finance.collectedShare)} of it is in.',
       actions: [RoundButton(Icons.post_add_rounded, label: 'Write a bill', onTap: () => context.push(const BillForm()))],
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-          sliver: SliverList.list(children: [
-            const SizedBox(height: 4),
-            SplitBar(parts: [('In', finance.collected, h.bloom), ('Due', due, h.tone(1)), ('Late', late, h.bad)], format: (n) => Fmt.rupeesShort(n.round())),
-            const SizedBox(height: 20),
-            SearchField(hint: 'Student or kind of bill', onChanged: (v) => setState(() => _query = v.trim())),
-            Fold(
-              open: _query.isEmpty,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: ChoiceBar<BillFilter>(
-                  options: {for (final f in BillFilter.values) f: f.label},
-                  value: _filter,
-                  counts: {for (final f in BillFilter.values) f: all.where((i) => f.has(i, now)).length},
-                  onChanged: (f) => setState(() => _filter = f),
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            if (pages.isEmpty)
-              _query.isEmpty
-                  ? switch (_filter) {
-                      BillFilter.due => const EmptyState(title: 'Nothing is due', line: 'New bills land here until their day comes.', compact: true),
-                      BillFilter.late => const EmptyState(title: 'Nobody is late', line: 'Bills move here the day after they were due.', compact: true),
-                      BillFilter.paid => const EmptyState(title: 'Nothing is paid yet', line: 'Paid bills keep their receipt here.', compact: true),
-                    }
-                  : EmptyState(title: 'No bill for “$_query”', line: 'Try a first name, or “mess”.', compact: true),
-          ]),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-          sliver: SliverList.builder(
-            itemCount: pages.length,
-            itemBuilder: (context, i) => Padding(
-              key: ValueKey('$_filter ${pages[i].$1}'),
-              padding: const EdgeInsets.only(bottom: 18),
-              child: _LedgerPage(title: pages[i].$1, bills: pages[i].$2, now: now),
+      children: [
+        const SizedBox(height: 4),
+        SplitBar(parts: [('In', finance.collected, h.bloom), ('Due', due, h.tone(1)), ('Late', late, h.bad)], format: (n) => Fmt.rupeesShort(n.round())),
+        const SizedBox(height: 20),
+        SearchField(hint: 'Student or kind of bill', onChanged: (v) => setState(() => _query = v.trim())),
+        Fold(
+          open: _query.isEmpty,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: ChoiceBar<BillFilter>(
+              options: {for (final f in BillFilter.values) f: f.label},
+              value: _filter,
+              counts: {for (final f in BillFilter.values) f: all.where((i) => f.has(i, now)).length},
+              onChanged: (f) => setState(() => _filter = f),
             ),
           ),
         ),
+        const SizedBox(height: 18),
+        if (pages.isEmpty)
+          _query.isEmpty
+              ? switch (_filter) {
+                  BillFilter.due => const EmptyState(title: 'Nothing is due', line: 'New bills land here until their day comes.', compact: true),
+                  BillFilter.late => const EmptyState(title: 'Nobody is late', line: 'Bills move here the day after they were due.', compact: true),
+                  BillFilter.paid => const EmptyState(title: 'Nothing is paid yet', line: 'Paid bills keep their receipt here.', compact: true),
+                }
+              : EmptyState(title: 'No bill for “$_query”', line: 'Try a first name, or “mess”.', compact: true),
+        for (final (title, bills) in pages)
+          Padding(
+            key: ValueKey('$_filter $title'),
+            padding: const EdgeInsets.only(bottom: 18),
+            child: _LedgerPage(title: title, bills: bills, now: now),
+          ),
       ],
     );
   }
@@ -130,14 +120,17 @@ class _LedgerPage extends StatelessWidget {
         lift: .6,
         bottom: SlipEdge.cut,
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-            Expanded(child: Text(title, style: T.heading.tint(Hues.slipInk))),
-            Text(Fmt.rupees(bills.fold(0, (s, i) => s + i.amount)), style: T.figure.size(19).tint(Hues.slipInk)),
+        // The paper follows its lines.
+        child: Resize(
+          child: GlideColumn(children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+              Expanded(child: Text(title, style: T.heading.tint(Hues.slipInk))),
+              Text(Fmt.rupees(bills.fold(0, (s, i) => s + i.amount)), style: T.figure.size(19).tint(Hues.slipInk)),
+            ]),
+            const SizedBox(height: 6),
+            for (final b in bills) Column(key: ValueKey(b.id), children: [const DottedRule(), _Line(b, now)]),
           ]),
-          const SizedBox(height: 6),
-          for (final b in bills) ...[const DottedRule(), _Line(b, now)],
-        ]),
+        ),
       );
 }
 

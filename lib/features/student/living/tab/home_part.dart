@@ -46,6 +46,7 @@ class MoneyPart extends StatelessWidget {
       if (bills.isNotEmpty) const SizedBox(height: 20),
       for (final b in bills.take(2))
         Padding(
+          key: ValueKey(b.id),
           padding: const EdgeInsets.only(bottom: 12),
           child: Press(
             onTap: () => context.openLink(AppLink(LinkKind.invoice, b.id)),

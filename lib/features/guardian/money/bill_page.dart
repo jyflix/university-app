@@ -90,7 +90,7 @@ class _BillPageState extends State<BillPage> {
     final paid = bill.status == InvoiceStatus.paid;
     final accounts = context.campus.people.persona(Role.accounts);
     return CampusPage(
-      title: due ? (bill.overdue(now) ? 'Overdue' : 'To pay') : (paid ? 'Paid' : 'Nothing to pay'),
+      title: due ? (bill.overdue(now) ? 'Late' : 'To pay') : (paid ? 'Paid' : 'Nothing to pay'),
       controller: _scroll,
       footer: due || _fresh ? Resize(alignment: Alignment.bottomCenter, child: Swap(child: _action(bill))) : null,
       children: [
@@ -158,12 +158,13 @@ class PaidThisYear extends StatelessWidget {
     final now = context.watchNow();
     final paid = [for (final i in context.watch<FinanceStore>().of(studentId)) if (i.status == InvoiceStatus.paid && now.difference(i.paidAt!).inDays < 365) i]..sort((a, b) => b.paidAt!.compareTo(a.paidAt!));
     if (paid.isEmpty) return const SizedBox.shrink();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       const SectionHead('Paid this year'),
       RollingNumber(paid.fold(0, (s, i) => s + i.amount), prefix: '₹', style: T.figureLarge.tint(context.hues.ink)),
       const SizedBox(height: 6),
       for (final i in paid)
         CampusRow(
+          key: ValueKey(i.id),
           title: i.title,
           sub: '${Fmt.dayMonth(i.paidAt!)}${i.how.isEmpty ? '' : ',${i.how}'}',
           trailing: Text(Fmt.rupees(i.amount), style: T.figureSmall.size(17)),
@@ -186,7 +187,7 @@ class BillList extends StatelessWidget {
     final sum = due.fold(0, (s, i) => s + i.amount);
     return CampusPage(title: 'Bills', lead: due.isEmpty ? null : '${Fmt.rupees(sum)} to pay. The first is due\u00A0${Fmt.dayIn(due.first.due, now)}.', children: [
       if (due.isEmpty) EmptyState(title: 'All paid', line: 'New bills for ${ward.first} land here.', compact: true),
-      for (final b in due) Padding(padding: const EdgeInsets.only(top: 12), child: BillSlip(b)),
+      for (final b in due) Padding(key: ValueKey(b.id), padding: const EdgeInsets.only(top: 12), child: BillSlip(b)),
       PaidThisYear(ward.id),
     ]);
   }

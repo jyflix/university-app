@@ -1,5 +1,7 @@
 import 'package:campus/core/core.dart';
 import 'package:campus/features/cafeteria/rail/order_row.dart';
+import 'package:campus/features/security/rounds/plan_layout.dart';
+import 'package:campus/features/security/rounds/torch_walk.dart';
 import 'package:campus/features/student/living/canteen/dish_rating.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -235,7 +237,7 @@ void main() {
     await j.tap('Done');
     await j.tap('Tear off the pass', then: 2000);
     await j.tap('Send the pass', then: 2200);
-    j.sees('Asha has the pass');
+    j.sees('Pass sent');
 
     await j.become(Role.security);
     expect(j.badge('Visitors'), 2);
@@ -335,7 +337,8 @@ void main() {
     j.sees('Banyan Block next');
     await j.tap('Tag Banyan Block', then: 1600);
     // The torch goes on to the library.
-    final torch = await tester.startGesture(const Offset(300, 305));
+    final walk = tester.widget<TorchWalk>(find.byType(TorchWalk)), room = tester.getRect(find.byType(TorchWalk));
+    final torch = await tester.startGesture(room.topLeft + PlanLayout(room.size, walk.clear, const []).at('library'));
     await j.wait(1200);
     await torch.up();
     await j.wait(1600);

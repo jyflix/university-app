@@ -47,36 +47,27 @@ class _ResidentsPageState extends State<ResidentsPage> {
     }
     return CampusPage(
       title: 'Residents',
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-          sliver: SliverList.list(children: [
-            SearchField(hint: 'Name, room or phone', controller: _search, onChanged: (_) => setState(() {})),
-            const SizedBox(height: 14),
-            ChoiceWrap(
-              scroll: true,
-              options: {0: 'All floors', for (var f = 1; f <= HostelStore.floors; f++) f: HostelStore.floorName(f)},
-              isOn: (f) => f == _floor,
-              onTap: (f) => setState(() => _floor = f),
-            ),
-            if (floors.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyState(title: 'Nobody by that name', line: 'Try a room number, like 304, or fewer letters.', action: 'Show everyone', onAction: _everyone)),
-          ]),
+      children: [
+        SearchField(hint: 'Name, room or phone', controller: _search, onChanged: (_) => setState(() {})),
+        const SizedBox(height: 14),
+        ChoiceWrap(
+          scroll: true,
+          options: {0: 'All floors', for (var f = 1; f <= HostelStore.floors; f++) f: HostelStore.floorName(f)},
+          isOn: (f) => f == _floor,
+          onTap: (f) => setState(() => _floor = f),
         ),
-        for (final MapEntry(key: floor, value: people) in floors.entries)
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-            sliver: SliverList.builder(
-              itemCount: people.length + 1,
-              itemBuilder: (context, i) => i == 0 ? SectionHead(HostelStore.floorName(floor), trailing: Text('${people.length}', style: T.figureSmall.tint(context.hues.inkSoft))) : _Row(people[i - 1], first: i == 1 || people[i - 2].room != people[i - 1].room, rule: i < people.length),
-            ),
-          ),
+        if (floors.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyState(title: 'Nobody by that name', line: 'Try a room number, like 304, or fewer letters.', action: 'Show everyone', onAction: _everyone)),
+        for (final MapEntry(key: floor, value: people) in floors.entries) ...[
+          SectionHead(HostelStore.floorName(floor), trailing: Text('${people.length}', style: T.figureSmall.tint(context.hues.inkSoft))),
+          for (final (i, p) in people.indexed) _Row(p, key: ValueKey(p.id), first: i == 0 || people[i - 1].room != p.room, rule: i < people.length - 1),
+        ],
       ],
     );
   }
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.person, {required this.first, required this.rule});
+  const _Row(this.person, {super.key, required this.first, required this.rule});
   final Person person;
 
   /// First of the room: the number is written once.

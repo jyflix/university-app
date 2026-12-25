@@ -84,15 +84,15 @@ class LateSlips extends StatelessWidget {
     final late = context.watch<OutpassStore>().late;
     final now = context.watchNow();
     if (late.isEmpty) return const SizedBox.shrink();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       const SectionHead('Late', top: 18),
-      for (final (i, p) in late.indexed) _LateRow(p, late: now.difference(p.backBy), rule: i < late.length - 1),
+      for (final (i, p) in late.indexed) _LateRow(p, key: ValueKey(p.id), late: now.difference(p.backBy), rule: i < late.length - 1),
     ]);
   }
 }
 
 class _LateRow extends StatelessWidget {
-  const _LateRow(this.pass, {required this.late, required this.rule});
+  const _LateRow(this.pass, {super.key, required this.late, required this.rule});
   final Outpass pass;
   final Duration late;
   final bool rule;
@@ -144,20 +144,19 @@ class OutList extends StatelessWidget {
     final now = context.watchNow();
     final out = [for (final p in context.watch<OutpassStore>().withStatus(PassStatus.out)) if (!p.lateAt(now)) p]..sort((a, b) => a.backBy.compareTo(b.backBy));
     if (out.isEmpty) return const SizedBox.shrink();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionHead('Out with a pass'),
+    return GlideColumn(children: [
+      const SectionHead('Out on a pass'),
       for (final (i, p) in out.indexed)
-        Builder(builder: (context) {
-          final who = context.campus.people.byId(p.studentId);
-          return CampusRow(
+        if (context.campus.people.byId(p.studentId) case final who)
+          CampusRow(
+            key: ValueKey(p.id),
             leading: FaceAvatar.of(who, size: 46),
             title: '${who.name}, ${who.room}',
             sub: '${p.destination}, back ${Fmt.by(p.backBy, now)}',
             trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
             onTap: () => context.openLink(AppLink(LinkKind.outpass, p.id)),
             rule: i < out.length - 1,
-          );
-        }),
+          ),
     ]);
   }
 }

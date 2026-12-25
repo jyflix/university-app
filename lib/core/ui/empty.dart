@@ -8,6 +8,7 @@ import '../design/type.dart';
 import '../motion/glide.dart';
 import '../motion/live_paint.dart';
 import 'buttons.dart';
+import 'even_text.dart';
 
 /// Shown where a list has nothing in it: the role's flower, still in bud.
 class EmptyState extends StatelessWidget {
@@ -45,7 +46,7 @@ class EmptyState extends StatelessWidget {
           SizedBox(height: compact ? 10 : 16),
           Text(title, textAlign: TextAlign.center, style: T.heading.tint(h.ink)),
           const SizedBox(height: 5),
-          ConstrainedBox(constraints: const BoxConstraints(maxWidth: 300), child: Text(line, textAlign: TextAlign.center, style: T.body.tint(h.inkSoft))),
+          ConstrainedBox(constraints: const BoxConstraints(maxWidth: 300), child: EvenText(line, align: TextAlign.center, style: T.body.tint(h.inkSoft))),
           if (action != null) ...[const SizedBox(height: 16), CampusButton(action!, onTap: onAction, tone: Tone.quiet, wide: false, small: true)],
         ]),
       ),

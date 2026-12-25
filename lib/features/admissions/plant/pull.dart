@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 
 import '../../../core/core.dart';
-import '../words.dart';
-import 'plant_brush.dart';
+import '../../shared/applicants/plant_brush.dart';
+import '../../shared/applicants/words.dart';
 
 /// A finger that pulls a plant up. The tip of the plant follows it until the
 /// next stage is reached. A file that cannot move on only stretches a little.

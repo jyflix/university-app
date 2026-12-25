@@ -18,7 +18,8 @@ class SosPage extends StatefulWidget {
 }
 
 class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
-  late final _hold = AnimationController(vsync: this, duration: const Duration(seconds: 3));
+  // Three real seconds, also on phones that take animations out.
+  late final _hold = AnimationController(vsync: this, duration: const Duration(seconds: 3), animationBehavior: AnimationBehavior.preserve);
   late final _guess = whereIs(context.campus, context.me);
   late String _place = _guess.place.name;
   String? _what;

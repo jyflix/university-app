@@ -7,7 +7,7 @@ import 'package:campus/features/admissions/file/offer_page.dart';
 import 'package:campus/features/admissions/files/drawer.dart';
 import 'package:campus/features/admissions/files/files_page.dart';
 import 'package:campus/features/admissions/garden/garden_page.dart';
-import 'package:campus/features/admissions/words.dart';
+import 'package:campus/features/shared/applicants/words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
@@ -213,6 +213,6 @@ void main() {
 
   testWidgets('a file that is gone says so', (tester) async {
     await open(tester, const FilePage('ap-gone'));
-    expect(find.text('No such file'), findsOneWidget);
+    expect(find.text('This file is not in the drawer any more.'), findsOneWidget);
   });
 }

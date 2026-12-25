@@ -212,7 +212,7 @@ void main() {
       await tester.tap(find.text('Dark'));
       await settle(tester);
       expect(t.session.look, ThemeMode.dark);
-      await tester.tap(find.text('Haptics'));
+      await tester.tap(find.text('Vibration'));
       await settle(tester);
       expect(t.session.haptics, isFalse);
 

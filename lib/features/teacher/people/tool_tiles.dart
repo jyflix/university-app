@@ -5,12 +5,10 @@ import '../../shared/blackboard/drawing.dart';
 import '../ask/ask_page.dart';
 import '../blackboard/blackboard_page.dart';
 import '../hall/hall_palette.dart';
-import '../word/word_form.dart';
 import 'pick_page.dart';
 
 /// What to do with a class in the room: put someone in the spotlight, ask
-/// everybody at once, draw on the board and keep it for them, or tell them
-/// something.
+/// everybody at once, or draw on the board and keep it for them.
 class ToolTiles extends StatelessWidget {
   const ToolTiles({super.key, required this.section});
   final String section;
@@ -26,17 +24,6 @@ class ToolTiles extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _BoardTile(section),
-        const SizedBox(height: 4),
-        Builder(
-          builder: (row) => CampusRow(
-            leading: const GlyphDisc(Icons.campaign_rounded),
-            title: 'A word to $section',
-            sub: 'It lands in every inbox of the class',
-            trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
-            onTap: () => openClassWord(row, section),
-            rule: false,
-          ),
-        ),
       ]);
 }
 

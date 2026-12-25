@@ -23,7 +23,7 @@ class _GivePageState extends State<GivePage> {
   @override
   Widget build(BuildContext context) {
     final job = context.watch<JobStore>().all.where((j) => j.id == widget.id).firstOrNull;
-    if (job == null) return const GonePage(title: 'No such card', line: 'This job card is not in the box any more.', action: 'All repairs', link: AppLink(LinkKind.job));
+    if (job == null) return const GonePage(title: 'Job card', line: 'This card is not in the box any more.', action: 'See all repairs', link: AppLink(LinkKind.job));
     final c = context.campus;
     final crew = crewOf(c);
     final by = c.people.byId(job.raisedBy), who = c.people.find(job.assigneeId);

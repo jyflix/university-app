@@ -202,7 +202,7 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
     // Orders that just left are still on their way out of the picture.
     final look = <String, TicketLook>{
       for (final o in {...widget.orders, for (final t in _world.tickets) t.order})
-        o.id: (words: TicketWords(o, widget.now, allergy: dangersIn(campus, o.lines.keys, o.personId).isNotEmpty), dishes: dishesOf(campus.canteen, o), done: shouldBeDone(campus.canteen, o, widget.now)),
+        o.id: (words: TicketWords(o, widget.now, allergy: dangersIn(campus, o.lines.keys, o.personId).isNotEmpty), dishes: dishesOf(campus.canteen, o), done: shouldBeDone(campus.canteen, o, widget.now), of: campus.people.find(o.personId)?.face ?? Face(skin: o.token % 5, wear: o.token % 7)),
     };
     return LayoutBuilder(builder: (context, box) {
       final layout = _layout = KitchenLayout(box.biggest, widget.clear);

@@ -100,6 +100,7 @@ class DoctorList extends StatelessWidget {
         else
           for (final v in visits)
             Padding(
+              key: ValueKey(v.id),
               padding: const EdgeInsets.only(bottom: 12),
               child: Press(
                 onTap: () => context.openLink(AppLink(LinkKind.visit, v.id)),

@@ -45,11 +45,11 @@ class _MoneyPageState extends State<MoneyPage> {
         if (bills.isEmpty)
           Text('All paid. The next bill lands here.', style: T.body.tint(context.hues.inkSoft))
         else
-          for (final (i, b) in bills.indexed) Padding(padding: EdgeInsets.only(top: i == 0 ? 2 : 12), child: BillSlip(b)),
-        const SectionHead('This week'),
+          for (final (i, b) in bills.indexed) Padding(key: ValueKey(b.id), padding: EdgeInsets.only(top: i == 0 ? 2 : 12), child: BillSlip(b)),
+        const SectionHead('The last seven days'),
         SpentWeek(ward.id),
         const SizedBox(height: 10),
-        for (final (i, e) in entries.take(3).indexed) EntryRow(e, now: now, rule: i < 2),
+        for (final (i, e) in entries.take(3).indexed) EntryRow(e, key: ObjectKey(e), now: now, rule: i < 2),
         const SizedBox(height: 8),
         CampusButton('Everything in and out', tone: Tone.quiet, onTap: () => context.openLink(const AppLink(LinkKind.wallet))),
         const SectionHead('Daily limit'),
@@ -130,23 +130,19 @@ class _WalletPageState extends State<WalletPage> {
         if (widget.limit) ...[
           const SizedBox(height: 14),
           knob,
-          Resize(
-            child: changed
-                ? const Padding(padding: EdgeInsets.only(top: 18), child: Handoff(to: Role.student, doing: 'to order now', link: AppLink(LinkKind.order)))
-                : const SizedBox(width: double.infinity),
-          ),
+          if (changed) const Padding(padding: EdgeInsets.only(top: 18), child: Handoff(to: Role.student, doing: 'to order now', link: AppLink(LinkKind.order))),
           const SizedBox(height: 28),
         ],
         const SizedBox(height: 6),
         ClipRSuperellipse(borderRadius: BorderRadius.circular(26), child: SizedBox(height: 330, child: PotScene(fill: _fill, hour: now.hour + now.minute / 60, top: 26))),
         SendLine(fill: _fill, ward: ward),
         if (!widget.limit) ...[const SectionHead('Daily limit'), knob],
-        const SectionHead('This week'),
+        const SectionHead('The last seven days'),
         SpentWeek(ward.id),
         if (entries.isEmpty) const EmptyState(title: 'Nothing yet', line: 'What goes in and out shows here.', compact: true),
         for (final d in days.entries) ...[
           SectionHead(Fmt.day(d.key, now)),
-          for (final e in d.value) EntryRow(e, now: now, dated: false, rule: e != d.value.last),
+          for (final e in d.value) EntryRow(e, key: ObjectKey(e), now: now, dated: false, rule: e != d.value.last),
         ],
       ],
     );

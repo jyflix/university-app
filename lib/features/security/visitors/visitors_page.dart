@@ -67,22 +67,14 @@ class _People extends StatelessWidget {
   final String? empty;
 
   @override
-  Widget build(BuildContext context) => Resize(
-        child: guests.isEmpty && empty == null
-            ? const SizedBox(width: double.infinity)
-            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                SectionHead(title),
-                Swap(
-                  alignment: Alignment.topCenter,
-                  child: Column(key: ValueKey([for (final v in guests) v.id].join()), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    if (guests.isEmpty) Text(empty!, style: T.body.tint(context.hues.inkSoft)),
-                    for (final (i, v) in guests.indexed) _row(context, v, rule: i < guests.length - 1),
-                  ]),
-                ),
-              ]),
-      );
+  Widget build(BuildContext context) => GlideColumn(children: [
+        if (guests.isNotEmpty || empty != null) SectionHead(title),
+        if (guests.isEmpty && empty != null) Text(empty!, style: T.body.tint(context.hues.inkSoft)),
+        for (final (i, v) in guests.indexed) _row(context, v, rule: i < guests.length - 1),
+      ]);
 
   Widget _row(BuildContext context, Visitor v, {required bool rule}) => CampusRow(
+        key: ValueKey(v.id),
         leading: FaceAvatar(v.face, size: 44, seed: stableHash(v.id)),
         title: v.name,
         sub: sub(v),
@@ -102,10 +94,11 @@ class _Claimed extends StatelessWidget {
     final things = [for (final f in context.watch<BoardStore>().found) if (f.claimedBy != null && !f.returned) f];
     if (things.isEmpty) return const SizedBox.shrink();
     final people = context.campus.people;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       SectionHead('To hand back', action: 'All lost things', onAction: () => context.openLink(const AppLink(LinkKind.found))),
       for (final (i, f) in things.indexed)
         CampusRow(
+          key: ValueKey(f.id),
           leading: FaceAvatar.of(people.byId(f.claimedBy!)),
           title: f.what,
           sub: '${people.byId(f.claimedBy!).name} says it is theirs',

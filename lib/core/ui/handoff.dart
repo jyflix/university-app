@@ -8,6 +8,7 @@ import '../design/theme.dart';
 import '../design/type.dart';
 import '../face/face_avatar.dart';
 import '../motion/press.dart';
+import 'even_text.dart';
 import 'links.dart';
 
 /// Says whose turn it is, and lets you go and be them. This is how one person
@@ -42,7 +43,7 @@ class Handoff extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Waiting for ${person.styled} $doing', style: T.small.weight(560).tint(h.ink)),
+                EvenText('Waiting for ${person.styled} $doing', style: T.small.weight(560).tint(h.ink)),
                 const SizedBox(height: 2),
                 Text('Open as ${to.label.toLowerCase()}', style: T.label.tint(h.bloomText)),
               ]),

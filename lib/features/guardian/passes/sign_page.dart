@@ -200,7 +200,7 @@ class _Clashes extends StatelessWidget {
       Text(missed.isEmpty ? '$away. No\u00A0classes\u00A0missed' : '$away. ${missed.length}\u00A0${missed.length == 1 ? 'class' : 'classes'}\u00A0missed', style: T.heading),
       const SizedBox(height: 4),
       Text(
-        missed.isEmpty ? 'Nothing on the timetable falls inside this trip.' : missed.take(3).map((s) => '${s.course.name} ${Fmt.dayTimeIn(s.start, now)}').join(', ') + (missed.length > 3 ? ', and ${missed.length - 3} more' : ''),
+        missed.isEmpty ? 'Nothing on the timetable falls inside this trip.' : '${Fmt.list([for (final s in missed.take(3)) '${s.course.name} ${Fmt.at(s.start, now)}', if (missed.length > 3) '${missed.length - 3} more'])}.',
         style: T.body.tint(context.hues.inkSoft),
       ),
       const SizedBox(height: 4),

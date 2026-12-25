@@ -1,6 +1,6 @@
 import '../../../core/core.dart';
+import '../../shared/applicants/plant_look.dart';
 import '../file/file_page.dart';
-import '../plant/plant_look.dart';
 import 'counter_page.dart';
 import 'hall.dart';
 

@@ -28,6 +28,7 @@ class MarkingTab extends StatelessWidget {
         const SectionHead('Work you have set'),
         for (final (i, a) in all.indexed)
           CampusRow(
+            key: ValueKey(a.id),
             title: a.title,
             sub: '${a.section}. ${work.submissions(a.id).length} of ${context.campus.people.section(a.section).length} in${_unmarked(work, a)}',
             trailing: a.due.isAfter(now) ? Pill('Due ${Fmt.dayIn(a.due, now)}', tone: a.due.difference(now).inHours < 48 ? PillTone.warn : PillTone.plain) : Text('Closed', style: T.small.tint(h.inkSoft)),

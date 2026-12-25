@@ -285,7 +285,7 @@ class LibraryStore extends CampusStore {
   BookWish miss({required String title, required String author, required String personId, String why = ''}) {
     final w = BookWish(id: campus.nextId('wish'), title: title, author: author, personId: personId, at: now, why: why);
     wishes.insert(0, w);
-    campus.inbox.sendRole(Role.librarian, glyph: InboxGlyph.book, title: '${campus.people.byId(personId).first} misses a book', body: '$title by $author.', link: w.link);
+    campus.inbox.sendRole(Role.librarian, glyph: InboxGlyph.book, title: '${campus.people.byId(personId).first} asks for a book', body: '$title by $author.', link: w.link);
     commit();
     return w;
   }
@@ -298,7 +298,7 @@ class LibraryStore extends CampusStore {
     campus.inbox.forget(w.link);
     final hold = Hold(book.id, w.personId, now);
     holds.add(hold);
-    campus.inbox.send(to: w.personId, glyph: InboxGlyph.book, title: '${book.title} is here', body: 'You missed it, so the first copy is kept for you at the desk until tomorrow.', link: hold.link);
+    campus.inbox.send(to: w.personId, glyph: InboxGlyph.book, title: '${book.title} is here', body: 'You asked for it, so the first copy is kept for you at the desk until tomorrow.', link: hold.link);
     commit();
   }
 

@@ -1,5 +1,5 @@
 import '../../../core/core.dart';
-import '../words.dart';
+import '../../shared/applicants/words.dart';
 
 /// The file of the plant you have picked: who it is, where it stands, and the
 /// one thing to do next.

@@ -1,5 +1,5 @@
 import '../../../core/core.dart';
-import '../words.dart';
+import '../../shared/applicants/words.dart';
 
 /// When the applicant comes to talk. The day and the hour are picked right on
 /// the page, next to who else is coming that day.

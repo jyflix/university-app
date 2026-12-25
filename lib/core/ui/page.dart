@@ -10,6 +10,7 @@ import '../design/type.dart';
 import '../motion/glide.dart';
 import '../motion/motion.dart';
 import 'buttons.dart';
+import 'even_text.dart';
 import 'inbox_bell.dart';
 import 'me_button.dart';
 import 'page_scroll.dart';
@@ -67,7 +68,7 @@ class CampusPage extends StatelessWidget {
                   if (lead != null)
                     SliverPadding(
                       padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 10),
-                      sliver: SliverToBoxAdapter(child: Text(lead!, style: T.body.size(16).tint(h.inkSoft))),
+                      sliver: SliverToBoxAdapter(child: EvenText(lead!, style: T.body.size(16).tint(h.inkSoft))),
                     ),
                   if (slivers != null) ...slivers! else SliverPadding(padding: EdgeInsets.symmetric(horizontal: gutter), sliver: GlideList(children: children)),
                   _Foot(footer == null ? media.padding.bottom + 32 : 24, least: bar.maxExtent - bar.minExtent),

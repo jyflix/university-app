@@ -63,9 +63,9 @@ void main() {
     await _open(tester, const FilesPage());
     await tester.enterText(find.byType(EditableText), 'Zzz');
     await settle(tester);
-    expect(find.text('No such folder'), findsOneWidget);
+    expect(find.text('Nobody by that name'), findsOneWidget);
     await _tap(tester, find.text('Show everyone'));
-    expect(find.text('No such folder'), findsNothing);
+    expect(find.text('Nobody by that name'), findsNothing);
     expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, isEmpty);
   });
 

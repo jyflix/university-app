@@ -19,12 +19,14 @@ class PapersPage extends StatelessWidget {
       else
         for (final (i, p) in waiting.indexed)
           Padding(
+            key: ValueKey(p.id),
             padding: const EdgeInsets.only(top: 12),
             child: Appear(index: i, child: PaperNote(p, onTap: (sheet) => sheet.openLink(AppLink(LinkKind.paper, p.id)))),
           ),
       if (done.isNotEmpty) const SectionHead('Decided'),
       for (final (i, p) in done.take(20).indexed)
         CampusRow(
+          key: ValueKey(p.id),
           leading: FaceAvatar.of(people.byId(p.studentId)),
           title: people.byId(p.studentId).name,
           sub: '${p.kind.label}, ${Fmt.dayIn(p.decidedAt!, now)}',

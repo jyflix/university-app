@@ -76,6 +76,7 @@ class BookPage extends StatelessWidget {
           const SectionHead('With'),
           for (final l in out)
             CampusRow(
+              key: ValueKey(l.id),
               leading: FaceAvatar.of(campus.people.byId(l.personId)),
               title: campus.people.byId(l.personId).name,
               sub: l.daysLate(now) > 0 ? '${Fmt.plural(l.daysLate(now), 'day')} late' : 'Due ${Fmt.dayIn(l.dueAt, now)}',
@@ -84,22 +85,18 @@ class BookPage extends StatelessWidget {
               onTap: () => context.openLink(AppLink(LinkKind.loan, l.id)),
             ),
         ],
-        Resize(
-          child: Column(children: [
-            if (queue.isEmpty) const SizedBox(width: double.infinity) else SectionHead('Waiting', action: ready.isEmpty ? null : 'Add someone', onAction: () => _add(context, book)),
-            for (final o in queue)
-              if (campus.people.byId(o.personId) case final who)
-                CampusRow(
-                  key: ValueKey(who.id),
-                  leading: FaceAvatar.of(who),
-                  title: who.name,
-                  sub: '${holdLine(campus, o)}. Asked ${Fmt.dayIn(o.at, now)}.',
-                  trailing: RoundButton(Icons.close_rounded, label: 'Take ${who.first} off the queue', fill: Colors.transparent, onTap: () => unawaited(_drop(context, book, who))),
-                  rule: o != queue.last,
-                  onTap: () => context.showPerson(who),
-                ),
-          ]),
-        ),
+        if (queue.isNotEmpty) SectionHead('Waiting', action: ready.isEmpty ? null : 'Add someone', onAction: () => _add(context, book)),
+        for (final o in queue)
+          if (campus.people.byId(o.personId) case final who)
+            CampusRow(
+              key: ValueKey(who.id),
+              leading: FaceAvatar.of(who),
+              title: who.name,
+              sub: '${holdLine(campus, o)}. Asked ${Fmt.dayIn(o.at, now)}.',
+              trailing: RoundButton(Icons.close_rounded, label: 'Take ${who.first} off the queue', fill: Colors.transparent, onTap: () => unawaited(_drop(context, book, who))),
+              rule: o != queue.last,
+              onTap: () => context.showPerson(who),
+            ),
         if (out.isEmpty && queue.isEmpty) Padding(padding: const EdgeInsets.only(top: 18), child: Text(before == 0 ? 'Nobody has taken it home yet.' : 'Nobody has it now. It has been lent ${before == 1 ? 'once' : '$before times'} before.', style: T.body.tint(h.inkSoft))),
       ],
     );

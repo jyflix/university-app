@@ -23,12 +23,13 @@ class _PickPersonState extends State<PickPerson> {
         if (q.isEmpty ? p.id == widget.picked?.id || Cast.byRole.containsValue(p.id) : p.answersTo(q)) p,
     ].take(5).toList();
     final h = context.hues;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       SearchField(hint: widget.hint, onChanged: (v) => setState(() => _query = v)),
       const SizedBox(height: 6),
       if (hits.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Text('Nobody on campus fits “${_query.trim()}”.', style: T.body.tint(h.inkSoft))),
       for (final p in hits)
         CampusRow(
+          key: ValueKey(p.id),
           leading: FaceAvatar.of(p, size: 40),
           title: p.styled,
           sub: p.room == null ? p.title : '${p.title}, room ${p.room}',

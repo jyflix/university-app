@@ -1,7 +1,16 @@
+import 'dart:io';
+
 import 'package:campus/core/core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'shots.dart';
+
+/// Who holds the phone, so that every journey can be walked by somebody who
+/// wants things to stand still, reads in the dark or needs large letters:
+/// `LOOK=calm,dark,small`. With `still` it is the phone that takes the
+/// animations out, which Android does by running them twenty times as fast.
+/// Other tests know `calm` only.
+final looks = {...?Platform.environment['LOOK']?.split(',')};
 
 /// A campus for tests: a fixed Tuesday, nothing saved to disk.
 ({Campus campus, Session session}) testCampus({DateTime? at, Role? role}) {
@@ -22,7 +31,7 @@ Widget stage({required Campus campus, required Session session, required Widget 
           debugShowCheckedModeBanner: false,
           theme: campusTheme(session.role, brightness),
           builder: (context, page) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(disableAnimations: calm, textScaler: TextScaler.linear(textScale)),
+            data: MediaQuery.of(context).copyWith(disableAnimations: calm || looks.contains('calm'), textScaler: TextScaler.linear(textScale)),
             child: Ambient(child: LinkScope(open: onLink ?? (_, _) {}, child: Material(type: MaterialType.transparency, child: ToastHost(person: session.me, child: page!)))),
           ),
           home: child,

@@ -86,7 +86,7 @@ void main() {
     await tester.tap(find.text('Ask for a repair'));
     await settle(tester);
     await shoot(tester, 'jobform_0', dpr: 1.2);
-    for (final k in ['Power', 'Furniture', 'Wi-Fi', 'Cleaning', 'Door, other']) {
+    for (final k in ['Power', 'Furniture', 'Wi-Fi', 'Cleaning', 'Door or other']) {
       await tester.tap(find.text(k));
       await settle(tester, const Duration(seconds: 1));
       await shoot(tester, 'part_$k', dpr: 1);

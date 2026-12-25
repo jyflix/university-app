@@ -106,7 +106,7 @@ class _Holds extends StatelessWidget {
     final mine = [for (final h in library.holds) if (h.personId == context.me.id) h];
     final wishes = [for (final w in library.wishes) if (w.personId == context.me.id) w];
     if (mine.isEmpty && wishes.isEmpty) return const SizedBox.shrink();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       const SectionHead('Asked for', top: 22),
       for (final h in mine)
         Padding(
@@ -149,13 +149,14 @@ class _Loans extends StatelessWidget {
   Widget build(BuildContext context) {
     final library = context.watch<LibraryStore>();
     final loans = library.openLoansOf(context.me.id)..sort((a, b) => a.dueAt.compareTo(b.dueAt));
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       const SectionHead('With you', top: 22),
       if (loans.isEmpty)
         const EmptyState(compact: true, title: 'No books at home', line: 'Pull one off the shelf and keep it. The slip lands here.')
       else ...[
         for (final (i, l) in loans.indexed)
           Appear(
+            key: ValueKey(l.id),
             index: i,
             child: Padding(
               padding: const EdgeInsets.only(bottom: 14),
@@ -189,10 +190,11 @@ class _Before extends StatelessWidget {
     final library = context.watch<LibraryStore>();
     final past = [for (final l in library.of(context.me.id)) if (!l.out) l]..sort((a, b) => b.returnedAt!.compareTo(a.returnedAt!));
     if (past.isEmpty) return const SizedBox.shrink();
-    return Column(children: [
+    return GlideColumn(children: [
       const SectionHead('Read before'),
       for (final (i, l) in past.indexed)
         CampusRow(
+          key: ValueKey(l.id),
           leading: BookThumb(library.book(l.bookId)),
           title: library.book(l.bookId).title,
           sub: 'Back on ${Fmt.dayMonth(l.returnedAt!)}, after ${Fmt.plural(daysBetween(l.issuedAt, l.returnedAt!), 'day')}',
@@ -217,19 +219,16 @@ class _Found extends StatelessWidget {
     final library = context.watch<LibraryStore>();
     final list = found ?? ([...all]..sort((a, b) => a.title.compareTo(b.title)));
     final ask = Builder(builder: (button) => CampusButton('Ask the library to get it', icon: Icons.library_add_rounded, tone: Tone.quiet, onTap: () => onMiss(button)));
-    if (list.isEmpty) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
+      if (list.isEmpty) ...[
         const SizedBox(height: 20),
         const EmptyState(compact: true, title: 'Not on these shelves', line: 'Try one word of the title, or the author’s last name.'),
         const SizedBox(height: 16),
-        ask,
-      ]);
-    }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHead(found == null ? 'Every book' : '${Fmt.plural(list.length, 'book')} found', top: 22),
-      for (final (i, b) in list.indexed)
-        _FoundRow(b, free: library.available(b.id), rule: i < list.length - 1, key: ValueKey(b.id)),
-      const SectionHead('Not the one you want?'),
+      ] else ...[
+        SectionHead(found == null ? 'Every book' : '${Fmt.plural(list.length, 'book')} found', top: 22),
+        for (final (i, b) in list.indexed) _FoundRow(b, free: library.available(b.id), rule: i < list.length - 1, key: ValueKey(b.id)),
+        const SectionHead('Not the one you want?'),
+      ],
       ask,
     ]);
   }

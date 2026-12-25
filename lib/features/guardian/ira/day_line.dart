@@ -11,7 +11,7 @@ class DayLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (marks.isEmpty) return Text('Nothing planned, nothing to report. Meals and trips would show here.', style: T.body.tint(context.hues.inkSoft));
-    return Column(children: [
+    return GlideColumn(children: [
       for (final (i, m) in marks.indexed) Appear(key: ValueKey(m.id), index: i, child: _Row(m, first: i == 0, last: i == marks.length - 1, tied: i + 1 < marks.length && marks[i + 1].happened)),
     ]);
   }

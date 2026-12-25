@@ -6,11 +6,11 @@ import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/semantics.dart';
 
 import '../../../core/core.dart';
-import '../plant/plant_brush.dart';
-import '../plant/plant_look.dart';
+import '../../shared/applicants/plant_brush.dart';
+import '../../shared/applicants/plant_look.dart';
+import '../../shared/applicants/words.dart';
 import '../plant/pot_motion.dart';
 import '../plant/pull.dart';
-import '../words.dart';
 import 'bench_plan.dart';
 import 'greenhouse_light.dart';
 import 'house_painter.dart';

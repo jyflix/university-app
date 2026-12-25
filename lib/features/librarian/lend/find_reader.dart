@@ -54,7 +54,7 @@ class _FindReaderState extends State<FindReader> {
       ] else if (found.isEmpty)
         Text('Nobody by that name. Try the class, such as CS-2A.', style: T.body.tint(context.hues.inkSoft))
       else
-        for (final p in found.take(5)) CampusRow(leading: FaceAvatar.of(p), title: p.name, sub: readerLine(campus, p), rule: p != found.take(5).last, onTap: () => widget.onPick(p)),
+        for (final p in found.take(5)) CampusRow(key: ValueKey(p.id), leading: FaceAvatar.of(p), title: p.name, sub: readerLine(campus, p), rule: p != found.take(5).last, onTap: () => widget.onPick(p)),
     ]);
   }
 }

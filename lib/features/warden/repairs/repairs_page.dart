@@ -127,10 +127,11 @@ class _Elsewhere extends StatelessWidget {
   Widget build(BuildContext context) {
     if (jobs.isEmpty) return const SizedBox.shrink();
     String who(Job j) => context.campus.people.find(j.assigneeId)?.first ?? 'The crew';
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       const SectionHead('Elsewhere on campus'),
       for (final (i, j) in jobs.indexed)
         CampusRow(
+          key: ValueKey(j.id),
           leading: SizedBox(width: 56, child: Center(child: ThingPicture(j, height: j.kind.wide > 120 ? 36 : 44))),
           title: j.title,
           sub: '${j.place}. ${switch (j.status) { JobStatus.started => '${who(j)} is on it', JobStatus.done => '${who(j)} fixed it', _ => '${who(j)} has the card' }}',
@@ -151,10 +152,11 @@ class _Rated extends StatelessWidget {
   Widget build(BuildContext context) {
     if (jobs.isEmpty) return const SizedBox.shrink();
     final people = context.campus.people;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       const SectionHead('What people thought'),
       for (final (i, j) in jobs.take(5).indexed)
         CampusRow(
+          key: ValueKey(j.id),
           leading: SizedBox(width: 56, child: Center(child: ThingPicture(j, height: j.kind.wide > 120 ? 36 : 44))),
           title: '${j.title}, ${j.place}',
           sub: '${PetalRating.words[j.rating!]}, says ${people.byId(j.raisedBy).first} about ${people.find(j.assigneeId)?.first ?? 'the crew'}',

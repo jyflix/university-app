@@ -1,5 +1,5 @@
 import '../../../core/core.dart';
-import 'pot.dart';
+import '../../shared/applicants/plant_picture.dart';
 
 /// Everybody who wants to join, by how far they have grown. The registrar
 /// reads the files; the admissions counter moves them.
@@ -22,59 +22,23 @@ class _FilesPageState extends State<FilesPage> {
       for (final a in store.all)
         if (!a.withdrawn && (_stage == null || a.stage == _stage) && finds(_query, '${a.name} ${a.city} ${store.programme(a.programmeId).name}')) a,
     ]..sort((a, b) => a.stage == b.stage ? b.since.compareTo(a.since) : b.stage.index - a.stage.index);
-    return CampusPage(title: 'Applicants', lead: 'Read only. The admissions counter moves the files.', slivers: [
-      SliverPadding(
-        padding: const EdgeInsets.fromLTRB(Gap.page, 6, Gap.page, 8),
-        sliver: SliverList.list(children: [
-          SearchField(hint: 'Name, city or programme', onChanged: (q) => setState(() => _query = q)),
-          const SizedBox(height: 12),
-          ChoiceWrap<Stage?>(options: {null: 'All', for (final s in Stage.values) s: '${s.label} ${store.count(s)}'}, isOn: (s) => s == _stage, onTap: (s) => setState(() => _stage = s), scroll: true),
-        ]),
-      ),
-      if (found.isEmpty)
-        const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(Gap.page), child: EmptyState(title: 'No file like that', line: 'Try another stage or a shorter name.', compact: true)))
-      else
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, 40),
-          sliver: SliverList.builder(
-            itemCount: found.length,
-            itemBuilder: (context, i) {
-              final a = found[i];
-              return CampusRow(
-                leading: FaceAvatar(a.face, seed: stableHash(a.id)),
-                title: a.name,
-                sub: '${store.programme(a.programmeId).short}, from ${a.city}',
-                rule: i < found.length - 1,
-                trailing: PotPicture(a.stage),
-                onTap: () => context.openLink(AppLink(LinkKind.applicant, a.id)),
-              );
-            },
-          ),
+    return CampusPage(title: 'Applicants', lead: 'Read only. The admissions counter moves the files.', children: [
+      const SizedBox(height: 6),
+      SearchField(hint: 'Name, city or programme', onChanged: (q) => setState(() => _query = q)),
+      const SizedBox(height: 12),
+      ChoiceWrap<Stage?>(options: {null: 'All', for (final s in Stage.values) s: '${s.label} ${store.count(s)}'}, isOn: (s) => s == _stage, onTap: (s) => setState(() => _stage = s), scroll: true),
+      const SizedBox(height: 8),
+      if (found.isEmpty) const EmptyState(title: 'No file like that', line: 'Try another stage or a shorter name.', compact: true),
+      for (final (i, a) in found.indexed)
+        CampusRow(
+          key: ValueKey(a.id),
+          leading: FaceAvatar(a.face, seed: stableHash(a.id)),
+          title: a.name,
+          sub: '${store.programme(a.programmeId).short}, from ${a.city}',
+          rule: i < found.length - 1,
+          trailing: Semantics(label: a.stage.label, child: PlantThumb(a)),
+          onTap: () => context.openLink(AppLink(LinkKind.applicant, a.id)),
         ),
     ]);
   }
-}
-
-/// A small pot at the end of a row.
-class PotPicture extends StatelessWidget {
-  const PotPicture(this.stage, {super.key});
-  final Stage stage;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        label: stage.label,
-        child: CustomPaint(size: const Size(40, 52), painter: _PotPainter(stage, context.hues.dark)),
-      );
-}
-
-class _PotPainter extends CustomPainter {
-  _PotPainter(this.stage, this.dark);
-  final Stage stage;
-  final bool dark;
-
-  @override
-  void paint(Canvas canvas, Size size) => paintPot(canvas, Offset(size.width / 2, size.height - 2), 22, stage, on: IndoorLight(night: dark).on);
-
-  @override
-  bool shouldRepaint(_PotPainter old) => old.stage != stage || old.dark != dark;
 }

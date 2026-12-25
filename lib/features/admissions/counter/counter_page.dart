@@ -88,35 +88,22 @@ class _CounterPageState extends State<CounterPage> {
       children: [
         const SizedBox(height: 18),
         CampusButton(queue.isEmpty ? 'Nobody to call' : 'Call number ${queue.first.$1}', icon: Icons.notifications_active_rounded, onTap: queue.isEmpty ? null : _ring),
-        Resize(
-          child: serving == null
-              ? const SizedBox(width: double.infinity)
-              : _AtCounter(serving, why: store.errand!, onDone: _bye),
-        ),
+        if (serving != null) _AtCounter(serving, why: store.errand!, onDone: _bye),
         SectionHead('Waiting', trailing: queue.isEmpty ? null : Text('${queue.length}', style: T.figureSmall.tint(context.hues.inkSoft))),
-        Resize(
-          child: queue.isEmpty
-              ? SizedBox(width: double.infinity, child: Text('The bench is empty. Print a token when someone comes in.', style: T.body.tint(context.hues.inkSoft)))
-              : Column(children: [
-                  for (final (i, (n, why)) in queue.indexed)
-                    CampusRow(
-                      key: ValueKey(n),
-                      leading: TokenStub(n),
-                      title: why,
-                      sub: Errand.of(why)?.line,
-                      trailing: FaceAvatar(faceOf(n), size: 38, seed: n),
-                      rule: i < queue.length - 1,
-                    ),
-                ]),
-        ),
+        if (queue.isEmpty) Text('The bench is empty. Print a token when someone comes in.', style: T.body.tint(context.hues.inkSoft)),
+        for (final (i, (n, why)) in queue.indexed)
+          CampusRow(
+            key: ValueKey(n),
+            leading: TokenStub(n),
+            title: why,
+            sub: Errand.of(why)?.line,
+            trailing: FaceAvatar(faceOf(n), size: 38, seed: n),
+            rule: i < queue.length - 1,
+          ),
         const SectionHead('Print a token'),
         Text('For someone who has just come in.', style: T.body.tint(context.hues.inkSoft)),
         const SizedBox(height: 12),
         ChoiceWrap<Errand>(options: {for (final e in Errand.values) e: e.label}, icons: {for (final e in Errand.values) e: e.icon}, isOn: (_) => false, onTap: _take),
-        const SizedBox(height: 28),
-        Builder(
-          builder: (context) => CampusButton('Write down a new enquiry', tone: Tone.quiet, icon: Icons.edit_note_rounded, onTap: () => context.pushPaper(const EnquiryForm(), paper: Paper.buff)),
-        ),
       ],
     );
   }

@@ -95,7 +95,7 @@ class _AskPageState extends State<AskPage> {
         if (before.isNotEmpty) ...[
           const SectionHead('Asked before'),
           for (final (i, p) in before.indexed)
-            CampusRow(title: p.question, sub: '${Fmt.plural(p.votes.length, 'answer')}, ${Fmt.ago(p.at, now)}', trailing: Icon(Icons.chevron_right_rounded, color: h.inkFaint), onTap: () => context.openLink(AppLink(LinkKind.poll, p.id)), rule: i < before.length - 1),
+            CampusRow(key: ValueKey(p.id), title: p.question, sub: '${Fmt.plural(p.votes.length, 'answer')}, ${Fmt.ago(p.at, now)}', trailing: Icon(Icons.chevron_right_rounded, color: h.inkFaint), onTap: () => context.openLink(AppLink(LinkKind.poll, p.id)), rule: i < before.length - 1),
         ],
       ],
     );

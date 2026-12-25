@@ -28,7 +28,7 @@ class _FindBookState extends State<FindBook> {
     final library = context.watch<LibraryStore>();
     final asked = _query.trim().isNotEmpty;
     final found = library.search(_query);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       SearchField(hint: 'Title, author or shelf', onChanged: (q) => setState(() => _query = q)),
       const SizedBox(height: 12),
       if (!asked)
@@ -38,6 +38,7 @@ class _FindBookState extends State<FindBook> {
       else
         for (final b in found.take(5))
           CampusRow(
+            key: ValueKey(b.id),
             leading: BookThumb(b, height: 54),
             title: b.title,
             sub: '${b.shelf}, ${switch (library.available(b.id)) { 0 => 'every copy is out', final n => '$n of ${b.copies} in' }}',

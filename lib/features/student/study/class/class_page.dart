@@ -40,11 +40,12 @@ class ClassPage extends StatelessWidget {
       if (TimetableStore.attended.contains(c.slot.code)) _Attendance(marks.tally(me.id, c.slot.code), context.hues.tone(c.course.tone)),
       if (open.isNotEmpty) ...[
         const SectionHead('To hand in'),
-        for (final (i, a) in open.indexed) WorkRow(a, rule: i < open.length - 1),
+        for (final (i, a) in open.indexed) WorkRow(a, key: ValueKey(a.id), rule: i < open.length - 1),
       ],
       if (next.isNotEmpty) const SectionHead('Next classes'),
       for (final (i, n) in next.indexed)
         CampusRow(
+          key: ValueKey(n.id),
           title: '${Fmt.day(n.start, now)}, ${Fmt.time(n.start)}',
           sub: n.cancelled ? 'Cancelled' : n.room,
           faint: n.cancelled,

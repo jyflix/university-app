@@ -175,7 +175,11 @@ class _Front extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: ConstrainedBox(
                           constraints: BoxConstraints(maxWidth: r.width - 2),
-                          child: Text(part, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: T.style(12.5, 680, width: 86, height: 1.02).tint(Hues.slipInk)),
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            Text(part, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: T.style(12, 620, width: 86, height: 1.02).tint(Hues.slipInk)),
+                            const SizedBox(height: 1),
+                            Text('$count', style: T.figure.size(18).tint(low ? Hues.stampRed : Hues.slipInk)),
+                          ]),
                         ),
                       ),
                     ),
@@ -191,7 +195,7 @@ class _Front extends StatelessWidget {
 }
 
 /// Where the label sits on a drawer of [size].
-Rect _plate(Size size) => Rect.fromLTRB(10, size.height * .47, size.width - 10, size.height * .82);
+Rect _plate(Size size) => Rect.fromLTRB(10, size.height * .44, size.width - 10, size.height * .84);
 
 /// A pull towards you. Pushing up from a shut drawer scrolls the page.
 class _PullOut extends VerticalDragGestureRecognizer {

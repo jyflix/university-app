@@ -20,7 +20,7 @@ class TorchWalk extends StatefulWidget {
 class _TorchWalkState extends State<TorchWalk> with TickerProviderStateMixin {
   /// Where the light falls while a finger is down.
   final _finger = ValueNotifier<Offset?>(null);
-  late final _hold = AnimationController(vsync: this, duration: const Duration(milliseconds: 850))..addStatusListener(_held);
+  late final _hold = AnimationController(vsync: this, duration: const Duration(milliseconds: 850), animationBehavior: AnimationBehavior.preserve)..addStatusListener(_held);
   late final _walk = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500), value: 1);
 
   /// How far along the loop the guard was and is.

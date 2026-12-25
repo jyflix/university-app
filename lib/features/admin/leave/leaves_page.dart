@@ -21,6 +21,7 @@ class LeavesPage extends StatelessWidget {
       else
         for (final (i, l) in waiting.indexed)
           Padding(
+            key: ValueKey(l.id),
             padding: const EdgeInsets.only(top: 12),
             child: Appear(index: i, child: LeaveNote(l, onTap: (sheet) => sheet.openLink(AppLink(LinkKind.leave, l.id)))),
           ),
@@ -29,6 +30,7 @@ class LeavesPage extends StatelessWidget {
       if (done.isNotEmpty) const SectionHead('Decided'),
       for (final (i, l) in done.take(20).indexed)
         CampusRow(
+          key: ValueKey(l.id),
           leading: FaceAvatar.of(people.byId(l.personId)),
           title: people.byId(l.personId).styled,
           sub: '${l.days == 1 ? Fmt.date(l.from) : '${Fmt.dayMonth(l.from)} to ${Fmt.dayMonth(l.to)}'}, ${l.reason}',

@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import '../../../core/core.dart';
-import '../plant/plant_look.dart';
+import '../../shared/applicants/plant_look.dart';
 
 /// Seats as flower beds. Every seat is a hole in the soil, every enrolment a
 /// flower in it, and an offer that is out keeps its place with a bud.

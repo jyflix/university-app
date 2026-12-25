@@ -58,6 +58,7 @@ class _ClinicPageState extends State<ClinicPage> {
           SectionHead('Earlier', top: visit == null ? 0 : Gap.section),
           for (final (i, v) in past.indexed)
             Padding(
+              key: ValueKey(v.id),
               padding: EdgeInsets.only(bottom: i == past.length - 1 ? 0 : 12),
               child: Press(
                 onTap: () => context.openLink(AppLink(LinkKind.visit, v.id)),

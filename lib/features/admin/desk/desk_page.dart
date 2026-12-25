@@ -77,10 +77,11 @@ class _Lately extends StatelessWidget {
     ]..sort((a, b) => b.at.compareTo(a.at));
     if (done.isEmpty) return const SizedBox.shrink();
     final few = done.take(5).toList();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       const SectionHead('Decided lately'),
       for (final (i, d) in few.indexed)
         CampusRow(
+          key: ValueKey(d.link),
           leading: d.face,
           title: d.name,
           sub: '${d.what}, ${Fmt.ago(d.at, now)}',

@@ -1,4 +1,4 @@
-import '../../core/core.dart';
+import '../../../core/core.dart';
 
 extension StageWords on Stage {
   /// How far a plant has grown, 0 to 4.

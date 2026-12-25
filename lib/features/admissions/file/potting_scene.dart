@@ -2,13 +2,13 @@ import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/semantics.dart';
 
 import '../../../core/core.dart';
+import '../../shared/applicants/plant_brush.dart';
+import '../../shared/applicants/plant_look.dart';
+import '../../shared/applicants/words.dart';
 import '../garden/greenhouse_light.dart';
-import '../plant/plant_brush.dart';
-import '../plant/plant_look.dart';
 import '../plant/pot_brush.dart';
 import '../plant/pot_motion.dart';
 import '../plant/pull.dart';
-import '../words.dart';
 
 /// One plant on the potting table, measured against a garden stake with every
 /// stage marked on it. It is pulled up here just as in the greenhouse.

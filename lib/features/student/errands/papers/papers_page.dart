@@ -35,15 +35,15 @@ class PapersPage extends StatelessWidget {
         ],
         if (open.isNotEmpty) ...[
           const SectionHead('On the way'),
-          for (final (i, p) in open.indexed) Appear(index: i, child: _Letter(p, now)),
+          for (final (i, p) in open.indexed) Appear(key: ValueKey(p.id), index: i, child: _Letter(p, now)),
         ],
         if (sealed.isNotEmpty) ...[
           const SectionHead('Yours to keep'),
-          for (final (i, p) in sealed.indexed) Appear(index: open.length + i, child: _Letter(p, now)),
+          for (final (i, p) in sealed.indexed) Appear(key: ValueKey(p.id), index: open.length + i, child: _Letter(p, now)),
         ],
         if (refused.isNotEmpty) ...[
           const SectionHead('Declined'),
-          for (final (i, p) in refused.indexed) Appear(index: open.length + sealed.length + i, child: _Letter(p, now)),
+          for (final (i, p) in refused.indexed) Appear(key: ValueKey(p.id), index: open.length + sealed.length + i, child: _Letter(p, now)),
         ],
       ],
     );

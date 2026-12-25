@@ -1,7 +1,7 @@
 import '../../../core/core.dart';
-import '../plant/plant_brush.dart';
-import '../plant/plant_look.dart';
-import '../words.dart';
+import '../../shared/applicants/plant_brush.dart';
+import '../../shared/applicants/plant_look.dart';
+import '../../shared/applicants/words.dart';
 
 /// The whole season in one line: how many files stand at each stage. Touch one
 /// to walk there.

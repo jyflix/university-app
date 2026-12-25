@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:campus/core/core.dart';
+import 'package:campus/features/guardian/passes/pen_ink.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/journey.dart';
@@ -12,9 +13,10 @@ import '../support/shots.dart';
 void main() {
   setUpAll(loadFonts);
 
-  /// Writes a name where [on] is, the way a finger does.
-  Future<void> writeName(Journey j, String on) async {
-    final box = j.tester.getRect(find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText() == on));
+  /// Writes a name on the line for it, the way a finger does.
+  Future<void> writeName(Journey j) async {
+    await j.look(find.byType(SignLine));
+    final box = j.tester.getRect(find.text('Sign here with your finger'));
     Offset at(double t) => Offset(box.left + box.width * (.15 + .6 * t), box.top + box.height * (.5 + .22 * math.sin(t * 40)));
     final finger = await j.tester.startGesture(at(0));
     for (var i = 1; i <= 60; i++) {
@@ -54,7 +56,7 @@ void main() {
       await j.mail('Ira asked to go out');
       j.sees('Ira asks to go out');
       j.sees('Civil Lines. Dentist');
-      await writeName(j, 'Sign here with your finger');
+      await writeName(j);
       await j.tap('Sign', then: 2600);
       j.sees('Signed');
       expect(j.campus.outpass.all.first.ink, isNotEmpty);

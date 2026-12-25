@@ -62,7 +62,7 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
   void _look(bool out) {
     final deeds = _deeds.currentContext?.findRenderObject();
     if (!_scroll.hasClients) return;
-    final under = out && deeds != null ? RenderAbstractViewport.of(deeds).getOffsetToReveal(deeds, 1).offset + (1 - _pull.value) * OpenDrawer.depth + 18 : 0.0;
+    final under = out && deeds != null ? Glide.atRest(() => RenderAbstractViewport.of(deeds).getOffsetToReveal(deeds, 1)).offset + (1 - _pull.value) * OpenDrawer.depth + 18 : 0.0;
     final to = math.max(0.0, under);
     if ((to - _scroll.offset).abs() < 1) return;
     context.calm ? _scroll.jumpTo(to) : _scroll.animateTo(to, duration: const Duration(milliseconds: 460), curve: Moves.ease);
@@ -118,25 +118,24 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
             child: _Handling(deeds: _deeds, part: open, count: parts[open] ?? 0, went: wentTo(open, store.all), onChanged: (n) => store.restock(open, n - (parts[open] ?? 0)), onShut: () => _toggle(open)),
           ),
         ],
-        SectionHead('All drawers', key: const ValueKey('all'), top: open == null ? 22 : Gap.section),
-        for (final (i, e) in parts.entries.indexed)
-          CampusRow(
-            // Each keeps its own number when a drawer comes out above them.
-            key: ValueKey(e.key),
-            title: e.key,
-            sub: stockWord(e.value),
-            leading: PartPicture(e.key),
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (e.value <= lowMark) Padding(padding: const EdgeInsets.only(right: 10), child: Icon(Icons.error_rounded, size: 21, color: context.hues.bad)),
-              RollingNumber(e.value, style: T.figure.size(25)),
-            ]),
-            onTap: () => _open == e.key ? _slide(1) : _toggle(e.key),
-            rule: i < parts.length - 1,
-          ),
+        if (low.isNotEmpty) ...[
+          SectionHead('Running low', key: const ValueKey('low'), top: open == null ? 22 : Gap.section),
+          for (final part in low)
+            CampusRow(
+              // Each keeps its own number when a drawer comes out above them.
+              key: ValueKey(part),
+              title: part,
+              sub: switch (wentTo(part, store.all).firstOrNull?.job) { final job? => 'The last one went to ${job.place}', null => 'None went out lately' },
+              leading: PartPicture(part),
+              trailing: RollingNumber(parts[part]!, style: T.figure.size(25)),
+              onTap: () => _open == part ? _slide(1) : _toggle(part),
+              rule: part != low.last,
+            ),
+        ],
         if (notes.isNotEmpty) ...[
           const SectionHead('On your cards this week'),
           for (final (i, j) in notes.indexed)
-            CampusRow(title: j.fixed!, sub: '${j.title}, ${j.place}', onTap: () => context.openLink(AppLink(LinkKind.job, j.id)), rule: i < notes.length - 1),
+            CampusRow(key: ValueKey(j.id), title: j.fixed!, sub: '${j.title}, ${j.place}', onTap: () => context.openLink(AppLink(LinkKind.job, j.id)), rule: i < notes.length - 1),
         ],
       ],
     );

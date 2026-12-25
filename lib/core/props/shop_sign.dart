@@ -6,7 +6,7 @@ import '../core.dart';
 /// the other when they may again. It is the same sign in the kitchen, where it
 /// can be turned, and for whoever is hungry.
 class ShopSign extends StatefulWidget {
-  const ShopSign({super.key, required this.open, required this.back, this.onTurn});
+  const ShopSign({super.key, required this.open, required this.back, this.onTurn, this.small = false});
   final bool open;
 
   /// `Back at 10:35 am`.
@@ -15,7 +15,8 @@ class ShopSign extends StatefulWidget {
   /// Null where it can only be read.
   final VoidCallback? onTurn;
 
-  static const _height = 98.0;
+  /// Beside a line of text. It says only the one word that counts.
+  final bool small;
 
   @override
   State<ShopSign> createState() => _ShopSignState();
@@ -44,7 +45,7 @@ class _ShopSignState extends State<ShopSign> {
             ..setEntry(3, 2, .0012)
             ..rotateZ(swing)
             ..rotateY(math.pi * (front ? turn : turn - 1)),
-          child: _Side(open: front, back: _back),
+          child: _Side(open: front, back: _back, small: widget.small),
         );
       },
     );
@@ -59,26 +60,27 @@ class _ShopSignState extends State<ShopSign> {
 }
 
 class _Side extends StatelessWidget {
-  const _Side({required this.open, required this.back});
+  const _Side({required this.open, required this.back, required this.small});
   final bool open;
   final String back;
+  final bool small;
 
   @override
   Widget build(BuildContext context) {
     final light = IndoorLight.of(context);
     final ink = open ? const Color(0xFF1F5B3A) : const Color(0xFFFFF4E2);
     return SizedBox(
-      height: ShopSign._height,
+      height: small ? 72 : 98,
       width: double.infinity,
       child: CustomPaint(
-        painter: _SignPainter(light, open: open),
+        painter: _SignPainter(light, open: open, small: small),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(26, 32, 26, 6),
+          padding: small ? const EdgeInsets.fromLTRB(13, 24, 13, 5) : const EdgeInsets.fromLTRB(26, 32, 26, 6),
           child: MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.15,
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              FittedBox(fit: BoxFit.scaleDown, child: Text(open ? 'Open' : back, style: T.style(25, 760, width: 106, height: 1.05).tint(light.on(ink)))),
-              FittedBox(fit: BoxFit.scaleDown, child: Text(open ? 'Phones may order' : 'The kitchen is catching up', style: T.small.weight(560).tint(light.on(ink)))),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(open ? 'Open' : back, style: T.style(small ? 21 : 25, 760, width: 106, height: 1.05).tint(light.on(ink)))),
+              if (!small) FittedBox(fit: BoxFit.scaleDown, child: Text(open ? 'Phones may order' : 'The kitchen is catching up', style: T.small.weight(560).tint(light.on(ink)))),
             ]),
           ),
         ),
@@ -88,14 +90,16 @@ class _Side extends StatelessWidget {
 }
 
 class _SignPainter extends CustomPainter {
-  _SignPainter(this.light, {required this.open});
+  _SignPainter(this.light, {required this.open, required this.small});
   final IndoorLight light;
   final bool open;
+  final bool small;
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, x = w / 2, p = Paint();
-    final board = RRect.fromLTRBR(math.max(0, x - 165), 28, math.min(w, x + 165), size.height - 3, const Radius.circular(12));
+    final top = small ? 20.0 : 28.0, hole = small ? 19.0 : 34.0;
+    final board = RRect.fromLTRBR(math.max(0, x - 165), top, math.min(w, x + 165), size.height - 3, Radius.circular(small ? 10 : 12));
     final cord = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2
@@ -103,20 +107,20 @@ class _SignPainter extends CustomPainter {
     canvas
       ..drawPath(
           Path()
-            ..moveTo(board.left + 34, 35)
+            ..moveTo(board.left + hole, top + 7)
             ..lineTo(x, 5)
-            ..lineTo(board.right - 34, 35),
+            ..lineTo(board.right - hole, top + 7),
           cord)
       ..drawRRect(board.shift(const Offset(0, 3)), p..color = const Color(0x33241030))
       ..drawRRect(board, p..color = light.on(open ? const Color(0xFFFFF4E2) : const Color(0xFFB3401F)))
       ..drawRRect(
-          board.deflate(5),
+          board.deflate(small ? 4 : 5),
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.6
             ..color = light.on(open ? const Color(0xFF2F8A57) : const Color(0xFFF2B083)));
-    for (final hole in [board.left + 34, board.right - 34]) {
-      canvas.drawCircle(Offset(hole, 37), 3.2, p..color = light.on(const Color(0xFF6B4A3E)));
+    for (final x in [board.left + hole, board.right - hole]) {
+      canvas.drawCircle(Offset(x, top + 9), small ? 2.4 : 3.2, p..color = light.on(const Color(0xFF6B4A3E)));
     }
     canvas
       ..drawCircle(Offset(x, 5), 4.4, p..color = light.on(const Color(0xFF6B4A3E)))
@@ -124,5 +128,5 @@ class _SignPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SignPainter old) => old.light != light || old.open != open;
+  bool shouldRepaint(_SignPainter old) => old.light != light || old.open != open || old.small != small;
 }

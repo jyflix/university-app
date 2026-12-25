@@ -189,7 +189,7 @@ class _Preferences extends StatelessWidget {
       LookSky(value: s.look, onChanged: (v) => s.look = v),
       const SectionHead('Feel', top: 20),
       SwitchRow(title: 'Calm motion', sub: 'Things change without moving about', value: s.calm, onChanged: (v) => s.calm = v),
-      SwitchRow(title: 'Haptics', sub: 'Stamps and punches you can feel', value: s.haptics, onChanged: (v) => s.haptics = v),
+      SwitchRow(title: 'Vibration', sub: 'Stamps and punches you can feel', value: s.haptics, onChanged: (v) => s.haptics = v),
       SwitchRow(title: 'Living campus', sub: 'Others cook, drive and write back on their own', value: s.live, onChanged: (v) => s.live = v, rule: false),
     ]);
   }

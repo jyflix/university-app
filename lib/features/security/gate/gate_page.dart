@@ -212,23 +212,19 @@ class _Missing extends StatelessWidget {
       say(context, '${campus.people.persona(Role.warden).first} knows that ${p.first} is back', icon: Icons.how_to_reg_rounded, paper: Paper.canary);
     }
 
-    return Resize(
-      child: gone.isEmpty
-          ? const SizedBox(width: double.infinity)
-          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const SectionHead('Not in at roll call'),
-              for (final (i, p) in gone.indexed)
-                CampusRow(
-                  key: ValueKey(p.id),
-                  leading: FaceAvatar.of(p, ring: context.hues.warn),
-                  title: p.name,
-                  sub: 'Room ${p.room}',
-                  trailing: CampusButton('Came in', small: true, wide: false, tone: Tone.quiet, onTap: () => isIn(p)),
-                  onTap: () => context.showPerson(p),
-                  rule: i < gone.length - 1,
-                ),
-            ]),
-    );
+    return GlideColumn(children: [
+      if (gone.isNotEmpty) const SectionHead('Not in at roll call'),
+      for (final (i, p) in gone.indexed)
+        CampusRow(
+          key: ValueKey(p.id),
+          leading: FaceAvatar.of(p, ring: context.hues.warn),
+          title: p.name,
+          sub: 'Room ${p.room}',
+          trailing: CampusButton('Came in', small: true, wide: false, tone: Tone.quiet, onTap: () => isIn(p)),
+          onTap: () => context.showPerson(p),
+          rule: i < gone.length - 1,
+        ),
+    ]);
   }
 }
 
@@ -243,7 +239,7 @@ class _OutNow extends StatelessWidget {
     final now = context.watchNow();
     final untold = [for (final p in out) if (p.lateAt(now) && !campus.wardenKnows(p)) p];
     final warden = campus.people.persona(Role.warden).first;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       SectionHead(
         'Out on a pass',
         action: untold.isEmpty ? null : 'Tell $warden',
@@ -254,7 +250,7 @@ class _OutNow extends StatelessWidget {
         },
       ),
       if (out.isEmpty) Text('Everyone with a pass is back.', style: T.body.tint(context.hues.inkSoft)),
-      for (final (i, p) in out.indexed) OutRow(p, rule: i < out.length - 1),
+      for (final (i, p) in out.indexed) OutRow(p, key: ValueKey(p.id), rule: i < out.length - 1),
     ]);
   }
 }

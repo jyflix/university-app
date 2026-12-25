@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import '../../../core/core.dart';
+import '../word/word_form.dart';
 import 'sections.dart';
 import 'student_page.dart';
 import 'swarm.dart';
@@ -15,8 +18,8 @@ class ClassTab extends StatefulWidget {
 class _ClassTabState extends State<ClassTab> {
   String? _section;
 
-  /// Everyone who does well is one line until somebody wants to see them.
-  bool _all = false;
+  /// Whoever needs nothing today is one line until somebody wants to see them.
+  final _open = <String>{};
 
   /// Average share of classes attended per week, oldest first. The daily log
   /// does not change during a day, so it is worked out once per section.
@@ -52,11 +55,12 @@ class _ClassTabState extends State<ClassTab> {
     final people = c.people.section(section);
     double rate(Person p) => store.tally(p.id, course.code).rate;
     final sorted = [...people]..sort((a, b) => rate(a).compareTo(rate(b)));
-    final groups = [
-      ('Below 75%', [for (final p in sorted) if (rate(p) < University.attendanceBar) p]),
-      ('One bad week away', [for (final p in sorted) if (rate(p) >= University.attendanceBar && store.tally(p.id, course.code).canMiss < 3) p]),
-    ];
-    final fine = [for (final p in sorted) if (rate(p) >= University.attendanceBar && store.tally(p.id, course.code).canMiss >= 3) p];
+    final low = [for (final p in sorted) if (rate(p) < University.attendanceBar) p];
+    final well = sorted.sublist(low.length);
+    final others = {
+      'One bad week away': [for (final p in well) if (store.tally(p.id, course.code).canMiss < 3) p],
+      'Doing fine': [for (final p in well.reversed) if (store.tally(p.id, course.code).canMiss >= 3) p],
+    };
     final weeks = _trend(store, section, people);
     return CampusPage(
       title: 'Class',
@@ -65,14 +69,25 @@ class _ClassTabState extends State<ClassTab> {
         ChoiceBar(options: {for (final s in taught.keys) s: s}, value: section, onChanged: (s) => setState(() => _section = s)),
         const SizedBox(height: 18),
         Swap(
-          child: Column(key: ValueKey(section), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(_headline(groups.first.$2.length, people.length), style: T.title.size(23)),
+          child: GlideColumn(key: ValueKey(section), children: [
+            Text(_headline(low.length, people.length), style: T.title.size(23)),
             const SizedBox(height: 4),
             Text('${course.name}, ${store.tally(people.first.id, course.code).held} classes so far. Each face stands at its attendance.', style: T.body.tint(context.hues.inkSoft)),
             const SizedBox(height: 10),
             AttendanceSwarm(people: people, rate: rate),
             const SizedBox(height: 16),
             ToolTiles(section: section),
+            const SizedBox(height: 4),
+            Builder(
+              builder: (row) => CampusRow(
+                leading: const GlyphDisc(Icons.campaign_rounded),
+                title: 'A word to $section',
+                sub: 'It lands in every inbox of the class',
+                trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
+                onTap: () => openClassWord(row, section),
+                rule: false,
+              ),
+            ),
             const SectionHead('Week by week'),
             TrendLine(
               values: [for (final w in weeks) w * 100],
@@ -81,28 +96,28 @@ class _ClassTabState extends State<ClassTab> {
               floor: 50,
               name: 'Attendance per week',
             ),
-            for (final (title, list) in groups)
-              if (list.isNotEmpty) ...[
-                SectionHead(title, trailing: Text('${list.length}', style: T.figureSmall.size(17).tint(context.hues.inkSoft))),
-                for (final (i, p) in list.indexed) _PersonRow(p, store.tally(p.id, course.code), last: i == list.length - 1),
-              ],
-            if (fine.isNotEmpty) ...[
-              const SectionHead('Doing fine'),
-              CampusRow(
-                leading: FaceStack(fine.reversed.toList(), size: 38, max: 4, edge: context.hues.ground),
-                title: Fmt.plural(fine.length, 'person', 'people'),
-                sub: 'From ${Fmt.percent(rate(fine.first))} to ${Fmt.percent(rate(fine.last))}',
-                trailing: AnimatedRotation(turns: _all ? .5 : 0, duration: context.motion(Moves.brisk), child: Icon(Icons.expand_more_rounded, color: context.hues.inkSoft)),
-                onTap: () => setState(() => _all = !_all),
-                rule: _all,
-              ),
-              Fold(open: _all, child: Column(children: [for (final (i, p) in fine.reversed.indexed) _PersonRow(p, store.tally(p.id, course.code), last: i == fine.length - 1)])),
+            if (low.isNotEmpty) ...[
+              SectionHead('Below 75%', trailing: Text('${low.length}', style: T.figureSmall.size(17).tint(context.hues.inkSoft))),
+              for (final (i, p) in low.indexed) _PersonRow(p, store.tally(p.id, course.code), key: ValueKey(p.id), last: i == low.length - 1),
             ],
+            for (final MapEntry(key: title, value: list) in others.entries)
+              if (list.isNotEmpty) ...[
+                SectionHead(title),
+                _Folded(
+                  list,
+                  line: _range(rate(list.first), rate(list.last)),
+                  open: _open.contains(title),
+                  onTap: () => setState(() => _open.remove(title) || _open.add(title)),
+                  row: (p, last) => _PersonRow(p, store.tally(p.id, course.code), last: last),
+                ),
+              ],
           ]),
         ),
       ],
     );
   }
+
+  static String _range(double a, double b) => Fmt.percent(a) == Fmt.percent(b) ? 'At ${Fmt.percent(a)}' : 'From ${Fmt.percent(math.min(a, b))} to ${Fmt.percent(math.max(a, b))}';
 
   static String _headline(int low, int all) => switch (low) {
         0 => 'All $all are above 75%',
@@ -111,8 +126,31 @@ class _ClassTabState extends State<ClassTab> {
       };
 }
 
+/// A group as one line with a few faces. Everybody is under it.
+class _Folded extends StatelessWidget {
+  const _Folded(this.people, {required this.line, required this.open, required this.onTap, required this.row});
+  final List<Person> people;
+  final String line;
+  final bool open;
+  final VoidCallback onTap;
+  final Widget Function(Person p, bool last) row;
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        CampusRow(
+          leading: FaceStack(people, size: 38, max: 4, edge: context.hues.ground),
+          title: Fmt.plural(people.length, 'person', 'people'),
+          sub: line,
+          trailing: AnimatedRotation(turns: open ? .5 : 0, duration: context.motion(Moves.brisk), child: Icon(Icons.expand_more_rounded, color: context.hues.inkSoft)),
+          onTap: onTap,
+          rule: open,
+        ),
+        Fold(open: open, child: Column(children: [for (final p in people) row(p, p == people.last)])),
+      ]);
+}
+
 class _PersonRow extends StatelessWidget {
-  const _PersonRow(this.person, this.tally, {required this.last});
+  const _PersonRow(this.person, this.tally, {super.key, required this.last});
   final Person person;
   final Tally tally;
   final bool last;

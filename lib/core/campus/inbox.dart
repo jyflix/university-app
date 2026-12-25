@@ -156,7 +156,7 @@ class InboxStore extends CampusStore {
     add(Cast.librarian, 90, InboxGlyph.book, 'Four loans are overdue', 'Send one reminder to all of them.',
         const AppLink(LinkKind.loan));
     add(Cast.driver, 45, InboxGlyph.bus, 'Diversion at Lake Road', 'Work on the water main. Three minutes longer.', const AppLink(LinkKind.trip, 'r-lake'));
-    add(Cast.accounts, 65, InboxGlyph.money, '$late invoices are overdue', 'Another $soon fall due this week.',
+    add(Cast.accounts, 65, InboxGlyph.money, '$late bills are late', 'Another $soon fall due this week.',
         const AppLink(LinkKind.invoice));
     add(Cast.doctor, 10, InboxGlyph.health, 'Two people are in the waiting room', 'Token 7 has a fever and came first.',
         const AppLink(LinkKind.visit));

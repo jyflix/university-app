@@ -12,7 +12,7 @@ class Wishes extends StatelessWidget {
     final open = [for (final w in context.watch<LibraryStore>().wishes) if (w.refused == null) w];
     if (open.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionHead('Books people miss'),
+      const SectionHead('Book wishes'),
       for (final w in open)
         Padding(
           key: ValueKey(w.id),
@@ -60,7 +60,7 @@ class WishSlip extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(wish.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.lead.weight(700)),
             const SizedBox(height: 2),
-            Text(wish.why.isEmpty ? '${who.name} misses it' : '${who.name}. ${wish.why}', maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.weight(560).tint(Hues.slipInkSoft)),
+            Text(wish.why.isEmpty ? '${who.name} asks for it' : '${who.name}. ${wish.why}', maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.weight(560).tint(Hues.slipInkSoft)),
           ]),
         ),
         const SizedBox(width: 10),
@@ -117,7 +117,7 @@ class _WishPageState extends State<WishPage> {
     if (w == null) return const GonePage(title: 'Wish', line: 'This one has come true already.', action: 'Go to the desk', link: AppLink(LinkKind.loan));
     final who = context.campus.people.byId(w.personId), got = _got;
     return CampusPage(
-      title: got != null ? 'It is on the shelf' : (w.refused != null ? 'Not this time' : '${who.first} misses a book'),
+      title: got != null ? 'It is on the shelf' : (w.refused != null ? 'Not this time' : '${who.first} asks for a book'),
       footer: got != null || w.refused != null
           ? CampusButton('Done', onTap: () => Navigator.maybePop(context))
           : Row(children: [

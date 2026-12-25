@@ -8,6 +8,7 @@ import 'kitchen_layout.dart';
 import 'kitchen_light.dart';
 import 'kitchen_world.dart';
 import 'stove_art.dart';
+import 'taking_hands.dart';
 import 'ticket.dart';
 import 'ticket_art.dart';
 
@@ -29,8 +30,9 @@ class PlateSheet {
   }
 }
 
-/// What the kitchen needs to know about an order to draw it.
-typedef TicketLook = ({TicketWords words, List<String> dishes, bool done});
+/// What the kitchen needs to know about an order to draw it: its words, its
+/// dishes, whether it should be done, and whose it is.
+typedef TicketLook = ({TicketWords words, List<String> dishes, bool done, Face of});
 
 /// Everything in the kitchen that moves: flames, pans, plates, the bell and
 /// the tickets.
@@ -188,11 +190,15 @@ class KitchenLifePainter extends CustomPainter {
     for (final k in world.tickets) {
       final l = _of(k);
       if (k.plate < .02 || l == null) continue;
-      final gone = Curves.easeInCubic.transform((k.leaving * 1.25 - .25).clamp(0, 1));
-      final c = Offset(layout.place(k.place, n) - (l.dishes.length > 1 ? r * .1 : 0), layout.counter + layout.plateDrop(n) + gone * 90 - math.sin(k.knock * math.pi) * 5);
-      final s = k.plate * (1 + .2 * gone);
+      // Whose it is takes it: two hands come up, lift it, and it is gone.
+      final up = Curves.easeOutCubic.transform((k.leaving / .3).clamp(0, 1)), lift = Curves.easeInOut.transform(((k.leaving - .26) / .24).clamp(0, 1));
+      final gone = Curves.easeInCubic.transform(((k.leaving - .46) / .54).clamp(0, 1));
+      final c = Offset(layout.place(k.place, n) - (l.dishes.length > 1 ? r * .1 : 0), layout.counter + layout.plateDrop(n) - lift * r * .6 + gone * r * 6 - math.sin(k.knock * math.pi) * 5);
+      final s = k.plate * (1 + .08 * lift + .3 * gone);
       if (l.dishes.length > 1) _plate(canvas, l.dishes[1], c + Offset(-r * .85, -r * .34), r * .72 * s);
+      if (k.goes) paintTakingHands(canvas, c, r * s, l.of, light, up: up, over: false);
       _plate(canvas, l.dishes.first, c, r * s);
+      if (k.goes) paintTakingHands(canvas, c, r * s, l.of, light, up: up, over: true);
       if (k.landed && !k.goes && k != world.held) _ticket(canvas, k, t);
     }
   }

@@ -132,6 +132,7 @@ class _NoticePageState extends State<NoticePage> {
           const SectionHead('Not read yet'),
           for (final (i, x) in unread.take(3).indexed)
             CampusRow(
+              key: ValueKey(x.id),
               leading: SizedBox(width: 34, child: Center(child: NoticePin(people.byId(x.byId).role, size: 30))),
               title: x.title,
               sub: '${people.byId(x.byId).first}, ${Fmt.ago(x.at, now)}',

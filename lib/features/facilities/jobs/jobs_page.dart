@@ -215,11 +215,12 @@ class _Mains extends StatelessWidget {
     final now = context.watchNow();
     final open = context.watch<OutageStore>().open;
     void go(String? place) => context.push(MainsPage(place: place ?? 'kaveri'));
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       SectionHead('Water, power and Wi-Fi', action: 'Switches', onAction: () => go(null)),
       if (open.isEmpty) Text('Everything runs, in every building.', style: T.body.tint(context.hues.inkSoft)),
       for (final (i, o) in open.indexed)
         CampusRow(
+          key: ValueKey(o.id),
           leading: GlyphDisc(o.supply.icon, fill: o.isOff(now) ? context.hues.warnWash : null, ink: o.isOff(now) ? context.hues.warn : null),
           title: '${o.supply.gone} in ${University.place(o.placeId).name}',
           sub: o.isOff(now) ? 'Until ${Fmt.time(o.until)}. ${o.why}' : '${Fmt.day(o.from, now)}, ${Fmt.timeShort(o.from)} to ${Fmt.time(o.until)}. ${o.why}',

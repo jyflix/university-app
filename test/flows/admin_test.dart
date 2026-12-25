@@ -285,11 +285,16 @@ void main() {
 
   group('people', () {
     testWidgets('a flower shows its role, the search finds a name', (tester) async {
-      await open(tester, const PeoplePage(), size: const Size(390, 1400));
+      await open(tester, const PeoplePage(), size: const Size(390, 844));
+      expect(find.text('Dr. Kavya Raman'), findsNothing);
       await tester.tap(find.descendant(of: find.byType(Pond), matching: find.textContaining('Teachers')));
       await settle(tester);
       expect(find.text('Teachers, 5'), findsOneWidget);
+      expect(find.text('Dr. Kavya Raman'), findsOneWidget);
       expect(find.text('Harpreet Singh'), findsNothing);
+      // The page came up to show them. The search is at its top.
+      await scrollOn(tester, find.byType(CustomScrollView), -500);
+      await settle(tester);
       await tester.enterText(find.byType(EditableText), 'harpreet');
       await settle(tester, const Duration(seconds: 1));
       expect(find.byType(Pond), findsNothing);

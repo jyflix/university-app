@@ -70,7 +70,7 @@ class StudentPage extends StatelessWidget {
         DayGrid(values: store.dayLog(id), end: now, name: 'Attendance of ${p.first}', legend: const ('Missed', 'All classes')),
         const SectionHead('Work for you'),
         if (tasks.isEmpty) Text('Nothing set for ${p.section} yet.', style: T.body.tint(h.inkSoft)),
-        for (final (i, a) in tasks.indexed) _TaskRow(a, p, now, last: i == tasks.length - 1),
+        for (final (i, a) in tasks.indexed) _TaskRow(a, p, now, key: ValueKey(a.id), last: i == tasks.length - 1),
         const SizedBox(height: 8),
       ],
     );
@@ -78,7 +78,7 @@ class StudentPage extends StatelessWidget {
 }
 
 class _TaskRow extends StatelessWidget {
-  const _TaskRow(this.a, this.person, this.now, {required this.last});
+  const _TaskRow(this.a, this.person, this.now, {super.key, required this.last});
   final Assignment a;
   final Person person;
   final DateTime now;

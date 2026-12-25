@@ -1,5 +1,5 @@
 import '../../../core/core.dart';
-import '../words.dart';
+import '../../shared/applicants/words.dart';
 
 /// The letter that offers somebody a place. It is signed here and flies up to
 /// the registrar, who puts the seal on it. Opened again later, it shows how far
@@ -61,7 +61,7 @@ class _OfferPageState extends State<OfferPage> {
   @override
   Widget build(BuildContext context) {
     final a = context.watch<AdmissionStore>().all.where((a) => a.id == widget.id).firstOrNull;
-    if (a == null) return const GonePage(title: 'No such letter', line: 'The file has gone, and the letter with it.', action: 'All files', link: AppLink(LinkKind.applicant));
+    if (a == null) return const GonePage(title: 'Offer', line: 'The file is gone, and the letter with it.', action: 'See all files', link: AppLink(LinkKind.applicant));
     final out = a.stage.index >= Stage.offered.index, sent = out || a.atRegistrar;
     final registrar = context.campus.people.persona(Role.admin);
     return Stack(children: [

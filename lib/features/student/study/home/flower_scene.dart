@@ -267,7 +267,7 @@ class _Name extends StatelessWidget {
         onTap: onTap,
         give: .92,
         selected: picked,
-        label: '${course.name}, $percent percent attended${under ? ', under the bar' : ''}',
+        label: '${course.name}, $percent percent attended${under ? ', less than an exam asks for' : ''}',
         child: ExcludeSemantics(
           child: FittedBox(
             fit: BoxFit.scaleDown,

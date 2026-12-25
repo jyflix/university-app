@@ -21,17 +21,19 @@ class OpenDishes extends StatelessWidget {
         final wide = (box.maxWidth - 14) / 2;
         return Wrap(spacing: 14, runSpacing: 14, children: [
           for (final e in list)
-            SizedBox(
+            Glide(
               key: ValueKey(e.key),
-              width: wide,
-              child: MergeSemantics(
-                child: Row(children: [
-                  DishPicture(e.key, size: 50),
-                  const SizedBox(width: 10),
-                  RollingNumber(e.value, style: T.figureLarge.size(34)),
-                  const SizedBox(width: 9),
-                  Expanded(child: Text(canteen.dish(e.key).name, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.weight(560).tint(h.ink))),
-                ]),
+              child: SizedBox(
+                width: wide,
+                child: MergeSemantics(
+                  child: Row(children: [
+                    DishPicture(e.key, size: 50),
+                    const SizedBox(width: 10),
+                    RollingNumber(e.value, style: T.figureLarge.size(34)),
+                    const SizedBox(width: 9),
+                    Expanded(child: Text(canteen.dish(e.key).name, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.weight(560).tint(h.ink))),
+                  ]),
+                ),
               ),
             ),
         ]);

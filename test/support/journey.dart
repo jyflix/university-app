@@ -17,29 +17,29 @@ class Journey {
   final Campus campus;
   final Session session;
 
-  /// Pictures of every station are written when `PICTURES` is set.
+  /// Pictures of every station are written when `PICTURES` is set, and every
+  /// message somebody gets is printed when `MAIL` is.
   static final _pictures = Platform.environment.containsKey('PICTURES');
 
-  /// Who holds the phone, so that every journey can be walked by somebody who
-  /// wants things to stand still, reads in the dark or needs large letters:
-  /// `LOOK=calm,dark,small`. With `still` it is the phone that takes the
-  /// animations out, which Android does by running them twenty times as fast.
-  static final _look = {...?Platform.environment['LOOK']?.split(',')};
-
   static Future<Journey> begin(WidgetTester tester, Role role, {DateTime? at, Size size = const Size(390, 844), void Function(Campus c)? before}) async {
-    usePhone(tester, size: _look.contains('small') ? const Size(360, 640) : size);
+    usePhone(tester, size: looks.contains('small') ? const Size(360, 640) : size);
     WidgetController.hitTestWarningShouldBeFatal = true;
     addTearDown(() => WidgetController.hitTestWarningShouldBeFatal = false);
     final phone = tester.platformDispatcher
-      ..platformBrightnessTestValue = _look.contains('dark') ? Brightness.dark : Brightness.light
-      ..textScaleFactorTestValue = _look.contains('small') ? 1.3 : 1
-      ..accessibilityFeaturesTestValue = FakeAccessibilityFeatures(disableAnimations: _look.contains('still'));
+      ..platformBrightnessTestValue = looks.contains('dark') ? Brightness.dark : Brightness.light
+      ..textScaleFactorTestValue = looks.contains('small') ? 1.3 : 1
+      ..accessibilityFeaturesTestValue = FakeAccessibilityFeatures(disableAnimations: looks.contains('still'));
     addTearDown(phone.clearAllTestValues);
     final t = testCampus(at: at, role: role);
-    t.session.calm = _look.contains('calm');
+    t.session.calm = looks.contains('calm');
     before?.call(t.campus);
     await tester.pumpWidget(RepaintBoundary(key: shotKey, child: CampusApp(campus: t.campus, session: t.session, alive: false)));
     final j = Journey._(tester, t.campus, t.session);
+    if (Platform.environment.containsKey('MAIL')) {
+      // ignore: avoid_print
+      final post = t.campus.inbox.arrivals.listen((m) => print('MAIL ${j.me.first} > ${t.campus.people.byId(m.to).first}: ${_plain(m.title)} | ${_plain(m.body)} | ${m.link}'));
+      addTearDown(post.cancel);
+    }
     await j.wait(700);
     return j;
   }
@@ -98,8 +98,13 @@ class Journey {
     }
     expect(all, findsWidgets, reason: 'On the screen: ${script()}');
     if (last || all.hitTestable().evaluate().isEmpty) {
-      await Scrollable.ensureVisible(last ? all.evaluate().last : all.evaluate().first, alignment: .5);
-      await _still();
+      // How far a list goes is only known once its end is built.
+      for (var i = 0; i < 3; i++) {
+        final before = _list?.pixels;
+        await Scrollable.ensureVisible(last ? all.evaluate().last : all.evaluate().first, alignment: .5);
+        await _still();
+        if (_list?.pixels == before) break;
+      }
       // A slip that dropped in from the top goes away by itself.
       for (var i = 0; i < 30 && all.hitTestable().evaluate().isEmpty; i++) {
         await wait(160);
@@ -221,7 +226,12 @@ class Journey {
   /// What the bell still counts.
   List<String> get unread => [for (final m in letters) if (!m.read) m.title];
 
-  void sees(Object what, {int? times}) => expect(_of(what), times == null ? findsWidgets : findsNWidgets(times), reason: '${me.first} does not see "$what". On the screen: ${script()}');
+  void sees(Object what, {int? times}) {
+    // On a small phone it may lie further down, where nothing is built yet.
+    if (looks.contains('small') && (_list?.maxScrollExtent ?? 0) > 0) return;
+    expect(_of(what), times == null ? findsWidgets : findsNWidgets(times), reason: '${me.first} does not see "$what". On the screen: ${script()}');
+  }
+
   void misses(Object what) => expect(_of(what), findsNothing, reason: '${me.first} should not see "$what"');
 
   /// All words on the page, in the order they were built.

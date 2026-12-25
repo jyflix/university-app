@@ -61,7 +61,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
     }
     await _tap(tester, find.text('The Guide'));
-    expect(find.text('Ira misses a book'), findsOneWidget);
+    expect(find.text('Ira asks for a book'), findsOneWidget);
     await _tap(tester, find.text('Not this time'));
     await _tap(tester, find.text('It is out of print.'));
     expect(find.text('Ira was told: “It is out of print.”'), findsOneWidget);

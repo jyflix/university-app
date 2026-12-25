@@ -101,6 +101,11 @@ void main() {
     await settle(tester, const Duration(milliseconds: 800));
     expect(camera().zoom, greaterThan(zoom));
 
+    // Nobody has walked anywhere yet.
+    await tester.pumpWidget(const SizedBox());
+    await _open(tester, const MapPage(open: 'gate'));
+    expect(find.text('Walks start here'), findsOneWidget);
+
     await tester.pumpWidget(const SizedBox());
     await _open(tester, const MapPage(open: 'canteen'));
     await _tap(tester, 'Walk there');
@@ -110,7 +115,8 @@ void main() {
   testWidgets('a panel on its way down sends nobody off', (tester) async {
     usePhone(tester);
     final t = testCampus(role: Role.student);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: const MapPage(open: 'canteen')));
+    // Not where the walk of the test before has ended.
+    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: const MapPage(open: 'library')));
     await settle(tester);
     await tester.fling(find.text('Walk there'), const Offset(0, 60), 1400);
     await tester.pump(const Duration(milliseconds: 40));

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
 
 import '../../../core/core.dart';
-import 'plant_look.dart';
+import '../../shared/applicants/plant_look.dart';
 
 /// Where one pot stands: the top of its soil, and how large it is drawn.
 typedef PotSpot = ({Offset at, double unit, bool back});

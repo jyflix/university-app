@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import '../../../core/core.dart';
-import '../back/take_back_page.dart';
 import 'add_book_page.dart';
 import 'book_case.dart';
 import 'book_page.dart';
@@ -106,11 +105,9 @@ class _ShelvesPageState extends State<ShelvesPage> {
         if (books.isNotEmpty)
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(Gap.page, 14, Gap.page, 0),
-            sliver: SliverList.list(children: [
-              Text('A light dot is a copy in the library, a dark one is out. A mint card shows who brings the next one back.', style: T.small.tint(h.inkSoft)),
-              const SizedBox(height: 18),
-              CampusButton('Take a book back', tone: Tone.quiet, onTap: () => unawaited(context.push(const TakeBackPage()))),
-            ]),
+            sliver: SliverToBoxAdapter(
+              child: Text('A light dot is a copy in the library, a dark one is out. A mint card shows who brings the next one back.', style: T.small.tint(h.inkSoft)),
+            ),
           ),
       ],
     );

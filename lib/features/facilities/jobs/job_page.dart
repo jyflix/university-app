@@ -52,7 +52,7 @@ class _JobPageState extends State<JobPage> {
   Widget build(BuildContext context) {
     final store = context.watch<JobStore>();
     final job = store.all.where((j) => j.id == widget.id).firstOrNull;
-    if (job == null) return const GonePage(title: 'No such job', line: 'The card is not in the box any more.', action: 'All jobs', link: AppLink(LinkKind.job));
+    if (job == null) return const GonePage(title: 'Job card', line: 'This card is not in the box any more.', action: 'See all jobs', link: AppLink(LinkKind.job));
     final now = context.watchNow();
     final people = context.campus.people;
     final asker = people.byId(job.raisedBy);
@@ -102,7 +102,7 @@ class _JobPageState extends State<JobPage> {
             ]),
           ),
         ),
-        SectionHead(job.open ? 'Who asked' : 'Who asked for it'),
+        const SectionHead('Who asked'),
         CampusRow(
           title: asker.name,
           sub: '${job.place}, ${Fmt.ago(job.raisedAt, now)}',

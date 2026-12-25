@@ -19,9 +19,9 @@ class TeacherClasses extends StatelessWidget {
       list = table.teacherDay(me.id, day);
     }
     if (list.isEmpty) return const SizedBox.shrink();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       SectionHead(sameDay(day, now) ? 'Your classes' : '${Fmt.day(day, now)}’s classes', action: 'Week', onAction: () => context.push(const TeacherWeek())),
-      for (final (i, s) in list.indexed) Appear(index: i, child: _ClassRow(s, now, last: i == list.length - 1)),
+      for (final (i, s) in list.indexed) Appear(key: ValueKey(s.id), index: i, child: _ClassRow(s, now, last: i == list.length - 1)),
     ]);
   }
 }

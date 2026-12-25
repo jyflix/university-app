@@ -129,9 +129,10 @@ class RoadMotion extends ChangeNotifier {
   /// The run is over: back to [stop], where the next one begins, [after] that
   /// distance. Says so when it stands there.
   void goHome(BusStop stop, {required double after, VoidCallback? onHome}) {
-    bay = s + after;
-    _onHome = onHome;
     pullIn(stop, open: true, stays: true, after: after);
+    // Further than asked when the bus is not even at the last stop yet.
+    bay = sign!.at;
+    _onHome = onHome;
   }
 
   void _open() {

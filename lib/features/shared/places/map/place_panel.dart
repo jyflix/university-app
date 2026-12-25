@@ -9,13 +9,14 @@ import 'place_now.dart';
 /// The sheet at the foot of the map: what a place is, what is happening there
 /// now, and the walk to it. Drag it down to put it away.
 class PlacePanel extends StatefulWidget {
-  const PlacePanel({super.key, required this.place, required this.from, required this.walk, required this.onWalk, required this.onClose});
+  const PlacePanel({super.key, required this.place, required this.from, required this.walked, required this.walk, required this.onWalk, required this.onClose});
 
   /// Null while no place is open.
   final Place? place;
 
-  /// Where a walk starts.
+  /// Where a walk starts, and whether one has ended there.
   final Place from;
+  final bool walked;
   final ValueNotifier<Walk?> walk;
   final VoidCallback onWalk;
   final VoidCallback onClose;
@@ -90,7 +91,7 @@ class _PlacePanelState extends State<PlacePanel> with SingleTickerProviderStateM
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
                 padding: EdgeInsets.fromLTRB(Gap.page, 10, Gap.page, MediaQuery.paddingOf(context).bottom + 14),
-                child: Resize(child: _Now(key: ValueKey(place.id), place: place, from: widget.from, walk: widget.walk, onWalk: widget.onWalk)),
+                child: Resize(child: _Now(key: ValueKey(place.id), place: place, from: widget.from, walked: widget.walked, walk: widget.walk, onWalk: widget.onWalk)),
               ),
             ),
           ]),
@@ -101,9 +102,10 @@ class _PlacePanelState extends State<PlacePanel> with SingleTickerProviderStateM
 }
 
 class _Now extends StatelessWidget {
-  const _Now({super.key, required this.place, required this.from, required this.walk, required this.onWalk});
+  const _Now({super.key, required this.place, required this.from, required this.walked, required this.walk, required this.onWalk});
   final Place place;
   final Place from;
+  final bool walked;
   final ValueNotifier<Walk?> walk;
   final VoidCallback onWalk;
 
@@ -160,7 +162,7 @@ class _Now extends StatelessWidget {
               Icon(arrived ? Icons.place_rounded : Icons.directions_walk_rounded, size: 19, color: h.inkSoft),
               const SizedBox(width: 12),
               if (arrived)
-                Expanded(child: Text('Your walk ended here', style: T.body.size(15)))
+                Expanded(child: Text(walked || going != null ? 'Your walk ended here' : 'Walks start here', style: T.body.size(15)))
               else ...[
                 RollingNumber(left, style: T.figureSmall.size(17)),
                 const SizedBox(width: 5),

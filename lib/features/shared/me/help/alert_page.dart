@@ -101,10 +101,11 @@ class _Told extends StatelessWidget {
     final people = context.campus.people;
     final told = context.campus.safety.helpersOf(alert.personId);
     final rows = [if (helper case final p? when !told.contains(p)) p, ...told];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       const SectionHead('Who knows', top: 14),
       for (final (i, p) in rows.indexed)
         CampusRow(
+          key: ValueKey(p.id),
           leading: FaceAvatar.of(p),
           title: p.styled,
           sub: p.id != helper?.id

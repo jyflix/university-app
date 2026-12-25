@@ -40,7 +40,7 @@ void main() {
   testWidgets('what somebody writes stays, can be sent, and only then the day begins', (tester) async {
     final j = await Journey.begin(tester, Role.student, at: _late);
     await j.lookUp('Ask for a repair');
-    await j.tap('Door, other');
+    await j.tap('Door or other');
     await j.type('It hums all night', into: 'In your own words');
     await j.later(const Duration(minutes: 10));
     j

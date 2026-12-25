@@ -387,7 +387,7 @@ class KitchenWorld extends ChangeNotifier {
     final long = l.ticket.height * .62;
     for (final t in tickets) {
       if (t.goes) {
-        t.leaving = math.min(1, t.leaving + dt / .95);
+        t.leaving = math.min(1, t.leaving + dt / 1.15);
         t.plate = t.at == OrderStatus.collected ? t.plate : 0;
         busy = true;
         continue;

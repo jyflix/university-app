@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import '../../../core/core.dart';
-import 'plant_brush.dart';
+import '../../shared/applicants/plant_brush.dart';
 import 'pot_motion.dart';
 
 /// How far the draught bends a plant just now.

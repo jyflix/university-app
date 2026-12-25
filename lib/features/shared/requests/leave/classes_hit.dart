@@ -15,7 +15,7 @@ class ClassesHit extends StatelessWidget {
     final h = context.hues;
     bool taken(ClassSession c) => settled ? !c.cancelled : cover != null && context.campus.leave.free(cover!.id, c);
     final all = classes.length, n = classes.where(taken).length, one = all == 1;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       Text(
         switch (cover) {
           final who? when n == all => '${who.styled} takes ${one ? 'it, same room and time' : 'them, same rooms and times'}.',
@@ -29,6 +29,7 @@ class ClassesHit extends StatelessWidget {
       const SizedBox(height: 6),
       for (final (i, c) in classes.indexed)
         CampusRow(
+          key: ValueKey(c.id),
           pad: 11,
           rule: i < classes.length - 1,
           leading: SizedBox(width: MediaQuery.textScalerOf(context).scale(48), child: Text(Fmt.timeShort(c.start), softWrap: false, style: T.figure.size(19).tint(h.ink))),

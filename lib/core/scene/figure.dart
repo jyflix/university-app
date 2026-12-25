@@ -193,6 +193,9 @@ class _SceneFigureState extends State<SceneFigure> with SingleTickerProviderStat
   /// Steps on the way, a whole number, so that they end on both feet.
   int _steps = 0;
 
+  /// They are put down where they belong, without having walked there.
+  bool _placed = false;
+
   @override
   void didUpdateWidget(SceneFigure old) {
     super.didUpdateWidget(old);
@@ -201,9 +204,12 @@ class _SceneFigureState extends State<SceneFigure> with SingleTickerProviderStat
     final far = (widget.at - here).distance;
     // A scene that only changed its size has not moved anybody.
     if (context.calm || old.height != widget.height || far < widget.height * .06) {
+      final arrives = _walk.isAnimating || far >= widget.height * .06;
       _from = widget.at;
+      _placed = true;
       _walk.value = 1;
-      if (far >= widget.height * .06) afterFrame(this, widget.onArrive);
+      _placed = false;
+      if (arrives) afterFrame(this, widget.onArrive);
       return;
     }
     _from = here;
@@ -216,7 +222,7 @@ class _SceneFigureState extends State<SceneFigure> with SingleTickerProviderStat
   double get _eased => Curves.easeInOutSine.transform(_walk.value);
 
   void _done(AnimationStatus s) {
-    if (s == AnimationStatus.completed) widget.onArrive?.call();
+    if (s == AnimationStatus.completed && !_placed) widget.onArrive?.call();
   }
 
   @override

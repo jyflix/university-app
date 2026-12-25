@@ -141,7 +141,7 @@ class _MessPageState extends State<MessPage> with TickerProviderStateMixin {
           Counter(value: spare, max: _mostSpare, what: 'spare plate', onChanged: (n) => setState(() => _spare = n.toDouble())),
         ]),
         const SectionHead('In the pots'),
-        for (final (i, name) in food.indexed) _PotRow(name, plates, last: i == food.length - 1),
+        for (final (i, name) in food.indexed) _PotRow(name, plates, key: ValueKey(name), last: i == food.length - 1),
         const SizedBox(height: 22),
         if (asked)
           Row(children: [
@@ -158,7 +158,7 @@ class _MessPageState extends State<MessPage> with TickerProviderStateMixin {
 
 /// One dish: how much to make, and the sum behind it.
 class _PotRow extends StatelessWidget {
-  const _PotRow(this.name, this.plates, {required this.last});
+  const _PotRow(this.name, this.plates, {super.key, required this.last});
   final String name;
   final int plates;
   final bool last;

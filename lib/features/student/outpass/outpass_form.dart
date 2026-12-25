@@ -123,7 +123,7 @@ class _OutpassFormState extends State<OutpassForm> {
       ready: (context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Three more people after you', style: T.title.size(23)),
         const SizedBox(height: 5),
-        Text('${guardian.first} signs, ${campus.people.persona(Role.warden).first} stamps, and ${campus.people.persona(Role.security).first} opens the gate.', style: T.body.tint(context.hues.inkSoft)),
+        EvenText('${guardian.first} signs, ${campus.people.persona(Role.warden).first} stamps, and ${campus.people.persona(Role.security).first} opens the gate.', style: T.body.tint(context.hues.inkSoft)),
         const SizedBox(height: 18),
         Hands([
           Hand(me, 'Asks', now),

@@ -95,6 +95,7 @@ void main() {
     }
     j.sees('At Boat Club, 10 min late');
     await j.tap('Park the bus');
+    await j.later(const Duration(minutes: 1));
     j.sees('Leaves at 5:30');
 
     await j.become(Role.guardian);
@@ -243,7 +244,7 @@ void main() {
     }
 
     await j.become(Role.admin);
-    await j.hold('Tell everyone it is over', ms: 1700, then: 1500);
+    await j.hold('Tell everyone it is over', ms: 1700, then: 700);
     j.sees('All clear');
     await j.wait(3000);
     j

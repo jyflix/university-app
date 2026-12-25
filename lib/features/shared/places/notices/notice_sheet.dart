@@ -117,7 +117,7 @@ class NoticeStrip extends StatelessWidget {
     bool unread(Notice n) => !n.readBy.contains(me.id);
     final top = [...all]..sort((a, b) => a.pinned != b.pinned ? (a.pinned ? -1 : 1) : (unread(a) != unread(b) ? (unread(a) ? -1 : 1) : b.at.compareTo(a.at)));
     final waiting = board.unreadNotices(me);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       SectionHead(waiting == 0 ? 'Notices' : Fmt.plural(waiting, 'new notice'), action: 'The board', onAction: () => context.openLink(const AppLink(LinkKind.notice))),
       const SizedBox(height: 6),
       if (all.isEmpty)
@@ -125,8 +125,9 @@ class NoticeStrip extends StatelessWidget {
       else
         for (final (i, n) in top.take(math.min(2, all.length)).indexed)
           Padding(
+            key: ValueKey(n.id),
             padding: const EdgeInsets.only(top: 10, bottom: 8),
-            child: Appear(index: i, child: NoticeSheet(n, key: ValueKey(n.id), unread: unread(n))),
+            child: Appear(index: i, child: NoticeSheet(n, unread: unread(n))),
           ),
     ]);
   }

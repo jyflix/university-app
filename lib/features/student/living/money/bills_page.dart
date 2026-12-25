@@ -21,6 +21,7 @@ class BillsPage extends StatelessWidget {
       children: [
         for (final (i, bill) in due.indexed)
           Padding(
+            key: ValueKey(bill.id),
             padding: const EdgeInsets.only(top: 22),
             child: _Pinned(
               turn: i.isEven ? -.007 : .009,
@@ -34,6 +35,7 @@ class BillsPage extends StatelessWidget {
         if (settled.isNotEmpty) const SectionHead('Settled', top: 34),
         for (final bill in settled)
           Padding(
+            key: ValueKey(bill.id),
             padding: const EdgeInsets.only(bottom: 14),
             child: Press(onTap: () => context.openLink(AppLink(LinkKind.invoice, bill.id)), give: .98, child: SlipHero(id: '${LinkKind.invoice}-${bill.id}', child: _PaidSlip(bill, now))),
           ),
@@ -158,7 +160,7 @@ class _BillPageState extends State<BillPage> {
       title: switch (bill.status) {
         InvoiceStatus.paid => 'Paid',
         InvoiceStatus.waived => 'Nothing to pay',
-        InvoiceStatus.due => bill.overdue(now) ? 'Overdue' : 'To pay',
+        InvoiceStatus.due => bill.overdue(now) ? 'Late' : 'To pay',
       },
       footer: due
           ? CampusButton(_asked ? 'Asked just now' : 'Ask ${who.first} to pay', icon: _asked ? Icons.check_rounded : Icons.chat_bubble_rounded, onTap: _asked

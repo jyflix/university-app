@@ -25,26 +25,16 @@ class _FilesPageState extends State<FilesPage> {
     final found = [for (final p in context.campus.people.all) if (p.role != Role.guardian && (p.answersTo(q) || finds(q, p.cardNo))) p]..sort((a, b) => a.name.compareTo(b.name));
     return CampusPage(
       title: 'Files',
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(Gap.page, 0, Gap.page, 18),
-          sliver: SliverList.list(children: [
-            SearchField(hint: 'Name, class, room or card', controller: _search, onChanged: (_) => setState(() {})),
-            if (found.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 40),
-                child: EmptyState(title: 'No such folder', line: 'Try fewer letters, or the number on their campus card.', action: 'Show everyone', onAction: () => setState(_search.clear)),
-              ),
-          ]),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-          sliver: SliverList.builder(
-            itemCount: found.length,
-            // Each one hides the lower end of the one behind it.
-            itemBuilder: (_, i) => Align(key: ValueKey(found[i].id), alignment: Alignment.topCenter, heightFactor: i < found.length - 1 ? .8 : 1, child: _Folder(found[i])),
+      children: [
+        SearchField(hint: 'Name, class, room or card', controller: _search, onChanged: (_) => setState(() {})),
+        const SizedBox(height: 18),
+        if (found.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 22),
+            child: EmptyState(title: 'Nobody by that name', line: 'Try fewer letters, or the number on their campus card.', action: 'Show everyone', onAction: () => setState(_search.clear)),
           ),
-        ),
+        // Each one hides the lower end of the one behind it.
+        for (final p in found) Align(key: ValueKey(p.id), alignment: Alignment.topCenter, heightFactor: p != found.last ? .8 : 1, child: _Folder(p)),
       ],
     );
   }

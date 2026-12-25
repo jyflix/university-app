@@ -1,6 +1,6 @@
 import '../../../core/core.dart';
+import '../../shared/applicants/words.dart';
 import '../garden/greenhouse_light.dart';
-import '../words.dart';
 import 'admission_card.dart';
 import 'folder.dart';
 import 'interview.dart';
@@ -118,7 +118,7 @@ class _FilePageState extends State<FilePage> {
     final store = context.watch<AdmissionStore>();
     final now = context.watchNow();
     final a = store.all.where((a) => a.id == widget.id).firstOrNull;
-    if (a == null) return const GonePage(title: 'No such file', line: 'It is not in the drawer any more.', action: 'All files', link: AppLink(LinkKind.applicant));
+    if (a == null) return const GonePage(title: 'Applicant', line: 'This file is not in the drawer any more.', action: 'See all files', link: AppLink(LinkKind.applicant));
     final light = GreenhouseLight.of(context, now);
     final programme = store.programme(a.programmeId);
     final flower = a.stage == Stage.enrolled;

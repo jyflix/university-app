@@ -23,14 +23,30 @@ class Glide extends StatefulWidget {
   final bool? fresh;
   final Widget child;
 
+  /// Whether something that is built now comes to a page that was there before.
+  /// Then it is brought in by a [Glide], and needs no beginning of its own.
+  static bool comes(BuildContext context) => context.findAncestorStateOfType<_GlideState>()?._comes ?? false;
+
+  /// Measures where things will lie once they have come to rest, for scrolling
+  /// to one of them.
+  static R atRest<R>(R Function() measure) {
+    final before = _RenderGlide._atRest;
+    _RenderGlide._atRest = true;
+    try {
+      return measure();
+    } finally {
+      _RenderGlide._atRest = before;
+    }
+  }
+
   @override
   State<Glide> createState() => _GlideState();
 }
 
 /// What lies on a page, from top to bottom, as a sliver. Each part is a [Glide],
 /// so when one comes, goes or grows, the others move out of its way. Headings
-/// are known by their words, other parts of the same kind that come and go want
-/// a key.
+/// are known by their words, whatever they count. Other parts of the same kind
+/// that come and go want a key.
 class GlideList extends StatefulWidget {
   const GlideList({super.key, required this.children});
   final List<Widget> children;
@@ -39,39 +55,91 @@ class GlideList extends StatefulWidget {
   State<GlideList> createState() => _GlideListState();
 }
 
-class _GlideListState extends State<GlideList> {
-  /// What was there the last time.
-  Set<Object>? _known;
+class _GlideListState extends State<GlideList> with _Parts {
+  // The boundary of a Glide is inside of it: from outside it would never be
+  // painted when only its place has changed.
+  @override
+  Widget build(BuildContext context) => _Floor(child: SliverList(delegate: SliverChildListDelegate(_glides(widget.children), addRepaintBoundaries: false)));
+}
+
+/// The same as a [GlideList] for a part of a page: a heading and its rows, or
+/// what a search has found.
+class GlideColumn extends StatefulWidget {
+  const GlideColumn({super.key, required this.children});
+  final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    final alike = <Object, int>{}, known = _known;
+  State<GlideColumn> createState() => _GlideColumnState();
+}
+
+class _GlideColumnState extends State<GlideColumn> with _Parts {
+  @override
+  Widget build(BuildContext context) => Glide(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _glides(widget.children)));
+}
+
+mixin _Parts<T extends StatefulWidget> on State<T> {
+  /// What was there the last time, from top to bottom.
+  List<Object>? _before;
+
+  /// How often something has changed its place among the others.
+  final _moves = <Object, int>{};
+
+  static final _count = RegExp(r'\d+');
+
+  List<Widget> _glides(List<Widget> children) {
+    final alike = <Object, int>{}, before = _before;
     Object name(Widget part) {
-      if (part.key case final key?) return key;
-      final kind = part is SectionHead ? part.title : part.runtimeType;
+      if (part.key case final key?) return (part.runtimeType, key);
+      final kind = part is SectionHead ? part.title.replaceAll(_count, '') : part.runtimeType;
       return (kind, alike.update(kind, (n) => n + 1, ifAbsent: () => 0));
     }
 
-    final names = [for (final part in widget.children) name(part)];
-    _known = names.toSet();
-    final parts = [
-      for (final (i, part) in widget.children.indexed) Glide(key: ValueKey(names[i]), fresh: known != null && !known.contains(names[i]), child: part),
+    final names = _before = [for (final part in children) name(part)];
+    final stays = before == null ? names.toSet() : _inOrder(before, names);
+    for (final name in {...?before}.intersection({...names}).difference(stays)) {
+      _moves.update(name, (n) => n + 1, ifAbsent: () => 1);
+    }
+    return [
+      for (final (i, part) in children.indexed) Glide(key: ValueKey((names[i], _moves[names[i]])), fresh: !stays.contains(names[i]), child: part),
     ];
-    // The boundary of a Glide is inside of it: from outside it would never be
-    // painted when only its place has changed.
-    return _Floor(child: SliverList(delegate: SliverChildListDelegate(parts, addRepaintBoundaries: false)));
   }
+}
+
+/// The most of [now] that has followed each other in the same order [before].
+/// Anything else would have to pass over the others, so it goes there and comes
+/// here instead.
+Set<Object> _inOrder(List<Object> before, List<Object> now) {
+  final at = {for (final (i, one) in before.indexed) one: i};
+  final both = [for (final one in now) if (at.containsKey(one)) one];
+  // The longest row that ends with each of them: how many are in it, and which
+  // comes before.
+  final length = <int>[], last = <int>[];
+  var end = -1;
+  for (var i = 0; i < both.length; i++) {
+    var most = 0, from = -1;
+    for (var k = i - 1; k >= most; k--) {
+      if (length[k] > most && at[both[k]]! < at[both[i]]!) (most, from) = (length[k], k);
+    }
+    length.add(most + 1);
+    last.add(from);
+    if (end < 0 || length[i] > length[end]) end = i;
+  }
+  return {for (var i = end; i >= 0; i = last[i]) both[i]};
 }
 
 class _GlideState extends State<Glide> {
   final _born = SchedulerBinding.instance.currentSystemFrameTimeStamp;
+  late final _GlideState? _around;
   late final bool _fresh;
+
+  /// It, or something that it lies on, has just come.
+  bool get _comes => _born == SchedulerBinding.instance.currentSystemFrameTimeStamp && (_fresh || (_around?._comes ?? false));
 
   @override
   void initState() {
     super.initState();
-    final around = context.findAncestorStateOfType<_GlideState>();
-    _fresh = widget.fresh ?? (around != null && around._born != _born);
+    _around = context.findAncestorStateOfType<_GlideState>();
+    _fresh = widget.fresh ?? (_around != null && _around._born != _born);
   }
 
   @override
@@ -225,47 +293,53 @@ mixin _Ground on RenderObject {
     _again();
   }
 
-  /// What comes and what goes keep to the thing above them, which may be about
-  /// to move itself. So nothing lies over anything else on the way.
+  /// What comes, what goes, and what was not on the screen yet, keep to the
+  /// thing above them, which may be about to move itself. So nothing lies over
+  /// anything else on the way.
   void _arrange() {
-    final here = <_RenderGlide, double>{}, coming = <_RenderGlide, double>{};
+    final all = <(_RenderGlide, double)>[];
     void look(RenderObject node) {
       if (node is! _RenderGlide) return node.visitChildren(look);
-      if (node._place case final place?) (node._comes ? coming : here)[node] = node._on(this, place).dy;
+      if (node._place case final place?) all.add((node, node._on(this, place).dy));
     }
 
     visitChildren(look);
+    all.sort((a, b) => a.$2.compareTo(b.$2));
 
-    /// The nearest thing above [y], where they all were or where they are now.
-    _RenderGlide? above(double y, {required bool before}) {
-      _RenderGlide? nearest;
-      var at = double.negativeInfinity;
-      for (final MapEntry(key: one, value: now) in here.entries) {
-        final top = before ? now + one._off.dy : now;
-        if (top < y && top > at) (nearest, at) = (one, top);
+    /// The last thing that lay above [y].
+    _RenderGlide? above(double y) {
+      (_RenderGlide, double)? last;
+      for (final (one, now) in all) {
+        final was = now + one._off.dy;
+        if (!one._comes && !one._late && was < y && (last == null || was > last.$2)) last = (one, was);
       }
-      return nearest;
+      return last?.$1;
     }
 
-    // Every gap, by the thing above it.
-    final gaps = <_RenderGlide?, ({List<_Gone> gone, List<_RenderGlide> coming})>{};
-    ({List<_Gone> gone, List<_RenderGlide> coming}) gap(_RenderGlide? above) => gaps.putIfAbsent(above, () => (gone: [], coming: []));
+    final gaps = <_RenderGlide?, List<_Gone>>{};
     for (final one in _gone) {
-      if (one.way.t == 0) gap(above(one.from.dy, before: true)).gone.add(one);
+      if (one.way.t == 0) gaps.putIfAbsent(above(one.from.dy), () => []).add(one);
     }
-    for (final MapEntry(key: one, value: now) in coming.entries) {
-      gap(above(now, before: false)).coming.add(one);
-    }
-    for (final MapEntry(key: above, value: (:gone, coming: come)) in gaps.entries) {
-      final off = above == null ? 0.0 : above._off.dy + above._shorter;
-      var room = 0.0;
-      for (final one in gone..sort((a, b) => a.from.dy.compareTo(b.from.dy))) {
-        one.to = one.from - Offset(0, off + room);
-        room += one.size.height;
+
+    /// How far things are from their place at this height of the page.
+    var off = 0.0;
+    void close(_RenderGlide? above) {
+      for (final one in (gaps[above] ?? <_Gone>[])..sort((a, b) => a.from.dy.compareTo(b.from.dy))) {
+        one.to = one.from - Offset(0, off);
+        off += one.size.height;
       }
-      for (final one in come..sort((a, b) => coming[a]!.compareTo(coming[b]!))) {
-        one._setOut(Offset(0, off + room));
-        room -= one.size.height;
+    }
+
+    close(null);
+    for (final (one, _) in all) {
+      if (one._comes) {
+        one._setOut(Offset(0, off));
+        off -= one.size.height;
+      } else if (one._late) {
+        one._setOut(Offset(0, off));
+      } else {
+        off = one._off.dy + one._shorter;
+        close(one);
       }
     }
   }
@@ -284,8 +358,17 @@ class _RenderFloor extends RenderProxySliver with _Ground {
   /// what goes has been scrolled away.
   bool sees(double top, double height) => top + height > constraints.scrollOffset && top < constraints.scrollOffset + constraints.remainingPaintExtent;
 
+  /// How often it has been painted. What is off the screen misses it.
+  int paints = 0;
+
+  /// A field with the keyboard is brought into view where it will be.
+  @override
+  void showOnScreen({RenderObject? descendant, Rect? rect, Duration duration = Duration.zero, Curve curve = Curves.ease}) =>
+      Glide.atRest(() => super.showOnScreen(descendant: descendant, rect: rect, duration: duration, curve: curve));
+
   @override
   void paint(PaintingContext context, Offset offset) {
+    paints++;
     _paintGone(context, offset - Offset(0, constraints.scrollOffset));
     super.paint(context, offset);
   }
@@ -300,6 +383,8 @@ class _RenderGlide extends RenderProxyBox with _Ground {
   /// Less than this is no jump.
   static const _least = 16.0;
 
+  static bool _atRest = false;
+
   /// Has never been painted, and is new to the page.
   bool _fresh;
 
@@ -312,8 +397,10 @@ class _RenderGlide extends RenderProxyBox with _Ground {
   (double, TextScaler?)? _shape;
   Duration? _moved, _grown;
 
-  /// When it was last painted, how high it was, and by how much more before.
+  /// When it was last painted, as which painting of the page, how high it was,
+  /// and by how much more before.
   Duration? _painted;
+  int? _paints;
   double _height = 0, _less = 0;
 
   /// How far it was from its place when it set out, and the way from there.
@@ -334,6 +421,11 @@ class _RenderGlide extends RenderProxyBox with _Ground {
 
   /// It has come with this very frame.
   bool get _comes => _opening?.t == 0 && _had == 0;
+
+  /// With this very frame it has come into view, though it was on the page
+  /// before, or the page has been scrolled. Where it was cannot be told then.
+  bool get _late => (_unseen || _scrolled) && _painted == SchedulerBinding.instance.currentFrameTimeStamp;
+  bool _unseen = false, _scrolled = false;
 
   void _setOut(Offset behind) {
     _behind = behind;
@@ -382,8 +474,12 @@ class _RenderGlide extends RenderProxyBox with _Ground {
       }
     }
     final (place, around) = _find();
-    final now = SchedulerBinding.instance.currentFrameTimeStamp, was = _place, pixels = scroll?.pixels, scrolled = pixels != _pixels, shape = (size.width, letters), turned = shape != _shape;
+    final now = SchedulerBinding.instance.currentFrameTimeStamp, was = _place, pixels = scroll?.pixels, shape = (size.width, letters), turned = shape != _shape;
+    final paints = around is RenderSliver && around.parent is _RenderFloor ? (around.parent! as _RenderFloor).paints : null;
+    _unseen = was == null || paints != null && paints - 1 != _paints;
+    _scrolled = pixels != _pixels;
     _painted = now;
+    _paints = paints;
     _less = was == null ? 0 : _height - size.height;
     _height = size.height;
     _place = place;
@@ -412,13 +508,16 @@ class _RenderGlide extends RenderProxyBox with _Ground {
     if (was == place) return;
     final goesOn = _justNow(_moved);
     _moved = now;
-    if (calm || scrolled || turned || goesOn || (was - place).distance < _least) return;
+    if (calm || _late || turned || goesOn || (was - place).distance < _least) return;
     _setOut(_off + was - place);
+    _ground?._change();
   }
 
   @override
   void paint(PaintingContext context, Offset offset) {
     _look();
+    // Where it comes from is only known after this frame.
+    if (_unseen && !_comes && (_ground?._changed ?? false)) return _again();
     final to = offset + _off;
     if (_opening case final opening? when opening.t < 1) {
       _again();
@@ -443,7 +542,7 @@ class _RenderGlide extends RenderProxyBox with _Ground {
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    final off = _off;
+    final off = _atRest ? Offset.zero : _off;
     transform.translateByDouble(off.dx, off.dy, 0, 1);
     super.applyPaintTransform(child, transform);
   }

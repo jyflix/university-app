@@ -93,12 +93,12 @@ class _ToSign extends StatelessWidget {
     final open = context.watch<OutpassStore>().openOf(context.ward.id);
     final sign = [for (final p in open) if (p.status == PassStatus.requested) p], rest = [for (final p in open) if (p.status != PassStatus.requested) p];
     void read(Outpass p) => context.openLink(AppLink(LinkKind.outpass, p.id));
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       for (final (part, passes) in [if (sign.isNotEmpty) ('Needs your signature', sign), if (rest.isNotEmpty) ('Outpass', rest)]) ...[
         SectionHead(part, top: 22, action: passes == sign || sign.isEmpty ? 'All passes' : null, onAction: () => context.openLink(const AppLink(LinkKind.outpass))),
         for (final (i, p) in passes.indexed) ...[
           if (i > 0) const SizedBox(height: 14),
-          Press(onTap: () => read(p), give: .98, child: SlipHero(id: '${LinkKind.outpass}-${p.id}', child: OutpassSlip(p, compact: true))),
+          Press(key: ValueKey(p.id), onTap: () => read(p), give: .98, child: SlipHero(id: '${LinkKind.outpass}-${p.id}', child: OutpassSlip(p, compact: true))),
           if (i == 0 && passes == sign) ...[const SizedBox(height: 12), CampusButton('Read and sign', icon: Icons.draw_rounded, onTap: () => read(p))],
         ],
       ],
@@ -183,7 +183,7 @@ class _Standing extends StatelessWidget {
     final low = store.tallies(ward.id).values.where((t) => t.rate < University.attendanceBar).length;
     final bar = Fmt.percent(University.attendanceBar);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHead('Attendance', action: 'All of it', onAction: () => context.openLink(const AppLink(LinkKind.register))),
+      SectionHead('Attendance', action: 'All classes', onAction: () => context.openLink(const AppLink(LinkKind.register))),
       Text(
         '${Fmt.percent(store.overall(ward.id))} in all. An exam asks for $bar${low == 0 ? ', and every course has it' : ''}.',
         style: T.body.tint(context.hues.inkSoft),
@@ -254,7 +254,7 @@ class _Results extends StatelessWidget {
     final work = context.watch<WorkStore>();
     final marked = work.forSection(ward.section!).where((a) => work.stateOf(a, ward.id) == WorkState.marked).lastOrNull;
     return Column(children: [
-      SectionHead('Results', action: 'All of them', onAction: () => context.openLink(const AppLink(LinkKind.result))),
+      SectionHead('Results', action: 'All results', onAction: () => context.openLink(const AppLink(LinkKind.result))),
       if (sealed != null)
         CampusRow(
           leading: const _Envelope(),

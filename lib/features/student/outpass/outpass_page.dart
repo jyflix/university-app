@@ -58,7 +58,7 @@ class _OutpassPageState extends State<OutpassPage> {
   void _reveal() {
     final box = _card.currentContext?.findRenderObject();
     if (!mounted || box is! RenderBox || !_scroll.hasClients) return;
-    final low = RenderAbstractViewport.of(box).getOffsetToReveal(box, 1).offset + MediaQuery.paddingOf(context).bottom + 22;
+    final low = Glide.atRest(() => RenderAbstractViewport.of(box).getOffsetToReveal(box, 1)).offset + MediaQuery.paddingOf(context).bottom + 22;
     final to = math.min(low, _scroll.position.maxScrollExtent);
     if (to <= _scroll.offset) return;
     context.calm ? _scroll.jumpTo(to) : _scroll.animateTo(to, duration: const Duration(milliseconds: 700), curve: Moves.inOut);

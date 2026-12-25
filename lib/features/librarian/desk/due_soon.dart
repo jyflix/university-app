@@ -21,21 +21,17 @@ class _DueSoonState extends State<DueSoon> {
     final soon = [for (final l in library.openLoans) if (daysLeft(l, now) case >= 0 && <= 7) l];
     if (soon.isEmpty) return const SizedBox.shrink();
     final shown = _all ? soon : soon.take(_few).toList();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       const SectionHead('Due within a week'),
-      Resize(
-        child: Column(children: [
-          for (final l in shown)
-            CampusRow(
-              key: ValueKey(l.id),
-              leading: BookThumb(library.book(l.bookId), height: 52),
-              title: library.book(l.bookId).title,
-              sub: '${people.byId(l.personId).name}, ${Fmt.dayIn(l.dueAt, now)}',
-              rule: l != shown.last,
-              onTap: () => context.openLink(AppLink(LinkKind.loan, l.id)),
-            ),
-        ]),
-      ),
+      for (final l in shown)
+        CampusRow(
+          key: ValueKey(l.id),
+          leading: BookThumb(library.book(l.bookId), height: 52),
+          title: library.book(l.bookId).title,
+          sub: '${people.byId(l.personId).name}, ${Fmt.dayIn(l.dueAt, now)}',
+          rule: l != shown.last,
+          onTap: () => context.openLink(AppLink(LinkKind.loan, l.id)),
+        ),
       if (soon.length > _few) CampusButton(_all ? 'Show the next $_few' : 'Show all ${soon.length}', small: true, tone: Tone.ghost, onTap: () => setState(() => _all = !_all)),
     ]);
   }

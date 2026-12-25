@@ -99,12 +99,13 @@ class _StudentPickState extends State<_StudentPick> {
     // On a small phone the search has to stay in sight.
     final room = MediaQuery.sizeOf(context).height < 700 ? 3 : 5;
     final found = [for (final p in _query.isEmpty ? people.students : people.search(_query)) if (p.role == Role.student) p].take(room).toList();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       SearchField(hint: 'Name, room or class', onChanged: (v) => setState(() => _query = v.trim())),
       const SizedBox(height: 4),
       if (found.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 16), child: Text('No student called “$_query”.', style: T.body.tint(context.hues.inkSoft))),
       for (final p in found)
         CampusRow(
+          key: ValueKey(p.id),
           title: p.name,
           sub: p.room == null ? p.title : 'Room ${p.room}, ${p.title}',
           subLines: 1,
@@ -156,21 +157,20 @@ class _LinesState extends State<_Lines> {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Resize(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (final (i, l) in widget.lines.indexed)
-              CampusRow(
-                title: l.what,
-                pad: 4,
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(Fmt.rupees(l.amount), style: T.figureSmall.size(17)),
-                  const SizedBox(width: 6),
-                  RoundButton(Icons.close_rounded, label: 'Take ${l.what} off the bill', fill: Colors.transparent, onTap: () => widget.onDrop(i)),
-                ]),
-              ),
-            if (widget.lines.isNotEmpty) const SizedBox(height: 14),
-          ]),
-        ),
+        GlideColumn(children: [
+          for (final (i, l) in widget.lines.indexed)
+            CampusRow(
+              key: ObjectKey(l),
+              title: l.what,
+              pad: 4,
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(Fmt.rupees(l.amount), style: T.figureSmall.size(17)),
+                const SizedBox(width: 6),
+                RoundButton(Icons.close_rounded, label: 'Take ${l.what} off the bill', fill: Colors.transparent, onTap: () => widget.onDrop(i)),
+              ]),
+            ),
+          if (widget.lines.isNotEmpty) const SizedBox(height: 14),
+        ]),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(flex: 3, child: CampusField(label: 'What', controller: _what, hint: 'Meals, 90 days', onChanged: (_) => setState(() {}))),
           const SizedBox(width: 12),

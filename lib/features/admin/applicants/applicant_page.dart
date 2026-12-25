@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 
 import '../../../core/core.dart';
+import '../../shared/applicants/plant_brush.dart';
+import '../../shared/applicants/plant_look.dart';
+import '../../shared/applicants/words.dart';
 import '../pulse/clock/room_light.dart';
 import '../pulse/clock/room_paint.dart';
 import '../pulse/clock/train.dart';
-import 'pot.dart';
 
 /// One applicant's file, to read. Its pot stands on the sill of the clock room
 /// as far as it has grown.
@@ -17,7 +19,7 @@ class ApplicantPage extends StatelessWidget {
     final store = context.watch<AdmissionStore>();
     final now = context.watchNow();
     final a = store.all.where((x) => x.id == id).firstOrNull;
-    if (a == null) return const GonePage(title: 'Applicant', line: 'This file is not in the cabinet any more.', action: 'See all files', link: AppLink(LinkKind.applicant));
+    if (a == null) return const GonePage(title: 'Applicant', line: 'This file is not in the drawer any more.', action: 'See all files', link: AppLink(LinkKind.applicant));
     final programme = store.programme(a.programmeId);
     const ink = Color(0xFFFFF4E2);
     return ScenePage(
@@ -26,7 +28,7 @@ class ApplicantPage extends StatelessWidget {
       edge: SceneEdge.flat,
       height: 380,
       share: .46,
-      headline: SceneTitle(a.name, above: programme.name, below: _stands(store, a, now), ink: ink),
+      headline: SceneTitle(a.name, above: programme.name, below: a.stage == Stage.enrolled ? 'Enrolled as ${a.admissionNo}.' : a.line(now), ink: ink),
       scene: (context, clear) => _Sill(a, clear: clear, hour: now.hour + now.minute / 60),
       children: [
         const SizedBox(height: 22),
@@ -78,15 +80,6 @@ class ApplicantPage extends StatelessWidget {
     );
   }
 
-  static String _stands(AdmissionStore store, Applicant a, DateTime now) {
-    if (a.withdrawn) return '${a.stage == Stage.offered ? 'Declined the offer' : 'Withdrawn'}. The pot stays empty.';
-    if (a.stage == Stage.enrolled) return 'Enrolled as ${a.admissionNo}.';
-    return switch (store.blocker(a)) {
-      final why? => '${a.stage.label}. $why.',
-      null => '${a.stage.label}. Ready for the next step.',
-    };
-  }
-
   static List<TrailStep> _steps(BuildContext context, AdmissionStore store, Applicant a, DateTime now) {
     final tashi = context.campus.people.persona(Role.admissions);
     final sit = a.interviewAt;
@@ -113,7 +106,7 @@ class _Sill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final light = RoomLight(hour, dark: context.hues.dark);
+        final light = RoomLight(hour, dark: context.hues.dark), look = PlantLook.of(a);
         final plan = TrainPlan(box.biggest, clear, clear);
         return Stack(fit: StackFit.expand, children: [
           RepaintBoundary(child: CustomPaint(painter: RoomPainter(plan, light, bare: true))),
@@ -125,11 +118,17 @@ class _Sill extends StatelessWidget {
               ..drawRect(Rect.fromLTRB(0, shelf + 9, size.width, shelf + 12), p..color = light.woodDark)
               ..drawRect(Rect.fromLTRB(0, shelf + 12, size.width, shelf + 18), p..color = const Color(0x33150A1E));
             final step = (size.width - 40) / Stage.values.length, room = shelf - clear;
+            // Every plant has to fit under the headline.
+            double fits(Stage s, double wide) => math.min(step * wide / potWide, room / (stemAt(s.level) * look.tall + potTall + 26));
             for (final s in Stage.values) {
-              final now = s == a.stage, ahead = s.index > a.stage.index;
-              // Every plant has to fit under the headline.
-              final h = math.min(step * (now ? .98 : .74), room / (s.index < 2 ? 1.5 : 2.5));
-              paintPot(canvas, Offset(20 + step * (s.index + .5), shelf), h, s, on: light.on, ghost: ahead, dry: a.withdrawn, sway: math.sin(time * .9 + s.index) * .05);
+              final ahead = s.index > a.stage.index, unit = s == a.stage ? fits(s, .98) : fits(Stage.enrolled, .74);
+              canvas
+                ..save()
+                ..translate(20 + step * (s.index + .5), shelf - potTall * unit)
+                ..drawOval(Rect.fromCenter(center: Offset(2, potTall * unit), width: potWide * unit * .8, height: unit * 5), p..color = const Color(0x3D150A1E));
+              if (!ahead) paintPlant(canvas, look, s.level, unit: unit, droop: a.withdrawn ? 1 : 0, bend: math.sin(time * .9 + s.index) * .05, light: light.on);
+              paintPot(canvas, look, unit: unit, light: ahead ? (c) => light.on(c).withValues(alpha: .3) : light.on);
+              canvas.restore();
             }
           }, of: (a.id, a.stage, a.withdrawn, light, clear, box.biggest)),
         ]);

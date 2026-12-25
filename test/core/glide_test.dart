@@ -11,22 +11,22 @@ const _frame = Duration(milliseconds: 16);
 
 /// A page with a row of [_tall] for every name, and one twice as high for every
 /// capital letter. Names in one string lie together on one part of the page.
-Future<void> _show(WidgetTester tester, List<String> parts, {double wide = 400, double letters = 1, bool calm = false}) => tester.pumpWidget(Directionality(
+Future<void> _show(WidgetTester tester, List<String> parts, {double wide = 400, double letters = 1, bool calm = false, ScrollController? scroll}) => tester.pumpWidget(Directionality(
       textDirection: TextDirection.ltr,
       child: MediaQuery(
-        data: MediaQueryData(size: Size(wide, 800), textScaler: TextScaler.linear(letters), disableAnimations: calm),
+        data: MediaQueryData(size: Size(wide, 600), textScaler: TextScaler.linear(letters), disableAnimations: calm),
         child: Align(
           alignment: Alignment.topLeft,
           child: SizedBox(
             width: wide,
-            height: 800,
-            child: CustomScrollView(slivers: [
+            height: 600,
+            child: CustomScrollView(controller: scroll, slivers: [
               GlideList(children: [
                 for (final part in parts)
                   if (part.length == 1)
                     _Row(part, key: ValueKey(part.toLowerCase()))
                   else
-                    Column(key: ValueKey(part[0]), children: [for (final name in part.substring(1).split('')) Glide(key: ValueKey(name), child: _Row(name))]),
+                    Column(key: ValueKey(part[0]), crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final name in part.substring(1).split('')) Glide(key: ValueKey(name), child: _Row(name))]),
               ]),
             ]),
           ),
@@ -103,12 +103,15 @@ void main() {
     ('rows on one part of the page', ['a', '1bcd', 'e'], ['a', '1bxd', 'e'], 2),
     ('the end of a part, and a part after it', ['a', '1bc', 'd'], ['a', '1b', 'x', 'd'], 2),
     ('a longer part, and none after it', ['a', '1bc', 'd', 'e'], ['a', '1bcx', 'e'], 2),
+    ('one that changes its place among the others', ['a', 'b', 'c', 'd', 'e'], ['a', 'd', 'b', 'c', 'e'], 2),
+    ('rows from below the edge of the screen', 'abcdefghijklmnopq'.split(''), 'afghijklmnopq'.split(''), 4),
   ]) {
     testWidgets('nothing lies over anything else on the way: $what', (tester) async {
       await _show(tester, before);
       await tester.pump(_frame);
       await _show(tester, after);
-      final kept = {...before.join().split('')}.intersection({...after.join().split('')})..remove('1');
+      final kept = {...before.join().split('')}.intersection({...after.join().split('')})
+        ..removeWhere((name) => find.text(name).evaluate().isEmpty || what.startsWith('one that changes') && name == 'd');
       var most = 0;
       for (var i = 0; i < 24; i++) {
         most = math.max(most, _passing(tester).length);
@@ -171,6 +174,17 @@ void main() {
     await _show(tester, ['a', 'b', 'c'], letters: 1, wide: 700);
     expect(_top(tester, 'c'), 2 * _tall);
     await still('turned');
+  });
+
+  testWidgets('a page scrolls to where something will be, not to where it is on its way', (tester) async {
+    final scroll = PageScroll(), names = 'abcdefghijklmnopqrstuvwxyz'.split('');
+    addTearDown(scroll.dispose);
+    await _show(tester, names, scroll: scroll);
+    await tester.pump(_frame);
+    await _show(tester, names.sublist(4), scroll: scroll);
+    expect(_top(tester, 'f'), 5 * _tall, reason: 'it has only begun to move');
+    await Scrollable.ensureVisible(tester.element(find.text('f')));
+    expect(scroll.offset, _tall);
   });
 
   testWidgets('without motion everything is in its place at once', (tester) async {

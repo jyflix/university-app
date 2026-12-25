@@ -83,7 +83,7 @@ class _Thoughts extends StatelessWidget {
     final h = context.hues;
     final mark = marks.reduce((a, b) => a + b) / marks.length, lowest = marks.reduce(math.min);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionHead('What they thought'),
+      const SectionHead('What people thought'),
       Row(children: [
         PetalRating(value: mark.round().clamp(1, 5), size: 112),
         const SizedBox(width: 18),

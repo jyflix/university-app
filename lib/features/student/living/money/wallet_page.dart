@@ -89,7 +89,7 @@ class _Week extends StatelessWidget {
     final limit = wallet.dailyLimit(id);
     final last = spent.lastIndexWhere((v) => v > 0);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionHead('Seven days'),
+      const SectionHead('The last seven days'),
       Text(sum == 0 ? 'Nothing spent.' : '${Fmt.rupees(sum)} spent, about ${Fmt.rupees((sum / 7).round())} a day.', style: T.body.tint(context.hues.inkSoft)),
       const SizedBox(height: 16),
       Columns(

@@ -262,6 +262,43 @@ void main() {
     expect(find.text('On the desk'), findsOneWidget);
   });
 
+  testWidgets('a finger has to stay as long on a phone that takes animations out', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    var done = 0;
+    await open(tester, Center(child: HoldButton(label: 'Ring', onDone: () => done++)));
+    for (final (stays, rings) in const [(600, 0), (1300, 1)]) {
+      final finger = await tester.startGesture(tester.getCenter(find.byType(HoldButton)));
+      await settle(tester, Duration(milliseconds: stays));
+      await finger.up();
+      await settle(tester, const Duration(milliseconds: 500));
+      expect(done, rings, reason: 'after $stays ms');
+    }
+  });
+
+  testWidgets('a figure whose scene changes on its way arrives once, after the frame', (tester) async {
+    final scene = ValueNotifier((at: 40.0, height: 60.0));
+    var arrived = 0;
+    late StateSetter rebuild;
+    await open(
+      tester,
+      StatefulBuilder(builder: (context, setState) {
+        rebuild = setState;
+        final (:at, :height) = scene.value;
+        return Stack(children: [SceneFigure(Face.seeded(3), at: Offset(at, 200), height: height, onArrive: () => setState(() => arrived++))]);
+      }),
+    );
+    rebuild(() => scene.value = (at: 300, height: 60));
+    await settle(tester, const Duration(milliseconds: 400));
+    expect(arrived, 0);
+    // The headline breaks into two lines, and everybody gets smaller.
+    rebuild(() => scene.value = (at: 290, height: 48));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await settle(tester);
+    expect(arrived, 1);
+  });
+
   testWidgets('a slide that is busy cannot be pulled again', (tester) async {
     var done = 0;
     final busy = ValueNotifier(false);

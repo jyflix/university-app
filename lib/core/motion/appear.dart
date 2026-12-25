@@ -1,9 +1,11 @@
 import 'package:flutter/widgets.dart';
 
+import 'glide.dart';
 import 'motion.dart';
 
-/// Brings its child in once: a short rise, a fade and a spring. Give rows in a
-/// list increasing [index] values and they follow each other.
+/// Brings its child in once, with a page that opens: a short rise, a fade and a
+/// spring. Give rows in a list increasing [index] values and they follow each
+/// other. Those that come later are brought in by a [Glide].
 class Appear extends StatefulWidget {
   const Appear({super.key, required this.child, this.index = 0, this.from = const Offset(0, 22), this.scale = 1, this.turn = 0, this.curve = Moves.spring});
 
@@ -39,7 +41,7 @@ class _AppearState extends State<Appear> with SingleTickerProviderStateMixin {
     super.didChangeDependencies();
     if (_begun) return;
     _begun = true;
-    context.calm ? _c.value = 1 : _c.forward();
+    context.calm || Glide.comes(context) ? _c.value = 1 : _c.forward();
   }
 
   @override
@@ -108,16 +110,25 @@ class Swap extends StatelessWidget {
 /// Changes one whole page for another in place. The old page stays solid until
 /// the new one covers it, so the dark window behind never shines through. Give
 /// each page a key.
+///
+/// Two pages on the same [ground] would show two titles over each other for a
+/// moment. Named here, it covers the old page before the new one appears on it.
 class PageSwap extends StatelessWidget {
-  const PageSwap({super.key, required this.child, this.duration = Moves.brisk});
+  const PageSwap({super.key, required this.child, this.ground});
   final Widget child;
-  final Duration duration;
+  final Color? ground;
+
+  Widget _over(Widget page, Animation<double> t) => Stack(fit: StackFit.passthrough, children: [
+        Positioned.fill(child: FadeTransition(opacity: CurveTween(curve: const Interval(0, .45)).animate(t), child: ColoredBox(color: ground!))),
+        FadeTransition(opacity: CurveTween(curve: const Interval(.45, 1)).animate(t), alwaysIncludeSemantics: true, child: page),
+      ]);
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-        duration: context.motion(duration),
-        switchInCurve: Moves.ease,
+        duration: context.motion(ground == null ? Moves.brisk : const Duration(milliseconds: 420)),
+        switchInCurve: ground == null ? Moves.ease : Curves.linear,
         switchOutCurve: const Threshold(0),
+        transitionBuilder: ground == null ? AnimatedSwitcher.defaultTransitionBuilder : _over,
         // Both may show the same slip. When somebody goes back meanwhile, only
         // the one that stays flies home.
         layoutBuilder: (now, before) => Stack(alignment: Alignment.center, children: [

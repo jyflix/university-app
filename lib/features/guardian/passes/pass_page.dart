@@ -13,6 +13,7 @@ class PassPage extends StatelessWidget {
     if (!context.campus.has(AppLink(LinkKind.outpass, id))) return const GonePage(title: 'Outpass', line: 'This pass is not in the book any more.', action: 'See all passes', link: AppLink(LinkKind.outpass));
     final pass = passes.byId(id);
     return PageSwap(
+      ground: context.hues.ground,
       child: pass.status == PassStatus.requested && !pass.overAt(context.watchNow()) ? SignPage(pass, key: const ValueKey('sign')) : _Follow(pass, key: const ValueKey('follow')),
     );
   }
@@ -89,13 +90,14 @@ class PassList extends StatelessWidget {
       if (moving.isEmpty)
         EmptyState(title: 'Nothing to sign', line: 'A canary slip lands here the moment $name asks to go out.', compact: true)
       else
-        for (final (i, p) in moving.indexed) Padding(padding: EdgeInsets.only(top: i == 0 ? 6 : 14), child: Press(onTap: () => open(p), give: .98, child: SlipHero(id: '${LinkKind.outpass}-${p.id}', child: OutpassSlip(p, compact: true)))),
+        for (final (i, p) in moving.indexed) Padding(key: ValueKey(p.id), padding: EdgeInsets.only(top: i == 0 ? 6 : 14), child: Press(onTap: () => open(p), give: .98, child: SlipHero(id: '${LinkKind.outpass}-${p.id}', child: OutpassSlip(p, compact: true)))),
       if (over.isNotEmpty) ...[
         const SectionHead('Before'),
         if (home > 0) Text('$name came back from ${Fmt.plural(home, 'trip')}${over.any((p) => p.lateAt(now)) ? '' : ', never late'}.', style: T.body.tint(context.hues.inkSoft)),
         const SizedBox(height: 4),
         for (final p in over)
           CampusRow(
+            key: ValueKey(p.id),
             leading: SizedBox(
               width: 46,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

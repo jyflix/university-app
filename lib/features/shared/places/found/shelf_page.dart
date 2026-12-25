@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
@@ -17,8 +18,22 @@ class ShelfPage extends StatefulWidget {
 }
 
 class _ShelfPageState extends State<ShelfPage> {
+  final _scroll = ScrollController();
+
   /// What was handed in a moment ago.
   String? _fresh;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// What is missed stands at the top.
+  Future<void> _lose() async {
+    if (!await loseSomething(context) || !mounted || _scroll.offset <= 0) return;
+    context.calm ? _scroll.jumpTo(0) : unawaited(_scroll.animateTo(0, duration: Moves.settle, curve: Moves.ease));
+  }
 
   Future<void> _report() async {
     final id = await context.push<String>(const FoundForm());
@@ -35,16 +50,18 @@ class _ShelfPageState extends State<ShelfPage> {
     final across = media.size.width / media.textScaler.scale(1) > 270 ? 2 : 1;
     final rows = math.max(across == 1 ? 1 : 3, (items.length / across).ceil());
     return CampusPage(
+      controller: _scroll,
       title: 'Lost and found',
       lead: items.isEmpty ? 'Nothing is waiting for its owner.' : 'Kept at ${University.mainGate} until someone asks for it.',
       footer: Column(mainAxisSize: MainAxisSize.min, children: [
         CampusButton('I found something', icon: Icons.volunteer_activism_rounded, onTap: _report),
         const SizedBox(height: 6),
-        CampusButton('I lost something', tone: Tone.ghost, onTap: () => loseSomething(context)),
+        CampusButton('I lost something', tone: Tone.ghost, onTap: () => unawaited(_lose())),
       ]),
       slivers: [
         SliverToBoxAdapter(
           child: Column(children: [
+            const Padding(padding: EdgeInsets.symmetric(horizontal: Gap.page), child: Missed()),
             const SizedBox(height: 8),
             for (var r = 0; r < rows; r++)
               _Shelf(
@@ -55,7 +72,6 @@ class _ShelfPageState extends State<ShelfPage> {
                     if (items.isNotEmpty || i > 0) Expanded(child: i < items.length ? _Kept(items[i], fresh: items[i].id == _fresh, index: i) : const SizedBox()),
                 ],
               ),
-            const Padding(padding: EdgeInsets.symmetric(horizontal: Gap.page), child: Missed()),
             if (gone > 0)
               Padding(
                 padding: const EdgeInsets.fromLTRB(Gap.page, 20, Gap.page, 0),

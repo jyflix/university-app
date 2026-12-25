@@ -29,7 +29,9 @@ class HoldButton extends StatefulWidget {
 }
 
 class _HoldButtonState extends State<HoldButton> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: widget.hold, reverseDuration: const Duration(milliseconds: 260))
+  // How long a finger has to stay is no animation: it keeps its time on phones
+  // that take animations out.
+  late final AnimationController _c = AnimationController(vsync: this, duration: widget.hold, reverseDuration: const Duration(milliseconds: 260), animationBehavior: AnimationBehavior.preserve)
     ..addStatusListener((s) {
       if (s != AnimationStatus.completed) return;
       Buzz.thud(context);

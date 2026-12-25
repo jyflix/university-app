@@ -249,9 +249,9 @@ class _Classes extends StatelessWidget {
     final over = today.isEmpty || today.every((c) => c.phase(now) == SessionPhase.after || c.phase(now) == SessionPhase.cancelled);
     final day = over ? table.nextTeachingDay(me.section!, dayPlus(now, 1)) : dateOnly(now);
     final list = over ? table.sectionDay(me.section!, day) : today;
-    return Column(children: [
+    return GlideColumn(children: [
       SectionHead(over ? '${Fmt.day(day, now)}’s classes' : 'Classes', action: 'Week', onAction: () => context.openLink(const AppLink(LinkKind.register))),
-      for (final (i, c) in list.indexed) Appear(index: i, child: _ClassRow(c, now, mark: marks.markOf(me.id, c), last: i == list.length - 1)),
+      for (final (i, c) in list.indexed) Appear(key: ValueKey(c.id), index: i, child: _ClassRow(c, now, mark: marks.markOf(me.id, c), last: i == list.length - 1)),
     ]);
   }
 }
@@ -351,7 +351,7 @@ class _ThreadPainter extends CustomPainter {
   bool shouldRepaint(_ThreadPainter old) => old.progress != progress || old.color != color || old.live != live || old.over != over || old.last != last;
 }
 
-/// Work due within a week.
+/// Work that is due today or tomorrow, or was. The rest waits under Study.
 class _Due extends StatelessWidget {
   const _Due();
 
@@ -361,10 +361,10 @@ class _Due extends StatelessWidget {
     final me = context.me;
     final work = context.watch<WorkStore>();
     final due = [
-      for (final a in work.toHandIn(me)) if (a.due.difference(now).inDays < 8) a,
+      for (final a in work.toHandIn(me)) if (daysBetween(now, a.due) <= 1) a,
     ];
     if (due.isEmpty) return const SizedBox.shrink();
-    return Column(children: [
+    return GlideColumn(children: [
       SectionHead('To hand in', action: 'All work', onAction: () => context.openLink(const AppLink(LinkKind.work))),
       for (final (i, a) in due.indexed) Appear(key: ValueKey(a.id), index: i, child: WorkRow(a, rule: i < due.length - 1)),
     ]);

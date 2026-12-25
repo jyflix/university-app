@@ -93,7 +93,7 @@ class _EventsPageState extends State<EventsPage> {
         ),
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-          sliver: SliverList.list(children: [
+          sliver: GlideList(children: [
             Swap(
               child: Column(
                 key: ValueKey(e.id),
@@ -109,6 +109,7 @@ class _EventsPageState extends State<EventsPage> {
             const SectionHead('By day'),
             for (final (i, e) in events.indexed)
               CampusRow(
+                key: ValueKey(e.id),
                 leading: SizedBox(
                   width: 44,
                   child: Column(children: [

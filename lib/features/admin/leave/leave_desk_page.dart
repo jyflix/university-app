@@ -41,7 +41,7 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
   void _show() => WidgetsBinding.instance.addPostFrameCallback((_) {
         final slip = _slip.currentContext?.findRenderObject();
         if (!mounted || slip == null || !_scroll.hasClients) return;
-        final to = RenderAbstractViewport.of(slip).getOffsetToReveal(slip, 1).offset.clamp(0.0, _scroll.position.maxScrollExtent);
+        final to = Glide.atRest(() => RenderAbstractViewport.of(slip).getOffsetToReveal(slip, 1)).offset.clamp(0.0, _scroll.position.maxScrollExtent);
         context.calm ? _scroll.jumpTo(to) : _scroll.animateTo(to, duration: Moves.settle, curve: Moves.ease);
       });
 

@@ -75,9 +75,9 @@ class RunningPolls extends StatelessWidget {
     final me = context.me;
     final running = [for (final p in context.watch<PollStore>().all) if (p.byId == me.id && p.open) p];
     if (running.isEmpty) return const SizedBox.shrink();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       const SectionHead('They are answering'),
-      for (final p in running) Padding(padding: const EdgeInsets.only(bottom: 12), child: Press(onTap: () => context.openLink(AppLink(LinkKind.poll, p.id)), give: .98, child: PollCard(p))),
+      for (final p in running) Padding(key: ValueKey(p.id), padding: const EdgeInsets.only(bottom: 12), child: Press(onTap: () => context.openLink(AppLink(LinkKind.poll, p.id)), give: .98, child: PollCard(p))),
     ]);
   }
 }

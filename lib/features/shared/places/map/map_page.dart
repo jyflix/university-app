@@ -67,8 +67,9 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   Timer? _greet;
   bool _ready = false;
 
-  /// Where the last walk ended. The campus is entered by the gate.
-  static String _here = 'gate';
+  /// Where the last walk ended. Whoever has not walked yet starts at the gate.
+  static String? _ended;
+  String get _here => _ended ?? 'gate';
 
   @override
   void initState() {
@@ -175,7 +176,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     _mover.flyTo(box.center + Offset(0, size.height * .19 / zoom), zoom, calm: context.calm);
     if (context.calm) {
       _walk.value = (track: track, drawn: 1, done: 1, wear: context.hues.bloom);
-      setState(() => _here = to);
+      setState(() => _ended = to);
       return;
     }
     _stroll
@@ -184,7 +185,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
         if (!mounted || _track != track || !_stroll.isCompleted) return;
         Buzz.thud(context);
         _springs.nudge(to, 1);
-        setState(() => _here = to);
+        setState(() => _ended = to);
         final (eye, zoom) = _view(to);
         _mover.flyTo(eye, zoom, calm: context.calm);
       });
@@ -279,6 +280,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
               child: PlacePanel(
                 place: _chosen == null ? null : University.place(_chosen!),
                 from: University.place(_here),
+                walked: _ended != null,
                 walk: _walk,
                 onWalk: _setOff,
                 onClose: () => _choose(null),

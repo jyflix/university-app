@@ -2,8 +2,8 @@ import '../../../../core/core.dart';
 import 'found_art.dart';
 
 /// Asks what somebody lost. If one like it lies on the shelf they go and look
-/// at it, else they hear as soon as one is handed in.
-Future<void> loseSomething(BuildContext context) async {
+/// at it, else they hear as soon as one is handed in. True when it was noted.
+Future<bool> loseSomething(BuildContext context) async {
   final campus = context.campus, me = context.me;
   final thing = await showCampusSheet<Thing>(
     context,
@@ -29,36 +29,38 @@ Future<void> loseSomething(BuildContext context) async {
       ]);
     }),
   );
-  if (thing == null || !context.mounted) return;
+  if (thing == null || !context.mounted) return false;
   final there = campus.board.found.where((f) => !f.returned && f.claimedBy == null && f.byId != me.id && !f.denied.contains(me.id) && Thing.of(f.what) == thing).firstOrNull;
   if (there != null) {
     say(context, 'There is one on the shelf', icon: Icons.search_rounded, paper: Paper.lilac);
-    return context.openLink(AppLink(LinkKind.found, there.id));
+    context.openLink(AppLink(LinkKind.found, there.id));
+    return false;
   }
   Buzz.thud(context);
   campus.board.miss(me.id, what: thing.label, words: thing.words);
+  return true;
 }
 
-/// What this person misses, below the shelf.
+/// What this person misses, above the shelf.
 class Missed extends StatelessWidget {
   const Missed({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final me = context.me, now = context.watchNow();
+    final me = context.me;
     final board = context.watch<BoardStore>();
     final mine = [for (final n in board.lost) if (n.byId == me.id) n];
     return Resize(
       child: mine.isEmpty
           ? const SizedBox(width: double.infinity)
           : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const SectionHead('You miss'),
+              const SectionHead('You miss', top: 18),
               for (final (i, n) in mine.indexed)
                 CampusRow(
                   key: ValueKey(n.what),
                   leading: ThingPicture(n.what, tone: Thing.of(n.what).index % 6, size: 44),
                   title: n.what,
-                  sub: 'Since ${Fmt.dayTimeIn(n.at, now)}. You hear when one is handed in.',
+                  sub: 'You hear when one is handed in',
                   trailing: CampusButton('I have it', small: true, wide: false, tone: Tone.quiet, onTap: () {
                     Buzz.tap(context);
                     board.stopLooking(me.id, n.what);

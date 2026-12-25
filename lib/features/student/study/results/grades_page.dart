@@ -23,10 +23,11 @@ class GradesPage extends StatelessWidget {
         ),
       ]),
       const SizedBox(height: 10),
-      TrendLine(values: [for (final t in open) t.sgpa], labels: [for (final t in open) t.name], format: (v) => v.toStringAsFixed(2), height: 110, floor: (open.map((t) => t.sgpa).reduce((a, b) => a < b ? a : b) - .4).floor(), name: 'Average per term'),
+      TrendLine(values: [for (final t in open) t.sgpa], labels: [for (final t in open) t.name], format: (v) => v.toStringAsFixed(2), height: 110, floor: (open.map((t) => t.sgpa).reduce((a, b) => a < b ? a : b) - .4).floor(), name: 'Average per semester'),
       const SectionHead('Semesters'),
       for (final t in sealed)
         CampusRow(
+          key: ValueKey(t.id),
           title: t.name,
           sub: 'Still in its envelope',
           leading: Icon(Icons.mail_rounded, size: 30, color: h.bloomText),
@@ -35,6 +36,7 @@ class GradesPage extends StatelessWidget {
         ),
       for (final (i, t) in open.reversed.indexed)
         CampusRow(
+          key: ValueKey(t.id),
           title: t.name,
           sub: [for (final g in t.grades) g.letter].join('  '),
           trailing: Text(t.sgpa.toStringAsFixed(2), style: T.figure.tint(h.ink)),
@@ -100,6 +102,6 @@ class _WhatIfState extends State<_WhatIf> {
 
   static String _next(CourseGrade g) {
     final up = MarkRail.letters.entries.where((e) => e.key > g.marks).firstOrNull;
-    return up == null ? '${g.marks} marks' : '${g.marks}, ${up.key - g.marks} more for ${up.value}';
+    return up == null ? '${g.marks} marks' : '${g.marks}, ${up.key - g.marks} more for ${'OAF'.contains(up.value[0]) ? 'an' : 'a'} ${up.value}';
   }
 }

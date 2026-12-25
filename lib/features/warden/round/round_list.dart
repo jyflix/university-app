@@ -17,15 +17,11 @@ class RoundList extends StatelessWidget {
       child: CampusPage(
         title: 'Roll call',
         lead: '${roll.counted} of ${roll.total} counted. Tap a name when you see them, and once more if they are not in.',
-        slivers: [
-          for (var f = 1; f <= HostelStore.floors; f++)
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-              sliver: SliverList.list(children: [
-                SectionHead(HostelStore.floorName(f), top: f == 1 ? 6 : Gap.section),
-                for (final p in people) if (p.room!.startsWith('$f')) _Name(p),
-              ]),
-            ),
+        children: [
+          for (var f = 1; f <= HostelStore.floors; f++) ...[
+            SectionHead(HostelStore.floorName(f), top: f == 1 ? 6 : Gap.section),
+            for (final p in people) if (p.room!.startsWith('$f')) _Name(p, key: ValueKey(p.id)),
+          ],
         ],
       ),
     );
@@ -33,7 +29,7 @@ class RoundList extends StatelessWidget {
 }
 
 class _Name extends StatelessWidget {
-  const _Name(this.person);
+  const _Name(this.person, {super.key});
   final Person person;
 
   @override

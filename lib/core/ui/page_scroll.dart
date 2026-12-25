@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/physics.dart' show nearEqual;
 import 'package:flutter/widgets.dart';
 
+import '../motion/glide.dart';
 import '../motion/motion.dart';
 
 /// Moves a page or a list. While it moves by itself, to the next question of a
@@ -53,6 +54,11 @@ class _PagePosition extends ScrollPositionWithSingleContext {
     beginActivity(drift);
     return drift.done;
   }
+
+  /// Something that is on its way to a new place is met there.
+  @override
+  Future<void> ensureVisible(RenderObject object, {double alignment = 0, Duration duration = Duration.zero, Curve curve = Curves.ease, ScrollPositionAlignmentPolicy alignmentPolicy = ScrollPositionAlignmentPolicy.explicit, RenderObject? targetRenderObject}) =>
+      Glide.atRest(() => super.ensureVisible(object, alignment: alignment, duration: duration, curve: curve, alignmentPolicy: alignmentPolicy, targetRenderObject: targetRenderObject));
 }
 
 class _Drift extends DrivenScrollActivity {

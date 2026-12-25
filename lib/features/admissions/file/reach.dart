@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import '../../../core/core.dart';
-import '../words.dart';
+import '../../shared/applicants/words.dart';
 
 /// Rings an applicant. Nobody is really rung: it is played on the phone, and
 /// what came of it goes into the file.

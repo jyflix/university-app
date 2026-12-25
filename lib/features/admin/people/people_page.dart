@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../core/core.dart';
 import '../../shared/places/notices/bouquet.dart';
 import '../classes/classes_page.dart';
@@ -5,8 +7,8 @@ import '../pulse/parts.dart';
 import 'person_page.dart';
 import 'pond.dart';
 
-/// Everyone at the university: a pond with a flower for every role, a search,
-/// and below it the people themselves.
+/// Everyone at the university: a search and a pond with a flower for every
+/// role. Whoever is behind a flower comes up when it is touched.
 class PeoplePage extends StatefulWidget {
   const PeoplePage({super.key});
 
@@ -18,11 +20,19 @@ class _PeoplePageState extends State<PeoplePage> {
   Role? _role;
   String? _section;
   String _query = '';
+  final _head = GlobalKey();
 
-  void _choose(Role? r) => setState(() {
-        _role = _role == r ? null : r;
-        _section = null;
-      });
+  /// Who they are begins below the pond, so the page moves up a little.
+  void _choose(Role r) {
+    setState(() {
+      _role = _role == r ? null : r;
+      _section = null;
+    });
+    if (_role == null) return;
+    afterFrame(this, () {
+      if (_head.currentContext case final head?) unawaited(Scrollable.ensureVisible(head, alignment: .5, duration: context.motion(Moves.settle), curve: Moves.ease));
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,12 +55,12 @@ class _PeoplePageState extends State<PeoplePage> {
                   Pond(counts: counts, chosen: _role, onRole: _choose, hour: now.hour + now.minute / 60),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, 0),
-                    child: Text(_role == null ? '${all.length} people. The bigger the flower, the more of them.' : '${RoleLook.of(_role!).flowerName}, ${groupOf(_role!).toLowerCase()}. Tap it again to see everyone.', style: T.small.tint(h.inkSoft)),
+                    child: Text(_role == null ? '${all.length} people. Touch a flower to see who they are.' : '${RoleLook.of(_role!).flowerName} is for ${groupOf(_role!).toLowerCase()}. Tap it again to go back.', style: T.small.tint(h.inkSoft)),
                   ),
                 ]),
         ),
       ),
-      SliverPadding(padding: const EdgeInsets.symmetric(horizontal: Gap.page), sliver: SliverList.builder(itemCount: rows.length, itemBuilder: (_, i) => rows[i])),
+      SliverPadding(padding: const EdgeInsets.symmetric(horizontal: Gap.page), sliver: GlideList(children: rows)),
     ]);
   }
 
@@ -71,6 +81,7 @@ class _PeoplePageState extends State<PeoplePage> {
       const SectionHead('Sections'),
       for (final s in sections)
         CampusRow(
+          key: ValueKey(s),
           title: s,
           sub: [for (final p in all) if (p.section == s) p.title].firstOrNull ?? 'Nobody yet',
           onTap: () => setState(() {
@@ -87,18 +98,13 @@ class _PeoplePageState extends State<PeoplePage> {
         onTap: () => context.push(const ClassesPage()),
         trailing: Icon(Icons.chevron_right_rounded, color: h.inkSoft),
       ),
-      for (final r in Role.values)
-        if (r != Role.student && all.any((p) => p.role == r)) ...[
-          SectionHead(groupOf(r)),
-          ..._rows([for (final p in all) if (p.role == r) p]),
-        ],
     ];
   }
 
   List<Widget> _group(BuildContext context, List<Person> all) {
     final group = [for (final p in all) if (p.role == _role && (_section == null || p.section == _section)) p]..sort((a, b) => a.name.compareTo(b.name));
     return [
-      SectionHead('${_section ?? groupOf(_role!)}, ${group.length}'),
+      SectionHead('${_section ?? groupOf(_role!)}, ${group.length}', key: _head),
       if (_role == Role.student) ...[
         ChoiceWrap<String?>(options: {null: 'All', for (final s in sections) s: s}, isOn: (s) => s == _section, onTap: (s) => setState(() => _section = s), scroll: true),
         const SizedBox(height: 6),

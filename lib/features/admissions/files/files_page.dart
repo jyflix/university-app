@@ -1,7 +1,7 @@
 import '../../../core/core.dart';
+import '../../shared/applicants/words.dart';
 import '../counter/enquiry_form.dart';
 import '../file/file_page.dart';
-import '../words.dart';
 import 'drawer.dart';
 
 /// The filing drawer: every applicant as a buff folder. What is stuck stands
@@ -85,61 +85,36 @@ class _FilesPageState extends State<FilesPage> {
       title: 'Files',
       lead: stuck == 0 ? 'All $open open files can move on.' : '$stuck of $open open files are waiting for something.',
       actions: [Builder(builder: (context) => RoundButton(Icons.add_rounded, label: 'New enquiry', onTap: () => context.pushPaper(const EnquiryForm(), paper: Paper.buff)))],
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(Gap.page, 10, Gap.page, 0),
-          sliver: SliverList.list(children: [
-            SearchField(hint: 'Name, city or phone', controller: _query, onChanged: (_) => setState(() {})),
-            const SizedBox(height: 12),
-            ChoiceWrap<Stage?>(
-              scroll: true,
-              options: {null: 'Stuck', for (final s in Stage.values) s: s.many},
-              icons: const {null: Icons.push_pin_rounded},
-              isOn: (s) => s == null ? _stuck : s == _stage,
-              onTap: (s) => setState(() {
-                if (s == null) {
-                  _stuck = !_stuck;
-                } else {
-                  _stage = s == _stage ? null : s;
-                }
-              }),
-            ),
-            const SizedBox(height: 8),
-            ChoiceWrap<String>(
-              scroll: true,
-              options: {for (final p in AdmissionStore.programmes) p.id: p.short},
-              isOn: (id) => id == _programme,
-              onTap: (id) => setState(() => _programme = id == _programme ? null : id),
-            ),
-          ]),
+      children: [
+        const SizedBox(height: 10),
+        SearchField(hint: 'Name, city or phone', controller: _query, onChanged: (_) => setState(() {})),
+        const SizedBox(height: 12),
+        ChoiceWrap<Stage?>(
+          scroll: true,
+          options: {null: 'Stuck', for (final s in Stage.values) s: s.many},
+          icons: const {null: Icons.push_pin_rounded},
+          isOn: (s) => s == null ? _stuck : s == _stage,
+          onTap: (s) => setState(() {
+            if (s == null) {
+              _stuck = !_stuck;
+            } else {
+              _stage = s == _stage ? null : s;
+            }
+          }),
         ),
-        if (parts.isEmpty)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-              child: EmptyState(title: 'No such file', line: 'Nobody in the drawer matches all of that.', action: 'Show all files', onAction: _clear),
-            ),
-          ),
+        const SizedBox(height: 8),
+        ChoiceWrap<String>(
+          scroll: true,
+          options: {for (final p in AdmissionStore.programmes) p.id: p.short},
+          isOn: (id) => id == _programme,
+          onTap: (id) => setState(() => _programme = id == _programme ? null : id),
+        ),
+        if (parts.isEmpty) EmptyState(title: 'No file like that', line: 'Nobody in the drawer matches all of that.', action: 'Show all files', onAction: _clear),
         for (final MapEntry(key: part, value: files) in parts.entries) ...[
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-            sliver: SliverToBoxAdapter(child: SectionHead(part.title, trailing: Text('${files.length}', style: T.figureSmall.tint(h.inkSoft)))),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-            sliver: SliverList.builder(
-              itemCount: files.length,
-              itemBuilder: (context, i) => DrawerFolder(
-                files[i],
-                key: ValueKey(files[i].id),
-                place: i,
-                last: i == files.length - 1,
-                onTap: (folder) => folder.pushPaper(FilePage(files[i].id), paper: Paper.buff),
-              ),
-            ),
-          ),
+          SectionHead(part.title, trailing: Text('${files.length}', style: T.figureSmall.tint(h.inkSoft))),
+          for (final (i, a) in files.indexed) DrawerFolder(a, key: ValueKey(a.id), place: i, last: i == files.length - 1, onTap: (folder) => folder.pushPaper(FilePage(a.id), paper: Paper.buff)),
         ],
-        const SliverToBoxAdapter(child: SizedBox(height: 32)),
+        const SizedBox(height: 32),
       ],
     );
   }

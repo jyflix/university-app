@@ -56,7 +56,7 @@ class _BookPageState extends State<BookPage> {
         if (lines.isEmpty)
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-            sliver: SliverToBoxAdapter(child: EmptyState(title: gate.book.isEmpty ? 'A fresh book' : 'No such line', line: gate.book.isEmpty ? 'The first person through the gate gets the first line.' : 'Nobody in the book fits ${_query.trim().isEmpty ? 'this choice' : '“${_query.trim()}”'}. The oldest line is from ${Fmt.dayIn(gate.book.last.at, now)}.')),
+            sliver: SliverToBoxAdapter(child: EmptyState(title: gate.book.isEmpty ? 'A fresh book' : 'Nothing like that', line: gate.book.isEmpty ? 'The first person through the gate gets the first line.' : 'Nobody in the book fits ${_query.trim().isEmpty ? 'this choice' : '“${_query.trim()}”'}. The oldest line is from ${Fmt.dayIn(gate.book.last.at, now)}.')),
           )
         else ...[
           SliverToBoxAdapter(child: Container(height: 7, margin: const EdgeInsets.symmetric(horizontal: 10), decoration: BoxDecoration(color: look.cloth, borderRadius: const BorderRadius.vertical(top: Radius.circular(9))))),

@@ -3,9 +3,10 @@ import 'package:material_ui/material_ui.dart';
 /// Text that breaks into lines of about the same length, so no word is left
 /// alone on the last one.
 class EvenText extends StatefulWidget {
-  const EvenText(this.text, {super.key, required this.style});
+  const EvenText(this.text, {super.key, required this.style, this.align = TextAlign.start});
   final String text;
   final TextStyle style;
+  final TextAlign align;
 
   @override
   State<EvenText> createState() => _EvenTextState();
@@ -38,7 +39,7 @@ class _EvenTextState extends State<EvenText> {
           alignment: Alignment.topLeft,
           widthFactor: 1,
           heightFactor: 1,
-          child: SizedBox(width: _fit(box.maxWidth, MediaQuery.textScalerOf(context)), child: Text(widget.text, style: widget.style)),
+          child: SizedBox(width: _fit(box.maxWidth, MediaQuery.textScalerOf(context)), child: Text(widget.text, textAlign: widget.align, style: widget.style)),
         ),
       );
 }

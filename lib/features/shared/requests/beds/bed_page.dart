@@ -116,10 +116,11 @@ class FreeBeds extends StatelessWidget {
     final people = context.campus.people;
     final free = of(context.watch<HostelStore>(), person);
     if (free.isEmpty) return Padding(padding: const EdgeInsets.only(top: 24), child: EmptyState(compact: true, title: 'Every bed is taken', line: none));
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return GlideColumn(children: [
       SectionHead(free.length == 1 ? 'The free bed' : 'Free beds'),
       for (final (i, room) in free.indexed)
         CampusRow(
+          key: ValueKey(room),
           leading: SizedBox(width: 52, child: Text(room, textScaler: TextScaler.noScaling, style: T.figure.size(25))),
           title: switch (people.inRoom(room).firstOrNull) { final mate? => 'With ${mate.name}', _ => 'Nobody lives here' },
           sub: HostelStore.floorOf(room),

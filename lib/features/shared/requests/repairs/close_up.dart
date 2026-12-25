@@ -22,7 +22,7 @@ class ThingGrid extends StatelessWidget {
             child: Column(children: [
               AspectRatio(aspectRatio: 1.06, child: _Wall(light, child: LivePaint(of: (kind, light), (canvas, size, time) => _draw(canvas, _place(size, kind, size.width * .08, size.width * .08), kind, light, time)))),
               const SizedBox(height: 7),
-              Text(kind == JobKind.other ? 'Door, other' : kind.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.tint(context.hues.ink)),
+              Text(kind == JobKind.other ? 'Door or other' : kind.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.tint(context.hues.ink)),
             ]),
           ),
         );

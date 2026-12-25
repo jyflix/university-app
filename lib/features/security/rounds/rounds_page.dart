@@ -65,7 +65,7 @@ class _Round extends StatelessWidget {
         ],
         SectionHead('Incidents', action: 'Report one', onAction: () => context.push(const ReportForm())),
         if (safety.incidents.isEmpty) Text('Nothing to report. That is a good week.', style: T.body.tint(h.inkSoft)),
-        for (final (i, x) in safety.incidents.indexed) _IncidentRow(x, now: now, rule: i < safety.incidents.length - 1),
+        for (final (i, x) in safety.incidents.indexed) _IncidentRow(x, key: ValueKey(x.id), now: now, rule: i < safety.incidents.length - 1),
         const SectionHead('If it is serious'),
         CampusRow(
           leading: SizedBox.square(dimension: 44, child: DecoratedBox(decoration: ShapeDecoration(color: h.badWash, shape: Corners.soft(15)), child: Icon(Icons.campaign_rounded, color: h.bad))),
@@ -120,7 +120,7 @@ class _Stop extends StatelessWidget {
 }
 
 class _IncidentRow extends StatelessWidget {
-  const _IncidentRow(this.incident, {required this.now, required this.rule});
+  const _IncidentRow(this.incident, {super.key, required this.now, required this.rule});
   final Incident incident;
   final DateTime now;
   final bool rule;

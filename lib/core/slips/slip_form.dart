@@ -12,6 +12,7 @@ import '../face/face_avatar.dart';
 import '../motion/appear.dart';
 import '../motion/motion.dart';
 import '../ui/buttons.dart';
+import '../ui/even_text.dart';
 import '../ui/page.dart';
 import '../ui/page_scroll.dart';
 import '../ui/sheet.dart';
@@ -240,7 +241,7 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
                         header: true,
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(step!.question, style: T.title.size(23)),
-                          if (step.hint != null) ...[const SizedBox(height: 5), Text(step.hint!, style: T.body.tint(context.hues.inkSoft))],
+                          if (step.hint != null) ...[const SizedBox(height: 5), EvenText(step.hint!, style: T.body.tint(context.hues.inkSoft))],
                         ]),
                       ),
                       const SizedBox(height: 16),

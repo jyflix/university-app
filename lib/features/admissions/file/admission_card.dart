@@ -1,5 +1,5 @@
 import '../../../core/core.dart';
-import '../words.dart';
+import '../../shared/applicants/words.dart';
 
 /// The number that makes an applicant a student, fresh from the printer. Below
 /// it, whoever has them next.

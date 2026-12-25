@@ -27,7 +27,7 @@ class SeedPress extends StatefulWidget {
 }
 
 class _SeedPressState extends State<SeedPress> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 850), reverseDuration: const Duration(milliseconds: 260))..addStatusListener(_watch);
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 850), reverseDuration: const Duration(milliseconds: 260), animationBehavior: AnimationBehavior.preserve)..addStatusListener(_watch);
   bool _done = false;
 
   void _watch(AnimationStatus s) {
