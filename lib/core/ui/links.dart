@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../campus/inbox.dart';
 import '../campus/link.dart';
 import '../campus/people.dart';
 import '../campus/session.dart';
@@ -33,6 +34,18 @@ extension CampusNavigation on BuildContext {
 
   /// Opens the screen that shows [link] for the role signed in.
   void openLink(AppLink link) => LinkScope.maybeOf(this)?.open(this, link);
+
+  /// The settings of a route whose page shows [link]. By its name the app knows
+  /// what is on the screen: news about it does not drop in, and what was said
+  /// about it before counts as read.
+  RouteSettings shown(AppLink link) {
+    read<InboxStore>().markSeen(read<Session>().me.id, link);
+    return RouteSettings(name: '$link');
+  }
+
+  /// Goes on from a form to what became of it. [page] shows [link] and takes
+  /// the place of the form, so the way back stays short.
+  void goOn(AppLink link, Widget page) => Navigator.of(this).pushReplacement(MaterialPageRoute<void>(settings: shown(link), builder: (_) => page));
 
   /// Shows who somebody is, where they are now and how to reach them.
   void showPerson(Person p) => openLink(AppLink(LinkKind.person, p.id));

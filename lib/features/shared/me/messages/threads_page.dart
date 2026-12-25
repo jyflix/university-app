@@ -1,6 +1,5 @@
 import '../../../../core/core.dart';
 import 'pick_page.dart';
-import 'thread_page.dart';
 import 'typing.dart';
 
 /// Everyone you are talking to.
@@ -34,7 +33,7 @@ class ThreadsPage extends StatelessWidget {
               unread: t.unread(me.id),
               typing: chat.typing.contains('${t.id}:${t.other(me.id)}'),
               rule: i < talks.length - 1,
-              onTap: () => context.push(ThreadPage(id: t.id)),
+              onTap: () => context.openLink(AppLink(LinkKind.thread, t.id)),
             ),
           ),
       ],

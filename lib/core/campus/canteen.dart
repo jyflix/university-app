@@ -39,7 +39,7 @@ enum OrderStatus { placed, cooking, ready, collected, cancelled }
 
 /// The pink token.
 class Order {
-  Order({required this.id, required this.token, required this.personId, required this.lines, required this.total, required this.placedAt, this.status = OrderStatus.placed, this.note = '', this.cash = false, this.startedAt, this.readyAt, this.collectedAt, this.rating});
+  Order({required this.id, required this.token, required this.personId, required this.lines, required this.total, required this.placedAt, this.status = OrderStatus.placed, this.note = '', this.cash = false, this.startedAt, this.readyAt, this.collectedAt, this.rating, this.why});
   final String id;
   final int token;
   final String personId;
@@ -47,7 +47,7 @@ class Order {
   /// Dish id to quantity.
   final Map<String, int> lines;
   final int total;
-  final DateTime placedAt;
+  DateTime placedAt;
   final String note;
 
   /// Paid at the counter, not from a wallet.
@@ -57,6 +57,9 @@ class Order {
   DateTime? readyAt;
   DateTime? collectedAt;
   int? rating;
+
+  /// Why the kitchen cancelled it: `Paneer roll ran out`.
+  String? why;
 
   int get items => lines.values.fold(0, (a, b) => a + b);
   bool get live => status == OrderStatus.placed || status == OrderStatus.cooking || status == OrderStatus.ready;
@@ -90,7 +93,7 @@ class CanteenStore extends CampusStore {
   final List<Order> orders = [];
   int _token = 0;
 
-  /// Who is eating in the hostel mess, per meal.
+  /// Who said whether they eat in the hostel mess, per meal.
   final Map<Meal, Map<String, bool>> _coming = {for (final m in Meal.values) m: {}};
   final Map<Meal, int> _baseCount = {};
 
@@ -131,11 +134,11 @@ class CanteenStore extends CampusStore {
 
   int priceOf(Map<String, int> lines) => lines.entries.fold(0, (s, e) => s + dish(e.key).price * e.value);
 
-  /// Places an order and pays from the wallet. Returns null when the wallet
-  /// refuses: too little money, or over the daily limit.
+  /// Places an order and pays from the wallet. Returns null when a dish has run
+  /// out, or when the wallet refuses: too little money, or over the daily limit.
   Order? place(String personId, Map<String, int> lines, {String note = ''}) {
-    final total = priceOf(lines);
-    return lines.isEmpty || !campus.wallet.pay(personId, total, 'Annapurna Canteen') ? null : _add(personId, lines, note, cash: false);
+    if (lines.isEmpty || lines.entries.any((e) => e.value > dish(e.key).stock)) return null;
+    return campus.wallet.pay(personId, priceOf(lines), 'Annapurna Canteen') ? _add(personId, lines, note, cash: false) : null;
   }
 
   /// Adds an order paid at the counter, without touching a wallet.
@@ -147,6 +150,17 @@ class CanteenStore extends CampusStore {
     orders.insert(0, o);
     commit();
     return o;
+  }
+
+  @override
+  void turned(Duration by) {
+    for (final o in rail) {
+      o
+        ..placedAt = o.placedAt.add(by)
+        ..startedAt = o.startedAt?.add(by)
+        ..readyAt = o.readyAt?.add(by);
+    }
+    notifyListeners();
   }
 
   /// Moves an order one step along the rail.
@@ -182,7 +196,9 @@ class CanteenStore extends CampusStore {
   void cancel(String id, {String? why}) {
     final o = order(id);
     if (o.status != OrderStatus.placed) return;
-    o.status = OrderStatus.cancelled;
+    o
+      ..status = OrderStatus.cancelled
+      ..why = why;
     o.lines.forEach((dishId, n) => dish(dishId).stock += n);
     if (!o.cash) campus.wallet.refund(o.personId, o.total, 'Cancelled token ${o.token}');
     if (why != null && campus.people.find(o.personId) != null) {
@@ -190,7 +206,7 @@ class CanteenStore extends CampusStore {
           to: o.personId,
           glyph: InboxGlyph.food,
           title: 'Token ${o.token} is cancelled',
-          body: '$why ${o.cash ? 'The counter has ${Fmt.rupees(o.total)} for you.' : '${Fmt.rupees(o.total)} is back in your wallet.'}',
+          body: '$why. ${o.cash ? 'The counter has ${Fmt.rupees(o.total)} for you.' : '${Fmt.rupees(o.total)} is back in your wallet.'}',
           link: AppLink(LinkKind.order, o.id));
     }
     commit();
@@ -218,7 +234,9 @@ class CanteenStore extends CampusStore {
 
   // Hostel mess.
   bool? coming(Meal m, String personId) => _coming[m]![personId];
-  int headcount(Meal m) => (_baseCount[m] ?? 0) + _coming[m]!.values.where((v) => v).length;
+
+  /// How many the mess cooks for. Everybody is expected until they skip it.
+  int headcount(Meal m) => (_baseCount[m] ?? 0) - _coming[m]!.values.where((eats) => !eats).length;
   void rsvp(Meal m, String personId, {required bool yes}) {
     _coming[m]![personId] = yes;
     commit();
@@ -301,7 +319,7 @@ class CanteenStore extends CampusStore {
     final people = campus.people.students.where((p) => p.id != Cast.student).toList();
     final d = Dice(29);
     // Everything collected since the doors opened, then a rail with work on it.
-    final open = now.difference(campus.clock.today.add(const Duration(hours: 7, minutes: 30))).inMinutes;
+    final open = now.difference(dayPlus(now, 0, 7 * 60 + 30)).inMinutes;
     final since = open < 90 ? 300.0 : math.min(300.0, open.toDouble());
     for (var i = 0; i < 41; i++) {
       final a = menu[d.next(menu.length)];
@@ -359,6 +377,7 @@ class CanteenStore extends CampusStore {
               'rd': toMs(o.readyAt),
               'cl': toMs(o.collectedAt),
               'r': o.rating,
+              'why': o.why,
             },
         ],
       };
@@ -404,391 +423,15 @@ class CanteenStore extends CampusStore {
                 readyAt: fromMs(j['rd']),
                 collectedAt: fromMs(j['cl']),
                 rating: j['r'] as int?,
+                why: j['why'] as String?,
               )));
     notifyListeners();
   }
 }
 
-class WalletEntry {
-  WalletEntry(this.amount, this.what, this.at);
+/// `Idli, sambar and coconut chutney`. The first one starts small as well when
+/// the list stands [inside] a sentence.
+String listFood(List<String> items, {bool inside = false}) =>
+    Fmt.list([for (final (i, dish) in items.indexed) (i == 0 && !inside) || _names.hasMatch(dish) ? dish : dish.toLowerCase()]);
 
-  /// Positive when money came in.
-  final int amount;
-  final String what;
-  final DateTime at;
-}
-
-/// Campus money for students. Guardians fill it and may cap a day's spending.
-class WalletStore extends CampusStore {
-  @override
-  String get key => 'wallet';
-
-  final Map<String, int> _balance = {};
-  final Map<String, List<WalletEntry>> _entries = {};
-  final Map<String, int> _limit = {};
-
-  int balance(String personId) => _balance[personId] ?? 0;
-  List<WalletEntry> entries(String personId) => _entries[personId] ?? const [];
-
-  /// Most that can be spent in one day. Zero means no limit.
-  int dailyLimit(String personId) => _limit[personId] ?? 0;
-
-  int spentOn(String personId, DateTime day) => entries(personId)
-      .where((e) => e.amount < 0 && sameDay(e.at, day))
-      .fold(0, (s, e) => s - e.amount);
-  int spentToday(String personId) => spentOn(personId, now);
-
-  /// Why a payment would be refused, or null when it would go through.
-  String? refusal(String personId, int amount) {
-    if (balance(personId) < amount) return 'The wallet is short by ${Fmt.rupees(amount - balance(personId))}.';
-    final cap = dailyLimit(personId);
-    if (cap > 0 && spentToday(personId) + amount > cap) {
-      return 'This goes over the daily limit of ${Fmt.rupees(cap)}.';
-    }
-    return null;
-  }
-
-  bool pay(String personId, int amount, String what) {
-    if (refusal(personId, amount) != null) return false;
-    _balance[personId] = balance(personId) - amount;
-    _entries.putIfAbsent(personId, () => []).insert(0, WalletEntry(-amount, what, now));
-    commit();
-    return true;
-  }
-
-  void refund(String personId, int amount, String what) => _credit(personId, amount, what);
-
-  void topUp(String studentId, int amount, {required String byId}) {
-    final by = campus.people.byId(byId);
-    _credit(studentId, amount, byId == studentId ? 'Added by UPI' : 'From ${by.name}');
-    if (byId != studentId) {
-      campus.inbox.send(
-          to: studentId,
-          glyph: InboxGlyph.money,
-          title: '${Fmt.rupees(amount)} added to your wallet',
-          body: 'From ${by.name}.',
-          link: const AppLink(LinkKind.wallet));
-    }
-  }
-
-  void _credit(String personId, int amount, String what) {
-    _balance[personId] = balance(personId) + amount;
-    _entries.putIfAbsent(personId, () => []).insert(0, WalletEntry(amount, what, now));
-    commit();
-  }
-
-  void setDailyLimit(String personId, int amount) {
-    _limit[personId] = amount;
-    commit();
-  }
-
-  @override
-  void seed() {
-    _balance
-      ..clear()
-      ..[Cast.student] = 640
-      ..[Cast.teacher] = 1150;
-    _limit
-      ..clear()
-      ..[Cast.student] = 300;
-    final t = campus.clock.today;
-    DateTime at(int day, int h, int m) => DateTime(t.year, t.month, t.day + day, h, m);
-    _entries
-      ..clear()
-      ..[Cast.student] = [
-        WalletEntry(-67, 'Annapurna Canteen', at(-1, 17, 10)),
-        WalletEntry(-85, 'Annapurna Canteen', at(-1, 13, 4)),
-        WalletEntry(-40, 'Laundry, Kaveri House', at(-2, 19, 30)),
-        WalletEntry(-120, 'Annapurna Canteen', at(-2, 13, 15)),
-        WalletEntry(1000, 'From Sunil Sen', at(-3, 20, 42)),
-        WalletEntry(-36, 'Photocopies, Peepal Library', at(-3, 15, 20)),
-        WalletEntry(-55, 'Annapurna Canteen', at(-4, 9, 5)),
-        WalletEntry(-97, 'Annapurna Canteen', at(-5, 13, 33)),
-        WalletEntry(-24, 'Annapurna Canteen', at(-6, 17, 48)),
-      ]
-      ..[Cast.teacher] = [
-        WalletEntry(-85, 'Annapurna Canteen', at(-1, 13, 20)),
-        WalletEntry(-20, 'Annapurna Canteen', at(-1, 11, 2)),
-      ];
-    notifyListeners();
-  }
-
-  @override
-  Json toJson() => {
-        'b': _balance,
-        'l': _limit,
-        'e': {
-          for (final e in _entries.entries) e.key: [for (final x in e.value) [x.amount, x.what, toMs(x.at)]],
-        },
-      };
-
-  @override
-  void fromJson(Json json) {
-    _balance
-      ..clear()
-      ..addAll((json['b'] as Map).cast<String, int>());
-    _limit
-      ..clear()
-      ..addAll((json['l'] as Map).cast<String, int>());
-    _entries.clear();
-    (json['e'] as Map).forEach((id, list) {
-      _entries[id as String] = [
-        for (final x in list as List) WalletEntry(x[0] as int, x[1] as String, fromMs(x[2])!),
-      ];
-    });
-    notifyListeners();
-  }
-}
-
-enum InvoiceStatus { due, paid, waived }
-
-class InvoiceLine {
-  const InvoiceLine(this.what, this.amount);
-  final String what;
-  final int amount;
-}
-
-class Invoice {
-  Invoice({required this.id, required this.studentId, required this.title, required this.lines, required this.due, this.status = InvoiceStatus.due, this.paidAt, this.method, this.concession = 0, this.concessionReason, this.remindedAt});
-  final String id;
-  final String studentId;
-  final String title;
-  final List<InvoiceLine> lines;
-  final DateTime due;
-  InvoiceStatus status;
-  DateTime? paidAt;
-  String? method;
-  int concession;
-  String? concessionReason;
-  DateTime? remindedAt;
-
-  int get gross => lines.fold(0, (s, l) => s + l.amount);
-  int get amount => gross - concession;
-
-  /// How it was paid, to follow a word: ` by UPI`, ` in cash`. Empty when
-  /// nobody wrote it down.
-  String get how => switch (method) {
-        null => '',
-        'UPI' => ' by UPI',
-        'Cash' => ' in cash',
-        final m => ' by ${m.toLowerCase()}',
-      };
-  String get receiptNo => 'R-${100000 + stableHash(id) % 900000}';
-  bool overdue(DateTime now) => status == InvoiceStatus.due && dateOnly(due).isBefore(dateOnly(now));
-}
-
-/// Fees: raised by the accounts office, paid by guardians, stamped PAID.
-class FinanceStore extends CampusStore {
-  @override
-  String get key => 'finance';
-
-  final List<Invoice> all = [];
-
-  /// Money collected on each of the last fourteen days, oldest first. The last
-  /// entry is today, before anything paid inside the app.
-  final List<int> daily = [];
-
-  Invoice byId(String id) => all.firstWhere((i) => i.id == id);
-  List<Invoice> of(String studentId) =>
-      [for (final i in all) if (i.studentId == studentId) i]..sort((a, b) => a.due.compareTo(b.due));
-  List<Invoice> dueFor(String studentId) => [for (final i in of(studentId)) if (i.status == InvoiceStatus.due) i];
-  List<Invoice> get outstanding => [for (final i in all) if (i.status == InvoiceStatus.due) i]..sort((a, b) => a.due.compareTo(b.due));
-  List<Invoice> get overdue => [for (final i in outstanding) if (i.overdue(now)) i];
-  List<Invoice> get paid => [for (final i in all) if (i.status == InvoiceStatus.paid) i]..sort((a, b) => b.paidAt!.compareTo(a.paidAt!));
-
-  int get billed => all.fold(0, (s, i) => s + i.amount);
-  int get collected => all.where((i) => i.status == InvoiceStatus.paid).fold(0, (s, i) => s + i.amount);
-  double get collectedShare => billed == 0 ? 0 : collected / billed;
-  int get collectedToday => daily.last + _paidInApp.fold(0, (s, id) => s + byId(id).amount);
-  final Set<String> _paidInApp = {};
-
-  /// When the day roll was signed, the newest first.
-  final List<DateTime> rolls = [];
-
-  /// Rolls signed today.
-  List<DateTime> get rollsToday => [for (final r in rolls) if (sameDay(r, now)) r];
-
-  /// When today was closed. Null again as soon as more money has come in.
-  DateTime? get closedAt {
-    final last = rollsToday.firstOrNull;
-    return last == null || paid.any((i) => i.paidAt!.isAfter(last)) ? null : last;
-  }
-
-  /// Closes the day. The registrar gets a copy of the roll.
-  void closeDay(String byId) {
-    final today = [for (final i in paid) if (sameDay(i.paidAt!, now)) i];
-    rolls.insert(0, now);
-    campus.inbox.sendRole(Role.admin,
-        glyph: InboxGlyph.money,
-        title: 'The day is closed',
-        body: '${today.isEmpty ? 'No payments today.' : '${Fmt.rupees(today.fold(0, (s, i) => s + i.amount))} from ${Fmt.plural(today.length, 'payment')}.'} ${campus.people.byId(byId).name} signed the roll.',
-        link: const AppLink(LinkKind.invoice));
-    commit();
-  }
-
-  void pay(String id, {required String method, String? byId}) {
-    final i = this.byId(id);
-    if (i.status != InvoiceStatus.due) return;
-    i
-      ..status = InvoiceStatus.paid
-      ..paidAt = now
-      ..method = method;
-    _paidInApp.add(id);
-    final s = campus.people.byId(i.studentId);
-    campus.inbox.sendRole(Role.accounts,
-        glyph: InboxGlyph.money,
-        title: '${s.name} paid ${Fmt.rupees(i.amount)}',
-        body: '${i.title}, by $method.',
-        link: AppLink(LinkKind.invoice, id));
-    campus.inbox.send(
-        to: i.studentId,
-        glyph: InboxGlyph.money,
-        title: '${i.title} is paid',
-        body: 'Receipt ${i.receiptNo} is in your papers.',
-        link: AppLink(LinkKind.invoice, id));
-    if (s.guardianId != null && s.guardianId != byId) {
-      campus.inbox.send(
-          to: s.guardianId!,
-          glyph: InboxGlyph.money,
-          title: '${i.title} is paid',
-          body: 'Receipt ${i.receiptNo}.',
-          link: AppLink(LinkKind.invoice, id));
-    }
-    commit();
-  }
-
-  void remind(String id) {
-    final i = byId(id)..remindedAt = now;
-    final s = campus.people.byId(i.studentId);
-    campus.inbox.send(
-        to: s.guardianId ?? i.studentId,
-        glyph: InboxGlyph.money,
-        title: i.overdue(now) ? '${i.title} is overdue' : '${i.title} is due soon',
-        body: '${Fmt.rupees(i.amount)} for ${s.first}.',
-        link: AppLink(LinkKind.invoice, id));
-    commit();
-  }
-
-  void concede(String id, int amount, String reason) {
-    final i = byId(id)
-      ..concession = amount
-      ..concessionReason = reason;
-    if (i.amount <= 0) i.status = InvoiceStatus.waived;
-    campus.inbox.send(
-        to: campus.people.byId(i.studentId).guardianId ?? i.studentId,
-        glyph: InboxGlyph.money,
-        title: '${Fmt.rupees(amount)} taken off ${i.title}',
-        body: reason,
-        link: AppLink(LinkKind.invoice, id));
-    commit();
-  }
-
-  Invoice raise({required String studentId, required String title, required List<InvoiceLine> lines, required DateTime due}) {
-    final i = Invoice(id: campus.nextId('iv'), studentId: studentId, title: title, lines: lines, due: due);
-    all.insert(0, i);
-    campus.inbox.send(
-        to: campus.people.byId(studentId).guardianId ?? studentId,
-        glyph: InboxGlyph.money,
-        title: 'New invoice: $title',
-        body: '${Fmt.rupees(i.amount)}, due ${Fmt.onDay(i.due, now)}.',
-        link: AppLink(LinkKind.invoice, i.id));
-    commit();
-    return i;
-  }
-
-  @override
-  void seed() {
-    final t = campus.clock.today;
-    DateTime day(int d) => DateTime(t.year, t.month, t.day + d);
-    all
-      ..clear()
-      ..addAll([
-        Invoice(id: 'iv-1', studentId: Cast.student, title: 'Tuition, this semester', due: day(-46), lines: const [InvoiceLine('Tuition', 84000), InvoiceLine('Laboratory', 6500), InvoiceLine('Library', 2000)], status: InvoiceStatus.paid, paidAt: day(-52).add(const Duration(hours: 19, minutes: 14)), method: 'UPI'),
-        Invoice(id: 'iv-2', studentId: Cast.student, title: 'Mess fee, this quarter', due: day(6), lines: const [InvoiceLine('Meals, 90 days', 9200), InvoiceLine('Steam and gas', 600)]),
-        Invoice(id: 'iv-3', studentId: Cast.student, title: 'Exam fee', due: day(12), lines: const [InvoiceLine('Five papers', 2500)]),
-      ]);
-    final d = Dice(211);
-    var n = 10;
-    for (final p in campus.people.students) {
-      if (p.id == Cast.student || !d.chance(.55)) continue;
-      final hosteller = p.room != null;
-      final due = d.between(-12, 16);
-      final settled = d.chance(.58);
-      all.add(Invoice(
-        id: 'iv-${n++}',
-        studentId: p.id,
-        title: hosteller ? 'Mess fee, this quarter' : 'Tuition, second half',
-        due: day(due),
-        lines: hosteller
-            ? const [InvoiceLine('Meals, 90 days', 9200), InvoiceLine('Steam and gas', 600)]
-            : const [InvoiceLine('Tuition', 42000), InvoiceLine('Laboratory', 3200)],
-        status: settled ? InvoiceStatus.paid : InvoiceStatus.due,
-        paidAt: settled ? day(-d.between(0, 13)).add(Duration(minutes: 540 + d.next(560))) : null,
-        method: settled ? d.pick(const ['UPI', 'Card', 'Net banking', 'Cash']) : null,
-      ));
-    }
-    _paidInApp.clear();
-    rolls.clear();
-    daily
-      ..clear()
-      ..addAll([
-        for (var i = 13; i >= 0; i--)
-          all.where((v) => v.paidAt != null && sameDay(v.paidAt!, day(-i))).fold(0, (s, v) => s + v.amount) + (i == 0 ? 0 : d.between(2, 9) * 4100),
-      ]);
-    notifyListeners();
-  }
-
-  @override
-  Json toJson() => {
-        'daily': daily,
-        'inapp': _paidInApp.toList(),
-        'rolls': [for (final r in rolls) toMs(r)],
-        'all': [
-          for (final i in all)
-            {
-              'id': i.id,
-              'who': i.studentId,
-              't': i.title,
-              'l': [for (final l in i.lines) [l.what, l.amount]],
-              'd': toMs(i.due),
-              's': i.status.name,
-              'p': toMs(i.paidAt),
-              'm': i.method,
-              'c': i.concession,
-              'cr': i.concessionReason,
-              'r': toMs(i.remindedAt),
-            },
-        ],
-      };
-
-  @override
-  void fromJson(Json json) {
-    daily
-      ..clear()
-      ..addAll((json['daily'] as List).cast<int>());
-    _paidInApp
-      ..clear()
-      ..addAll((json['inapp'] as List).cast<String>());
-    rolls
-      ..clear()
-      ..addAll([for (final r in json['rolls'] as List? ?? const []) fromMs(r)!]);
-    all
-      ..clear()
-      ..addAll(listOf(
-          json['all'],
-          (j) => Invoice(
-                id: j['id'] as String,
-                studentId: j['who'] as String,
-                title: j['t'] as String,
-                lines: [for (final l in j['l'] as List) InvoiceLine(l[0] as String, l[1] as int)],
-                due: fromMs(j['d'])!,
-                status: enumOf(InvoiceStatus.values, j['s'], InvoiceStatus.due),
-                paidAt: fromMs(j['p']),
-                method: j['m'] as String?,
-                concession: j['c'] as int,
-                concessionReason: j['cr'] as String?,
-                remindedAt: fromMs(j['r']),
-              )));
-    notifyListeners();
-  }
-}
+final _names = RegExp('^(Hakka|Manchurian)');

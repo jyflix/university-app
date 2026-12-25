@@ -61,23 +61,22 @@ class _BlossomState extends State<Blossom> with TickerProviderStateMixin {
     final time = Ambient.of(context);
     return ExcludeSemantics(
       child: RepaintBoundary(
-        child: AnimatedBuilder(
-          animation: Listenable.merge([_open, _morph, if (widget.sway) time]),
-          builder: (context, _) => CustomPaint(
-            size: Size.square(widget.size),
-            painter: BlossomPainter(
-              spec: _morph.value == 1 ? widget.spec : _from,
-              next: _morph.value == 1 ? null : widget.spec,
-              morph: Moves.inOut.transform(_morph.value),
-              open: widget.open ?? Curves.easeOutCubic.transform(_open.value),
-              spin: widget.sway ? _breeze(time.value) : 0,
-              shade: widget.size >= 20,
-            ),
-          ),
+        child: CustomPaint(
+          size: Size.square(widget.size),
+          painter: _GrowingPainter(() => _flower(time.value), repaint: Listenable.merge([_open, _morph, if (widget.sway) time])),
         ),
       ),
     );
   }
+
+  BlossomPainter _flower(double time) => BlossomPainter(
+        spec: _morph.value == 1 ? widget.spec : _from,
+        next: _morph.value == 1 ? null : widget.spec,
+        morph: Moves.inOut.transform(_morph.value),
+        open: widget.open ?? Curves.easeOutCubic.transform(_open.value),
+        spin: widget.sway ? _breeze(time) : 0,
+        shade: widget.size >= 20,
+      );
 
   static double _breeze(double t) {
     // Two slow waves that never quite line up.
@@ -85,6 +84,19 @@ class _BlossomState extends State<Blossom> with TickerProviderStateMixin {
     double wave(double x) => (x < .5 ? Curves.easeInOutSine.transform(x * 2) : Curves.easeInOutSine.transform(2 - x * 2)) - .5;
     return wave(a) * .034 + wave(b) * .012;
   }
+}
+
+/// Asks for the flower as it is at the moment it paints, so that nothing has to
+/// be built again while it grows.
+class _GrowingPainter extends CustomPainter {
+  _GrowingPainter(this.now, {super.repaint});
+  final BlossomPainter Function() now;
+
+  @override
+  void paint(Canvas canvas, Size size) => now().paint(canvas, size);
+
+  @override
+  bool shouldRepaint(_GrowingPainter old) => true;
 }
 
 /// Busy indicator: a flower that keeps opening.

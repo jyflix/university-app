@@ -138,7 +138,7 @@ void main() {
   pages('person', (_) => const PersonPage(Cast.teacher), tall: 1200);
   pages('person_paused', (_) => const PersonPage(Cast.student), set: (c) => c.people.setActive(Cast.student, false));
   pages('refuse', (_) => const SealPage('pp-1'), then: (tester) async {
-    await tester.tap(find.text('Refuse'));
+    await tester.tap(find.text('Not this time'));
     await settle(tester);
   });
   pages('class_sheet', (c) => Builder(builder: (context) => Center(child: CampusButton('Open', onTap: () => showClass(context, c.timetable.sectionDay('CS-2B', DateTime(2026, 7, 14)).last)))), then: (tester) async {

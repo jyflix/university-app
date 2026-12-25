@@ -122,7 +122,7 @@ class _KitchenHatchState extends State<KitchenHatch> with TickerProviderStateMix
           painter: KitchenPainter(
             status: o.status,
             dishes: o.lines.keys.toList(),
-            rail: [for (final x in canteen.rail) if (x.status != OrderStatus.ready) (number: x.token, mine: x.id == o.id, cooking: x.status == OrderStatus.cooking)],
+            rail: [for (final x in canteen.rail) if (x.status == OrderStatus.placed || x.id == o.id && x.status == OrderStatus.cooking) (number: x.token, mine: x.id == o.id)],
             cook: cook.face,
             dark: context.hues.dark,
             motion: _motion,

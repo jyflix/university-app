@@ -24,7 +24,7 @@ class QueuePage extends StatelessWidget {
       below: switch ((inside, next)) {
         (_?, null) => 'Nobody else is waiting',
         (_?, _) => '${Fmt.plural(queue.length, 'person', 'people')} outside',
-        (null, null) => booked.isEmpty ? 'The cat is in charge' : '${people.byId(booked.first.personId).first} comes at ${Fmt.time(booked.first.at)}',
+        (null, null) => booked.isEmpty ? 'The cat is in charge' : '${people.byId(booked.first.personId).first} comes ${Fmt.dayTimeIn(booked.first.at, now)}',
         (null, final v?) => 'Token ${v.token}, ${waitedLine(v, now)}',
       },
       ink: ink,
@@ -57,7 +57,7 @@ class QueuePage extends StatelessWidget {
         ],
         if (booked.isNotEmpty) ...[
           const SectionHead('Booked'),
-          for (final v in booked) _Row(v, sub: v.reason, trailing: Fmt.time(v.at), rule: v != booked.last),
+          for (final v in booked) _Row(v, sub: v.reason, trailing: '${sameDay(v.at, now) ? '' : '${Fmt.weekdayShort(v.at)} '}${Fmt.time(v.at)}', rule: v != booked.last),
         ],
         SectionHead('Seen today', trailing: seen.isEmpty ? null : Text('${seen.length}', style: T.figureSmall.tint(context.hues.inkSoft))),
         if (seen.isEmpty) Text('Nobody yet.', style: T.body.tint(context.hues.inkSoft)),

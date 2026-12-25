@@ -311,7 +311,7 @@ class _ClockRoomState extends State<ClockRoom> with SingleTickerProviderStateMix
 
   Widget _helpTarget(TrainPlan plan) => Positioned.fromRect(
         rect: Rect.fromCircle(center: plan.alarm, radius: plan.alarmRadius + 6),
-        child: Press(onTap: widget.onHelp, label: 'Somebody needs help. Open the alarm', child: const SizedBox.expand()),
+        child: Press(onTap: widget.onHelp, label: 'Someone needs help. Open the alarm', child: const SizedBox.expand()),
       );
 
   /// What a screen reader finds where the wheel is. Fingers go through it.

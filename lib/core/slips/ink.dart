@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import '../campus/hostel.dart' show Handwriting;
+import '../campus/outpass.dart' show Handwriting;
 
 /// The colour ink dries to, and the brighter one it has while wet.
 const dryInk = Color(0xFF1B2E8A), wetInk = Color(0xFF2B49D8);

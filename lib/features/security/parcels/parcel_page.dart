@@ -46,6 +46,8 @@ class _ParcelPageState extends State<ParcelPage> {
     final p = gate.parcels.where((p) => p.id == widget.id).firstOrNull;
     if (p == null) return const GonePage(title: 'Parcel', line: 'This parcel is not on the shelf any more.', action: 'See the shelf', link: AppLink(LinkKind.parcel));
     final who = context.campus.people.byId(p.personId);
+    // They stand at the counter already.
+    final more = gate.waitingParcels.where((o) => o.personId == who.id).firstOrNull;
     final light = IndoorLight.of(context);
     final h = context.hues;
     // On a short screen the digits come first: they must not lie under the keys.
@@ -70,8 +72,10 @@ class _ParcelPageState extends State<ParcelPage> {
           Text('Handed over ${Fmt.dayTimeIn(p.collectedAt!, now)}', style: T.heading),
           const SizedBox(height: 4),
           Text('The code was right, so it went home with ${who.first}.', style: T.body.tint(h.inkSoft)),
-          const SizedBox(height: 18),
-          CampusButton('Back to the shelf', tone: Tone.quiet, onTap: () => Navigator.of(context).maybePop()),
+          if (more != null) ...[
+            const SizedBox(height: 18),
+            CampusButton('One more for ${who.first}', icon: Icons.inventory_2_rounded, onTap: () => context.goOn(AppLink(LinkKind.parcel, more.id), ParcelPage(more.id))),
+          ],
         ],
         const SizedBox(height: 10),
         CampusRow(

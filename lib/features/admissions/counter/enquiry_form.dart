@@ -55,7 +55,7 @@ class _EnquiryFormState extends State<EnquiryForm> {
       send: 'Plant the seed',
       onSend: (context) {
         final a = store.enquire(name: _tidy(_name.text), programmeId: _programme!, city: _tidy(_city.text), phone: _phone.text.trim(), source: _source!, score: _marks ?? 0, face: store.errand == 'New enquiry' ? faceOf(store.serving) : null);
-        Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => FilePage(a.id, fresh: true)));
+        context.goOn(AppLink(LinkKind.applicant, a.id), FilePage(a.id, fresh: true));
       },
       ready: (context) => Row(children: [
         Icon(Icons.local_florist_rounded, size: 34, color: _programme == null ? null : Species.of(_programme!).color),
@@ -106,7 +106,7 @@ class _EnquiryFormState extends State<EnquiryForm> {
           ask: (_) => CampusField(label: 'Phone', controller: _phone, hint: '98200 55510', keyboard: TextInputType.phone, maxLength: 16, onChanged: (_) => setState(() {})),
         ),
         SlipStep(
-          label: 'Through',
+          label: 'Found us through',
           half: true,
           question: 'How did they find us?',
           value: _source,

@@ -73,7 +73,7 @@ class PersonPage extends StatelessWidget {
   }
 
   static String _consequence(Person p, bool self) {
-    if (self) return 'This is you. Somebody else has to pause it.';
+    if (self) return 'This is you. Someone else has to pause it.';
     return p.active ? 'Pausing it hides ${p.first} from the directory and closes the library card. Nothing is deleted.' : 'Paused. ${p.first} is not in the directory and cannot borrow books. Everything is kept.';
   }
 }

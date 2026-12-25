@@ -22,7 +22,7 @@ class PartPage extends StatelessWidget {
     final reading = readParts(context)[part]!;
     final c = context.campus;
     final (role, title, kind, slips, empty) = switch (part) {
-      Part.hostel => (Role.warden, 'Out on a pass', LinkKind.outpass, _passes(c), 'Everybody is on campus.'),
+      Part.hostel => (Role.warden, 'Out on a pass', LinkKind.outpass, _passes(c), 'Everyone is on campus.'),
       Part.library => (Role.librarian, 'Late books', LinkKind.loan, [for (final l in c.library.overdue) (l.id, LoanSlip(l, showName: true))], 'No book is late.'),
       Part.kitchen => (Role.cafeteria, 'On the rail', LinkKind.order, [for (final o in c.canteen.rail) (o.id, TokenSlip(o, showName: true, compact: true))], 'No order waits.'),
       Part.fees => (Role.accounts, 'Bills past their day', LinkKind.invoice, [for (final i in c.finance.overdue) (i.id, InvoiceSlip(i, compact: true, showName: true))], 'No bill is late.'),

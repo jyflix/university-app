@@ -10,7 +10,7 @@ Future<void> main() async {
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final campus = Campus();
   final session = Session(campus);
-  await campus.open();
+  final newDay = await campus.open();
   await session.open();
-  runApp(CampusApp(campus: campus, session: session));
+  runApp(CampusApp(campus: campus, session: session, newDay: newDay));
 }

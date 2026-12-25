@@ -54,7 +54,7 @@ class _LeaveFormState extends State<LeaveForm> {
       send: 'Tear off and send',
       onSend: (context) {
         final leave = campus.leave.ask(personId: me.id, from: range!.from, to: range.to, reason: _why.text.trim(), coverId: _coverId);
-        Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => LeavePage(id: leave.id)));
+        context.goOn(AppLink(LinkKind.leave, leave.id), LeavePage(id: leave.id));
       },
       ready: (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(classes.isEmpty ? 'Ready to go' : '${Fmt.plural(classes.length, 'class', 'classes')} on those days', style: T.title.size(23)),

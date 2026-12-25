@@ -78,7 +78,7 @@ class LoanPage extends StatelessWidget {
         const SectionHead('On this slip'),
         Trail([
           TrailStep('Lent', sub: Fmt.date(l.issuedAt), done: true, icon: Icons.approval_rounded),
-          for (var i = 1; i <= l.renewals; i++) TrailStep(i == 1 ? 'Renewed' : 'Renewed again', sub: 'Until ${Fmt.date(l.dueAt.subtract(Duration(days: LibraryStore.loanDays * (l.renewals - i))))}', done: true, icon: Icons.event_repeat_rounded),
+          for (var i = 1; i <= l.renewals; i++) TrailStep(i == 1 ? 'Renewed' : 'Renewed again', sub: 'Until ${Fmt.date(dayPlus(l.dueAt, -LibraryStore.loanDays * (l.renewals - i)))}', done: true, icon: Icons.event_repeat_rounded),
           if (told != null) TrailStep('Reminded', sub: Fmt.dayTime(told, now), done: true, icon: Icons.notifications_active_rounded),
           TrailStep(l.out ? 'Comes back' : 'Came back', sub: l.out ? (late ? 'Was due ${Fmt.date(l.dueAt)}' : 'Due ${Fmt.date(l.dueAt)}') : Fmt.date(l.returnedAt!), done: !l.out, icon: Icons.move_to_inbox_rounded),
           if (!l.out && l.fine(now) > 0) TrailStep('Fine', sub: l.finePaid ? '${Fmt.rupees(l.fine(now))}, settled' : '${Fmt.rupees(l.fine(now))}, not paid yet', done: l.finePaid, icon: Icons.payments_rounded),
@@ -90,7 +90,7 @@ class LoanPage extends StatelessWidget {
           Handoff(to: who.role, doing: late ? 'to bring it back' : 'to see it', link: AppLink(LinkKind.loan, id)),
         ],
         const SizedBox(height: 6),
-        if (!l.out && !open) Text('${who.first} had it for ${Fmt.plural(l.returnedAt!.difference(l.issuedAt).inDays, 'day')}.', style: T.small.tint(h.inkSoft)),
+        if (!l.out && !open) Text('${who.first} had it for ${Fmt.plural(daysBetween(l.issuedAt, l.returnedAt!), 'day')}.', style: T.small.tint(h.inkSoft)),
       ],
     );
   }

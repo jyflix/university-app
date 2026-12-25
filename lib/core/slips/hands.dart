@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../blossom/blossom.dart';
-import '../campus/hostel.dart';
+import '../campus/outpass.dart';
 import '../campus/people.dart';
 import '../campus/store.dart';
 import '../design/role_look.dart';
@@ -44,7 +44,8 @@ class Hands extends StatelessWidget {
     final declinedBy = p.status == PassStatus.declined ? p.declinedBy : null;
     return Hands([
       Hand(who, 'Asked', p.requestedAt),
-      if (guardian != null) Hand(guardian, declinedBy == Role.guardian ? 'Declined' : (p.consentAt == null ? 'Signs' : 'Signed'), p.consentAt, stopped: declinedBy == Role.guardian),
+      // An urgent slip may have gone to the warden without a signature.
+      if (guardian != null && (p.consentAt != null || p.approvedAt == null && declinedBy != Role.warden)) Hand(guardian, declinedBy == Role.guardian ? 'Declined' : (p.consentAt == null ? 'Signs' : 'Signed'), p.consentAt, stopped: declinedBy == Role.guardian),
       Hand(people.persona(Role.warden), declinedBy == Role.warden ? 'Declined' : (p.approvedAt == null ? 'Stamps' : 'Stamped'), p.approvedAt, stopped: declinedBy == Role.warden),
       Hand(people.persona(Role.security), p.outAt == null ? 'Opens the gate' : 'Opened the gate', p.outAt),
     ]);

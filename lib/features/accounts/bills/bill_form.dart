@@ -45,7 +45,7 @@ class _BillFormState extends State<BillForm> {
       send: 'Tear off and send',
       onSend: (context) {
         final bill = campus.finance.raise(studentId: who!.id, title: _title!, lines: [..._lines], due: _due!);
-        Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => BillPage(bill.id)));
+        context.goOn(AppLink(LinkKind.invoice, bill.id), BillPage(bill.id));
       },
       ready: (context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('${Fmt.rupees(_sum)}, ${dueLine(Invoice(id: '', studentId: who!.id, title: '', lines: _lines, due: _due!), now)}', style: T.title.size(23)),
@@ -73,7 +73,7 @@ class _BillFormState extends State<BillForm> {
           label: 'Due',
           question: 'When should it be paid?',
           value: _due == null ? null : Fmt.date(_due!),
-          ask: (_) => DayStrip(first: dateOnly(now).add(const Duration(days: 1)), count: 30, value: _due, onChanged: (d) => setState(() => _due = d)),
+          ask: (_) => DayStrip(first: dayPlus(now, 1), count: 30, value: _due, onChanged: (d) => setState(() => _due = d)),
         ),
       ],
     );

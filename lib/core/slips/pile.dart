@@ -63,7 +63,7 @@ class _SlipPileState extends State<SlipPile> with SingleTickerProviderStateMixin
             ignoring: piled,
             child: AnimatedBuilder(
               animation: _c,
-              builder: (context, _) => _PileLayout(t: n == 1 ? 1 : _c.value, back: _c.status == AnimationStatus.reverse, gap: widget.gap, children: widget.slips),
+              builder: (context, _) => _PileLayout(t: n == 1 ? 1 : _c.value, back: _c.status == AnimationStatus.reverse, gap: widget.gap, children: RepaintBoundary.wrapAll(widget.slips)),
             ),
           ),
         ),

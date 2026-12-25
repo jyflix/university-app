@@ -13,7 +13,7 @@ class ExamSection extends StatelessWidget {
     if (exams.isEmpty) return const SizedBox.shrink();
     final table = context.campus.timetable;
     final next = exams.first;
-    final days = dateOnly(next.start).difference(dateOnly(now)).inDays;
+    final days = daysBetween(now, next.start);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SectionHead('Exams', top: 34),
       const SizedBox(height: 8),

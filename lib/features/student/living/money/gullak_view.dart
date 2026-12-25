@@ -13,7 +13,7 @@ class GullakView extends StatefulWidget {
   const GullakView({super.key, required this.balance});
   final int balance;
 
-  static const height = 262.0;
+  static const height = 286.0;
 
   @override
   State<GullakView> createState() => _GullakViewState();
@@ -281,9 +281,9 @@ class _GullakPainter extends CustomPainter {
       canvas
         ..save()
         ..clipRect(const Rect.fromLTRB(-40, -h * 2, 40, -h * .795))
-        ..translate(0, -h * 1.16 + h * .42 * k * k)
+        ..translate(0, -h * 1.21 + h * .47 * k * k)
         ..scale(math.cos(k * 5).abs().clamp(.2, 1), 1);
-      paintCoin(canvas, Offset.zero, s._box.r * 1.1, on);
+      paintCoin(canvas, Offset.zero, s._box.r * 1.1 * math.min(1, .3 + k * 4), on);
       canvas.restore();
     }
     s._draw(canvas, h, 1, on);

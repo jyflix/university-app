@@ -20,7 +20,7 @@ class ShelfPage extends StatelessWidget {
       children: [
         const SizedBox(height: 6),
         ParcelShelf(waiting),
-        if (done.isNotEmpty) const SectionHead('Picked up'),
+        if (done.isNotEmpty) const SectionHead('Handed over'),
         for (final p in done.take(12))
           CampusRow(
             leading: FaceAvatar.of(context.campus.people.byId(p.personId)),

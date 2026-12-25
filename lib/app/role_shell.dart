@@ -53,7 +53,13 @@ class _RoleShellState extends State<RoleShell> {
         child: Scaffold(
           body: Stack(fit: StackFit.expand, children: [
             for (final i in [..._seen.where((i) => i != _under && i != _index), ?_under, _index])
-              _TabStage(key: ValueKey(i), on: i == _index, under: i == _under, onShown: _shown, child: Builder(builder: _tabs[i].builder)),
+              _TabStage(
+                key: ValueKey(i),
+                on: i == _index,
+                under: i == _under,
+                onShown: _shown,
+                child: CampusScope(campus: context.campus, session: context.session, child: Builder(builder: _tabs[i].builder)),
+              ),
           ]),
           bottomNavigationBar: Builder(
             builder: (context) => BloomNavBar(

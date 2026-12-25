@@ -26,7 +26,7 @@ List<Deed> sharedDeeds(Role role) {
       }),
     if (role != Role.guardian) link('Pick up a parcel', Icons.inventory_2_rounded, LinkKind.parcel, 'package delivery courier post box code collect gate'),
     link('Show my card', Icons.badge_rounded, LinkKind.card, 'id identity qr code scan gate blood group number'),
-    link('Write to somebody', Icons.forum_rounded, LinkKind.thread, 'message messages chat talk ask text reply'),
+    link('Write to someone', Icons.forum_rounded, LinkKind.thread, 'message messages chat talk ask text reply'),
     link('Find my way', Icons.map_rounded, LinkKind.map, 'map where walk building place directions lost room hall'),
     link('See what is on', Icons.local_activity_rounded, LinkKind.event, 'event events concert match ticket music dance festival tonight weekend'),
     link('Read the notices', Icons.push_pin_outlined, LinkKind.notice, 'notice board news announcements'),

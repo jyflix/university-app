@@ -244,9 +244,9 @@ void main() {
       expect(c.jobs.byId('jb-1').assigneeId, crew[0].id);
       expect(c.jobs.byId('jb-1').urgent, isTrue);
       expect(find.text('${crew[0].first} has it'), findsWidgets);
-      await tester.ensureVisible(find.text('Give it to somebody else'));
+      await tester.ensureVisible(find.text('Give it to someone else'));
       await settle(tester);
-      await tester.tap(find.text('Give it to somebody else'));
+      await tester.tap(find.text('Give it to someone else'));
       await settle(tester);
       await tester.ensureVisible(find.text('Give to ${crew[1].first}'));
       await settle(tester);

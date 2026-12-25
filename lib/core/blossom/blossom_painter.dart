@@ -166,37 +166,54 @@ Path petalPath(BlossomSpec s, double len, {double wide = 1, int half = 0, int st
   return path..close();
 }
 
+/// Petals one pixel long and what they are filled with, cut once. Flowers sway,
+/// open and grow, and all the while their petals only turn and change in size.
+final _petals = <(BlossomSpec, double, int, int), Path>{};
+final _fills = <(Color, Color), ui.Shader>{};
+
+Path _cut(BlossomSpec s, double wide, int half, int steps) {
+  // A flower on its way to another one is a new one on every frame.
+  if (_petals.length > 200) _petals.clear();
+  return _petals[(s, wide, half, steps)] ??= petalPath(s, 1, wide: wide, half: half, steps: steps);
+}
+
+ui.Shader _fill(Color base, Color edge) {
+  if (_fills.length > 200) _fills.clear();
+  return _fills[(base, edge)] ??= ui.Gradient.radial(Offset.zero, 1, [base, Color.lerp(base, edge, .82)!, edge], const [0, .52, 1]);
+}
+
 void _petal(Canvas canvas, Paint paint, BlossomSpec s, double len,
     {required Color edge, required Color base, required double wide, required bool speckled, required bool shade, required int steps}) {
-  final path = petalPath(s, len, wide: wide, steps: steps);
+  final folded = shade && len > 9;
   paint
     ..style = PaintingStyle.fill
     ..color = const Color(0xFF000000)
-    ..shader = ui.Gradient.radial(Offset.zero, len, [base, Color.lerp(base, edge, .82)!, edge], const [0, .52, 1]);
-  canvas.drawPath(path, paint);
+    ..shader = _fill(base, edge);
+  canvas
+    ..save()
+    ..scale(len)
+    ..drawPath(_cut(s, wide, 0, steps), paint);
   paint.shader = null;
+  if (folded) canvas.drawPath(_cut(s, wide, 1, steps), paint..color = s.vein.withValues(alpha: s.vein.a * .42));
+  canvas.restore();
 
-  if (shade && len > 9) {
-    paint.color = s.vein.withValues(alpha: s.vein.a * .42);
-    canvas.drawPath(petalPath(s, len, wide: wide, half: 1, steps: steps), paint);
-    if (len > 26 && s.vein.a > 0) {
-      paint
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = math.max(.6, len * .011)
-        ..strokeCap = StrokeCap.round
-        ..color = s.vein;
-      final w = s.width * wide * len;
-      for (final side in const [-1.0, 0.0, 1.0]) {
-        final spread = side * w * .46;
-        final sweep = s.curl * len;
-        canvas.drawPath(
-            Path()
-              ..moveTo(0, -len * .16)
-              ..quadraticBezierTo(spread * .9 + sweep * .2, -len * .45, spread + sweep * .62, -len * (side == 0 ? .84 : .74)),
-            paint);
-      }
-      paint.style = PaintingStyle.fill;
+  if (folded && len > 26 && s.vein.a > 0) {
+    paint
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(.6, len * .011)
+      ..strokeCap = StrokeCap.round
+      ..color = s.vein;
+    final w = s.width * wide * len;
+    for (final side in const [-1.0, 0.0, 1.0]) {
+      final spread = side * w * .46;
+      final sweep = s.curl * len;
+      canvas.drawPath(
+          Path()
+            ..moveTo(0, -len * .16)
+            ..quadraticBezierTo(spread * .9 + sweep * .2, -len * .45, spread + sweep * .62, -len * (side == 0 ? .84 : .74)),
+          paint);
     }
+    paint.style = PaintingStyle.fill;
   }
 
   if (speckled && len > 12) {
@@ -257,9 +274,9 @@ void _heart(Canvas canvas, Paint paint, BlossomSpec s, double r, double open) {
 /// narrow petals.
 Path blossomOutline(BlossomSpec spec, double r, {double spin = 0, double heart = .46}) {
   final out = Path();
-  final petal = petalPath(spec, r, steps: r > 60 ? 40 : 18);
+  final petal = _cut(spec, 1, 0, r > 60 ? 40 : 18);
   for (var i = 0; i < spec.petals; i++) {
-    final m = Matrix4.rotationZ((i / spec.petals + spec.turn + spin) * 2 * math.pi);
+    final m = Matrix4.rotationZ((i / spec.petals + spec.turn + spin) * 2 * math.pi)..scaleByDouble(r, r, 1, 1);
     out.addPath(petal.transform(m.storage), Offset.zero);
   }
   out.addOval(Rect.fromCircle(center: Offset.zero, radius: r * heart));

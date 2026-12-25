@@ -50,7 +50,7 @@ extension ApplicantWords on Applicant {
   /// What the desk has to get before the file can move on, short enough for a
   /// tag: `Needs the photo ID`.
   String? get need => switch (stage) {
-        Stage.applied when missing.length == 1 => 'Needs the ${inSentence(missing.first)}',
+        Stage.applied when missing.length == 1 => 'Needs the ${Fmt.inside(missing.first)}',
         Stage.applied when missing.isNotEmpty => 'Needs ${missing.length} papers',
         Stage.verified when interviewAt == null => 'Needs an interview time',
         _ => null,
@@ -68,7 +68,7 @@ extension ApplicantWords on Applicant {
         _ when withdrawn => 'Withdrew the application.',
         Stage.enquiry => 'Asked ${Fmt.ago(since, now)}, from $city.',
         Stage.applied when missing.isEmpty => 'All five papers are in.',
-        Stage.applied when missing.length == 1 => 'Only the ${inSentence(missing.first)} is missing.',
+        Stage.applied when missing.length == 1 => 'Only the ${Fmt.inside(missing.first)} is missing.',
         Stage.applied => '$papersIn of 5 papers are in.',
         Stage.verified when interviewAt == null => 'Papers in order. No interview yet.',
         Stage.verified when interviewAt!.isAfter(now) => 'Interview ${Fmt.dayTimeIn(interviewAt!, now)}.',
@@ -81,9 +81,6 @@ extension ApplicantWords on Applicant {
   bool remindedToday(DateTime now) => notes.any((n) => n.text.startsWith('Reminded') && sameDay(n.at, now));
 }
 
-/// `Photo ID` becomes `photo ID`.
-String inSentence(String paper) => paper[0].toLowerCase() + paper.substring(1);
-
 /// The interview took place sooner than planned.
 void talked(BuildContext context, Applicant a) {
   context.campus.admissions.interviewed(a.id);
@@ -94,6 +91,6 @@ void talked(BuildContext context, Applicant a) {
 /// Writes to somebody about what is missing, and keeps a note of it. Nothing
 /// leaves this phone.
 void remind(BuildContext context, Applicant a) {
-  final about = a.stage == Stage.verified ? 'an interview time' : (a.missing.length == 1 ? 'the ${inSentence(a.missing.first)}' : '${a.missing.length} papers');
+  final about = a.stage == Stage.verified ? 'an interview time' : (a.missing.length == 1 ? 'the ${Fmt.inside(a.missing.first)}' : '${a.missing.length} papers');
   context.campus.admissions.note(a.id, 'Reminded about $about.');
 }

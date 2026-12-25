@@ -104,8 +104,7 @@ _Say _say(BuildContext context, Forecast f, String? picked, int missed) {
     );
   }
   final under = f.under(missed);
-  final names = under.map(nick).toList();
-  final list = names.length < 2 ? names.join() : '${names.take(names.length - 1).join(', ')} and ${names.last}';
+  final list = Fmt.list(under.map(nick));
   return switch (under.length) {
     0 => (above: above, line: 'All in bloom', below: 'Every course is above the 75% you need'),
     1 => (above: above, line: '$list is wilting', below: 'Come to the next ${f.after(under.first, missed).mustAttend} to get back to 75%'),

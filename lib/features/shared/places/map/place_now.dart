@@ -23,16 +23,17 @@ PlaceNow placeNow(Campus c, Place place) {
   final repairs = [if (jobs > 0) (Icons.handyman_rounded, '${Fmt.plural(jobs, 'repair')} on the list here')];
   switch (place.id) {
     case 'canteen':
-      final opens = kitchenOpens(now), open = opens == null;
+      final hour = now.hour + now.minute / 60;
       final rail = c.canteen.rail.length;
       final gone = c.canteen.menu.where((d) => d.soldOut).map((d) => d.name).toList();
       final best = c.canteen.bestSellers.firstOrNull?.$1.name;
       return (
-        line: open ? 'Food in ${c.canteen.waitMinutes} min' : 'Kitchen is closed',
-        below: open ? (rail == 0 ? 'Nothing on the rail, so order now' : '${Fmt.plural(rail, 'token')} on the rail') : 'Breakfast from ${Fmt.time(opens)}',
+        line: 'Food in ${c.canteen.waitMinutes} min',
+        below: rail == 0 ? 'Nothing on the rail, so order now' : '${Fmt.plural(rail, 'token')} on the rail',
         facts: [
-          if (open && best != null) (Icons.restaurant_rounded, 'Most asked for today: ${best.toLowerCase()}'),
-          if (open && gone.isNotEmpty) (Icons.remove_shopping_cart_rounded, 'Sold out: ${gone.join(', ').toLowerCase()}'),
+          if (hour < Meal.breakfast.from || hour >= Meal.dinner.to) (Icons.nights_stay_rounded, 'The night counter is open'),
+          if (best != null) (Icons.restaurant_rounded, 'Most asked for today: ${listFood([best], inside: true)}'),
+          if (gone.isNotEmpty) (Icons.remove_shopping_cart_rounded, 'Sold out: ${listFood(gone, inside: true)}'),
           ...hosts,
           ...repairs,
         ],
@@ -42,7 +43,7 @@ PlaceNow placeNow(Campus c, Place place) {
       final taken = c.library.seatsTaken, all = c.library.seatsTotal;
       return (
         line: taken == all ? 'Every seat is taken' : '${Fmt.plural(all - taken, 'seat')} free',
-        below: 'Each lit window is somebody reading',
+        below: 'Each lit window is someone reading',
         facts: [
           (Icons.menu_book_rounded, '${Fmt.plural(c.library.openLoans.length, 'book')} out on loan'),
           ...hosts,
@@ -70,7 +71,7 @@ PlaceNow placeNow(Campus c, Place place) {
       final out = c.hostel.countOf(Presence.out) + c.hostel.countOf(Presence.late);
       return (
         line: '$inside of $people are in',
-        below: 'A lit window means somebody is home',
+        below: 'A lit window means someone is home',
         facts: [
           (Icons.door_front_door_rounded, out == 0 ? 'Nobody is out on a pass' : '${Fmt.plural(out, 'person', 'people')} out on a pass'),
           (Icons.bedtime_rounded, 'Doors close at ${University.curfewHour - 12} pm'),
@@ -104,7 +105,8 @@ PlaceNow placeNow(Campus c, Place place) {
       );
     case 'admin':
       final n = c.admissions.counter.length;
-      final opens = countersOpen(now);
+      // Nobody is sent home at five while they still stand in line.
+      final opens = n > 0 ? null : countersOpen(now);
       return (
         line: opens != null ? 'Counters are closed' : (n == 0 ? 'No line at all' : '$n in line'),
         below: opens != null ? 'They open ${Fmt.dayTimeIn(opens, now)}' : 'At the admissions counter',
@@ -118,7 +120,7 @@ PlaceNow placeNow(Campus c, Place place) {
     case 'bus':
       final soon = [for (final r in TransitStore.routes) (r, c.transit.nextDeparture(r.id))]..sort((a, b) => a.$2.compareTo(b.$2));
       final road = TransitStore.routes.where((r) => c.transit.trip(r.id).status == TripStatus.running).length;
-      final wait = soon.first.$2.difference(now).inMinutes;
+      final wait = Fmt.minutesTo(soon.first.$2, now);
       return (
         line: wait < 60 ? '${soon.first.$1.name} bus in $wait min' : '${soon.first.$1.name} bus at ${Fmt.time(soon.first.$2)}',
         below: 'The next bus out. ${road == 0 ? 'All three are in the bay' : '${Fmt.plural(road, 'bus is', 'buses are')} on the road'}',
@@ -128,10 +130,10 @@ PlaceNow placeNow(Campus c, Place place) {
     case 'gate':
       final last = c.gate.book.firstOrNull;
       return (
-        line: '${c.gate.inToday} came in today',
+        line: c.gate.inToday == 0 ? 'Nobody came in yet' : '${c.gate.inToday} came in today',
         below: last == null ? 'The gate book is empty' : 'The last person passed ${Fmt.ago(last.at, now)}',
         facts: [
-          (Icons.logout_rounded, '${c.gate.outToday} went out today'),
+          (Icons.logout_rounded, c.gate.outToday == 0 ? 'Nobody went out today' : '${c.gate.outToday} went out today'),
           (Icons.badge_rounded, '${Fmt.plural(c.gate.visitorsWith(VisitorStatus.inside).length, 'visitor')} on campus'),
           (Icons.inventory_2_rounded, '${Fmt.plural(c.gate.waitingParcels.length, 'parcel')} to collect'),
         ],
@@ -152,21 +154,13 @@ PlaceNow placeNow(Campus c, Place place) {
   }
 }
 
-/// When the counters in the Clock Tower open again. Null while they are open.
-DateTime? countersOpen(DateTime now) => _opens(now, 9, 17, sundays: false);
-
-/// When the kitchen opens again. Null while it is open.
-DateTime? kitchenOpens(DateTime now) => _opens(now, Meal.breakfast.from, Meal.dinner.to);
-
-DateTime? _opens(DateTime now, double from, double to, {bool sundays = true}) {
-  DateTime at(int days, double hour) => DateTime(now.year, now.month, now.day + days, 0, (hour * 60).round());
-  bool shut(DateTime day) => !sundays && day.weekday == DateTime.sunday;
-  if (!shut(now) && !now.isBefore(at(0, from)) && now.isBefore(at(0, to))) return null;
-  var days = 0;
-  while (at(days, from).isBefore(now) || shut(at(days, from))) {
-    days++;
-  }
-  return at(days, from);
+/// When the counters in the Clock Tower open again: from nine to five, not on
+/// Sundays. Null while they are open.
+DateTime? countersOpen(DateTime now) {
+  if (now.weekday != DateTime.sunday && now.hour >= 9 && now.hour < 17) return null;
+  var next = dayPlus(now, now.hour < 9 ? 0 : 1, 9 * 60);
+  if (next.weekday == DateTime.sunday) next = dayPlus(next, 1, 9 * 60);
+  return next;
 }
 
 /// What the whole campus is doing, for the headline while no place is chosen.

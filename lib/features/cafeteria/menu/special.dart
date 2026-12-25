@@ -19,7 +19,7 @@ void pinSpecial(BuildContext context, Dish d) {
   final campus = context.campus;
   final me = context.me.id;
   if (specialNow(campus.board, campus.canteen, me, campus.clock.now) case (final n, _)?) campus.board.removeNotice(n.id);
-  campus.board.post(title: '$_head${d.name}', body: '${d.note}. ${Fmt.rupees(d.price)} at the ${University.canteen} until it runs out.', byId: me, kind: NoticeKind.general, pinned: true);
+  campus.board.post(title: '$_head${d.name}', body: '${d.note}. ${Fmt.rupees(d.price)} at the ${University.canteen} until it runs out.', byId: me, kind: NoticeKind.general, pinned: true, deed: 'Order food');
   say(context, '${d.name} is on the notice board', icon: Icons.push_pin_rounded);
 }
 
@@ -68,7 +68,7 @@ class SpecialBox extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(d.name, style: T.style(27, 720, width: 96, height: 1.02).tint(Chalk.white)),
                 const SizedBox(height: 6),
-                Text('${Fmt.rupees(d.price)}. Pinned on the notice board.', style: T.small.tint(Chalk.soft)),
+                Text(d.soldOut ? 'Sold out, and still on the notice board.' : '${Fmt.rupees(d.price)}. Pinned on the notice board.', style: T.small.tint(Chalk.soft)),
                 Press(
                   onTap: () => context.campus.board.removeNotice(n.id),
                   child: Padding(padding: const EdgeInsets.symmetric(vertical: 13), child: Text('Take it down', style: T.label.tint(Chalk.white).copyWith(decoration: TextDecoration.underline, decorationColor: Chalk.soft))),

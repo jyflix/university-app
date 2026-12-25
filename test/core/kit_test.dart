@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:campus/core/core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -64,13 +66,56 @@ void main() {
     expect(page.pixels, greaterThan(300), reason: 'further down the page stays where it is');
   });
 
-  testWidgets('every tab has the inbox in its corner', (tester) async {
+  testWidgets('a page that hardly scrolls still closes its title', (tester) async {
+    ScrollPosition page() => tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    Widget letters(double height) => CampusPage(title: 'Letters', onBack: () {}, children: [SizedBox(height: height)]);
+    await open(tester, letters(300));
+    expect(page().maxScrollExtent, 0, reason: 'all of it is on the screen');
+    final room = page().viewportDimension;
+    await open(tester, letters(room - 180));
+    expect(page().maxScrollExtent, 52);
+    // A field above the keyboard moves the page too.
+    unawaited(page().animateTo(20, duration: const Duration(milliseconds: 100), curve: Curves.linear));
+    await settle(tester, const Duration(seconds: 1));
+    expect(page().pixels, 52);
+  });
+
+  testWidgets('a scene that hardly scrolls never shows half a headline or half a bar', (tester) async {
+    await open(
+      tester,
+      SceneHome(
+        scene: const SizedBox.expand(),
+        title: 'Repairs',
+        headline: const SceneTitle('Who fixes it?', above: 'Kaveri 206', below: 'Pull the card up', ink: Colors.white),
+        children: [for (var i = 0; i < 30; i++) SizedBox(height: 60, child: Text('$i'))],
+      ),
+    );
+    await settle(tester);
+    final page = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    double bar() => tester.widget<Opacity>(find.ancestor(of: find.text('Repairs'), matching: find.byType(Opacity)).first).opacity;
+    for (var at = 0.0; at < 420; at += 7) {
+      page.jumpTo(at);
+      await tester.pump();
+      await tester.pump(Moves.quick);
+      await tester.pump();
+      if (find.text('Repairs').evaluate().isNotEmpty) expect(bar(), anyOf(0, 1), reason: 'at $at');
+      final mask = find.byType(ShaderMask).evaluate();
+      if (mask.isEmpty) continue;
+      final part = tester.widget<TweenAnimationBuilder<double>>(find.ancestor(of: find.byType(ShaderMask), matching: find.byType(TweenAnimationBuilder<double>)).first);
+      expect(part.tween.end, anyOf(1, 2), reason: 'at $at');
+    }
+    expect(bar(), 1);
+  });
+
+  testWidgets('every tab has the inbox in one corner and the way to yourself in the other', (tester) async {
     final links = <AppLink>[];
     final c = await open(tester, const CampusPage(title: 'Desk'), onLink: (_, link) => links.add(link));
     expect(find.bySemanticsLabel(RegExp('^Inbox')), findsOneWidget);
     await tester.tap(find.byType(InboxBell));
     expect(links.single.kind, LinkKind.inbox);
     expect(c.inbox.unread(Cast.student), greaterThan(0));
+    await tester.tap(find.byType(MeButton));
+    expect(links.last.kind, LinkKind.card);
   });
 
   testWidgets('a page made of a sheet slides away when the sheet is gone', (tester) async {
@@ -119,6 +164,24 @@ void main() {
     expect(find.text('The page'), findsNothing);
   });
 
+  testWidgets('a page made of a sheet is built once, however it comes and goes', (tester) async {
+    var built = 0;
+    final page = Builder(builder: (context) {
+      built++;
+      return ColoredBox(color: context.hues.ground, child: const Center(child: BackButton()));
+    });
+    await open(
+      tester,
+      Scaffold(body: Center(child: Builder(builder: (sheet) => Press(onTap: () => sheet.pushPaper<void>(page, paper: Paper.canary), child: const Slip(paper: Paper.canary, child: Text('The sheet')))))),
+    );
+    await tester.tap(find.text('The sheet'));
+    await settle(tester);
+    expect(tester.getSize(find.byWidget(page)), tester.view.physicalSize / tester.view.devicePixelRatio);
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    expect((built, find.byWidget(page).evaluate().length), (1, 0));
+  });
+
   testWidgets('a slide that is busy cannot be pulled again', (tester) async {
     var done = 0;
     final busy = ValueNotifier(false);
@@ -147,6 +210,103 @@ void main() {
     expect(done, 2);
   });
 
+  /// Lets [by] pass and says how much of it somebody asked for frames.
+  Future<double> busy(WidgetTester tester, Duration by) async {
+    const frame = Duration(milliseconds: 20);
+    var on = 0;
+    final all = by.inMilliseconds ~/ 20;
+    for (var i = 0; i < all; i++) {
+      await tester.pump(frame);
+      if (tester.binding.transientCallbackCount > 0) on++;
+    }
+    return on / all;
+  }
+
+  testWidgets('a face asks for frames only while it blinks', (tester) async {
+    await open(tester, const Center(child: FaceAvatar(Face(), seed: 5)));
+    final share = await busy(tester, const Duration(seconds: 20));
+    expect(share, greaterThan(0));
+    expect(share, lessThan(.12));
+  });
+
+  testWidgets('a scene behind the bar stands still', (tester) async {
+    await open(
+      tester,
+      SceneHome(
+        scene: LivePaint((canvas, size, time) {}, of: 0),
+        title: 'Today',
+        children: [for (var i = 0; i < 30; i++) SizedBox(height: 60, child: Text('$i'))],
+      ),
+    );
+    await settle(tester);
+    expect(await busy(tester, const Duration(seconds: 1)), 1);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    await settle(tester);
+    expect(await busy(tester, const Duration(seconds: 10)), lessThan(.2), reason: 'only the face in the bar blinks');
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 900));
+    await settle(tester);
+    expect(await busy(tester, const Duration(seconds: 1)), 1);
+  });
+
+  testWidgets('what is covered hears the news once it is seen again', (tester) async {
+    final seen = ValueNotifier(true);
+    var built = 0;
+    final t = testCampus(role: Role.student);
+    await tester.pumpWidget(stage(
+      campus: t.campus,
+      session: t.session,
+      child: ValueListenableBuilder(
+        valueListenable: seen,
+        builder: (_, on, child) => TickerMode(enabled: on, child: child!),
+        child: CampusScope(
+          campus: t.campus,
+          session: t.session,
+          child: Builder(builder: (context) {
+            built++;
+            return Text('${context.watch<WalletStore>().balance(Cast.student)}');
+          }),
+        ),
+      ),
+    ));
+    final before = t.campus.wallet.balance(Cast.student);
+    seen.value = false;
+    await tester.pump();
+    built = 0;
+    t.campus.wallet
+      ..topUp(Cast.student, 100, byId: Cast.guardian)
+      ..topUp(Cast.student, 50, byId: Cast.guardian);
+    await tester.pump();
+    expect((built, find.text('$before').evaluate().length), (0, 1));
+    seen.value = true;
+    await tester.pump();
+    expect((built, find.text('${before + 150}').evaluate().length), (1, 1), reason: 'all at once, in the first frame');
+    t.campus.wallet.topUp(Cast.student, 50, byId: Cast.guardian);
+    await tester.pump();
+    expect(find.text('${before + 200}'), findsOneWidget);
+  });
+
+  testWidgets('what sways is not built or laid out again', (tester) async {
+    var built = 0, painted = 0;
+    double? turned;
+    await open(
+      tester,
+      Center(
+        child: LayoutBuilder(builder: (context, _) {
+          built++;
+          return CustomPaint(
+            painter: _Counts(() => painted++),
+            child: Sway(turn: (t) => turned = t * .01, child: const SizedBox.square(dimension: 40)),
+          );
+        }),
+      ),
+    );
+    await settle(tester);
+    final (b, p, t) = (built, painted, turned!);
+    await settle(tester);
+    expect((built, painted), (b, p));
+    expect(turned, greaterThan(t));
+  });
+
   test('times stay in one piece and minutes that have begun count', () {
     final now = DateTime(2026, 7, 14, 10, 20, 30);
     expect(Fmt.time(now), '10:20\u00A0am');
@@ -155,4 +315,16 @@ void main() {
     expect(Fmt.until(now, now), 'now');
     expect(Fmt.rupees(-1250), '\u2212₹1,250');
   });
+}
+
+/// Tells when the layer it lies in is painted.
+class _Counts extends CustomPainter {
+  _Counts(this.painted);
+  final VoidCallback painted;
+
+  @override
+  void paint(Canvas canvas, Size size) => painted();
+
+  @override
+  bool shouldRepaint(_Counts old) => true;
 }

@@ -62,7 +62,7 @@ class _ClassRow extends StatelessWidget {
                       away
                           ? '${context.campus.people.byId(s.teacherId).styled} takes it'
                           : live
-                              ? '${s.room}. ${s.end.difference(now).inMinutes + 1} min left'
+                              ? '${s.room}. ${Fmt.minutesTo(s.end, now)} min left'
                               : moved
                                   ? '${s.room}, not ${s.slot.room}'
                                   : s.room,

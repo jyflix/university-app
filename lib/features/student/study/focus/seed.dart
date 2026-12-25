@@ -66,24 +66,22 @@ class _SeedPressState extends State<SeedPress> with SingleTickerProviderStateMix
           onPointerDown: (_) => _down(),
           onPointerUp: (_) => _up(),
           onPointerCancel: (_) => _up(),
-          child: AnimatedBuilder(
-            animation: Listenable.merge([_c, Ambient.of(context)]),
-            builder: (context, _) => CustomPaint(size: SeedPress.box, painter: _SeedPainter(_c.value, Ambient.of(context).value, widget.tone, widget.color)),
-          ),
+          child: RepaintBoundary(child: CustomPaint(size: SeedPress.box, painter: _SeedPainter(_c, Ambient.of(context), widget.tone, widget.color))),
         ),
       );
 }
 
 class _SeedPainter extends CustomPainter {
-  _SeedPainter(this.t, this.time, this.tone, this.color);
-  final double t;
-  final double time;
+  _SeedPainter(this.pressed, this.clock, this.tone, this.color) : super(repaint: Listenable.merge([pressed, clock]));
+  final Animation<double> pressed;
+  final ValueNotifier<double> clock;
   final SkyTone tone;
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     const c = SeedPress.middle;
+    final t = pressed.value, time = clock.value;
     paintSoil(canvas, c, tone);
     final hop = t == 0 ? math.max(0.0, math.sin(time * 2.2)) * 5 : 0.0;
     final sink = Curves.easeIn.transform(t);
@@ -123,5 +121,5 @@ class _SeedPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SeedPainter old) => old.t != t || old.time != time || old.tone != tone || old.color != color;
+  bool shouldRepaint(_SeedPainter old) => old.tone != tone || old.color != color;
 }

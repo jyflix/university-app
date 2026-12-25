@@ -29,7 +29,7 @@ class _FindBookState extends State<FindBook> {
     final asked = _query.trim().isNotEmpty;
     final found = library.search(_query);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SearchField(hint: 'Title, writer or shelf', onChanged: (q) => setState(() => _query = q)),
+      SearchField(hint: 'Title, author or shelf', onChanged: (q) => setState(() => _query = q)),
       const SizedBox(height: 12),
       if (!asked)
         CampusButton('Scan the spine', icon: Icons.barcode_reader, tone: Tone.quiet, onTap: () => unawaited(_scan()))

@@ -52,7 +52,7 @@ class StudyLinks extends StatelessWidget {
       CampusRow(
         leading: SizedBox(width: 52, child: FittedBox(fit: BoxFit.scaleDown, child: Text(exams.cgpa.toStringAsFixed(2), style: T.figure.size(27).tint(h.bloomText)))),
         title: 'Grades',
-        sub: 'Every term, and what this one could be',
+        sub: 'Every semester, and what this one could be',
         trailing: Icon(Icons.chevron_right_rounded, color: h.inkFaint),
         onTap: () => context.push(const GradesPage()),
         rule: false,

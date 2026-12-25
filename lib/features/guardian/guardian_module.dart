@@ -18,7 +18,7 @@ final guardianModule = RoleModule(
       icon: Icons.near_me_outlined,
       activeIcon: Icons.near_me_rounded,
       builder: (_) => const IraPage(),
-      badge: (context) => context.watch<OutpassStore>().of(context.ward.id).where((p) => p.status == PassStatus.requested).length,
+      badge: (context) => context.watch<OutpassStore>().openOf(context.ward.id).where((p) => p.status == PassStatus.requested).length,
     ),
     RoleTab(
       label: 'Money',

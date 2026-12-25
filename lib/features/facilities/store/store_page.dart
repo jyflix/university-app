@@ -94,7 +94,7 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
     final title = SceneTitle(
       switch (low.length) { 0 => 'Enough of everything', 1 => '${low.first} is low', _ => '${low.length} drawers run low' },
       above: 'The store',
-      below: low.length < 2 ? 'Pull a drawer to look inside' : (low.length == 2 ? '${low.first} and ${partName(low.last)}' : '${low.first} and ${low.length - 1} more'),
+      below: low.length < 2 ? 'Pull a drawer to look inside' : (low.length == 2 ? '${low.first} and ${Fmt.inside(low.last)}' : '${low.first} and ${low.length - 1} more'),
       ink: light.ink,
       size: 31,
     );
@@ -106,12 +106,7 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
       ink: light.ink,
       edge: SceneEdge.flat,
       controller: _scroll,
-      // An open drawer moves the page up a little. The headline is gone before
-      // it slides under the round buttons.
-      headline: SceneHeadline(
-        like: title,
-        child: AnimatedBuilder(animation: _scroll, child: title, builder: (_, title) => Opacity(opacity: _scroll.hasClients ? (1 - _scroll.offset / 44).clamp(0, 1) : 1, child: title)),
-      ),
+      headline: title,
       scene: Cabinet(parts: parts, clear: SceneTitle.clearOf(context, title), open: open, pull: _pull, onPull: _drag, onDrop: _drop, onTap: _toggle),
       children: [
         if (open != null) ...[
@@ -196,7 +191,7 @@ class _Handling extends StatelessWidget {
         for (final (i, (:job, :n)) in went.take(3).indexed)
           CampusRow(
             title: '$n for ${job.place}',
-            sub: '${job.title}, ${Fmt.day(job.doneAt!, context.watchNow()).toLowerCase()}',
+            sub: '${job.title}, ${Fmt.dayIn(job.doneAt!, context.watchNow())}',
             onTap: () => context.openLink(AppLink(LinkKind.job, job.id)),
             rule: i < math.min(3, went.length) - 1,
           ),

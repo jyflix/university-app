@@ -60,7 +60,7 @@ class _ConcessionState extends State<_Concession> {
             child: Row(children: [
               Expanded(child: Text(why.isEmpty ? 'For what reason?' : why, maxLines: 2, overflow: TextOverflow.ellipsis, style: _pen(why.isEmpty))),
               const SizedBox(width: 8),
-              Text(_amount == 0 ? '- ₹' : '- ${Fmt.rupees(_amount)}', style: _pen(_amount == 0)),
+              Text(_amount == 0 ? '\u2212₹' : Fmt.rupees(-_amount), style: _pen(_amount == 0)),
             ]),
           ),
           const DottedRule(),

@@ -4,7 +4,8 @@ import 'note_art.dart';
 import 'piles.dart';
 
 /// Counts notes at the counter. Closes with true once the money is right; the
-/// bill behind it does the stamping.
+/// bill behind it does the stamping. When somebody pays the bill from their
+/// phone meanwhile, the notes go back.
 class CashPage extends StatefulWidget {
   const CashPage(this.id, {super.key});
   final String id;
@@ -37,9 +38,10 @@ class _CashPageState extends State<CashPage> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: _count,
+        listenable: Listenable.merge([_count, context.watch<FinanceStore>()]),
         builder: (context, _) {
           final back = -_count.short;
+          final open = _bill.status == InvoiceStatus.due;
           return ScenePage(
             title: '${Fmt.rupees(_count.total)} counted',
             edge: SceneEdge.flat,
@@ -52,21 +54,25 @@ class _CashPageState extends State<CashPage> {
               clear: clear,
               behind: Positioned(top: MediaQuery.paddingOf(context).top + 62, right: Gap.page, child: _Pinned(_bill)),
             ),
-            footer: CampusButton(
-              _count.enough ? (back > 0 ? 'Give ${Fmt.rupees(back)} back and stamp it' : 'Stamp it paid') : 'Count ${Fmt.rupees(_count.short)} more',
-              icon: _count.enough ? Icons.approval_rounded : null,
-              onTap: _count.enough ? () => Navigator.of(context).pop(true) : null,
-            ),
+            footer: open
+                ? CampusButton(
+                    _count.enough ? (back > 0 ? 'Give ${Fmt.rupees(back)} back and stamp it' : 'Stamp it paid') : 'Count ${Fmt.rupees(_count.short)} more',
+                    icon: _count.enough ? Icons.approval_rounded : null,
+                    onTap: _count.enough ? () => Navigator.of(context).pop(true) : null,
+                  )
+                : CampusButton('Give the money back', onTap: () => Navigator.of(context).pop(false)),
             children: [
               const SizedBox(height: 18),
-              Text('Push a pile up to count notes onto it, down to take them off. A tap adds one.', style: T.body.tint(context.hues.inkSoft)),
-              const SizedBox(height: 14),
-              Row(children: [
-                Expanded(child: CampusButton('Exactly ${Fmt.rupees(_bill.amount)}', small: true, tone: Tone.quiet, onTap: _count.exact)),
-                const SizedBox(width: 10),
-                Expanded(child: CampusButton('Start again', small: true, tone: Tone.quiet, onTap: _count.total == 0 ? null : _count.clear)),
-              ]),
-              Fold(open: back > 0, child: _Change(back < 0 ? 0 : back)),
+              Text(open ? 'Push a pile up to count notes onto it, down to take them off. A tap adds one.' : 'This bill has just been paid${_bill.how}. The notes on the counter are not needed.', style: T.body.tint(context.hues.inkSoft)),
+              if (open) ...[
+                const SizedBox(height: 14),
+                Row(children: [
+                  Expanded(child: CampusButton('Exactly ${Fmt.rupees(_bill.amount)}', small: true, tone: Tone.quiet, onTap: _count.exact)),
+                  const SizedBox(width: 10),
+                  Expanded(child: CampusButton('Start again', small: true, tone: Tone.quiet, onTap: _count.total == 0 ? null : _count.clear)),
+                ]),
+                Fold(open: back > 0, child: _Change(back < 0 ? 0 : back)),
+              ],
             ],
           );
         },

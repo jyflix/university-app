@@ -1,10 +1,10 @@
 import '../fmt.dart';
+import 'finance.dart';
 import 'inbox.dart';
 import 'link.dart';
 import 'people.dart';
 import 'store.dart';
 import 'university.dart';
-import 'canteen.dart';
 
 /// Applicants grow: an enquiry is a seed, an enrolment is a bloom.
 enum Stage {
@@ -62,6 +62,9 @@ class Applicant {
 
   /// The student they became. Files from before today have none.
   String? studentId;
+
+  /// The number on their file, until they have one as a student.
+  String get fileNo => admissionNo ?? 'AP-${1000 + stableHash(id) % 9000}';
 
   int get papersIn => papers.values.where((v) => v).length;
   bool get papersComplete => papersIn == papers.length;
@@ -136,7 +139,7 @@ class AdmissionStore extends CampusStore {
       studentId: person.id,
       title: 'Admission fee',
       lines: const [InvoiceLine('Admission', 15000), InvoiceLine('Caution deposit', 5000)],
-      due: dateOnly(now).add(const Duration(days: 10)),
+      due: dayPlus(now, 10),
     );
     campus.inbox.sendRole(Role.admin,
         glyph: InboxGlyph.admission,
@@ -236,7 +239,7 @@ class AdmissionStore extends CampusStore {
         stage: s,
         papers: papers,
         interviewAt: switch (s) {
-          Stage.offered || Stage.enrolled => now.subtract(Duration(days: 2 + i % 4)),
+          Stage.offered || Stage.enrolled => _workday(-2 - i % 4, 11),
           Stage.verified => _interview(i),
           _ => null,
         },
@@ -250,25 +253,36 @@ class AdmissionStore extends CampusStore {
     serving = 23;
     errand = 'New enquiry';
     _lastToken = 27;
+    _night();
+    notifyListeners();
+  }
+
+  /// Nobody waits in the hall while the campus sleeps.
+  void _night() {
+    if (!campus.clock.night) return;
+    counter.clear();
+    errand = null;
+  }
+
+  @override
+  void turned(Duration by) {
+    _night();
     notifyListeners();
   }
 
   /// Two of the five have been to the Clock Tower, two come tomorrow, and one
   /// has no time yet.
-  DateTime? _interview(int i) {
-    // Nobody is asked to come on a Sunday.
-    DateTime on(int days, int hour) {
-      final t = campus.clock.today;
-      final day = DateTime(t.year, t.month, t.day + days);
-      return DateTime(day.year, day.month, day.day + (day.weekday == DateTime.sunday ? days.sign : 0), hour);
-    }
+  DateTime? _interview(int i) => switch (i) {
+        16 => _workday(-1, 11),
+        17 => null,
+        20 => _workday(-2, 15),
+        _ => _workday(1, 11 + i % 4),
+      };
 
-    return switch (i) {
-      16 => on(-1, 11),
-      17 => null,
-      20 => on(-2, 15),
-      _ => on(1, 11 + i % 4),
-    };
+  /// Nobody is asked to come on a Sunday.
+  DateTime _workday(int days, int hour) {
+    final sunday = dayPlus(now, days).weekday == DateTime.sunday;
+    return dayPlus(now, days + (sunday ? days.sign : 0), hour * 60);
   }
 
   @override

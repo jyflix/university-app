@@ -75,9 +75,12 @@ class _TeacherTodayState extends State<TeacherToday> {
         onTap: taking ? (i) => hands!.tap(context, i) : (lesson.stage == LessonStage.quiet ? null : (_) {}),
         onHold: on ? (i) => hands!.hold(context, i) : null,
       ),
-      headline: Padding(
-        padding: EdgeInsets.only(right: (width * (1 - Hall.boardWide) - 8).clamp(0, double.infinity)),
-        child: IgnorePointer(child: LessonBoard(lesson, above: '${Fmt.greeting(now.hour + now.minute / 60)}, ${me.first}')),
+      headline: SceneHeadline(
+        like: const SceneTitle('Who is here?', above: 'The class', below: 'So many', ink: HallPalette.chalk, size: 33),
+        child: Padding(
+          padding: EdgeInsets.only(right: (width * (1 - Hall.boardWide) - 8).clamp(0, double.infinity)),
+          child: LessonBoard(lesson, above: '${Fmt.greeting(now.hour + now.minute / 60)}, ${me.first}'),
+        ),
       ),
       children: [
         Fold(open: taking, child: on ? _TakeRegister(lesson, onClosed: _closed) : const SizedBox(width: double.infinity)),
@@ -125,7 +128,7 @@ class _TakeRegister extends StatelessWidget {
           RegisterButton(lesson, onClosed: onClosed),
           const SizedBox(height: 4),
           Row(children: [
-            Expanded(child: CampusButton('Larger hall', small: true, tone: Tone.ghost, onTap: () => context.push(RegisterPage(lesson.session!.id)))),
+            Expanded(child: CampusButton('Larger hall', small: true, tone: Tone.ghost, onTap: () => context.openLink(AppLink(LinkKind.register, lesson.session!.id)))),
             Expanded(child: CampusButton('As a list', small: true, tone: Tone.ghost, onTap: () => context.push(RegisterPage(lesson.session!.id, asList: true)))),
           ]),
         ]),
@@ -148,7 +151,7 @@ class _After extends StatelessWidget {
         title: '${Fmt.plural(away.length, 'person', 'people')} absent',
         sub: away.length > 3 ? '${away.take(3).map((p) => p.first).join(', ')} and ${away.length - 3} more' : away.map((p) => p.first).join(', '),
         trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
-        onTap: () => context.push(RegisterPage(lesson.session!.id)),
+        onTap: () => context.openLink(AppLink(LinkKind.register, lesson.session!.id)),
         rule: false,
       ),
     );

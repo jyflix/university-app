@@ -106,9 +106,9 @@ class _PondState extends State<Pond> with SingleTickerProviderStateMixin {
                     left: _home(role).dx - _reach(role),
                     top: _home(role).dy - _radius(role) - 12,
                     width: _reach(role) * 2,
-                    child: ValueListenableBuilder(
-                      valueListenable: _moved,
-                      builder: (context, _, child) => Transform.translate(offset: _off[role]!, child: child),
+                    child: Sway(
+                      also: _moved,
+                      slide: (_) => _off[role]!,
                       child: _Floating(role, count, radius: _radius(role), water: water, chosen: widget.chosen == null ? null : widget.chosen == role, onTap: () => widget.onRole(role)),
                     ),
                   ),
@@ -135,7 +135,7 @@ class _Floating extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final look = RoleLook.of(role);
+    final turn = stableHash(role.name) % 628 / 100;
     return Press(
       selected: chosen ?? false,
       label: '${groupOf(role)}, $count',
@@ -152,12 +152,15 @@ class _Floating extends StatelessWidget {
             tween: Tween(end: chosen == false ? .3 : 1),
             duration: context.motion(Moves.settle),
             curve: Moves.ease,
-            builder: (context, open, _) => LivePaint((canvas, size, time) {
-              canvas.translate(size.width / 2, size.height / 2);
-              final turn = stableHash(role.name) % 628 / 100;
-              water.leaf(canvas, radius + 9, turn, bright: chosen ?? false);
-              paintBlossom(canvas, radius, look.flower, open: open, spin: turn + math.sin(time * .5 + turn) * .05);
-            }, of: (water, radius, open, chosen, role)),
+            builder: (context, open, _) => CustomPaint(
+              painter: _LeafPainter(water, radius + 9, turn, bright: chosen ?? false),
+              child: Center(
+                child: Sway(
+                  turn: (time) => math.sin(time * .5 + turn) * .1 * math.pi,
+                  child: CustomPaint(size: Size.square(radius * 2), painter: BlossomPainter(spec: RoleLook.of(role).flower, open: open, spin: turn)),
+                ),
+              ),
+            ),
           ),
         ),
         MediaQuery.withClampedTextScaling(
@@ -180,6 +183,23 @@ class _Floating extends StatelessWidget {
       ]),
     );
   }
+}
+
+class _LeafPainter extends CustomPainter {
+  const _LeafPainter(this.water, this.radius, this.turn, {required this.bright});
+  final _Water water;
+  final double radius;
+  final double turn;
+  final bool bright;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.translate(size.width / 2, size.height / 2);
+    water.leaf(canvas, radius, turn, bright: bright);
+  }
+
+  @override
+  bool shouldRepaint(_LeafPainter old) => old.water != water || old.radius != radius || old.turn != turn || old.bright != bright;
 }
 
 /// The pond by the hour: teal by day, copper light at dusk, deep at night.

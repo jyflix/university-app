@@ -339,19 +339,15 @@ class _Nudge extends StatelessWidget {
   const _Nudge();
 
   @override
-  Widget build(BuildContext context) {
-    final time = Ambient.of(context);
-    return ExcludeSemantics(
-      child: AnimatedBuilder(
-        animation: time,
-        builder: (_, child) => Transform.translate(offset: Offset(-4 - 4 * math.sin(time.value * 3), 0), child: child),
-        child: Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(color: context.hues.bloom, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2.4)),
-          child: Icon(Icons.arrow_back_rounded, size: 18, color: context.hues.onBloom),
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Sway(
+          slide: (t) => Offset(-4 - 4 * math.sin(t * 3), 0),
+          child: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(color: context.hues.bloom, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2.4)),
+            child: Icon(Icons.arrow_back_rounded, size: 18, color: context.hues.onBloom),
+          ),
         ),
-      ),
-    );
-  }
+      );
 }

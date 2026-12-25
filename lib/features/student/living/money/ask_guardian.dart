@@ -38,7 +38,7 @@ Future<void> addByUpi(BuildContext context) async {
   final picked = await showCampusSheet<int>(
     context,
     title: 'Add your own money',
-    lead: 'This is a practice payment. No bank is asked and nothing is charged.',
+    lead: 'A trial payment. No real money moves.',
     builder: (_) => const _Amounts(amount: 200, verb: 'Add', slide: true),
   );
   if (picked != null) wallet.topUp(me.id, picked, byId: me.id);

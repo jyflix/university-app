@@ -1,5 +1,4 @@
 import '../../../../core/core.dart';
-import 'assignment_page.dart';
 import 'work_glyph.dart';
 
 /// One assignment in a list, with what happened to it so far.
@@ -31,7 +30,7 @@ class WorkRow extends StatelessWidget {
         WorkState.missed => const Pill('Missed', tone: PillTone.bad),
         WorkState.submitted => null,
       },
-      onTap: () => context.push(AssignmentPage(a.id)),
+      onTap: () => context.openLink(AppLink(LinkKind.work, a.id)),
       rule: rule,
       faint: state == WorkState.missed,
     );
@@ -54,7 +53,7 @@ class WorkSection extends StatelessWidget {
     final back = [for (final a in all.reversed) if (store.stateOf(a, me.id) == WorkState.marked) a];
     final list = [...open.take(3), ...away.take(1), ...back.take(1)];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHead('Work', action: 'All work', onAction: () => context.push(const WorkPage())),
+      SectionHead('Work', action: 'All work', onAction: () => context.openLink(const AppLink(LinkKind.work))),
       if (list.isEmpty) Text('Nothing set yet. New work lands here.', style: T.body.tint(context.hues.inkSoft)),
       for (final (i, a) in list.indexed) Appear(key: ValueKey(a.id), index: i, child: WorkRow(a, rule: i < list.length - 1)),
     ]);

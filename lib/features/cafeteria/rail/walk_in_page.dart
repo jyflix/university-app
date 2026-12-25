@@ -48,7 +48,7 @@ class _WalkInPageState extends State<WalkInPage> {
     final o = context.campus.canteen.walkIn(_who?.id ?? walkInId, _lines);
     Buzz.thud(context);
     // The page comes in alive and not as a still, because it prints already.
-    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => TokenPage(o.id)));
+    context.goOn(AppLink(LinkKind.order, o.id), TokenPage(o.id));
   }
 
   @override

@@ -8,6 +8,7 @@ import '../campus/store.dart' show Dice, stableHash;
 import '../design/hues.dart';
 import '../design/type.dart';
 import '../motion/motion.dart';
+import 'fresh.dart';
 
 /// A rubber stamp impression in office ink.
 ///
@@ -173,12 +174,16 @@ class _RoundStampPainter extends CustomPainter {
 /// Brings a stamp down on its child. When [down] turns true the stamp drops,
 /// hits, and the paper jumps. If [down] is true from the start it is just there.
 class Stamped extends StatefulWidget {
-  const Stamped({super.key, required this.down, this.says, required this.stamp, required this.child, this.at = const Alignment(.8, .6), this.corner, this.spot, this.onHit});
+  const Stamped({super.key, required this.down, this.says, this.newest = true, required this.stamp, required this.child, this.at = const Alignment(.8, .6), this.corner, this.spot});
   final bool down;
 
   /// What the stamp says, for a paper that is stamped more than once. When this
   /// changes, the next stamp falls.
   final Object? says;
+
+  /// Whether nothing has been marked on the paper after it. The newest mark is
+  /// made again on a [Fresh] page.
+  final bool newest;
   final Widget stamp;
   final Widget child;
 
@@ -192,13 +197,17 @@ class Stamped extends StatefulWidget {
   /// Where the middle of the stamp lands, as a share of the child's width and
   /// height. Ink that misses the paper is not seen.
   final Offset? spot;
-  final VoidCallback? onHit;
 
   @override
   State<Stamped> createState() => _StampedState();
 }
 
-class _StampedState extends State<Stamped> with SingleTickerProviderStateMixin {
+class _StampedState extends State<Stamped> with SingleTickerProviderStateMixin, FreshMark {
+  @override
+  AnimationController get mark => _c;
+  @override
+  bool get newest => widget.down && widget.newest;
+
   late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 620), value: widget.down ? 1 : 0)..addListener(_watch);
   bool _hit = false;
   static const _impact = .34;
@@ -207,7 +216,6 @@ class _StampedState extends State<Stamped> with SingleTickerProviderStateMixin {
     if (!_hit && _c.value >= _impact) {
       _hit = true;
       Buzz.thud(context);
-      widget.onHit?.call();
     }
   }
 
@@ -223,7 +231,6 @@ class _StampedState extends State<Stamped> with SingleTickerProviderStateMixin {
     if (context.calm) {
       _hit = true;
       _c.value = 1;
-      afterFrame(this, widget.onHit);
     } else {
       _c.forward(from: 0);
     }
@@ -475,7 +482,7 @@ class _SignaturePainter extends CustomPainter {
 
 /// A conductor's punch: a hole through the slip, with the time beside it.
 class Punch extends StatefulWidget {
-  const Punch({super.key, required this.label, required this.time, required this.through, this.size = 26});
+  const Punch({super.key, required this.label, required this.time, required this.through, this.newest = true, this.size = 26});
   final String label;
 
   /// Null while the hole has not been made.
@@ -483,13 +490,21 @@ class Punch extends StatefulWidget {
 
   /// Colour of whatever is behind the paper.
   final Color through;
+
+  /// See [Stamped.newest].
+  final bool newest;
   final double size;
 
   @override
   State<Punch> createState() => _PunchState();
 }
 
-class _PunchState extends State<Punch> with SingleTickerProviderStateMixin {
+class _PunchState extends State<Punch> with SingleTickerProviderStateMixin, FreshMark {
+  @override
+  AnimationController get mark => _c;
+  @override
+  bool get newest => widget.time != null && widget.newest;
+
   late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 520), value: widget.time == null ? 0 : 1);
 
   @override

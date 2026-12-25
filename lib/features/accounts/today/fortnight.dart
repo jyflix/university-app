@@ -17,7 +17,7 @@ class _FortnightState extends State<Fortnight> {
     final now = context.watchNow();
     if (finance.daily.isEmpty) return const SizedBox.shrink();
     final values = [...finance.daily.take(finance.daily.length - 1), finance.collectedToday];
-    final days = [for (var i = values.length - 1; i >= 0; i--) dateOnly(now).subtract(Duration(days: i))];
+    final days = [for (var i = values.length - 1; i >= 0; i--) dayPlus(now, -i)];
     final best = values.indexOf(values.reduce((a, b) => a > b ? a : b));
     final sum = values.fold(0, (a, b) => a + b);
     final on = _on ?? best;

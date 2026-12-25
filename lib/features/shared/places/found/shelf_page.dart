@@ -35,7 +35,7 @@ class _ShelfPageState extends State<ShelfPage> {
     final rows = math.max(across == 1 ? 1 : 3, (items.length / across).ceil());
     return CampusPage(
       title: 'Lost and found',
-      lead: items.isEmpty ? 'Nothing is waiting for its owner.' : 'Kept at ${University.mainGate} until somebody asks for it.',
+      lead: items.isEmpty ? 'Nothing is waiting for its owner.' : 'Kept at ${University.mainGate} until someone asks for it.',
       footer: CampusButton('I found something', icon: Icons.volunteer_activism_rounded, onTap: _report),
       slivers: [
         SliverToBoxAdapter(
@@ -107,7 +107,7 @@ class _Kept extends StatelessWidget {
               child: Column(children: [
                 Text(item.what, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.label.weight(660)),
                 const SizedBox(height: 2),
-                Text(claimed ? 'Somebody asked' : Fmt.ago(item.at, now), maxLines: 1, overflow: TextOverflow.ellipsis, style: T.tiny.tint(Hues.slipInkSoft)),
+                Text(claimed ? 'Someone asked' : Fmt.ago(item.at, now), maxLines: 1, overflow: TextOverflow.ellipsis, style: T.tiny.tint(Hues.slipInkSoft)),
               ]),
             ),
           ),
@@ -147,14 +147,7 @@ class _Swinging extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final time = Ambient.of(context);
-    return AnimatedBuilder(
-      animation: time,
-      child: RepaintBoundary(child: child),
-      builder: (context, child) => Transform.rotate(alignment: Alignment.topCenter, angle: math.sin(time.value * 1.1 + seed % 7) * .018, child: child),
-    );
-  }
+  Widget build(BuildContext context) => Sway(pivot: Alignment.topCenter, turn: (t) => math.sin(t * 1.1 + seed % 7) * .018, child: child);
 }
 
 /// A wooden back wall and one thick board at [board] pixels from the top.

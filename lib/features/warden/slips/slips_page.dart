@@ -1,5 +1,4 @@
 import '../../../core/core.dart';
-import '../rooms/pass_record.dart';
 import 'away_strip.dart';
 
 /// The outpass book: slips to stamp on top, then who is away when, then every
@@ -41,9 +40,7 @@ class _SlipsPageState extends State<SlipsPage> {
   Widget build(BuildContext context) {
     final store = context.watch<OutpassStore>();
     final now = context.watchNow();
-    final stamp = store.withStatus(PassStatus.consented)..sort((a, b) => a.leaveAt.compareTo(b.leaveAt));
-    final urgent = [for (final p in store.withStatus(PassStatus.requested)) if (p.kind == PassKind.urgent) p];
-    final desk = [...urgent, ...stamp];
+    final desk = store.toStamp;
     final book = [for (final p in store.all) if (_Part.of(p.status) != null && !desk.contains(p) && (_part == null || _Part.of(p.status) == _part)) p]..sort((a, b) => _weight(a, now) != _weight(b, now) ? _weight(a, now) - _weight(b, now) : b.leaveAt.compareTo(a.leaveAt));
     final parts = {for (final p in store.all) ?_Part.of(p.status)};
     return CampusPage(
@@ -61,7 +58,7 @@ class _SlipsPageState extends State<SlipsPage> {
               ),
           ]),
         const AwayStrip(),
-        if (parts.isEmpty) const Padding(padding: EdgeInsets.only(top: 30), child: EmptyState(title: 'An empty book', line: 'When somebody asks to go out and a guardian has signed, the slip lands here.')),
+        if (parts.isEmpty) const Padding(padding: EdgeInsets.only(top: 30), child: EmptyState(title: 'An empty book', line: 'When someone asks to go out and a guardian has signed, the slip lands here.')),
         if (parts.isNotEmpty) ...[const SectionHead('The book'), const SizedBox(height: 4)],
         if (parts.isNotEmpty) ChoiceWrap<_Part?>(
           scroll: true,
@@ -106,9 +103,10 @@ class _BookRow extends StatelessWidget {
   }
 
   String _state(DateTime now) => switch (pass.status) {
+        _ when pass.overAt(now) => outpassLine(pass, now),
         PassStatus.requested => 'Waiting for a guardian to sign',
         PassStatus.approved => 'Stamped, leaves ${Fmt.dayTimeIn(pass.leaveAt, now)}',
-        PassStatus.out => pass.lateAt(now) ? '${Fmt.span(now.difference(pass.backBy))} late' : 'Out, back by ${hourOrDay(pass.backBy, now)}',
+        PassStatus.out => pass.lateAt(now) ? '${Fmt.span(now.difference(pass.backBy))} late' : 'Out, back ${Fmt.by(pass.backBy, now)}',
         PassStatus.returned => 'Back ${Fmt.dayTimeIn(pass.inAt!, now)}${pass.lateAt(now) ? ', late' : ''}',
         PassStatus.declined => 'Declined${pass.declineReason == null ? '' : '. ${pass.declineReason}'}',
         _ => '',

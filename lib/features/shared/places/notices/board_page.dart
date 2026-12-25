@@ -58,7 +58,7 @@ class _BoardPageState extends State<BoardPage> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 34, 20, 30),
               child: shown.isEmpty
-                  ? Center(child: Slip(paper: Paper.white, child: Text('Nothing pinned here. Notices for you go up as soon as somebody writes one.', style: T.body.tint(Hues.slipInk))))
+                  ? Center(child: Slip(paper: Paper.white, child: Text('Nothing pinned here. Notices for you go up as soon as someone writes one.', style: T.body.tint(Hues.slipInk))))
                   : AnimatedSwitcher(
                       duration: context.motion(Moves.brisk),
                       layoutBuilder: (now, before) => Stack(alignment: Alignment.topCenter, children: [...before, ?now]),

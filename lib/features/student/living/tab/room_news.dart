@@ -23,7 +23,7 @@ RoomLook lookAtRoom(BuildContext context, DateTime now) {
   final mate = roommateOf(context);
   final balance = wallet.balance(me.id);
   final loans = library.openLoansOf(me.id);
-  final soon = loans.where((l) => _days(l.dueAt, now) <= 3).length;
+  final soon = loans.where((l) => daysBetween(now, l.dueAt) <= 3).length;
   final order = canteen.liveOrderOf(me.id);
   final hour = MessTime.hourOf(now);
   return RoomLook(
@@ -35,7 +35,7 @@ RoomLook lookAtRoom(BuildContext context, DateTime now) {
     order: order?.status,
     books: [
       for (final l in loans.take(6))
-        if (library.book(l.bookId) case final b) (b.tone, b.height, b.thick, _days(l.dueAt, now) <= 3),
+        if (library.book(l.bookId) case final b) (b.tone, b.height, b.thick, daysBetween(now, l.dueAt) <= 3),
     ],
     bills: bills.length,
     parcels: parcels,
@@ -45,7 +45,7 @@ RoomLook lookAtRoom(BuildContext context, DateTime now) {
       RoomThing.gullak: Fmt.rupees(balance),
       if (repair != null)
         RoomThing.fan: switch (repair.status) {
-          JobStatus.raised => 'Reported',
+          JobStatus.raised => 'Repair asked',
           JobStatus.assigned => 'Repair booked',
           _ => 'Being fixed',
         },
@@ -61,9 +61,7 @@ RoomLook lookAtRoom(BuildContext context, DateTime now) {
 /// The student's repair that is still open.
 Job? openRepair(JobStore jobs, Person me) => jobs.raisedBy(me.id).where((j) => j.open).lastOrNull;
 
-int _days(DateTime to, DateTime now) => (dateOnly(to).difference(dateOnly(now)).inHours / 24).round();
-
-String _dueTag(Invoice bill, DateTime now) => switch (_days(bill.due, now)) {
+String _dueTag(Invoice bill, DateTime now) => switch (daysBetween(now, bill.due)) {
       < 0 => 'Overdue',
       0 => 'Due today',
       1 => 'Tomorrow',
@@ -85,9 +83,9 @@ String _dueTag(Invoice bill, DateTime now) => switch (_days(bill.due, now)) {
     };
   }
   final bill = context.watch<FinanceStore>().dueFor(me.id).firstOrNull;
-  if (bill != null && _days(bill.due, now) <= 1) {
+  if (bill != null && daysBetween(now, bill.due) <= 1) {
     return (
-      line: switch (_days(bill.due, now)) {
+      line: switch (daysBetween(now, bill.due)) {
         < 0 => 'A bill is overdue',
         0 => 'Bill due today',
         _ => 'Bill due tomorrow',

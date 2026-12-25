@@ -49,7 +49,7 @@ class _LibraryPageState extends State<LibraryPage> {
         actions: [SceneAction(_searching ? Icons.close_rounded : Icons.search_rounded, _searching ? 'Stop searching' : 'Find a book', _toggle)],
         scene: (_, _) => LibraryShelf(height: height, found: found == null ? null : {for (final b in found) b.id}),
         headline: Swap(
-          child: _searching ? SearchField(key: const ValueKey('search'), hint: 'Title, author or shelf mark', controller: _query, autofocus: true, onChanged: (_) => setState(() {})) : const IgnorePointer(key: ValueKey('line'), child: _Headline()),
+          child: _searching ? SearchField(key: const ValueKey('search'), hint: 'Title, author or shelf', controller: _query, autofocus: true, onChanged: (_) => setState(() {})) : const IgnorePointer(key: ValueKey('line'), child: _Headline()),
         ),
         children: _searching ? [_Found(found, all: library.books)] : const [_Loans(), _Room(), _Before()],
       ),
@@ -84,7 +84,7 @@ class _Headline extends StatelessWidget {
       final before = library.holds.where((o) => o.bookId == h.bookId && o.at.isBefore(h.at)).length;
       if (library.available(h.bookId) > before) return ('A book is kept for you', _short(library.book(h.bookId).title));
     }
-    final soon = [for (final l in mine) if (dateOnly(l.dueAt).difference(dateOnly(now)).inDays <= 2) l];
+    final soon = [for (final l in mine) if (daysBetween(now, l.dueAt) <= 2) l];
     if (soon.isNotEmpty) return ('${soon.length == 1 ? 'A book is' : '${soon.length} books'} due ${Fmt.dayIn(soon.first.dueAt, now)}', _short(library.book(soon.first.bookId).title));
     final free = library.seatsTotal - library.seatsTaken;
     return (free == 0 ? 'No seat left' : '$free seats free', 'in the reading room');
@@ -145,7 +145,7 @@ class _Before extends StatelessWidget {
         CampusRow(
           leading: BookThumb(library.book(l.bookId)),
           title: library.book(l.bookId).title,
-          sub: 'Back on ${Fmt.dayMonth(l.returnedAt!)}, after ${Fmt.plural(l.returnedAt!.difference(l.issuedAt).inDays, 'day')}',
+          sub: 'Back on ${Fmt.dayMonth(l.returnedAt!)}, after ${Fmt.plural(daysBetween(l.issuedAt, l.returnedAt!), 'day')}',
           rule: i < past.length - 1,
           onTap: () => context.openLink(AppLink(LinkKind.loan, l.id)),
         ),

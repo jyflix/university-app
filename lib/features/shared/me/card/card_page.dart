@@ -15,7 +15,7 @@ import 'strap_painter.dart';
 
 /// Your campus card, hanging from the top of the screen. Push it and it
 /// swings, tap it and it turns over, pull it off the clip and it becomes the
-/// large code for the gate.
+/// large code for the gate. From here you can also become somebody else.
 class CardPage extends StatefulWidget {
   const CardPage({super.key});
 
@@ -26,7 +26,7 @@ class CardPage extends StatefulWidget {
 /// Where the card hangs on a given screen.
 class _Hang {
   _Hang(Size size, EdgeInsets pad, double scale) : wide = size.width {
-    final room = size.height - pad.top - pad.bottom - 96 - 116 * scale;
+    final room = size.height - pad.top - pad.bottom - 96 - 164 * scale;
     final s = math.min(1.12, math.min((size.width - 84) / cardSize.width, room / cardSize.height));
     zoom = s;
     strap = pad.top + 78 + math.max(0, (room - cardSize.height * s) * .42) + slot;
@@ -261,7 +261,7 @@ class _CardPageState extends State<CardPage> with TickerProviderStateMixin {
           Positioned(
             right: 14,
             top: media.padding.top + 6,
-            child: RoundButton(Icons.flip_rounded, label: 'Turn the card over', onTap: _turn, fill: ink.withValues(alpha: .14), ink: ink),
+            child: RoundButton(Icons.tune_rounded, label: 'Settings', onTap: () => context.openLink(const AppLink(LinkKind.settings)), fill: ink.withValues(alpha: .14), ink: ink),
           ),
           Positioned(
             left: Gap.page,
@@ -285,6 +285,18 @@ class _CardPageState extends State<CardPage> with TickerProviderStateMixin {
               const SizedBox(height: 13),
               SolidButton('Show at the gate',
                   icon: Icons.qr_code_rounded, onTap: _unclip, fill: h.dark ? h.bloom : const Color(0xFFFFF4E2), ink: h.dark ? h.onBloom : Hues.slipInk),
+              const SizedBox(height: 4),
+              Press(
+                onTap: () => context.leaveRole(),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.local_florist_rounded, size: 20, color: ink),
+                    const SizedBox(width: 8),
+                    Flexible(child: Text('Be someone else', style: T.style(16.5, 660, width: 102, height: 1.2).tint(ink))),
+                  ]),
+                ),
+              ),
             ]),
           ),
         ]),

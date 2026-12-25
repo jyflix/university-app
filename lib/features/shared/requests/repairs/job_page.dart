@@ -14,7 +14,20 @@ class JobPage extends StatefulWidget {
 
 class _JobPageState extends State<JobPage> {
   final _scene = GlobalKey<RepairSceneState>();
+  final _scroll = ScrollController();
   int _petals = 5;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Up to the picture first, that is where it happens.
+  void _try() {
+    if (_scroll.offset > 0) context.calm ? _scroll.jumpTo(0) : _scroll.animateTo(0, duration: Moves.brisk, curve: Moves.ease);
+    _scene.currentState?.tryIt();
+  }
 
   void _confirm(JobStore store, Job job) {
     Buzz.thud(context);
@@ -41,7 +54,7 @@ class _JobPageState extends State<JobPage> {
     final trying = mine && job.status == JobStatus.done;
     final (line, below) = switch (job.status) {
       JobStatus.raised => (job.title, 'Asked ${Fmt.ago(job.raisedAt, now)}. ${people.persona(Role.warden).first} finds someone.'),
-      JobStatus.assigned => ('$name has the card', 'Not started yet. Raised ${Fmt.ago(job.raisedAt, now)}.'),
+      JobStatus.assigned => ('$name has the card', job.cameBack ? 'It is still broken, so it went back.' : 'Not started yet. Asked ${Fmt.ago(job.raisedAt, now)}.'),
       JobStatus.started => ('$name is on it', 'Since ${job.startedAt == null ? 'a moment' : Fmt.time(job.startedAt!)}, in ${job.place}.'),
       JobStatus.done => (mine ? 'Does it work?' : 'Fixed', mine ? 'Touch it and see.' : 'Waiting for ${people.byId(job.raisedBy).first} to try it.'),
       JobStatus.confirmed => ('It works again', job.fixed ?? job.place),
@@ -50,6 +63,7 @@ class _JobPageState extends State<JobPage> {
       title: job.title,
       edge: SceneEdge.flat,
       ink: ink,
+      controller: _scroll,
       headline: SceneTitle(line, above: 'Repair in ${job.place}', below: below, ink: ink),
       scene: (context, clear) => RepairScene(key: _scene, clear: clear, job: job, fixer: fixer),
       footer: trying ? CampusButton('It works', icon: Icons.thumb_up_alt_rounded, onTap: () => _confirm(store, job)) : null,
@@ -69,7 +83,7 @@ class _JobPageState extends State<JobPage> {
               Center(child: Swap(alignment: Alignment.center, child: Text(PetalRating.words[_petals], key: ValueKey(_petals), style: T.heading))),
               const SizedBox(height: 18),
               Row(children: [
-                Expanded(child: CampusButton(job.kind.tryIt, tone: Tone.quiet, onTap: () => _scene.currentState?.tryIt())),
+                Expanded(child: CampusButton(job.kind.tryIt, tone: Tone.quiet, onTap: _try)),
                 const SizedBox(width: 10),
                 Expanded(child: CampusButton('Still broken', tone: Tone.quiet, onTap: () => _reopen(store, job))),
               ]),
@@ -105,7 +119,7 @@ class _JobPageState extends State<JobPage> {
     final started = job.startedAt != null || job.doneAt != null;
     return [
       TrailStep(mine ? 'You asked' : '${asker.first} asked', sub: Fmt.dayTime(job.raisedAt, now), done: true, who: asker),
-      TrailStep(given ? '${warden.first} gave it to $name' : '${warden.first} gives it to someone', sub: !given ? 'Usually the same day' : (job.assignedAt == null ? fixer?.title ?? 'Facilities office' : Fmt.dayTime(job.assignedAt!, now)), done: given, who: warden),
+      TrailStep(job.took ? '$name took it' : (given ? '${warden.first} gave it to $name' : '${warden.first} gives it to someone'), sub: !given ? 'Usually the same day' : (job.assignedAt == null ? fixer?.title ?? 'Facilities office' : Fmt.dayTime(job.assignedAt!, now)), done: given, who: job.took ? fixer : warden),
       TrailStep(started ? '$name started' : '$name starts', sub: job.startedAt == null ? 'Not yet' : Fmt.dayTime(job.startedAt!, now), done: started, who: fixer, icon: Icons.handyman_rounded),
       TrailStep(job.doneAt == null ? 'It is fixed' : '$name fixed it', sub: job.doneAt == null ? 'You get a message' : Fmt.dayTime(job.doneAt!, now), done: job.doneAt != null, who: fixer, icon: Icons.build_circle_rounded),
       TrailStep(mine ? 'You try it' : '${asker.first} tries it', sub: job.status != JobStatus.confirmed ? 'Then the card is closed' : (job.confirmedAt == null ? 'It works' : 'It works. ${Fmt.dayTime(job.confirmedAt!, now)}'), done: job.status == JobStatus.confirmed, who: asker),

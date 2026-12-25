@@ -1,6 +1,5 @@
 import '../../../../core/core.dart';
 import 'mark_rail.dart';
-import 'result_page.dart';
 
 /// Every term so far, and a calculator for the one going on.
 class GradesPage extends StatelessWidget {
@@ -25,14 +24,14 @@ class GradesPage extends StatelessWidget {
       ]),
       const SizedBox(height: 10),
       TrendLine(values: [for (final t in open) t.sgpa], labels: [for (final t in open) t.name], format: (v) => v.toStringAsFixed(2), height: 110, floor: (open.map((t) => t.sgpa).reduce((a, b) => a < b ? a : b) - .4).floor(), name: 'Average per term'),
-      const SectionHead('Terms'),
+      const SectionHead('Semesters'),
       for (final t in sealed)
         CampusRow(
           title: t.name,
           sub: 'Still in its envelope',
           leading: Icon(Icons.mail_rounded, size: 30, color: h.bloomText),
           trailing: Text('Open', style: T.label.tint(h.bloomText)),
-          onTap: () => context.push(ResultPage(t.id)),
+          onTap: () => context.openLink(AppLink(LinkKind.result, t.id)),
         ),
       for (final (i, t) in open.reversed.indexed)
         CampusRow(
@@ -40,7 +39,7 @@ class GradesPage extends StatelessWidget {
           sub: [for (final g in t.grades) g.letter].join('  '),
           trailing: Text(t.sgpa.toStringAsFixed(2), style: T.figure.tint(h.ink)),
           rule: i < open.length - 1,
-          onTap: () => context.push(ResultPage(t.id)),
+          onTap: () => context.openLink(AppLink(LinkKind.result, t.id)),
         ),
       const _WhatIf(),
     ]);
@@ -74,13 +73,13 @@ class _WhatIfState extends State<_WhatIf> {
   Widget build(BuildContext context) {
     final h = context.hues;
     final table = context.campus.timetable;
-    final term = Term('now', 'This term', [
+    final term = Term('now', 'This semester', [
       for (final code in _codes) CourseGrade(code, table.course(code).name, table.course(code).credits, _marks[code]!),
     ]);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SectionHead('What if', top: 36),
       Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(child: Text('Set the marks you expect. This is what the term would come to.', style: T.body.tint(h.inkSoft))),
+        Expanded(child: Text('Set the marks you expect. This is what the semester would come to.', style: T.body.tint(h.inkSoft))),
         const SizedBox(width: 16),
         RollingNumber(term.sgpa, decimals: 2, style: T.figureLarge.tint(h.bloomText)),
       ]),

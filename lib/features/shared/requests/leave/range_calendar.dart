@@ -6,7 +6,7 @@ import '../../../../core/core.dart';
 typedef DayRange = ({DateTime from, DateTime to});
 
 extension DayRangeLength on DayRange {
-  int get days => DateTime.utc(to.year, to.month, to.day).difference(DateTime.utc(from.year, from.month, from.day)).inDays + 1;
+  int get days => daysBetween(from, to) + 1;
 }
 
 /// Five weeks to draw a stretch of days across. Dragging sideways starts it and
@@ -32,7 +32,7 @@ class _RangeCalendarState extends State<RangeCalendar> {
   DateTime? _anchor;
 
   DateTime _day(int i) => DateTime(_first.year, _first.month, _first.day + i);
-  int _index(DateTime d) => DateTime.utc(d.year, d.month, d.day).difference(DateTime.utc(_first.year, _first.month, _first.day)).inDays;
+  int _index(DateTime d) => daysBetween(_first, d);
   bool _past(DateTime d) => d.isBefore(widget.today);
 
   DateTime? _at(Offset o, double width) {

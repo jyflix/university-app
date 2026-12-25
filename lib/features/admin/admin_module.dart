@@ -14,6 +14,7 @@ import 'papers/seal_page.dart';
 import 'people/people_page.dart';
 import 'pulse/parts.dart';
 import 'pulse/pulse_page.dart';
+import 'pulse/roll_page.dart';
 
 /// Farhan's office behind the great clock: how the campus is doing, what waits
 /// for a decision, and everyone in it.
@@ -31,6 +32,7 @@ final adminModule = RoleModule(
     AppLink(kind: LinkKind.paper) => const PapersPage(),
     AppLink(kind: LinkKind.applicant, :final id?) => ApplicantPage(id),
     AppLink(kind: LinkKind.applicant) => const FilesPage(),
+    AppLink(kind: LinkKind.invoice, id: null) => const RollPage(),
     _ => null,
   },
   deeds: [

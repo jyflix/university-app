@@ -5,7 +5,7 @@ import '../campus/people.dart';
 import '../design/role_look.dart';
 import '../design/theme.dart';
 import '../design/type.dart';
-import '../motion/ambient.dart';
+import '../motion/live_paint.dart';
 import 'buttons.dart';
 
 /// Shown where a list has nothing in it: the role's flower, still in bud.
@@ -24,23 +24,20 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = RoleLook.of(context.session.role ?? Role.student);
-    final time = Ambient.of(context);
     final h = context.hues;
     return Padding(
       padding: EdgeInsets.symmetric(vertical: compact ? 18 : 44, horizontal: 8),
       child: Column(children: [
         ExcludeSemantics(
-          child: AnimatedBuilder(
-            animation: time,
-            builder: (_, _) {
+          child: LivePaint(
+            (canvas, size, time) {
               // Breathes, never quite opening.
-              final t = (time.value / 4.6) % 1;
+              final t = (time / 4.6) % 1;
               final breath = Curves.easeInOutSine.transform(t < .5 ? t * 2 : 2 - t * 2);
-              return CustomPaint(
-                size: Size.square(compact ? 54 : 84),
-                painter: BlossomPainter(spec: look.flower, open: .3 + .14 * breath),
-              );
+              BlossomPainter(spec: look.flower, open: .3 + .14 * breath).paint(canvas, size);
             },
+            of: look.flower,
+            size: Size.square(compact ? 54 : 84),
           ),
         ),
         SizedBox(height: compact ? 10 : 16),

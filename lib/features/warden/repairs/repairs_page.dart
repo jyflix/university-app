@@ -52,7 +52,7 @@ class _RepairsPageState extends State<RepairsPage> {
                   nailOf: (i) => _global(_layout(context, headline, crew.length)!.sheet(i)),
                   onGive: (job, to, urgent) => _give(context, job, to, urgent),
                 )
-              : Text('Nobody has reported anything new. When they do, the card lies here.', style: T.body.size(16.5).tint(context.hues.inkSoft)),
+              : Text('No new repairs. When someone asks for one, the card lies here.', style: T.body.size(16.5).tint(context.hues.inkSoft)),
         ),
       ),
       SlipList(LinkKind.job, title: 'Being fixed', [for (final j in going) (j.id, JobSlip(j, compact: true))]),
@@ -62,7 +62,7 @@ class _RepairsPageState extends State<RepairsPage> {
       _Elsewhere([for (final j in jobs.all) if (!inHouse(j) && j.status != JobStatus.raised && j.status != JobStatus.confirmed) j]),
       _Rated([for (final j in house) if (j.rating != null) j]),
       const SizedBox(height: 26),
-      Builder(builder: (sheet) => CampusButton('Report something broken', icon: Icons.handyman_rounded, tone: Tone.quiet, onTap: () => sheet.pushPaper(const JobForm(after: GivePage.new), paper: Paper.buff))),
+      Builder(builder: (sheet) => CampusButton('Ask for a repair', icon: Icons.handyman_rounded, tone: Tone.quiet, onTap: () => sheet.pushPaper(const JobForm(after: GivePage.new), paper: Paper.buff))),
     ];
     return SceneHome(
       title: 'Repairs',

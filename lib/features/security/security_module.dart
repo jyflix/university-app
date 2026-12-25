@@ -52,10 +52,10 @@ final securityModule = RoleModule(
   deeds: [
     Deed('Type a pass code', icon: Icons.dialpad_rounded, words: 'outpass number gp vp check', go: (row) => row.push(const ReadPage())),
     Deed('Scan a pass', icon: Icons.qr_code_scanner_rounded, words: 'camera qr outpass visitor', go: (row) => row.push(const ReadPage(scan: true))),
-    Deed('Let in somebody not on the list', icon: Icons.person_add_alt_1_rounded, words: 'visitor guest walk in host', go: (row) => row.pushPaper(const AskHostForm(), paper: Paper.lilac)),
+    Deed('Let in someone not on the list', icon: Icons.person_add_alt_1_rounded, words: 'visitor guest walk in host', go: (row) => row.pushPaper(const AskHostForm(), paper: Paper.lilac)),
     Deed('Take a parcel in', icon: Icons.add_box_rounded, words: 'courier delivery box receive', go: (row) => row.pushPaper(const ReceiveForm(), paper: Paper.lilac)),
     Deed('Report an incident', icon: Icons.edit_note_rounded, words: 'problem light fence noise', go: (row) => row.pushPaper(const ReportForm(), paper: Paper.buff)),
-    Deed('Warn the whole campus', icon: Icons.campaign_rounded, words: 'emergency broadcast fire alarm lockdown', go: (row) => row.push(const BroadcastPage())),
+    Deed('Ring the alarm', icon: Icons.campaign_rounded, words: 'emergency broadcast alert fire evacuate storm danger lockdown', go: (row) => row.push(const BroadcastPage())),
   ],
   pageFor: (context, link) => switch (link) {
     AppLink(kind: LinkKind.outpass, id: null) => const GatePage(),

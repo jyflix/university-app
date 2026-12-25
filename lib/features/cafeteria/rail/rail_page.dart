@@ -69,7 +69,7 @@ class _RailPageState extends State<RailPage> {
         if (next == null)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
-            child: EmptyState(compact: true, title: 'Nothing to cook', line: 'Wipe the counter. Somebody will be hungry in a minute.'),
+            child: EmptyState(compact: true, title: 'Nothing to cook', line: 'Wipe the counter. Someone will be hungry in a minute.'),
           )
         else
           CampusButton(next.status.stepFor(next.token), icon: next.status.stepIcon, onTap: () => _step(next)),

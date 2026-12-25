@@ -17,7 +17,7 @@ class LeavesPage extends StatelessWidget {
     final done = [for (final l in store.all) if (l.status != LeaveStatus.pending) l]..sort((a, b) => b.from.compareTo(a.from));
     return CampusPage(title: 'Leave', children: [
       if (waiting.isEmpty)
-        const EmptyState(title: 'No letter waits', line: 'When somebody asks for leave, it lands here.', compact: true)
+        const EmptyState(title: 'No letter waits', line: 'When someone asks for leave, it lands here.', compact: true)
       else
         for (final (i, l) in waiting.indexed)
           Padding(
@@ -53,7 +53,7 @@ class _AwayPlan extends StatelessWidget {
     final h = context.hues;
     DateTime day(int i) => DateTime(from.year, from.month, from.day + i);
     final shown = [for (final l in leaves) if (!l.to.isBefore(from) && l.from.isBefore(day(_days))) l]..sort((a, b) => a.from.compareTo(b.from));
-    if (shown.isEmpty) return Text('Everybody is here.', style: T.body.tint(h.inkSoft));
+    if (shown.isEmpty) return Text('Everyone is here.', style: T.body.tint(h.inkSoft));
     return LayoutBuilder(builder: (context, box) {
       final step = box.maxWidth / _days;
       return Column(children: [
@@ -72,7 +72,7 @@ class _AwayPlan extends StatelessWidget {
         for (final l in shown)
           Builder(builder: (context) {
             final who = context.campus.people.byId(l.personId);
-            final a = l.from.difference(from).inDays.clamp(0, _days - 1), b = l.to.difference(from).inDays.clamp(0, _days - 1);
+            final a = daysBetween(from, l.from).clamp(0, _days - 1), b = daysBetween(from, l.to).clamp(0, _days - 1);
             final waits = l.status == LeaveStatus.pending;
             return Press(
               onTap: () => context.openLink(AppLink(LinkKind.leave, l.id)),

@@ -1,6 +1,7 @@
 import '../fmt.dart';
 import 'inbox.dart';
 import 'link.dart';
+import 'outpass.dart';
 import 'people.dart';
 import 'store.dart';
 import 'university.dart';
@@ -31,9 +32,12 @@ class Visitor {
     required this.expectedAt,
     this.vehicle,
     this.sent = false,
+    this.asked = false,
+    this.welcome,
     this.status = VisitorStatus.expected,
     this.inAt,
     this.outAt,
+    this._known,
   });
   final String id;
   final String name;
@@ -45,13 +49,48 @@ class Visitor {
 
   /// Whether the guest has the pass on their own phone.
   bool sent;
+
+  /// They came without a pass, so the gate has asked the host about them.
+  final bool asked;
+
+  /// What the host said to that. Null for as long as nobody has answered.
+  bool? welcome;
   VisitorStatus status;
   DateTime? inAt;
 
   /// When they left, or were turned away.
   DateTime? outAt;
 
+  /// Their own, when the campus knows them.
+  final Face? _known;
+
   String get code => 'VP-${1000 + stableHash(id) % 9000}';
+
+  /// How they are called on a small tag: `Meera`, but `Dr. Menon`.
+  String get short {
+    final parts = name.split(' ');
+    return parts.first.endsWith('.') && parts.length > 1 ? '${parts.first} ${parts.last}' : parts.first;
+  }
+
+  /// Nobody has a photograph of a stranger, so they keep one drawn face, the
+  /// same for the gate and for the host. Hair and beard go by the first names
+  /// the campus knows.
+  Face get face => _known ?? _drawn;
+  late final Face _drawn = () {
+    final d = Dice(stableHash(id) + 5);
+    final first = name.replaceFirst(RegExp(r'^\w+\.\s*'), '').split(' ').first;
+    final long = RegExp(r'(a|i|ee|en|ar)$').hasMatch(first.toLowerCase());
+    final older = d.chance(.4);
+    return Face(
+      skin: d.next(5),
+      hair: long ? d.pick(const [Hair.bun, Hair.bob, Hair.long, Hair.braid]) : d.pick(const [Hair.side, Hair.crop, Hair.bald]),
+      hairTone: older ? 2 : 0,
+      wear: d.next(8),
+      glasses: d.chance(.45),
+      beard: !long && d.chance(.5),
+      bindi: long && d.chance(.4),
+    );
+  }();
 }
 
 class Parcel {
@@ -62,6 +101,9 @@ class Parcel {
   final DateTime at;
   final String note;
   DateTime? collectedAt;
+
+  /// The number on its tag.
+  String get code => 'PC-${10000 + stableHash(id) % 90000}';
 
   /// Four digits the owner reads out at the gate.
   String get otp => '${1000 + stableHash('$id otp') % 9000}';
@@ -77,6 +119,7 @@ class GateStore extends CampusStore {
   final List<Parcel> parcels = [];
 
   Visitor visitor(String id) => visitors.firstWhere((v) => v.id == id);
+  Face? _faceOf(String name) => campus.people.all.where((p) => p.name == name).firstOrNull?.face;
   Parcel parcel(String id) => parcels.firstWhere((p) => p.id == id);
   List<Visitor> visitorsWith(VisitorStatus s) => [for (final v in visitors) if (v.status == s) v];
   List<Visitor> visitorsOf(String hostId) => [for (final v in visitors) if (v.hostId == hostId) v];
@@ -103,26 +146,46 @@ class GateStore extends CampusStore {
     return e;
   }
 
+  void _tell(String personId, Visitor v, String title, String body) =>
+      campus.inbox.send(to: personId, glyph: InboxGlyph.visitor, title: title, body: body, link: AppLink(LinkKind.visitor, v.id));
+
   /// Tells the gate to expect someone. [by] is whoever wrote the pass, when it
-  /// was not the host.
+  /// was not the host. The gate writes one for people who stand there already,
+  /// and asks the host about them.
   Visitor invite({required String name, required String phone, required String purpose, required String hostId, required DateTime expectedAt, String? vehicle, String? by}) {
-    final v = Visitor(id: campus.nextId('vs'), name: name, phone: phone, purpose: purpose, hostId: hostId, expectedAt: expectedAt, vehicle: vehicle);
+    final asked = by == Cast.guard && by != hostId;
+    final v = Visitor(
+      id: campus.nextId('vs'),
+      name: name,
+      phone: phone,
+      purpose: purpose,
+      hostId: hostId,
+      expectedAt: expectedAt,
+      vehicle: vehicle,
+      // Whoever writes a pass for themselves has it already.
+      sent: by != null && campus.people.byId(by).name == name,
+      asked: asked,
+      known: _faceOf(name),
+    );
     visitors.insert(0, v);
-    campus.inbox.sendRole(Role.security,
-        glyph: InboxGlyph.visitor,
-        title: '$name is expected',
-        body: '$purpose. Host: ${campus.people.byId(hostId).styled}.',
-        link: AppLink(LinkKind.visitor, v.id));
-    if (by != null && by != hostId) {
-      campus.inbox.send(
-          to: hostId,
-          glyph: InboxGlyph.visitor,
-          title: '$name is coming to see you',
-          body: '${Fmt.dayTime(expectedAt, now)}. The gate knows.',
-          link: AppLink(LinkKind.visitor, v.id));
+    if (by != Cast.guard) _tell(Cast.guard, v, '$name is expected', '$purpose. Host: ${campus.people.byId(hostId).styled}.');
+    if (asked) {
+      _tell(hostId, v, '$name is at the gate', '$purpose. Do you expect them?');
+    } else if (by != null && by != hostId) {
+      _tell(hostId, v, '$name is coming to see you', '${Fmt.dayTime(expectedAt, now)}. The gate knows.');
     }
     commit();
     return v;
+  }
+
+  /// The host says whether somebody who came without a pass may come in.
+  void answer(String visitorId, {required bool welcome}) {
+    final v = visitor(visitorId);
+    if (!v.asked || v.welcome != null || v.status != VisitorStatus.expected) return;
+    v.welcome = welcome;
+    final host = campus.people.byId(v.hostId).first;
+    _tell(Cast.guard, v, welcome ? '$host expects ${v.name}' : '$host does not expect ${v.name}', welcome ? 'Let them in.' : 'Turn them away.');
+    commit();
   }
 
   void markSent(String visitorId) {
@@ -130,45 +193,56 @@ class GateStore extends CampusStore {
     commit();
   }
 
-  /// Takes back a pass that was not used yet.
-  void withdraw(String visitorId) {
-    visitors.removeWhere((v) => v.id == visitorId && v.status == VisitorStatus.expected);
+  /// Takes back a pass that was not used yet. The gate hears it, and so does
+  /// the host when it was the guest who called off.
+  void withdraw(String visitorId, {required String by}) {
+    final v = visitors.where((v) => v.id == visitorId && v.status == VisitorStatus.expected).firstOrNull;
+    if (v == null) return;
+    visitors.remove(v);
+    // The pass is gone, so the news about it leads to the other guests.
+    final link = AppLink(LinkKind.visitor, v.id);
+    for (final to in {Cast.guard, if (by != v.hostId) v.hostId}) {
+      campus.inbox.markSeen(to, link);
+      campus.inbox.send(
+          to: to,
+          glyph: InboxGlyph.visitor,
+          title: '${v.name} is not coming',
+          body: '${campus.people.byId(by).name} took the pass back.',
+          link: const AppLink(LinkKind.visitor));
+    }
     commit();
   }
 
   void checkIn(String visitorId) {
-    final v = visitor(visitorId)
+    final v = visitor(visitorId);
+    if (v.status != VisitorStatus.expected) return;
+    v
       ..status = VisitorStatus.inside
       ..inAt = now;
     log(name: v.name, into: true, note: v.code);
-    campus.inbox.send(
-        to: v.hostId,
-        glyph: InboxGlyph.visitor,
-        title: '${v.name} is at the gate',
-        body: 'Checked in at ${University.mainGate}.',
-        link: AppLink(LinkKind.visitor, v.id));
+    _tell(v.hostId, v, '${v.name} is inside', 'Came in at ${University.mainGate}.');
     commit();
   }
 
   void checkOut(String visitorId) {
-    final v = visitor(visitorId)
+    final v = visitor(visitorId);
+    if (v.status != VisitorStatus.inside) return;
+    v
       ..status = VisitorStatus.left
       ..outAt = now;
     log(name: v.name, into: false, note: v.code);
+    _tell(v.hostId, v, '${v.name} went home', 'Left at ${University.mainGate}.');
     commit();
   }
 
   /// The bar stays down. [Visitor.outAt] is then when they were sent away.
   void turnAway(String visitorId) {
-    final v = visitor(visitorId)
+    final v = visitor(visitorId);
+    if (v.status != VisitorStatus.expected) return;
+    v
       ..status = VisitorStatus.turnedAway
       ..outAt = now;
-    campus.inbox.send(
-        to: v.hostId,
-        glyph: InboxGlyph.visitor,
-        title: '${v.name} was turned away',
-        body: 'At ${University.mainGate}, ${Fmt.time(now)}. Call the gate if that was a mistake.',
-        link: AppLink(LinkKind.visitor, v.id));
+    _tell(v.hostId, v, '${v.name} was turned away', 'At ${University.mainGate}, ${Fmt.time(now)}. ${v.welcome == false ? 'You did not expect them.' : 'Call the gate if that was a mistake.'}');
     commit();
   }
 
@@ -179,7 +253,7 @@ class GateStore extends CampusStore {
         to: personId,
         glyph: InboxGlyph.parcel,
         title: 'A parcel is waiting at ${University.mainGate}',
-        body: '$carrier. Show the code to collect it.',
+        body: '$carrier. Read out the code to collect it.',
         link: AppLink(LinkKind.parcel, p.id));
     commit();
     return p;
@@ -189,9 +263,10 @@ class GateStore extends CampusStore {
   bool handOver(String parcelId, String otp) {
     final p = parcel(parcelId);
     if (otp.trim() != p.otp) return false;
+    if (!p.waiting) return true;
     p.collectedAt = now;
     campus.inbox.send(
-        to: p.personId, glyph: InboxGlyph.parcel, title: 'Parcel collected', body: '${p.carrier}, ${University.mainGate}.');
+        to: p.personId, glyph: InboxGlyph.parcel, title: 'Parcel collected', body: '${p.carrier}, ${University.mainGate}.', link: AppLink(LinkKind.parcel, p.id));
     commit();
     return true;
   }
@@ -203,20 +278,33 @@ class GateStore extends CampusStore {
     final people = campus.people.students;
     final d = Dice(73);
     var m = 2;
+    // Written from the last line up. Nobody comes in twice without having left.
     for (var i = 0; i < 34; i++) {
       final p = people[d.next(people.length)];
-      if (p.id == Cast.student) continue;
-      book.add(GateEntry(id: 'ge-s$i', personId: p.id, name: p.name, into: d.chance(.56), at: ago(m), gate: d.chance(.3) ? University.sideGate : University.mainGate));
+      final pass = campus.outpass.activeOf(p.id);
+      if (p.id == Cast.student || pass?.status == PassStatus.out) continue;
+      final into = d.chance(.56), after = of(p.id).lastOrNull;
+      book.add(GateEntry(id: 'ge-s$i', personId: p.id, name: p.name, into: after == null ? into : !after.into, at: ago(m), gate: d.chance(.3) ? University.sideGate : University.mainGate));
       m += 2 + d.next(11);
     }
-    final dark = campus.clock.dark;
+    for (final p in campus.outpass.withStatus(PassStatus.out)) {
+      book.add(GateEntry(id: 'ge-${p.id}', personId: p.studentId, name: campus.people.byId(p.studentId).name, into: false, at: p.outAt!, note: p.code));
+    }
+    book.sort((a, b) => b.at.compareTo(a.at));
+    final plumber = soon(70), papers = soon(140);
+    bool evening(DateTime d) => d.hour >= 17;
+    final (stay, came) = switch (now.hour) {
+      >= 9 && < 19 => ('Campus tour with family', ago(74)),
+      >= 19 && < 22 => ('Dinner with the family', ago(74)),
+      final h => ('A night at the guest house', DateTime(t.year, t.month, t.day - (h < 9 ? 1 : 0), 18, 40)),
+    };
     visitors
       ..clear()
       ..addAll([
-        Visitor(id: 'vs-1', name: 'Dr. Radhika Menon', phone: '98450 55590', purpose: dark ? 'Staying at the guest house' : 'Guest lecture on compilers', hostId: Cast.teacher, expectedAt: now.add(const Duration(minutes: 25)), vehicle: 'KA 03 MN 4471', sent: true),
-        Visitor(id: 'vs-2', name: 'Suresh Kulkarni', phone: '98900 55512', purpose: dark ? 'Geyser on the third floor' : 'Water purifier service', hostId: Cast.warden, expectedAt: now.add(const Duration(minutes: 70))),
-        Visitor(id: 'vs-3', name: 'Farida Khan', phone: '98110 55547', purpose: dark ? 'Bringing the exam papers' : 'Meeting the registrar', hostId: Cast.admin, expectedAt: now.add(const Duration(minutes: 140)), vehicle: 'DL 8C 2210', sent: true),
-        Visitor(id: 'vs-4', name: 'Ajit Deshpande', phone: '98230 55571', purpose: dark ? 'Dinner with the family' : 'Campus tour with family', hostId: Cast.admissions, expectedAt: ago(80), status: VisitorStatus.inside, inAt: ago(74), vehicle: 'MH 12 QT 9034'),
+        Visitor(id: 'vs-1', name: 'Dr. Radhika Menon', phone: '98450 55590', purpose: campus.clock.dark ? 'Staying at the guest house' : 'Guest lecture on compilers', hostId: Cast.teacher, expectedAt: now.add(const Duration(minutes: 25)), vehicle: 'KA 03 MN 4471', sent: true),
+        Visitor(id: 'vs-2', name: 'Suresh Kulkarni', phone: '98900 55512', purpose: evening(plumber) ? 'Geyser on the third floor' : 'Water purifier service', hostId: Cast.warden, expectedAt: plumber),
+        Visitor(id: 'vs-3', name: 'Farida Khan', phone: '98110 55547', purpose: evening(papers) ? 'Bringing the exam papers' : 'Meeting the registrar', hostId: Cast.admin, expectedAt: papers, vehicle: 'DL 8C 2210', sent: true),
+        Visitor(id: 'vs-4', name: 'Ajit Deshpande', phone: '98230 55571', purpose: stay, hostId: Cast.admissions, expectedAt: came.subtract(const Duration(minutes: 6)), status: VisitorStatus.inside, inAt: came, vehicle: 'MH 12 QT 9034'),
         Visitor(id: 'vs-5', name: 'Rukhsar Bano', phone: '98390 55526', purpose: 'Vegetable delivery', hostId: Cast.cook, expectedAt: ago(260, from: 5), status: VisitorStatus.left, inAt: ago(255, from: 5), outAt: ago(218, from: 5)),
       ]);
     parcels
@@ -239,7 +327,7 @@ class GateStore extends CampusStore {
         ],
         'visitors': [
           for (final v in visitors)
-            {'id': v.id, 'n': v.name, 'ph': v.phone, 'p': v.purpose, 'h': v.hostId, 'e': toMs(v.expectedAt), 'v': v.vehicle, 'q': v.sent, 's': v.status.name, 'i': toMs(v.inAt), 'o': toMs(v.outAt)},
+            {'id': v.id, 'n': v.name, 'ph': v.phone, 'p': v.purpose, 'h': v.hostId, 'e': toMs(v.expectedAt), 'v': v.vehicle, 'q': v.sent, 'ask': v.asked, 'w': v.welcome, 's': v.status.name, 'i': toMs(v.inAt), 'o': toMs(v.outAt)},
         ],
         'parcels': [
           for (final p in parcels)
@@ -274,9 +362,12 @@ class GateStore extends CampusStore {
               expectedAt: fromMs(j['e'])!,
               vehicle: j['v'] as String?,
               sent: j['q'] == true,
+              asked: j['ask'] == true,
+              welcome: j['w'] as bool?,
               status: enumOf(VisitorStatus.values, j['s'], VisitorStatus.expected),
               inAt: fromMs(j['i']),
-              outAt: fromMs(j['o']))));
+              outAt: fromMs(j['o']),
+              known: _faceOf(j['n'] as String))));
     parcels
       ..clear()
       ..addAll(listOf(
@@ -288,218 +379,6 @@ class GateStore extends CampusStore {
               at: fromMs(j['at'])!,
               note: j['n'] as String,
               collectedAt: fromMs(j['done']))));
-    notifyListeners();
-  }
-}
-
-enum AlertStatus { open, responding, resolved }
-
-/// Someone held the SOS button.
-class SosAlert {
-  SosAlert({required this.id, required this.personId, required this.place, required this.at, this.what = 'Needs help', this.status = AlertStatus.open, this.responderId, this.resolvedAt});
-  final String id;
-  final String personId;
-  final String place;
-  final String what;
-  final DateTime at;
-  AlertStatus status;
-  String? responderId;
-  DateTime? resolvedAt;
-}
-
-/// A message that takes over every screen on campus until it is cleared.
-class Emergency {
-  Emergency({required this.message, required this.byId, required this.at, Set<String>? safe}) : safe = safe ?? {};
-  final String message;
-  final String byId;
-  final DateTime at;
-  final Set<String> safe;
-}
-
-class Checkpoint {
-  Checkpoint(this.id, this.name, [this.taggedAt]);
-  final String id;
-  final String name;
-  DateTime? taggedAt;
-}
-
-class Incident {
-  Incident({required this.id, required this.title, required this.place, required this.detail, required this.at, required this.byId});
-  final String id;
-  final String title;
-  final String place;
-  final String detail;
-  final DateTime at;
-  final String byId;
-}
-
-class SafetyStore extends CampusStore {
-  @override
-  String get key => 'safety';
-
-  final List<SosAlert> alerts = [];
-  final List<Incident> incidents = [];
-  final List<Checkpoint> patrol = [];
-  Emergency? emergency;
-
-  SosAlert alert(String id) => alerts.firstWhere((a) => a.id == id);
-  List<SosAlert> get openAlerts => [for (final a in alerts) if (a.status != AlertStatus.resolved) a];
-  int get patrolDone => patrol.where((c) => c.taggedAt != null).length;
-
-  SosAlert raise({required String personId, required String place, String what = 'Needs help'}) {
-    final a = SosAlert(id: campus.nextId('so'), personId: personId, place: place, what: what, at: now);
-    alerts.insert(0, a);
-    final who = campus.people.byId(personId);
-    for (final role in [Role.security, Role.warden]) {
-      campus.inbox.sendRole(role,
-          glyph: InboxGlyph.alert, title: 'SOS from ${who.name}', body: '$place. $what.', link: AppLink(LinkKind.alert, a.id));
-    }
-    commit();
-    return a;
-  }
-
-  void respond(String id, String guardId) {
-    final a = alert(id)
-      ..status = AlertStatus.responding
-      ..responderId = guardId;
-    campus.inbox.send(
-        to: a.personId,
-        glyph: InboxGlyph.alert,
-        title: '${campus.people.byId(guardId).name} is on the way',
-        body: 'Stay where you are if you can.',
-        link: AppLink(LinkKind.alert, id));
-    commit();
-  }
-
-  void resolve(String id) {
-    alert(id)
-      ..status = AlertStatus.resolved
-      ..resolvedAt = now;
-    commit();
-  }
-
-  void broadcast(String message, String byId) {
-    emergency = Emergency(message: message, byId: byId, at: now);
-    commit();
-  }
-
-  void markSafe(String personId) {
-    emergency?.safe.add(personId);
-    commit();
-  }
-
-  void standDown() {
-    emergency = null;
-    commit();
-  }
-
-  void tag(String checkpointId) {
-    patrol.firstWhere((c) => c.id == checkpointId).taggedAt = now;
-    commit();
-  }
-
-  void newPatrol() {
-    for (final c in patrol) {
-      c.taggedAt = null;
-    }
-    commit();
-  }
-
-  Incident report({required String title, required String place, required String detail, required String byId}) {
-    final i = Incident(id: campus.nextId('ic'), title: title, place: place, detail: detail, at: now, byId: byId);
-    incidents.insert(0, i);
-    commit();
-    return i;
-  }
-
-  static List<Checkpoint> _route() => [
-        Checkpoint('gate', 'Banyan Gate'),
-        Checkpoint('hall', 'Ashoka Auditorium'),
-        Checkpoint('banyan', 'Banyan Block'),
-        Checkpoint('kaveri', 'Kaveri House'),
-        Checkpoint('ground', 'Palash Grounds'),
-        Checkpoint('library', 'Peepal Library'),
-        Checkpoint('bus', 'Bus Bay'),
-      ];
-
-  @override
-  void seed() {
-    final t = campus.clock.today;
-    emergency = null;
-    alerts
-      ..clear()
-      ..add(SosAlert(id: 'so-1', personId: 's-61', place: 'Palash Grounds', what: 'Twisted ankle', at: ago(2900), status: AlertStatus.resolved, responderId: Cast.guard, resolvedAt: ago(2880)));
-    incidents
-      ..clear()
-      ..addAll([
-        Incident(id: 'ic-1', title: 'Street light out', place: 'Path behind the library', detail: 'Told facilities. Extra round until it is fixed.', at: ago(700), byId: Cast.guard),
-        Incident(id: 'ic-2', title: 'Unlocked lab', place: 'Banyan Block, Lab 3', detail: 'Locked at 10:40 pm and told the lab assistant.', at: DateTime(t.year, t.month, t.day - 2, 22, 45), byId: 'p-babu'),
-      ]);
-    patrol
-      ..clear()
-      ..addAll(_route());
-    patrol[0].taggedAt = ago(38);
-    patrol[1].taggedAt = ago(29);
-    notifyListeners();
-  }
-
-  @override
-  Json toJson() => {
-        'alerts': [
-          for (final a in alerts)
-            {'id': a.id, 'who': a.personId, 'p': a.place, 'w': a.what, 'at': toMs(a.at), 's': a.status.name, 'r': a.responderId, 'x': toMs(a.resolvedAt)},
-        ],
-        'incidents': [
-          for (final i in incidents)
-            {'id': i.id, 't': i.title, 'p': i.place, 'd': i.detail, 'at': toMs(i.at), 'by': i.byId},
-        ],
-        'patrol': {for (final c in patrol) c.id: toMs(c.taggedAt)},
-        'em': emergency == null
-            ? null
-            : {'m': emergency!.message, 'by': emergency!.byId, 'at': toMs(emergency!.at), 'safe': emergency!.safe.toList()},
-      };
-
-  @override
-  void fromJson(Json json) {
-    alerts
-      ..clear()
-      ..addAll(listOf(
-          json['alerts'],
-          (j) => SosAlert(
-              id: j['id'] as String,
-              personId: j['who'] as String,
-              place: j['p'] as String,
-              what: j['w'] as String,
-              at: fromMs(j['at'])!,
-              status: enumOf(AlertStatus.values, j['s'], AlertStatus.open),
-              responderId: j['r'] as String?,
-              resolvedAt: fromMs(j['x']))));
-    incidents
-      ..clear()
-      ..addAll(listOf(
-          json['incidents'],
-          (j) => Incident(
-              id: j['id'] as String,
-              title: j['t'] as String,
-              place: j['p'] as String,
-              detail: j['d'] as String,
-              at: fromMs(j['at'])!,
-              byId: j['by'] as String)));
-    patrol
-      ..clear()
-      ..addAll(_route());
-    final tags = json['patrol'] as Map;
-    for (final c in patrol) {
-      c.taggedAt = fromMs(tags[c.id]);
-    }
-    final em = json['em'] as Map?;
-    emergency = em == null
-        ? null
-        : Emergency(
-            message: em['m'] as String,
-            byId: em['by'] as String,
-            at: fromMs(em['at'])!,
-            safe: (em['safe'] as List).cast<String>().toSet());
     notifyListeners();
   }
 }

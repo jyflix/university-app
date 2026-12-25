@@ -9,6 +9,7 @@ import 'package:campus/features/guardian/passes/pen_ink.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/journey.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
@@ -286,18 +287,17 @@ void main() {
   });
 
   testWidgets('going back the moment a pass is signed does no harm', (tester) async {
-    final c = await open(tester, const PassList());
-    await tester.tap(find.text('Ira to Old Town, Vanagiri'));
-    await settle(tester, const Duration(seconds: 2));
-    await tester.tap(find.text('Sign for me'));
-    await settle(tester, const Duration(seconds: 3));
-    await tester.tap(find.text('Sign'));
-    while (c.outpass.byId('op-2').status == PassStatus.requested) {
+    final j = await Journey.begin(tester, Role.guardian);
+    await j.tap('All passes');
+    await j.tap('Ira to Old Town, Vanagiri', then: 1500);
+    await j.tap('Sign for me', then: 3000);
+    await j.tap('Sign', then: 0);
+    while (j.campus.outpass.byId('op-2').status == PassStatus.requested) {
       await tester.pump(const Duration(milliseconds: 16));
     }
     await tester.pump(const Duration(milliseconds: 60));
     await tester.tap(find.bySemanticsLabel('Back').last);
-    await settle(tester, const Duration(seconds: 2));
+    await settle(tester);
     expect(find.text('Outpasses'), findsWidgets);
     expect(find.text('Signed'), findsNothing);
   });

@@ -1,5 +1,4 @@
 import '../../../core/core.dart';
-import '../gate/callers.dart';
 import '../parcels/shelf.dart';
 import '../parcels/shelf_page.dart';
 import 'ask_host_form.dart';
@@ -13,7 +12,8 @@ class VisitorsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final gate = context.watch<GateStore>();
     final now = context.watchNow();
-    final due = gate.visitorsWith(VisitorStatus.expected)..sort((a, b) => a.expectedAt.compareTo(b.expectedAt));
+    final coming = gate.visitorsWith(VisitorStatus.expected)..sort((a, b) => a.expectedAt.compareTo(b.expectedAt));
+    final due = [for (final v in coming) if (v.welcome != false) v];
     final next = due.firstOrNull;
     final light = IndoorLight.of(context);
     final headline = SceneTitle(
@@ -32,8 +32,9 @@ class VisitorsPage extends StatelessWidget {
       scene: HookBoard(clear: SceneTitle.clearOf(context, headline), guests: due, onTake: (v) => _take(context, v)),
       children: [
         const SizedBox(height: 18),
-        CampusButton('Somebody not on the list', icon: Icons.person_add_alt_1_rounded, tone: Tone.quiet, onTap: () => context.push(const AskHostForm())),
-        _People('Inside now', gate.visitorsWith(VisitorStatus.inside), empty: 'No guests on campus.', sub: (v) => 'Since ${Fmt.time(v.inAt ?? now)}, ${v.purpose.toLowerCase()}'),
+        CampusButton('Someone not on the list', icon: Icons.person_add_alt_1_rounded, tone: Tone.quiet, onTap: () => context.push(const AskHostForm())),
+        _People('To turn away', [for (final v in coming) if (v.welcome == false) v], sub: (v) => '${context.campus.people.byId(v.hostId).first} does not expect them'),
+        _People('Inside now', gate.visitorsWith(VisitorStatus.inside), empty: 'No guests on campus.', sub: (v) => 'Since ${Fmt.time(v.inAt ?? now)}, ${Fmt.inside(v.purpose)}'),
         SectionHead('Parcels', action: 'The shelf', onAction: () => context.push(const ShelfPage())),
         ParcelShelf(gate.waitingParcels),
         const _Claimed(),

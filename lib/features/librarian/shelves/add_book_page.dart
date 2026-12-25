@@ -74,7 +74,7 @@ class _AddBookPageState extends State<AddBookPage> {
       send: 'Put it on the shelf',
       steps: [
         SlipStep(label: 'Title', question: 'What is it called?', value: title, ask: (_) => CampusField(label: 'Title', controller: _title, capitals: TextCapitalization.words, formatters: short, onChanged: (_) => setState(() {}))),
-        SlipStep(label: 'Written by', question: 'Who wrote it?', value: author, ask: (_) => CampusField(label: 'Writer', controller: _author, capitals: TextCapitalization.words, formatters: short, onChanged: (_) => setState(() {}))),
+        SlipStep(label: 'Written by', question: 'Who wrote it?', value: author, ask: (_) => CampusField(label: 'Author', controller: _author, capitals: TextCapitalization.words, formatters: short, onChanged: (_) => setState(() {}))),
         SlipStep(
           label: 'Shelf',
           question: 'Where does it belong?',

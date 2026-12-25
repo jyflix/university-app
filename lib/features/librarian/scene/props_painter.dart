@@ -120,7 +120,7 @@ class PropsPainter extends CustomPainter {
       canvas
         ..translate(0, 8)
         ..rotate(-.06);
-      paintInkDate(canvas, stamp.from.add(const Duration(days: LibraryStore.loanDays)), 23);
+      paintInkDate(canvas, dayPlus(stamp.from, LibraryStore.loanDays), 23);
     } else {
       canvas.drawRRect(
           RRect.fromRectAndRadius(const Rect.fromLTRB(-37, -12, 37, 28), const Radius.circular(4)),

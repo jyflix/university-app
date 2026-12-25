@@ -109,7 +109,7 @@ void main() {
   for (final (name, look, size, scale) in [('light', Brightness.light, const Size(390, 844), 1.0), ('dark', Brightness.dark, _small, 1.3)]) {
     testWidgets('states $name', (tester) async {
       await open(tester, (_) => const BookPage('b4'), look: look, size: size, scale: scale);
-      await tester.tap(find.text('Put somebody in the queue'));
+      await tester.tap(find.text('Put someone in the queue'));
       await settle(tester);
       await shoot(tester, 'state_queue_$name');
       await tester.tap(find.text('Zoya').last);

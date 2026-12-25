@@ -33,14 +33,16 @@ class _Tile extends StatelessWidget {
         tilt: true,
         child: ClipPath(
           clipper: ShapeBorderClipper(shape: Corners.soft(22)),
-          child: CustomPaint(
-            painter: painter(HallPalette.of(context), Ambient.of(context)),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 134, minWidth: double.infinity),
-              child: Align(
-                alignment: Alignment.bottomLeft,
-                heightFactor: 1,
-                child: Padding(padding: const EdgeInsets.fromLTRB(15, 98, 12, 13), child: Text(label, style: T.lead.weight(680).tint(HallPalette.chalk))),
+          child: RepaintBoundary(
+            child: CustomPaint(
+              painter: painter(HallPalette.of(context), Ambient.of(context)),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 134, minWidth: double.infinity),
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  heightFactor: 1,
+                  child: Padding(padding: const EdgeInsets.fromLTRB(15, 98, 12, 13), child: Text(label, style: T.lead.weight(680).tint(HallPalette.chalk))),
+                ),
               ),
             ),
           ),

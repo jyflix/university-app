@@ -34,16 +34,22 @@ const _airs = {
 ///
 /// It moves only while [time] moves, so it stops when the campus is calm.
 class KiteFlight extends ChangeNotifier {
-  KiteFlight(this.time) {
-    time.addListener(_tick);
-    _last = time.value;
+  KiteFlight(this._time) {
+    _time.addListener(_tick);
   }
 
-  final ValueNotifier<double> time;
-  late double _last;
+  ValueNotifier<double> _time;
+  late double _last = _time.value;
 
-  /// False while the scene is on a hidden tab.
-  bool active = true;
+  /// [Ambient.of] hands out another clock when the scene is covered. The kite
+  /// goes on from where it was.
+  ValueNotifier<double> get time => _time;
+  set time(ValueNotifier<double> to) {
+    if (to == _time) return;
+    _time.removeListener(_tick);
+    _time = to..addListener(_tick);
+    _last = to.value;
+  }
 
   /// Called when the paper message reaches the kite.
   VoidCallback? onDelivered;
@@ -204,7 +210,7 @@ class KiteFlight extends ChangeNotifier {
   void _tick() {
     final passed = time.value - _last;
     _last = time.value;
-    if (!active || size.isEmpty || passed <= 0) return;
+    if (size.isEmpty || passed <= 0) return;
     final n = (passed / _step).ceil().clamp(1, 9);
     final dt = math.min(passed / n, _step);
     for (var i = 0; i < n; i++) {

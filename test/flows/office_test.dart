@@ -3,7 +3,6 @@ import 'package:campus/features/accounts/accounts_module.dart';
 import 'package:campus/features/accounts/bills/bill_form.dart';
 import 'package:campus/features/accounts/bills/bill_page.dart';
 import 'package:campus/features/accounts/bills/bills_page.dart';
-import 'package:campus/features/accounts/bills/receipt.dart';
 import 'package:campus/features/accounts/cash/cash_count.dart';
 import 'package:campus/features/accounts/cash/piles.dart';
 import 'package:campus/features/accounts/jar/jar_scene.dart';
@@ -107,7 +106,7 @@ void main() {
       await say(tester, 'Give ₹100 back and stamp it', ms: 6000);
       expect(c.finance.byId('iv-2').status, InvoiceStatus.paid);
       expect(c.finance.byId('iv-2').method, 'Cash');
-      expect(find.byType(Receipt), findsOneWidget);
+      expect(find.byType(ReceiptSlip), findsOneWidget);
     });
 
     test('change is worked out in as few notes as possible', () {
@@ -377,6 +376,6 @@ void main() {
     await say(tester, 'Take ₹9,800 in cash');
     await say(tester, 'Exactly ₹9,800');
     await say(tester, 'Stamp it paid');
-    expect(find.byType(Receipt), findsOneWidget);
+    expect(find.byType(ReceiptSlip), findsOneWidget);
   });
 }

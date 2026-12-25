@@ -270,7 +270,7 @@ class PlanArt {
     final show = t * fade;
     if (show <= 0) return;
     final w = sheet.size.width, h = sheet.size.height;
-    canvas.saveLayer(null, Paint()..color = Colors.white.withValues(alpha: show));
+    if (show < 1) canvas.saveLayer(null, Paint()..color = Colors.white.withValues(alpha: show));
     final x = w - 7;
     _measure(canvas, Offset(x, h * .06), Offset(x, h * .97), pen(.9, ink.soft));
     canvas
@@ -296,7 +296,7 @@ class PlanArt {
     _title[0].paint(canvas, block.topLeft + const Offset(6, 3.4));
     _title[1].paint(canvas, block.topLeft + const Offset(6, 16.4));
     _title[2].paint(canvas, Offset(split + 6.5, block.center.dy - _title[2].height / 2));
-    canvas.restore();
+    if (show < 1) canvas.restore();
   }
 
   void _name(Canvas canvas, PlanCamera camera, String id, TextPainter name, double alpha) {
@@ -308,13 +308,11 @@ class PlanArt {
       ..translate(at.dx + _aside[id]!, at.dy + 3)
       ..scale(_lettering);
     final box = Rect.fromCenter(center: Offset(0, name.height / 2), width: name.width + 5, height: name.height);
-    canvas
-      ..saveLayer(box, Paint()..color = Colors.white.withValues(alpha: alpha))
-      ..drawRect(box, Paint()..color = ink.paper.withValues(alpha: .82));
+    if (alpha < 1) canvas.saveLayer(box, Paint()..color = Colors.white.withValues(alpha: alpha));
+    canvas.drawRect(box, Paint()..color = ink.paper.withValues(alpha: .82));
     name.paint(canvas, Offset(-name.width / 2, 0));
-    canvas
-      ..restore()
-      ..restore();
+    if (alpha < 1) canvas.restore();
+    canvas.restore();
   }
 }
 

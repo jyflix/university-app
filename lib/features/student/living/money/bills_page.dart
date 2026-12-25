@@ -82,7 +82,7 @@ class _DueSlip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final late = bill.overdue(now);
-    final days = dateOnly(bill.due).difference(dateOnly(now)).inDays;
+    final days = daysBetween(now, bill.due);
     return Slip(
       paper: Paper.sky,
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
@@ -146,7 +146,9 @@ class _BillPageState extends State<BillPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bill = context.watch<FinanceStore>().byId(widget.id);
+    final finance = context.watch<FinanceStore>();
+    if (!context.campus.has(AppLink(LinkKind.invoice, widget.id))) return const GonePage(title: 'Bill', line: 'This bill is not in the book any more.', action: 'See all bills', link: AppLink(LinkKind.invoice));
+    final bill = finance.byId(widget.id);
     final h = context.hues;
     final now = context.watchNow();
     final who = guardianOf(context);
@@ -154,7 +156,7 @@ class _BillPageState extends State<BillPage> {
     final link = AppLink(LinkKind.invoice, bill.id);
     return CampusPage(
       title: switch (bill.status) {
-        InvoiceStatus.paid => 'Receipt',
+        InvoiceStatus.paid => 'Paid',
         InvoiceStatus.waived => 'Nothing to pay',
         InvoiceStatus.due => bill.overdue(now) ? 'Overdue' : 'To pay',
       },
@@ -176,18 +178,16 @@ class _BillPageState extends State<BillPage> {
           Text('Fees go to your guardian, not out of the canteen wallet. ${who.first} can pay by UPI or card.', style: T.body.tint(h.inkSoft)),
           const SizedBox(height: 18),
           Handoff(to: Role.guardian, doing: 'to pay it', link: link),
-        ] else if (bill.status == InvoiceStatus.paid) ...[
-          Text('${Fmt.rupees(bill.amount)} paid', style: T.title),
-          const SizedBox(height: 4),
-          Text('Keep the receipt number, ${bill.receiptNo}. The accounts office finds anything with it.', style: T.body.tint(h.inkSoft)),
-        ] else
+        ] else if (bill.status == InvoiceStatus.paid)
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 22), child: ReceiptSlip(bill))
+        else
           Text(bill.concessionReason ?? 'The accounts office waived this one.', style: T.body.size(16.5)),
       ],
     );
   }
 
   static String _dueIn(Invoice bill, DateTime now) {
-    final days = dateOnly(bill.due).difference(dateOnly(now)).inDays;
+    final days = daysBetween(now, bill.due);
     return switch (days) {
       < 0 => '${Fmt.plural(-days, 'day')} late',
       0 => 'Due today',

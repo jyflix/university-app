@@ -277,10 +277,10 @@ class _HallState extends State<Hall> with TickerProviderStateMixin {
                 IgnorePointer(
                   child: AnimatedBuilder(
                     animation: _dim,
-                    builder: (_, _) => CustomPaint(painter: WindowLight(from: window, time: time, strength: (1 - tone.night) * (1 + _dim.value * (widget.spot == null ? .3 : -.8)), color: Color.lerp(const Color(0xFFFFF4D6), tone.low, .35)!)),
+                    builder: (_, _) => RepaintBoundary(child: CustomPaint(painter: WindowLight(from: window, time: time, strength: (1 - tone.night) * (1 + _dim.value * (widget.spot == null ? .3 : -.8)), color: Color.lerp(const Color(0xFFFFF4D6), tone.low, .35)!))),
                   ),
                 ),
-              if (widget.hint) IgnorePointer(child: CustomPaint(painter: _HintPainter(layout, time))),
+              if (widget.hint) IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _HintPainter(layout, time)))),
               Positioned(
                 left: 0,
                 right: 0,

@@ -28,7 +28,7 @@ class PapersPage extends StatelessWidget {
           leading: FaceAvatar.of(people.byId(p.studentId)),
           title: people.byId(p.studentId).name,
           sub: '${p.kind.label}, ${Fmt.dayIn(p.decidedAt!, now)}',
-          trailing: p.status == PaperStatus.sealed ? const GoldSeal(size: 40, ribbons: false) : const Pill('Refused', tone: PillTone.bad, icon: Icons.close_rounded),
+          trailing: p.status == PaperStatus.sealed ? const GoldSeal(size: 40, ribbons: false) : const Pill('Declined', tone: PillTone.bad, icon: Icons.close_rounded),
           rule: i < done.length - 1,
           onTap: () => context.openLink(AppLink(LinkKind.paper, p.id)),
         ),

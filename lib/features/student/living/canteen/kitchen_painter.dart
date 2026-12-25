@@ -5,7 +5,7 @@ import '../steam.dart';
 import '../room/room_tag.dart';
 
 /// A token on the kitchen's rail.
-typedef RailToken = ({int number, bool mine, bool cooking});
+typedef RailToken = ({int number, bool mine});
 
 /// Where the things that move once are. The widget runs them, 0 to 1.
 class KitchenMotion {
@@ -101,10 +101,12 @@ class KitchenPainter extends CustomPainter {
       ..drawRect(Rect.fromLTRB(0, y - 4, s.width, y - 2), Paint()..color = _on(_shine));
     final fresh = Curves.easeOutBack.transform(((motion.arrive - .86) / .14).clamp(0.0, 1.0));
     var x = 30.0;
-    for (final (i, o) in rail.indexed) {
+    // On a full rail the oldest make room for the one people look for.
+    final before = rail.indexWhere((o) => o.mine), room = (s.width - 24 - x - 40) ~/ 36;
+    for (final (i, o) in rail.indexed.skip(math.max(0, before - room))) {
       final w = o.mine ? 40.0 : 27.0, h = o.mine ? 44.0 : 32.0;
       if (x + w > s.width - 24) break;
-      final swing = math.sin(t * 1.4 + i * 1.7) * .03 + (o.cooking ? math.sin(t * 3 + i) * .03 : 0);
+      final swing = math.sin(t * 1.4 + i * 1.7) * .03;
       canvas
         ..save()
         ..translate(x + w / 2, y)

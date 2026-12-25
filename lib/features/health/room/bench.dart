@@ -121,7 +121,7 @@ class BenchState extends State<Bench> with TickerProviderStateMixin {
                 ),
           ]),
         ),
-        if (sleeper != null) IgnorePointer(child: CustomPaint(painter: _SnorePainter(plan.slot(queue.indexOf(sleeper)) + Offset(plan.person * .2, -plan.person * .7), Ambient.of(context)))),
+        if (sleeper != null) IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _SnorePainter(plan.slot(queue.indexOf(sleeper)) + Offset(plan.person * .2, -plan.person * .7), Ambient.of(context))))),
         if (_new.isNotEmpty)
           IgnorePointer(
             child: CustomPaint(

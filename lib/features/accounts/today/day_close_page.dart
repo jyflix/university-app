@@ -79,7 +79,7 @@ class _DayClosePageState extends State<DayClosePage> {
             duration: Duration(milliseconds: 1500 + 90 * paid.length.clamp(0, 14)),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(26, 0, 26, 14),
-              child: _Roll(paid: paid, late: finance.overdue, now: closed ?? now, signed: _signed, stamped: closed != null, onSigned: _close),
+              child: DayRoll(closed: closed, signed: _signed, onSigned: _close),
             ),
           ),
         ),
@@ -100,53 +100,4 @@ class _Print extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => old ? child : PrintOut(duration: duration, onDone: onDone, child: child);
-}
-
-class _Roll extends StatelessWidget {
-  const _Roll({required this.paid, required this.late, required this.now, required this.signed, required this.stamped, required this.onSigned});
-  final List<Invoice> paid;
-  final List<Invoice> late;
-  final DateTime now;
-  final bool signed;
-  final bool stamped;
-  final VoidCallback onSigned;
-
-  @override
-  Widget build(BuildContext context) {
-    final people = context.campus.people;
-    final ways = <String, int>{};
-    for (final i in paid) {
-      ways.update(i.method ?? 'Other', (s) => s + i.amount, ifAbsent: () => i.amount);
-    }
-    final sum = paid.fold(0, (s, i) => s + i.amount);
-    return Stamped(
-      down: stamped,
-      corner: const Offset(16, 30),
-      stamp: RubberStamp('CLOSED', sub: '${Fmt.dayMonth(now)}  ${Fmt.time(now)}'.toUpperCase(), size: 27, angle: -.14),
-      child: Slip(
-        paper: Paper.white,
-        bottom: SlipEdge.zigzag,
-        padding: const EdgeInsets.fromLTRB(18, 24, 18, 26),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SlipHead(title: 'Day roll', number: Fmt.dayMonth(now), issuer: 'Accounts office, ${University.short}'),
-          const SizedBox(height: 14),
-          if (paid.isEmpty) Text('No payments today.', style: T.body.tint(Hues.slipInk)),
-          for (final i in paid) SlipLine('${Fmt.timeShort(i.paidAt!)}  ${people.byId(i.studentId).name}', Fmt.rupees(i.amount)),
-          if (ways.isNotEmpty) ...[const SizedBox(height: 10), const DottedRule(), const SizedBox(height: 8)],
-          for (final MapEntry(key: way, value: amount) in ways.entries) SlipLine(way, Fmt.rupees(amount)),
-          const SizedBox(height: 6),
-          SlipLine('All together', Fmt.rupees(sum), strong: true),
-          const SizedBox(height: 8),
-          Text(late.isEmpty ? 'Nobody is late.' : '${Fmt.plural(late.length, 'bill')} late, ${Fmt.rupees(late.fold(0, (s, i) => s + i.amount))} still out.', style: T.small.tint(Hues.slipInkSoft)),
-          const SizedBox(height: 32),
-          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Signature(context.me.name, signed: signed, size: const Size(116, 40), onDone: onSigned),
-              Text(context.me.name, style: T.tiny.tint(Hues.slipInkSoft)),
-            ]),
-          ]),
-        ]),
-      ),
-    );
-  }
 }

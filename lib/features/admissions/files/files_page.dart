@@ -56,7 +56,7 @@ class _FilesPageState extends State<FilesPage> {
     return (_stage == null || (a.stage == _stage && !a.withdrawn)) &&
         (!_stuck || (a.need != null && !a.withdrawn)) &&
         (_programme == null || a.programmeId == _programme) &&
-        (q.isEmpty || a.name.toLowerCase().contains(q) || a.city.toLowerCase().contains(q) || a.phone.replaceAll(' ', '').contains(q.replaceAll(' ', '')) || (a.admissionNo ?? '').toLowerCase().contains(q));
+        (q.isEmpty || a.name.toLowerCase().contains(q) || a.city.toLowerCase().contains(q) || a.phone.replaceAll(' ', '').contains(q.replaceAll(' ', '')) || a.fileNo.toLowerCase().contains(q));
   }
 
   /// Closest to an offer first: those are the ones worth a call. Among equals,
@@ -74,7 +74,7 @@ class _FilesPageState extends State<FilesPage> {
   Widget build(BuildContext context) {
     final h = context.hues;
     final store = context.watch<AdmissionStore>();
-    final open = store.all.where((a) => !a.withdrawn).length;
+    final open = store.all.where((a) => !a.withdrawn && a.stage != Stage.enrolled).length;
     final now = context.watchNow();
     final stuck = store.all.where((a) => _Part.of(a, now) == _Part.stuck).length;
     final found = store.all.where(_fits).toList();

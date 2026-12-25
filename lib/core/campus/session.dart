@@ -24,6 +24,7 @@ class Session extends ChangeNotifier {
   bool _haptics = true;
   bool _live = true;
   bool _welcomed = false;
+  bool _met = false;
   AppLink? _pending;
 
   Role? get role => _role;
@@ -32,10 +33,15 @@ class Session extends ChangeNotifier {
   /// Whoever was signed in most recently.
   Role? get last => _last;
 
-  Person get me => campus.people.persona(_role!);
+  /// The person signed in. A page still on its way out after [leave] goes on
+  /// showing whoever that was.
+  Person get me => campus.people.persona((_role ?? _last)!);
 
   /// True once the opening has been seen.
   bool get welcomed => _welcomed;
+
+  /// True once they know that their face opens the way to the other roles.
+  bool get met => _met;
 
   ThemeMode get look => _look;
   set look(ThemeMode v) => _set(() => _look = v);
@@ -52,6 +58,10 @@ class Session extends ChangeNotifier {
   set live(bool v) => _set(() => _live = v);
 
   void finishWelcome() => _set(() => _welcomed = true);
+
+  void meet() {
+    if (!_met) _set(() => _met = true);
+  }
 
   /// Signs in as [role]. With [open], the new home opens that item first.
   void enter(Role role, {AppLink? open}) => _set(() {
@@ -78,19 +88,22 @@ class Session extends ChangeNotifier {
     _save();
   }
 
+  /// Picks up where the phone was put down. What an older app did not save, or
+  /// saved in another way, is as it is at first.
   Future<void> open() async {
     if (!persist) return;
-    final raw = (await SharedPreferences.getInstance()).getString(_key);
-    if (raw == null) return;
     try {
+      final raw = (await SharedPreferences.getInstance()).getString(_key);
+      if (raw == null) return;
       final j = jsonDecode(raw) as Json;
-      _role = j['role'] == null ? null : enumOf(Role.values, j['role'], Role.student);
-      _last = j['last'] == null ? _role : enumOf(Role.values, j['last'], Role.student);
+      _role = Role.values.asNameMap()[j['role']];
+      _last = Role.values.asNameMap()[j['last']] ?? _role;
       _look = enumOf(ThemeMode.values, j['look'], ThemeMode.system);
-      _calm = j['calm'] as bool;
-      _haptics = j['haptics'] as bool;
-      _live = j['live'] as bool;
-      _welcomed = j['welcomed'] as bool;
+      _calm = j['calm'] == true;
+      _haptics = j['haptics'] != false;
+      _live = j['live'] != false;
+      _welcomed = j['welcomed'] == true;
+      _met = j['met'] == true;
       notifyListeners();
     } catch (e) {
       debugPrint('Could not read the saved session: $e');
@@ -99,17 +112,22 @@ class Session extends ChangeNotifier {
 
   Future<void> _save() async {
     if (!persist) return;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-        _key,
-        jsonEncode({
-          'role': _role?.name,
-          'last': _last?.name,
-          'look': _look.name,
-          'calm': _calm,
-          'haptics': _haptics,
-          'live': _live,
-          'welcomed': _welcomed,
-        }));
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+          _key,
+          jsonEncode({
+            'role': _role?.name,
+            'last': _last?.name,
+            'look': _look.name,
+            'calm': _calm,
+            'haptics': _haptics,
+            'live': _live,
+            'welcomed': _welcomed,
+            'met': _met,
+          }));
+    } catch (e) {
+      debugPrint('Could not save the session: $e');
+    }
   }
 }

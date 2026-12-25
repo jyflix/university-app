@@ -41,7 +41,8 @@ void main() {
   }
 
   bool signed(WidgetTester tester) => tester.widget<Signature>(find.byType(Signature)).signed;
-  bool stamped(WidgetTester tester) => tester.widget<Stamped>(find.descendant(of: find.byType(OutpassSlip), matching: find.byType(Stamped))).down;
+  // The first Stamped on the slip is for a pass that was taken back.
+  bool stamped(WidgetTester tester) => tester.widget<Stamped>(find.descendant(of: find.byType(OutpassSlip), matching: find.byType(Stamped)).last).down;
 
   for (final (now, leaves, back) in [
     (DateTime(2026, 7, 14, 10, 20), DateTime(2026, 7, 14, 10, 30), DateTime(2026, 7, 14, 19)),

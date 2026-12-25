@@ -31,8 +31,8 @@ class _GivePageState extends State<GivePage> {
     final headline = SceneTitle(
       switch (job.status) {
         _ when asks => 'Who fixes it?',
-        JobStatus.assigned => '${who?.first ?? 'Somebody'} has it',
-        JobStatus.started => '${who?.first ?? 'Somebody'} is on it',
+        JobStatus.assigned => '${who?.first ?? 'Someone'} has it',
+        JobStatus.started => '${who?.first ?? 'Someone'} is on it',
         _ => 'It is fixed',
       },
       above: job.place,
@@ -72,15 +72,15 @@ class _GivePageState extends State<GivePage> {
                     SlipHero(id: '${LinkKind.job}-${job.id}', child: JobCard(job, urgent: job.urgent)),
                     const SizedBox(height: 22),
                     Hands([
-                      Hand(by, 'Reported', job.raisedAt),
-                      Hand(context.me, 'Gave it out', job.assignedAt),
+                      Hand(by, 'Asked', job.raisedAt),
+                      if (!job.took) Hand(context.me, 'Gave it out', job.assignedAt),
                       if (who != null) Hand(who, 'Fixes it', job.doneAt),
                     ]),
                     const SizedBox(height: 18),
-                    if (job.open) Handoff(to: Role.facilities, doing: 'to fix it', link: AppLink(LinkKind.job, job.id)),
+                    if (job.open && job.assigneeId == Cast.fixer) Handoff(to: Role.facilities, doing: 'to fix it', link: AppLink(LinkKind.job, job.id)),
                     if (job.status == JobStatus.assigned) ...[
                       const SizedBox(height: 8),
-                      CampusButton('Give it to somebody else', tone: Tone.ghost, onTap: () => setState(() => _again = true)),
+                      CampusButton('Give it to someone else', tone: Tone.ghost, onTap: () => setState(() => _again = true)),
                     ],
                   ]),
           ),
@@ -89,7 +89,7 @@ class _GivePageState extends State<GivePage> {
         CampusRow(
           leading: FaceAvatar.of(by, size: 44),
           title: by.name,
-          sub: 'Reported it ${Fmt.dayTimeIn(job.raisedAt, context.watchNow())}',
+          sub: 'Asked ${Fmt.dayTimeIn(job.raisedAt, context.watchNow())}',
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
             RoundButton(Icons.call_rounded, label: 'Call ${by.first}', onTap: () => context.call(by)),
             const SizedBox(width: 8),

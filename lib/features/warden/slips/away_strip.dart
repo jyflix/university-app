@@ -15,7 +15,7 @@ class AwayStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final h = context.hues;
     final now = context.watchNow();
-    final from = dateOnly(now), to = from.add(const Duration(days: _days));
+    final from = dateOnly(now), to = dayPlus(from, _days);
     final trips = [
       for (final p in context.watch<OutpassStore>().all)
         if ((p.status == PassStatus.out || p.status == PassStatus.approved || p.status == PassStatus.consented) && p.leaveAt.isBefore(to) && (p.status == PassStatus.out || p.backBy.isAfter(from))) p,
@@ -38,7 +38,7 @@ class AwayStrip extends StatelessWidget {
                   width: day,
                   top: 0,
                   child: Text(
-                    d == 0 ? 'Today' : '${Fmt.weekdayShort(from.add(Duration(days: d)))}${day < 48 ? '' : ' ${from.add(Duration(days: d)).day}'}',
+                    d == 0 ? 'Today' : '${Fmt.weekdayShort(dayPlus(from, d))}${day < 48 ? '' : ' ${dayPlus(from, d).day}'}',
                     maxLines: 1,
                     softWrap: false,
                     style: T.tiny.tint(d == 0 ? h.ink : h.inkSoft),

@@ -15,7 +15,7 @@ void paintPlace(IsoBrush b, String id, CampusLife life) {
     case 'narmada':
       _hostel(b, r, const Color(0xFFF09C92), 4, (floor, bay) => stableHash('n$floor$bay') % 10 < 6 ? 1 : 0, byDay: false);
     case 'canteen':
-      _canteen(b, r, life.kitchenOpen);
+      _canteen(b, r);
     case 'clinic':
       _clinic(b, r);
     case 'banyan':
@@ -94,7 +94,7 @@ void _hostel(IsoBrush b, Rect r, Color wall, int floors, double Function(int flo
   }
 }
 
-void _canteen(IsoBrush b, Rect r, bool open) {
+void _canteen(IsoBrush b, Rect r) {
   const wall = Color(0xFFFFD98A), tiles = Color(0xFFCB5F3E);
   final c = b.canvas;
   final stack = Rect.fromLTWH(r.left + 9, r.top + 3, 6, 6);
@@ -106,18 +106,15 @@ void _canteen(IsoBrush b, Rect r, bool open) {
       final hatch = RRect.fromLTRBR(5, 4, w - 13, 11, const Radius.circular(.8));
       c
         ..drawRRect(hatch.inflate(1), b.fill(IsoBrush.cream))
-        ..drawRRect(hatch, b.fill(open ? const Color(0xFF9A4A32) : const Color(0xFF8B8494)));
-      if (open) c.drawRRect(hatch, b.glow(const Color(0xFFFFC65C), .35 + .6 * b.lamps));
-      if (open) {
+        ..drawRRect(hatch, b.fill(const Color(0xFF9A4A32)))
+        ..drawRRect(hatch, b.glow(const Color(0xFFFFC65C), .35 + .6 * b.lamps))
         // Someone behind the counter.
-        c
-          ..drawCircle(const Offset(15, 7.4), 1.6, b.fill(const Color(0xFF8D5A3B)))
-          ..drawRect(const Rect.fromLTWH(13.2, 4.8, 3.6, 1.6), b.fill(const Color(0xFFFFFFFF)))
-          ..drawRect(const Rect.fromLTWH(13, 8.8, 4, 2.2), b.fill(const Color(0xFFFFFFFF)));
-      }
+        ..drawCircle(const Offset(15, 7.4), 1.6, b.fill(const Color(0xFF8D5A3B)))
+        ..drawRect(const Rect.fromLTWH(13.2, 4.8, 3.6, 1.6), b.fill(const Color(0xFFFFFFFF)))
+        ..drawRect(const Rect.fromLTWH(13, 8.8, 4, 2.2), b.fill(const Color(0xFFFFFFFF)));
       _door(b, w - 6, 14, 5, 9);
     })
-    ..east(r, 14, (w) => b.windows(w, 2, 9, 1, 3, (_, _) => open ? 1 : 0, east: true));
+    ..east(r, 14, (w) => b.windows(w, 2, 9, 1, 3, (_, _) => 1, east: true));
   // Behind the ridge, so the roof hides its foot.
   b
     ..box(stack, 25, const Color(0xFFB9573A), z: 10)

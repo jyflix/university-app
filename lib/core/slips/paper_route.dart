@@ -3,8 +3,10 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../campus/link.dart';
 import '../design/theme.dart';
 import '../motion/motion.dart';
+import '../ui/links.dart';
 import 'slip.dart';
 
 /// Opens a page out of a sheet of paper: the sheet lifts off the desk, turns a
@@ -41,35 +43,25 @@ class PaperRoute<R> extends MaterialPageRoute<R> {
 
   @override
   Widget buildTransitions(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
-    // Once open it behaves like any other page, swipe back included.
-    if (animation.isCompleted || popGestureInProgress) return super.buildTransitions(context, animation, secondaryAnimation, child);
-    if (context.calm) return FadeTransition(opacity: animation, child: child);
-    if (animation.status == AnimationStatus.reverse) {
-      final place = _place(sheet);
-      _gone ??= place == null;
-      _from = place ?? _from;
-    } else {
-      _gone = null;
-    }
-    if (_gone ?? false) return _putAway(context, 1 - animation.value, child);
+    // Once open it behaves like any other page, swipe back included. The page
+    // keeps its place among the widgets all the while: in another one all of it
+    // would be built again, in the very frame in which it lands.
+    final swiped = popGestureInProgress;
+    final own = swiped ? kAlwaysCompleteAnimation : animation;
+    return super.buildTransitions(context, swiped ? animation : kAlwaysCompleteAnimation, secondaryAnimation, _onPaper(context, own, child));
+  }
+
+  Widget _onPaper(BuildContext context, Animation<double> animation, Widget child) {
     final full = Offset.zero & MediaQuery.sizeOf(context);
-    final t = Moves.inOut.transform(animation.value);
-    final box = Rect.lerp(_from, full, t)!;
-    // What is written on the sheet sinks into the paper as it lifts, and the
-    // page comes up out of it while it still grows.
-    final blank = (animation.value / .16).clamp(0.0, 1.0);
-    final show = Curves.easeOut.transform(((animation.value - .22) / .44).clamp(0, 1));
+    final (box, turn, hinge, sheet, show) = _lie(context, full, animation);
     return Stack(children: [
       Positioned.fromRect(
         rect: box,
         child: Transform.rotate(
-          angle: -.09 * math.sin(math.pi * t) * (1 - t * .4),
+          angle: turn,
+          alignment: hinge,
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Color.lerp(paper.of(context), context.hues.ground, show)!.withValues(alpha: blank),
-              borderRadius: BorderRadius.circular(lerpDouble(6, 0, t)!),
-              boxShadow: [BoxShadow(color: const Color(0xFF1C1030).withValues(alpha: .24 * blank * (1 - t)), blurRadius: 34, offset: const Offset(0, 16))],
-            ),
+            decoration: sheet,
             child: ClipRect(
               child: OverflowBox(
                 alignment: Alignment.topCenter,
@@ -86,25 +78,46 @@ class PaperRoute<R> extends MaterialPageRoute<R> {
     ]);
   }
 
-  Widget _putAway(BuildContext context, double t, Widget child) {
-    final fall = Curves.easeInCubic.transform(t);
-    return Transform.translate(
-      offset: Offset(0, MediaQuery.sizeOf(context).height * 1.08 * fall),
-      child: Transform.rotate(
-        angle: -.07 * fall,
-        alignment: Alignment.bottomLeft,
-        child: DecoratedBox(
-          decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x40150A1E), blurRadius: 30)]),
-          child: child,
-        ),
+  /// Where the sheet lies, how far it is turned and around which point, how it
+  /// looks, and how much of the page shows on it.
+  (Rect, double, Alignment, BoxDecoration, double) _lie(BuildContext context, Rect full, Animation<double> animation) {
+    final at = animation.value;
+    if (animation.isCompleted || context.calm) return (full, 0, Alignment.center, const BoxDecoration(), at);
+    if (animation.status == AnimationStatus.reverse) {
+      final place = _place(sheet);
+      _gone ??= place == null;
+      _from = place ?? _from;
+    } else {
+      _gone = null;
+    }
+    if (_gone ?? false) {
+      final fall = Curves.easeInCubic.transform(1 - at);
+      return (full.shift(Offset(0, full.height * 1.08 * fall)), -.07 * fall, Alignment.bottomLeft, const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x40150A1E), blurRadius: 30)]), 1);
+    }
+    final t = Moves.inOut.transform(at);
+    // What is written on the sheet sinks into the paper as it lifts, and the
+    // page comes up out of it while it still grows.
+    final blank = (at / .16).clamp(0.0, 1.0);
+    final show = Curves.easeOut.transform(((at - .22) / .44).clamp(0, 1));
+    return (
+      Rect.lerp(_from, full, t)!,
+      -.09 * math.sin(math.pi * t) * (1 - t * .4),
+      Alignment.center,
+      BoxDecoration(
+        color: Color.lerp(paper.of(context), context.hues.ground, show)!.withValues(alpha: blank),
+        borderRadius: BorderRadius.circular(lerpDouble(6, 0, t)!),
+        boxShadow: [BoxShadow(color: const Color(0xFF1C1030).withValues(alpha: .24 * blank * (1 - t)), blurRadius: 34, offset: const Offset(0, 16))],
       ),
+      show,
     );
   }
 }
 
 extension PaperNavigation on BuildContext {
-  /// Opens [page] out of the widget this context belongs to.
-  Future<R?> pushPaper<R>(Widget page, {required Paper paper}) => Navigator.of(this).push<R>(PaperRoute(builder: (_) => page, paper: paper, sheet: this));
+  /// Opens [page] out of the widget this context belongs to. [link] is what the
+  /// page shows, when it is one thing on campus.
+  Future<R?> pushPaper<R>(Widget page, {required Paper paper, AppLink? link}) =>
+      Navigator.of(this).push<R>(PaperRoute(builder: (_) => page, paper: paper, sheet: this, settings: link == null ? null : shown(link)));
 }
 
 /// Lets a compact slip in a list grow into the full slip on its own page. Wrap

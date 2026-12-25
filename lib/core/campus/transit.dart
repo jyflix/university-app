@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'inbox.dart';
 import 'link.dart';
 import 'people.dart';
@@ -62,14 +64,14 @@ class TransitStore extends CampusStore {
       BusStop('Municipal market', 21),
       BusStop('Boat Club', 28),
     ]),
-    BusRoute(id: 'r-town', name: 'Old Town', bus: 'GU 03', driverId: 'p-dilip', seats: 38, departs: [440, 520, 1000, 1080], stops: [
+    BusRoute(id: 'r-town', name: 'Old Town', bus: 'GU 03', driverId: 'p-dilip', seats: 38, departs: [440, 520, 610, 710, 810, 910, 1000, 1100, 1180], stops: [
       BusStop('Bus Bay', 0),
       BusStop('Palash Gate', 4),
       BusStop('Clock market', 12),
       BusStop('Old Town square', 20),
       BusStop('Textile mill', 27),
     ]),
-    BusRoute(id: 'r-station', name: 'Station', bus: 'GU 11', driverId: 'p-esther', seats: 46, departs: [420, 500, 980, 1060, 1200], stops: [
+    BusRoute(id: 'r-station', name: 'Station', bus: 'GU 11', driverId: 'p-esther', seats: 46, departs: [420, 500, 615, 720, 825, 900, 980, 1060, 1200], stops: [
       BusStop('Bus Bay', 0),
       BusStop('Banyan Gate', 3),
       BusStop('Hospital cross', 10),
@@ -121,12 +123,25 @@ class TransitStore extends CampusStore {
 
   /// Next departure from the Bus Bay.
   DateTime nextDeparture(String routeId) {
-    final day = dateOnly(now);
     for (final m in route(routeId).departs) {
-      final at = day.add(Duration(minutes: m));
+      final at = dayPlus(now, 0, m);
       if (at.isAfter(now)) return at;
     }
-    return DateTime(day.year, day.month, day.day + 1).add(Duration(minutes: route(routeId).departs.first));
+    return dayPlus(now, 1, route(routeId).departs.first);
+  }
+
+  /// Whether a bus should have left the bay just now.
+  bool leaves(String routeId) => route(routeId).departs.any((m) {
+        final gone = now.difference(dayPlus(now, 0, m));
+        return !gone.isNegative && gone.inMinutes < 2;
+      });
+
+  @override
+  void turned(Duration by) {
+    for (final t in _trips.values) {
+      if (t.status == TripStatus.running) t.startedAt = t.startedAt?.add(by);
+    }
+    notifyListeners();
   }
 
   void check(String routeId, String item, {required bool ok}) {
@@ -232,13 +247,25 @@ class TransitStore extends CampusStore {
       ..clear()
       ..addAll({
         'r-lake': Trip(routeId: 'r-lake'),
-        'r-town': Trip(routeId: 'r-town', status: TripStatus.running, leg: 1, legProgress: .4, startedAt: now.subtract(const Duration(minutes: 7)), onBoard: {for (final p in riders('r-town').take(9)) p.id}),
-        'r-station': Trip(routeId: 'r-station', status: TripStatus.running, leg: 0, legProgress: .7, delay: 4, delayWhy: 'Cattle on the bypass', startedAt: now.subtract(const Duration(minutes: 2)), onBoard: {for (final p in riders('r-station').take(6)) p.id}),
+        'r-town': _asPlanned('r-town', aboard: 9),
+        'r-station': _asPlanned('r-station', aboard: 6, delay: 4, why: 'Cattle on the bypass'),
       });
     fuel
       ..clear()
       ..addAll({'r-lake': 96, 'r-town': 61, 'r-station': 118});
     notifyListeners();
+  }
+
+  /// Where the timetable has a bus at this hour: on the road while its last run
+  /// is not over, else in the bay.
+  Trip _asPlanned(String routeId, {required int aboard, int delay = 0, String why = ''}) {
+    final r = route(routeId);
+    final left = [for (final m in r.departs) if (dayPlus(now, 0, m) case final at when !at.isAfter(now)) at].lastOrNull;
+    final driven = left == null ? r.minutes : math.max(0, now.difference(left).inMinutes - delay);
+    if (driven >= r.minutes) return Trip(routeId: routeId);
+    final leg = r.stops.lastIndexWhere((s) => s.minute <= driven);
+    final from = r.stops[leg].minute, to = r.stops[leg + 1].minute;
+    return Trip(routeId: routeId, status: TripStatus.running, leg: leg, legProgress: (driven - from) / (to - from), delay: delay, delayWhy: why, startedAt: left, onBoard: {for (final p in riders(routeId).take(aboard)) p.id});
   }
 
   @override

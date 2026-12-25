@@ -131,8 +131,10 @@ void main() {
     expect(at('admin', 18, 18).below, 'They open Monday at 9:00\u00A0am');
     expect(at('banyan', 14, 18).line, 'Classes are over');
     expect(at('banyan', 19, 18).line, 'No classes today');
-    expect(at('bus', 14, 10, 20).line, 'Station bus at 4:20\u00A0pm');
-    expect((at('canteen', 14, 23).line, at('canteen', 14, 23).below), ('Kitchen is closed', 'Breakfast from 7:30\u00A0am'));
+    expect(at('bus', 14, 10, 20).line, 'Old Town bus at 11:50\u00A0am');
+    expect(at('bus', 14, 23).below, 'The next bus out. All three are in the bay');
+    expect([for (final (_, fact) in at('canteen', 14, 23).facts) fact], contains('The night counter is open'));
+    expect([for (final (_, fact) in at('canteen', 14, 13).facts) fact], isNot(contains('The night counter is open')));
   });
 
   test('where people are fits the hour too', () {
@@ -145,7 +147,7 @@ void main() {
     expect(at(Role.admin, 14, 23), 'Clock Tower, tomorrow at 9:00\u00A0am');
     expect(at(Role.accounts, 18, 20), 'Clock Tower, Monday at 9:00\u00A0am');
     expect(at(Role.cafeteria, 14, 10), University.canteen);
-    expect(at(Role.cafeteria, 14, 5), '${University.canteen}, today at 7:30\u00A0am');
+    expect(at(Role.cafeteria, 14, 5), University.canteen);
     expect(at(Role.student, 14, 23), 'No class now');
     expect(at(Role.health, 14, 23), University.clinic);
   });

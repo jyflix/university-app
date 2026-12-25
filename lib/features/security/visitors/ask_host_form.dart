@@ -39,16 +39,16 @@ class _AskHostFormState extends State<AskHostForm> {
       form: 'Visitor pass',
       issuer: University.mainGate,
       to: host,
-      toDoes: 'gets a message',
+      toDoes: 'says yes or no',
       send: 'Tear off the pass',
       onSend: (context) {
         final v = campus.gate.invite(name: name, phone: _phone.text.trim(), purpose: _why!, hostId: host!.id, expectedAt: campus.clock.now, vehicle: plate.isEmpty ? null : plate, by: Cast.guard);
-        Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => GuestPage(v.id)));
+        context.goOn(AppLink(LinkKind.visitor, v.id), GuestPage(v.id));
       },
       ready: (context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Ask before you open', style: T.title.size(23)),
         const SizedBox(height: 5),
-        Text('${host!.first} hears that ${name.split(' ').first} is here. Give them a call, then let the guest in.', style: T.body.tint(context.hues.inkSoft)),
+        Text('${host!.first} gets a message that ${name.split(' ').first} is here, and says yes or no. If nothing comes back, give them a call.', style: T.body.tint(context.hues.inkSoft)),
         const SizedBox(height: 14),
         CampusButton('Call ${host.first}', icon: Icons.call_rounded, tone: Tone.quiet, onTap: () => context.call(host)),
       ]),

@@ -12,7 +12,7 @@ class ApplicantFile extends StatelessWidget {
     return Slip(
       paper: Paper.buff,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const SlipHead(title: 'Applicant file', issuer: 'Admissions office'),
+        SlipHead(title: 'Applicant file', number: applicant.fileNo, issuer: 'Admissions office'),
         const SizedBox(height: 14),
         SlipField('Name', applicant.name, strong: true),
         const SizedBox(height: 8),

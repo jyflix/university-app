@@ -61,6 +61,25 @@ void main() {
     expect(find.byType(PageView), findsNothing);
   });
 
+  testWidgets('the first home says once where the other roles are', (tester) async {
+    final session = await _open(tester, welcomed: true);
+    await settle(tester);
+    await tester.tapAt(_flower);
+    await settle(tester, const Duration(seconds: 6));
+    final hint = find.text('Tap to be someone else').hitTestable();
+    expect(hint, findsOneWidget);
+    await tester.tap(hint);
+    await settle(tester);
+    await tester.tap(find.text('Be someone else'));
+    await settle(tester, const Duration(seconds: 3));
+    expect(session.signedIn, isFalse);
+    expect(find.text('Enter as Ira').hitTestable(), findsOneWidget, reason: 'the garden opens at the flower that was left');
+    await tester.tapAt(_flower);
+    await settle(tester, const Duration(seconds: 12));
+    expect(session.signedIn, isTrue);
+    expect(hint, findsNothing);
+  });
+
   testWidgets('without motion everything is there at once', (tester) async {
     final session = await _open(tester, calm: true);
     await tester.tap(find.text('Meet them'));

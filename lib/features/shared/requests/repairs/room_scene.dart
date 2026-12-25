@@ -108,7 +108,6 @@ class JobTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final time = Ambient.of(context);
     final fixer = context.campus.people.find(job.assigneeId)?.first;
     final text = switch (job.status) {
       JobStatus.raised => 'Asked',
@@ -117,9 +116,9 @@ class JobTag extends StatelessWidget {
       JobStatus.done => 'Try it',
       JobStatus.confirmed => 'Fixed',
     };
-    return AnimatedBuilder(
-      animation: time,
-      builder: (_, child) => Transform.rotate(alignment: Alignment.topCenter, angle: math.sin(time.value * 1.3 + seed) * .05, child: child),
+    return Sway(
+      pivot: Alignment.topCenter,
+      turn: (t) => math.sin(t * 1.3 + seed) * .05,
       child: Column(children: [
         Container(width: 1.6, height: string, color: const Color(0xFFB9743C)),
         DecoratedBox(

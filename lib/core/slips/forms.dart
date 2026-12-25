@@ -1,14 +1,19 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../campus/board.dart';
 import '../campus/canteen.dart';
-import '../campus/classroom.dart';
+import '../campus/exams.dart';
+import '../campus/finance.dart';
 import '../campus/gate.dart';
 import '../campus/health.dart';
-import '../campus/hostel.dart';
+import '../campus/jobs.dart';
+import '../campus/leave.dart';
 import '../campus/library.dart';
+import '../campus/outpass.dart';
+import '../campus/papers.dart';
 import '../campus/people.dart';
-import '../campus/timetable.dart';
+import '../campus/store.dart';
 import '../campus/university.dart';
 import '../design/hues.dart';
 import '../design/theme.dart';
@@ -16,6 +21,7 @@ import '../design/type.dart';
 import '../face/face_avatar.dart';
 import '../fmt.dart';
 import '../motion/resize.dart';
+import '../props/gold_seal.dart';
 import 'ink.dart';
 import 'marks.dart';
 import 'slip.dart';
@@ -98,13 +104,14 @@ class OutpassSlip extends StatelessWidget {
         ]),
       );
     }
-    return Slip(
+    final paper = Slip(
       paper: Paper.canary,
       lift: lift,
       padding: EdgeInsets.zero,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Stamped(
           down: pass.approvedAt != null || pass.status == PassStatus.declined,
+          newest: pass.outAt == null && pass.status != PassStatus.cancelled,
           stamp: stamp,
           corner: pass.status == PassStatus.declined ? const Offset(14, 44) : const Offset(16, 12),
           spot: mark == null || pass.status == PassStatus.declined ? null : Offset(mark.x, mark.y),
@@ -143,24 +150,31 @@ class OutpassSlip extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
           child: Row(children: [
-            Expanded(child: Punch(label: 'Out', time: pass.outAt == null ? null : Fmt.time(pass.outAt!), through: through ?? context.hues.ground)),
+            Expanded(child: Punch(label: 'Out', time: pass.outAt == null ? null : Fmt.time(pass.outAt!), newest: pass.inAt == null, through: through ?? context.hues.ground)),
             Expanded(child: Punch(label: 'In', time: pass.inAt == null ? null : Fmt.time(pass.inAt!), through: through ?? context.hues.ground)),
           ]),
         ),
       ]),
+    );
+    return Stamped(
+      down: pass.status == PassStatus.cancelled,
+      at: const Alignment(.76, .36),
+      stamp: const RubberStamp('TAKEN BACK', color: Hues.stampRed, size: 25),
+      child: paper,
     );
   }
 }
 
 /// One line on where a pass stands.
 String outpassLine(Outpass p, DateTime now) => switch (p.status) {
+      _ when p.overAt(now) => 'Not used. It ran until ${Fmt.dayTimeIn(p.backBy, now)}',
       PassStatus.requested => 'Waiting for a guardian’s signature',
       PassStatus.consented => 'Signed. Waiting for the warden’s stamp',
       PassStatus.approved => 'Stamped. Leaves ${Fmt.dayTimeIn(p.leaveAt, now)}',
-      PassStatus.out => p.lateAt(now) ? 'Late. Was due back at ${Fmt.time(p.backBy)}' : 'Out. Back by ${Fmt.time(p.backBy)}',
-      PassStatus.returned => 'Back at ${Fmt.time(p.inAt!)}${p.lateAt(now) ? ', late' : ''}',
+      PassStatus.out => p.lateAt(now) ? 'Late. Was due back ${Fmt.at(p.backBy, now)}' : 'Out. Back ${Fmt.by(p.backBy, now)}',
+      PassStatus.returned => 'Back ${Fmt.at(p.inAt!, now)}${p.lateAt(now) ? ', late' : ''}',
       PassStatus.declined => 'Declined by the ${(p.declinedBy ?? Role.warden).label.toLowerCase()}',
-      PassStatus.cancelled => 'Cancelled',
+      PassStatus.cancelled => 'Taken back',
     };
 
 class _Perforation extends StatelessWidget {
@@ -297,8 +311,9 @@ class InvoiceSlip extends StatelessWidget {
         ]),
       );
     }
-    return Stamped(
-      down: paid || i.status == InvoiceStatus.waived,
+    final open = i.status == InvoiceStatus.due;
+    final slip = Stamped(
+      down: !open,
       corner: const Offset(20, 26),
       stamp: RubberStamp(paid ? 'PAID' : 'WAIVED', sub: paid ? '${Fmt.dayMonth(i.paidAt!)}  ${Fmt.time(i.paidAt!)}'.toUpperCase() : null, color: Hues.stampRed, size: 34, angle: -.16),
       child: Slip(
@@ -318,11 +333,52 @@ class InvoiceSlip extends StatelessWidget {
           const SizedBox(height: 6),
           // The stamp says when it was paid.
           Text(paid ? 'Paid${i.how}' : when, style: T.small.weight(600).tint(overdue ? Hues.stampRed : Hues.slipInkSoft)),
-          Resize(child: SizedBox(height: i.status == InvoiceStatus.due ? 0 : 84, width: double.infinity)),
+          Resize(child: SizedBox(height: open ? 0 : 84, width: double.infinity)),
         ]),
       ),
     );
+    // Whoever takes something off a bill signs for it, on the bill.
+    return Stack(children: [
+      slip,
+      Positioned(
+        right: open ? 18 : null,
+        left: open ? null : 18,
+        bottom: open ? 11 : 24,
+        child: IgnorePointer(
+          child: ExcludeSemantics(
+            excluding: i.concession == 0,
+            child: Signature(context.campus.people.persona(Role.accounts).name, signed: i.concession > 0, size: const Size(94, 29)),
+          ),
+        ),
+      ),
+    ]);
   }
+}
+
+/// The receipt for a paid bill, the same one for whoever looks at it.
+class ReceiptSlip extends StatelessWidget {
+  const ReceiptSlip(this.bill, {super.key});
+  final Invoice bill;
+
+  @override
+  Widget build(BuildContext context) => Slip(
+        paper: Paper.white,
+        bottom: SlipEdge.zigzag,
+        padding: const EdgeInsets.fromLTRB(18, 19, 18, 26),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SlipHead(title: 'Receipt', number: bill.receiptNo, issuer: University.name),
+          const SizedBox(height: 12),
+          SlipField('Student', context.campus.people.byId(bill.studentId).name),
+          const SizedBox(height: 8),
+          SlipField('For', bill.title),
+          const SizedBox(height: 8),
+          SlipLine('Amount', Fmt.rupees(bill.amount), strong: true),
+          SlipLine('Paid', bill.how.isEmpty ? 'at the counter' : bill.how.trim()),
+          SlipLine(Fmt.date(bill.paidAt!), Fmt.time(bill.paidAt!)),
+          const SizedBox(height: 14),
+          BarStrip(bill.receiptNo, height: 40),
+        ]),
+      );
 }
 
 /// The mint slip pasted inside a library book, with every due date stamped on it.
@@ -353,7 +409,7 @@ class LoanSlip extends StatelessWidget {
           for (var i = loan.renewals; i > 0; i--)
             Opacity(
               opacity: .5,
-              child: RubberStamp(Fmt.dayMonth(loan.dueAt.subtract(Duration(days: LibraryStore.loanDays * i))).toUpperCase(), size: 15, angle: i.isEven ? .04 : -.05),
+              child: RubberStamp(Fmt.dayMonth(dayPlus(loan.dueAt, -LibraryStore.loanDays * i)).toUpperCase(), size: 15, angle: i.isEven ? .04 : -.05),
             ),
           Stamped(
             key: const ValueKey('due'),
@@ -375,8 +431,8 @@ String loanLine(Loan l, DateTime now) {
   if (!l.out) return 'Back on the shelf since ${Fmt.dayMonth(l.returnedAt!)}';
   final late = l.daysLate(now);
   if (late > 0) return '${Fmt.plural(late, 'day')} late, fine so far ${Fmt.rupees(l.fine(now))}';
-  final left = DateTime(l.dueAt.year, l.dueAt.month, l.dueAt.day).difference(DateTime(now.year, now.month, now.day)).inDays;
-  return left == 0 ? 'Due back today' : 'Due back in ${Fmt.plural(left, 'day')}';
+  final left = daysBetween(now, l.dueAt);
+  return 'Due back ${left < 2 ? Fmt.dayIn(l.dueAt, now) : 'in $left days'}';
 }
 
 /// The buff job card for a repair.
@@ -418,7 +474,7 @@ class JobSlip extends StatelessWidget {
             if (job.detail.isNotEmpty) ...[const SizedBox(height: 10), Text(job.detail, style: T.body)],
             const SizedBox(height: 12),
             Row(children: [
-              Expanded(child: SlipField('Raised by', people.byId(job.raisedBy).name)),
+              Expanded(child: SlipField('Asked by', people.byId(job.raisedBy).name)),
               const SizedBox(width: 18),
               Expanded(child: SlipField('Given to', fixer?.name ?? 'Nobody yet')),
             ]),
@@ -594,9 +650,15 @@ class LeaveSlip extends StatelessWidget {
 
 /// A sealed paper from the registrar.
 class PaperSlip extends StatelessWidget {
-  const PaperSlip(this.request, {super.key, this.lift = 1});
+  const PaperSlip(this.request, {super.key, this.lift = 1, this.tilt, this.seal});
   final PaperRequest request;
   final double lift;
+
+  /// How it is held, for the light on the gold.
+  final ValueListenable<Offset>? tilt;
+
+  /// A key for the seal.
+  final Key? seal;
 
   @override
   Widget build(BuildContext context) {
@@ -607,16 +669,14 @@ class PaperSlip extends StatelessWidget {
     final sealed = r.status == PaperStatus.sealed;
     final body = switch (r.kind) {
       PaperKind.bonafide => 'This is to certify that ${who.name}, card ${who.cardNo}, is a student of this university in the ${who.title} programme.',
-      PaperKind.transcript => 'This is a true record of the grades earned by ${who.name}, card ${who.cardNo}, in every term completed so far.',
+      PaperKind.transcript => 'This is a true record of the grades earned by ${who.name}, card ${who.cardNo}, in every semester completed so far.',
       PaperKind.idCard => 'Issue a new campus card to ${who.name}. The old card ${who.cardNo} stops working when this is sealed.',
       PaperKind.nameChange => 'Correct the name on record for card ${who.cardNo}. ${r.why}',
     };
-    return Stamped(
-      down: r.status != PaperStatus.asked,
-      corner: r.status == PaperStatus.refused ? const Offset(26, 58) : const Offset(25, 25),
-      stamp: r.status == PaperStatus.refused
-          ? const RubberStamp('REFUSED', color: Hues.stampRed, size: 22)
-          : RubberStamp.round('SEALED', rim: 'GULMOHAR UNIVERSITY VANAGIRI', sub: r.decidedAt == null ? null : '${r.decidedAt!.year}', size: 112),
+    final paper = Stamped(
+      down: r.status == PaperStatus.refused,
+      corner: const Offset(26, 58),
+      stamp: const RubberStamp('DECLINED', color: Hues.stampRed, size: 22),
       child: Slip(
         paper: Paper.white,
         lift: lift,
@@ -649,6 +709,10 @@ class PaperSlip extends StatelessWidget {
         ),
       ),
     );
+    return Stack(clipBehavior: Clip.none, children: [
+      paper,
+      if (sealed) Positioned(right: 22, bottom: 24, child: GoldSeal(key: seal, tilt: tilt)),
+    ]);
   }
 }
 
@@ -741,7 +805,7 @@ class HallTicketSlip extends StatelessWidget {
       paper: Paper.white,
       lift: lift,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SlipHead(title: 'Hall ticket', number: person.cardNo, issuer: '${University.name}, end of term'),
+        SlipHead(title: 'Hall ticket', number: person.cardNo, issuer: '${University.name}, mid-semester'),
         const SizedBox(height: 14),
         Row(children: [
           FaceAvatar.of(person, size: 72, radius: 6),

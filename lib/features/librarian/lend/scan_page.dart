@@ -49,7 +49,7 @@ class _ScanPageState extends State<ScanPage> with SingleTickerProviderStateMixin
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.15);
     return CampusPage(
       title: 'Scan the spine',
-      lead: 'This is a demonstration, the camera stays off. Touch the book you are holding.',
+      lead: 'The camera stays off here. Touch the book you are holding.',
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.only(top: 8),

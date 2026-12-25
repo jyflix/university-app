@@ -6,14 +6,18 @@ import 'motion.dart';
 /// One clock for everything that sways, drifts or flickers in the background.
 ///
 /// Painters take [Ambient.of] as their `repaint` listenable and read its value
-/// in seconds. When motion is turned down the clock stands still, so every
-/// scene freezes on a good-looking frame.
+/// in seconds. The clock runs only while somebody listens. On tabs and pages
+/// that are covered it can be read but never ticks, and when motion is turned
+/// down it stands still, so every scene freezes on a good-looking frame.
 class Ambient extends StatefulWidget {
   const Ambient({super.key, required this.child});
   final Widget child;
 
-  static ValueNotifier<double> of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_AmbientScope>()?.time ?? _still;
+  static ValueNotifier<double> of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<_AmbientScope>();
+    if (scope == null) return _still;
+    return TickerMode.valuesOf(context).enabled ? scope.time : scope.covered;
+  }
 
   static final _still = ValueNotifier<double>(restingTime);
 
@@ -25,43 +29,88 @@ class Ambient extends StatefulWidget {
 }
 
 class _AmbientState extends State<Ambient> with SingleTickerProviderStateMixin {
-  final _time = ValueNotifier<double>(Ambient.restingTime);
-  late final Ticker _ticker;
+  late final _time = _Clock(Ambient.restingTime, onHeard: _wind);
+  late final _covered = _CoveredClock(_time);
+  late final Ticker _ticker = createTicker(_tick);
   double _before = Ambient.restingTime;
+  bool _calm = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _ticker = createTicker((d) => _time.value = _before + d.inMicroseconds / 1e6);
+  /// The last listener may be gone for this frame only, so it is the next tick
+  /// that stops the clock.
+  void _tick(Duration d) => _time.heard ? _time.value = _before + d.inMicroseconds / 1e6 : _stop();
+
+  void _wind() {
+    if (!_calm && !_ticker.isActive) _ticker.start();
+  }
+
+  void _stop() {
+    _ticker.stop();
+    _before = _time.value;
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final still = context.calm;
-    if (still && _ticker.isActive) {
-      _ticker.stop();
-      _before = _time.value;
-    } else if (!still && !_ticker.isActive) {
-      _ticker.start();
-    }
+    _calm = context.calm;
+    if (_calm && _ticker.isActive) _stop();
+    if (_time.heard) _wind();
   }
 
   @override
   void dispose() {
     _ticker.dispose();
     _time.dispose();
+    _covered.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => _AmbientScope(time: _time, child: widget.child);
+  Widget build(BuildContext context) => _AmbientScope(time: _time, covered: _covered, child: widget.child);
+}
+
+/// Keeps what is below still while nobody can see it. Unlike with a
+/// [TickerMode], whatever a tap has begun there still comes to its end.
+class AmbientRest extends StatelessWidget {
+  const AmbientRest({super.key, required this.resting, required this.child});
+  final bool resting;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<_AmbientScope>();
+    final covered = scope?.covered ?? Ambient._still;
+    return _AmbientScope(time: resting ? covered : scope?.time ?? covered, covered: covered, child: child);
+  }
 }
 
 class _AmbientScope extends InheritedWidget {
-  const _AmbientScope({required this.time, required super.child});
+  const _AmbientScope({required this.time, required this.covered, required super.child});
   final ValueNotifier<double> time;
+  final ValueNotifier<double> covered;
 
   @override
   bool updateShouldNotify(_AmbientScope old) => old.time != time;
+}
+
+/// Tells when somebody begins to listen.
+class _Clock extends ValueNotifier<double> {
+  _Clock(super.value, {required this.onHeard});
+  final VoidCallback onHeard;
+
+  bool get heard => hasListeners;
+
+  @override
+  void addListener(VoidCallback listener) {
+    super.addListener(listener);
+    onHeard();
+  }
+}
+
+/// Shows the time of [clock] and never ticks.
+class _CoveredClock extends ValueNotifier<double> {
+  _CoveredClock(this.clock) : super(clock.value);
+  final ValueNotifier<double> clock;
+
+  @override
+  double get value => clock.value;
 }

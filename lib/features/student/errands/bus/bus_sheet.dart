@@ -76,7 +76,7 @@ class _Wait extends StatelessWidget {
     final delay = transit.trip(route.id).delay, why = transit.trip(route.id).delayWhy;
     final next = transit.nextDeparture(route.id);
     final there = next.add(Duration(minutes: route.stops[stop].minute));
-    final min = reach == Reach.coming ? transit.minutesToStop(route.id, stop) : next.difference(now).inMinutes;
+    final min = reach == Reach.coming ? transit.minutesToStop(route.id, stop) : Fmt.minutesTo(next, now);
     final long = reach != Reach.coming && min >= 100;
     final (String title, String sub) = switch (reach) {
       Reach.coming => ('min to $name', 'There at ${Fmt.time(now.add(Duration(minutes: min)))}'),
@@ -179,8 +179,8 @@ class _Departures extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = context.watchNow();
-    final today = [for (final m in route.departs) if (dateOnly(now).add(Duration(minutes: m)).isAfter(now)) dateOnly(now).add(Duration(minutes: m))];
-    final list = today.isEmpty ? [for (final m in route.departs.take(3)) DateTime(now.year, now.month, now.day + 1).add(Duration(minutes: m))] : today;
+    final today = [for (final m in route.departs) if (dayPlus(now, 0, m) case final at when at.isAfter(now)) at];
+    final list = today.isEmpty ? [for (final m in route.departs.take(3)) dayPlus(now, 1, m)] : today;
     final way = Duration(minutes: route.stops[stop].minute);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (today.isEmpty) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('No more buses today. Tomorrow:', style: T.body.tint(context.hues.inkSoft))),

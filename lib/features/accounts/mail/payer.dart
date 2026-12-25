@@ -11,7 +11,7 @@ bool remindedToday(Invoice bill, DateTime now) => bill.remindedAt != null && sam
 
 /// `6 days late`, `due today`, `due in 4 days`.
 String dueLine(Invoice bill, DateTime now) {
-  final days = dateOnly(bill.due).difference(dateOnly(now)).inDays;
+  final days = daysBetween(now, bill.due);
   return switch (days) {
     < 0 => '${Fmt.plural(-days, 'day')} late',
     0 => 'due today',

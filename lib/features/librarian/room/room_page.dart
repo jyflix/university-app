@@ -204,7 +204,7 @@ class _Seat extends StatelessWidget {
       const SizedBox(height: 4),
       CampusButton('Free ${seatName(seat)}', tone: Tone.quiet, icon: Icons.event_seat_outlined, onTap: onFree),
       const SizedBox(height: 8),
-      Text('For a seat somebody has left without saying so.', style: T.small.tint(context.hues.inkSoft)),
+      Text('For a seat someone has left without saying so.', style: T.small.tint(context.hues.inkSoft)),
     ]);
   }
 }

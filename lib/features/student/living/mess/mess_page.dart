@@ -74,7 +74,7 @@ class _MessPageState extends State<MessPage> with SingleTickerProviderStateMixin
         title: Fmt.day(_day(day), now),
         lead: 'The mess at ${University.hostel}. Swipe for another day.',
         children: [
-          DayStrip(first: _first, value: _day(day), count: _days, onChanged: (d) => _go((dateOnly(d).difference(_first).inHours / 24).round())),
+          DayStrip(first: _first, value: _day(day), count: _days, onChanged: (d) => _go(daysBetween(_first, d))),
           const SizedBox(height: 10),
           LayoutBuilder(builder: (context, box) {
             // Neighbours stand a page margin away.

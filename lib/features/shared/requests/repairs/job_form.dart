@@ -4,10 +4,14 @@ import 'job_page.dart';
 
 /// Fills in the buff job card. Pointing at the broken part writes most of it.
 class JobForm extends StatefulWidget {
-  const JobForm({super.key, this.kind, this.after = JobPage.new});
+  const JobForm({super.key, this.kind, this.title = '', this.place, this.after = JobPage.new});
 
   /// Already pointed at, in the room.
   final JobKind? kind;
+
+  /// Known already, when it was written down before.
+  final String title;
+  final String? place;
 
   /// What opens once the card is torn off.
   final Widget Function(String jobId) after;
@@ -19,14 +23,14 @@ class JobForm extends StatefulWidget {
 class _JobFormState extends State<JobForm> {
   late JobKind? _kind = widget.kind;
   Fault? _fault;
-  final _title = TextEditingController();
+  late final _title = TextEditingController(text: widget.title);
   final _more = TextEditingController();
   final _spot = TextEditingController();
   bool? _urgent;
 
   /// Residents mostly mean their own room.
-  late Place? _place = context.me.room == null ? null : University.place('kaveri');
-  late bool _myRoom = context.me.room != null;
+  late Place? _place = University.places.where((p) => widget.place == null ? context.me.room != null && p.id == 'kaveri' : p.name == widget.place).firstOrNull;
+  late bool _myRoom = context.me.room != null && widget.place == null;
 
   static const _notes = ['Knock first', 'I am in after 5 pm', 'The key is with the warden'];
 
@@ -63,11 +67,11 @@ class _JobFormState extends State<JobForm> {
       form: 'Job card',
       issuer: 'Facilities office',
       to: warden,
-      toDoes: 'gives it to somebody',
+      toDoes: 'gives it to someone',
       send: 'Tear off and send',
       onSend: (context) {
         final job = campus.jobs.raise(kind: _kind!, title: _what!, detail: _more.text.trim(), place: _where!, placeId: _place!.id, by: context.me.id, urgent: _urgent!);
-        Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => widget.after(job.id)));
+        context.goOn(AppLink(LinkKind.job, job.id), widget.after(job.id));
       },
       ready: (context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Then it is out of your hands', style: T.title.size(23)),
@@ -85,7 +89,7 @@ class _JobFormState extends State<JobForm> {
               : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   PartPicker(kind: _kind!, fault: _fault, onPick: _pickFault),
                   const SizedBox(height: 14),
-                  CampusField(label: 'In your words', controller: _title, hint: 'What does it do, or not do?', maxLength: 48, onChanged: (_) => setState(() => _fault = null)),
+                  CampusField(label: 'In your own words', controller: _title, hint: 'What does it do, or not do?', maxLength: 48, onChanged: (_) => setState(() => _fault = null)),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: CampusButton(

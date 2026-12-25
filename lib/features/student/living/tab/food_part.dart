@@ -100,8 +100,8 @@ class MessPart extends StatelessWidget {
         const SizedBox(height: 18),
         ChoiceBar<bool?>(options: const {true: 'I’ll eat', false: 'Skip it'}, value: coming, onChanged: (v) => canteen.rsvp(meal, me.id, yes: v!)),
         Fold(
-          open: coming == false,
-          child: Container(width: double.infinity, padding: const EdgeInsets.only(top: 10), child: Text('The kitchen cooks one plate less.', style: T.small.tint(h.inkSoft))),
+          open: coming != null,
+          child: Container(width: double.infinity, padding: const EdgeInsets.only(top: 10), child: Text(coming == true ? 'The kitchen counts on you.' : 'The kitchen cooks one plate less.', style: T.small.tint(h.inkSoft))),
         ),
       ],
     ]);

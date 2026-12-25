@@ -41,9 +41,9 @@ class _BroadcastPageState extends State<BroadcastPage> {
     final h = context.hues;
     if (live != null) return _Running(live);
     return CampusPage(
-      title: 'Warn everyone',
+      title: 'Ring the alarm',
       lead: 'This covers every screen on campus until you stand down.',
-      footer: HoldButton(label: 'Hold to send to every phone', icon: Icons.campaign_rounded, color: h.bad, ink: Hues.on(h.bad), hold: const Duration(milliseconds: 1500), onDone: _send),
+      footer: HoldButton(label: 'Hold to ring the alarm', icon: Icons.campaign_rounded, color: h.bad, ink: Hues.on(h.bad), hold: const Duration(milliseconds: 1500), onDone: _send),
       children: [
         const SizedBox(height: 4),
         _Preview(_message),
@@ -58,7 +58,7 @@ class _BroadcastPageState extends State<BroadcastPage> {
           }),
         ),
         const SizedBox(height: 18),
-        CampusField(label: 'Or in your words', controller: _own, hint: 'What happened, and what to do', lines: 2, maxLength: 90, onChanged: (v) => setState(() => _message = v.trim().isEmpty ? _ready.first.$3 : v)),
+        CampusField(label: 'Or in your own words', controller: _own, hint: 'What happened, and what to do', lines: 2, maxLength: 90, onChanged: (v) => setState(() => _message = v.trim().isEmpty ? _ready.first.$3 : v)),
       ],
     );
   }

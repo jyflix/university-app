@@ -62,7 +62,7 @@ class ParcelPage extends StatelessWidget {
         const SizedBox(height: 24),
         Handoff(to: Role.security, doing: 'to hand over the ${letter ? 'letter' : 'parcel'}', link: AppLink(LinkKind.parcel, p.id)),
         const SizedBox(height: 18),
-        CampusButton('Show the way to the gate', icon: Icons.map_rounded, tone: Tone.quiet, onTap: () => context.openLink(const AppLink(LinkKind.map))),
+        CampusButton('Show the way to the gate', icon: Icons.map_rounded, tone: Tone.quiet, onTap: () => context.openLink(const AppLink(LinkKind.map, 'gate'))),
       ],
     ];
   }
@@ -86,7 +86,7 @@ class ParcelTag extends StatelessWidget {
       child: Slip(
         paper: Paper.lilac,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SlipHead(title: 'Parcel tag', issuer: University.mainGate, number: p.id.toUpperCase()),
+          SlipHead(title: 'Parcel tag', issuer: University.mainGate, number: p.code),
           const SizedBox(height: 18),
           Semantics(
             label: 'Code ${p.otp.split('').join(' ')}',

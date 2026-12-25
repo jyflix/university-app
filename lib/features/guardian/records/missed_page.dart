@@ -118,7 +118,7 @@ class AttendancePage extends StatelessWidget {
     final now = context.watchNow();
     final tallies = store.tallies(ward.id);
     final held = tallies.values.fold(0, (s, t) => s + t.held), came = tallies.values.fold(0, (s, t) => s + t.present);
-    return CampusPage(title: 'Attendance', lead: '${ward.first} came to $came of $held classes this term, ${Fmt.percent(store.overall(ward.id))}.', children: [
+    return CampusPage(title: 'Attendance', lead: '${ward.first} came to $came of $held classes this semester, ${Fmt.percent(store.overall(ward.id))}.', children: [
       KiteChart(ward.id),
       const SectionHead('Day by day'),
       DayGrid(values: store.dayLog(ward.id), end: now, name: 'Days attended', legend: const ('Missed', 'All classes')),

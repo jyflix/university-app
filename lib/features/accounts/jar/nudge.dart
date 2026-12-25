@@ -8,25 +8,21 @@ class Nudge extends StatelessWidget {
   final Offset way;
   final Color color;
 
+  /// How far it has gone, 0 to 1. It then waits a little.
+  static double _go(double time) => Curves.easeOut.transform(((time * .9) % 2).clamp(0, 1));
+
   @override
-  Widget build(BuildContext context) {
-    final time = Ambient.of(context);
-    return ExcludeSemantics(
-      child: IgnorePointer(
-        child: AnimatedBuilder(
-          animation: time,
-          builder: (_, child) {
-            final wave = (time.value * .9) % 2;
-            final go = wave < 1 ? Curves.easeOut.transform(wave) : 1.0;
-            return Opacity(opacity: wave < 1 ? .85 - .6 * go : .25, child: Transform.translate(offset: way * 5 * go, child: child));
-          },
-          child: Icon(
-            switch (way) { Offset(dx: > 0) => Icons.chevron_right_rounded, Offset(dx: < 0) => Icons.chevron_left_rounded, _ => Icons.keyboard_arrow_up_rounded },
-            size: 22,
-            color: color,
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: IgnorePointer(
+          child: Sway(
+            slide: (t) => way * 5 * _go(t),
+            fade: (t) => .85 - .6 * _go(t),
+            child: Icon(
+              switch (way) { Offset(dx: > 0) => Icons.chevron_right_rounded, Offset(dx: < 0) => Icons.chevron_left_rounded, _ => Icons.keyboard_arrow_up_rounded },
+              size: 22,
+              color: color,
+            ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }

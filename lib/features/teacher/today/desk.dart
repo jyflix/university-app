@@ -1,8 +1,5 @@
 import '../../../core/core.dart';
 import '../ask/poll_bars.dart';
-import '../ask/poll_page.dart';
-import '../marking/work_page.dart';
-import '../register/register_page.dart';
 
 /// Whatever waits for the teacher, as a pile of slips: registers left open,
 /// sheets to mark, and what came to the gate for them.
@@ -25,7 +22,7 @@ class TeacherDesk extends StatelessWidget {
       for (final s in open)
         Press(
           key: ValueKey('open-${s.id}'),
-          onTap: () => context.push(RegisterPage(s.id)),
+          onTap: () => context.openLink(AppLink(LinkKind.register, s.id)),
           give: .98,
           child: SlipNote(
             paper: Paper.buff,
@@ -39,7 +36,7 @@ class TeacherDesk extends StatelessWidget {
         if (work.unmarked(a.id).length case final n when n > 0)
           Press(
             key: ValueKey('mark-${a.id}'),
-            onTap: () => context.push(WorkPage(a.id)),
+            onTap: () => context.openLink(AppLink(LinkKind.work, a.id)),
             give: .98,
             child: SlipNote(paper: Paper.white, icon: Icons.edit_note_rounded, title: a.title, line: '${a.section}, ${Fmt.plural(n, 'sheet')} to mark', figure: '$n'),
           ),
@@ -67,7 +64,7 @@ class RunningPolls extends StatelessWidget {
     if (running.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SectionHead('They are answering'),
-      for (final p in running) Padding(padding: const EdgeInsets.only(bottom: 12), child: Press(onTap: () => context.push(PollPage(p.id)), give: .98, child: PollCard(p))),
+      for (final p in running) Padding(padding: const EdgeInsets.only(bottom: 12), child: Press(onTap: () => context.openLink(AppLink(LinkKind.poll, p.id)), give: .98, child: PollCard(p))),
     ]);
   }
 }

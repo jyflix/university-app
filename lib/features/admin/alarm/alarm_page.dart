@@ -53,11 +53,11 @@ class _AlarmPageState extends State<AlarmPage> {
       height: 400,
       share: .46,
       headline: e == null
-          ? const SceneTitle('Ring the bell', above: 'For everyone on campus', below: 'One message over every screen.', ink: ink)
+          ? const SceneTitle('Ring the alarm', above: 'For everyone on campus', below: 'One message over every screen.', ink: ink)
           : SceneTitle('The alarm is on', above: 'Since ${Fmt.time(e.at)}', below: '${e.safe.length} of $all people are safe.', ink: ink),
       scene: (context, clear) => Belfry(clear: clear, hour: now.hour + now.minute / 60, swing: e == null ? 0 : 1),
       footer: e == null
-          ? HoldButton(label: 'Hold to alert $all people', holding: 'Keep holding', icon: Icons.notifications_active_rounded, color: context.hues.bad, ink: Hues.on(context.hues.bad), onDone: _ring)
+          ? HoldButton(label: 'Hold to ring the alarm', holding: 'Keep holding', icon: Icons.notifications_active_rounded, color: context.hues.bad, ink: Hues.on(context.hues.bad), onDone: _ring)
           : SlideToAct(label: 'Slide to stand down', icon: Icons.notifications_off_rounded, onDone: _standDown),
       children: e == null ? _compose(context) : _live(context, e, all),
     );

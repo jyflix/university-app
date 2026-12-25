@@ -21,7 +21,7 @@ class MessRow extends StatelessWidget {
           child: CustomPaint(painter: _TwoBowls(foodAt(next).take(2).toList())),
         ),
         title: '${next.meal.label} for ${canteen.headcount(next.meal)}',
-        sub: foodAt(next).join(', '),
+        sub: listFood(foodAt(next)),
         trailing: Pill(on ? 'Now' : Fmt.until(startOf(next), now), tone: on ? PillTone.bloom : PillTone.plain),
         rule: false,
         onTap: () => context.push(const MessPage()),

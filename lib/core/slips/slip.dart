@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show PointMode;
 
 import 'package:flutter/widgets.dart';
 
@@ -267,10 +268,11 @@ class _DotsPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = color;
-    for (var x = .7; x < size.width; x += 4) {
-      canvas.drawCircle(Offset(x, .7), .62, p);
-    }
+    final dots = Paint()
+      ..color = color
+      ..strokeWidth = 1.24
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPoints(PointMode.points, [for (var x = .7; x < size.width; x += 4) Offset(x, .7)], dots);
   }
 
   @override

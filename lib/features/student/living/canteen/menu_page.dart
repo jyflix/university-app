@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../../../core/core.dart';
 import '../money/ask_guardian.dart';
 import 'dish_row.dart';
@@ -42,29 +44,56 @@ class _MenuPageState extends State<MenuPage> {
   /// Dishes that were added in spite of an allergy.
   final _accepted = <String>{};
 
+  /// What had to come off the tray, in words.
+  List<String> _gone = const [];
+
+  /// Runs whenever the kitchen changes something. What has run out since comes
+  /// off the tray.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final canteen = context.campus.canteen;
+    final short = [for (final e in _tray.entries) if (e.value > canteen.dish(e.key).stock) canteen.dish(e.key)];
+    if (short.isEmpty || _paying) return;
+    _gone = [for (final d in short) d.soldOut ? '${d.name} has sold out, so it is off your tray.' : '${d.name}: only ${d.stock} left.'];
+    for (final d in short) {
+      _put(d.id, d.stock);
+    }
+  }
+
+  void _put(String dish, int count) {
+    for (final m in [_tray, _landed]) {
+      count == 0 ? m.remove(dish) : m[dish] = count;
+    }
+  }
+
   List<String> _warns(Dish d) => [for (final a in d.allergens) if (context.me.allergies.contains(a)) a];
 
   Future<void> _add(Dish d, Rect from) async {
     final warns = _warns(d);
     if (warns.isNotEmpty && !_accepted.contains(d.id)) {
       final sure = await confirm(context, title: '${d.name} has ${warns.join(' and ').toLowerCase()}', line: 'Your health record says you are allergic to it.', yes: 'Add it anyway', no: 'Leave it');
-      if (!sure || !mounted) return;
+      if (!sure || !mounted || (_tray[d.id] ?? 0) >= d.stock) return;
       _accepted.add(d.id);
     }
-    setState(() => _tray[d.id] = (_tray[d.id] ?? 0) + 1);
+    setState(() {
+      _tray[d.id] = (_tray[d.id] ?? 0) + 1;
+      _gone = const [];
+    });
     final bar = _trayBar.currentState!;
     flyDish(context, d.id, from: from, to: () => bar.mounted ? bar.spotFor(d.id) : from, onLand: () {
       if (!mounted) return;
       Buzz.tap(context);
-      setState(() => _landed[d.id] = (_landed[d.id] ?? 0) + 1);
+      // It may have run out while this was in the air.
+      final n = math.min((_landed[d.id] ?? 0) + 1, _tray[d.id] ?? 0);
+      if (n > 0) setState(() => _landed[d.id] = n);
       bar.hit(bar.spotFor(d.id).center.dx);
     });
   }
 
   void _setCount(String dish, int count) => setState(() {
-        for (final m in [_tray, _landed]) {
-          count == 0 ? m.remove(dish) : m[dish] = count;
-        }
+        _put(dish, count);
+        _gone = const [];
       });
 
   void _pay() {
@@ -144,18 +173,11 @@ class _MenuPageState extends State<MenuPage> {
       FlyingTray(
         child: TrayBar(key: _trayBar, lines: _landed, onTap: () => showTraySheet(context, read: () => _tray, onCount: _setCount, note: _note, onNote: (text) => _note = text)),
       ),
+      if (_gone.isNotEmpty) _Red(Icons.no_meals_rounded, _gone.join(' ')),
       Fold(
         open: _tray.isNotEmpty,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (refusal != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: Row(children: [
-                Icon(Icons.account_balance_wallet_rounded, size: 19, color: h.bad),
-                const SizedBox(width: 8),
-                Expanded(child: Text(refusal, style: T.small.weight(600).tint(h.bad))),
-              ]),
-            ),
+          if (refusal != null) _Red(Icons.account_balance_wallet_rounded, refusal),
           const SizedBox(height: 14),
           Row(children: [
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -173,5 +195,25 @@ class _MenuPageState extends State<MenuPage> {
         ]),
       ),
     ]);
+  }
+}
+
+/// Why something does not work, in red over the button.
+class _Red extends StatelessWidget {
+  const _Red(this.icon, this.line);
+  final IconData icon;
+  final String line;
+
+  @override
+  Widget build(BuildContext context) {
+    final red = context.hues.bad;
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Row(children: [
+        Icon(icon, size: 19, color: red),
+        const SizedBox(width: 8),
+        Expanded(child: Text(line, style: T.small.weight(600).tint(red))),
+      ]),
+    );
   }
 }

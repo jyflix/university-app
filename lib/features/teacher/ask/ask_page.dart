@@ -45,7 +45,7 @@ class _AskPageState extends State<AskPage> {
     }
     final poll = polls.ask(byId: context.me.id, section: _section, question: question, options: options);
     Buzz.thud(context);
-    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => PollPage(poll.id)));
+    context.goOn(AppLink(LinkKind.poll, poll.id), PollPage(poll.id));
   }
 
   @override
@@ -69,11 +69,11 @@ class _AskPageState extends State<AskPage> {
             title: running.question,
             sub: '$_section is answering this now. A new question stops it.',
             trailing: const Pill('Running', tone: PillTone.bloom),
-            onTap: () => context.push(PollPage(running.id)),
+            onTap: () => context.openLink(AppLink(LinkKind.poll, running.id)),
             rule: false,
           ),
         ],
-        SectionHead('One tap and it is out', top: running == null ? Gap.section : 14),
+        SectionHead('Ask with one tap', top: running == null ? Gap.section : 14),
         for (final (q, o) in _ready) _ReadyStrip(q, o, onTap: () => _ask(q, o)),
         const SectionHead('Or write your own'),
         _Preview(question: _question.text, options: [for (final o in _options) o.text]),
@@ -95,7 +95,7 @@ class _AskPageState extends State<AskPage> {
         if (before.isNotEmpty) ...[
           const SectionHead('Asked before'),
           for (final (i, p) in before.indexed)
-            CampusRow(title: p.question, sub: '${Fmt.plural(p.votes.length, 'answer')}, ${Fmt.ago(p.at, now)}', trailing: Icon(Icons.chevron_right_rounded, color: h.inkFaint), onTap: () => context.push(PollPage(p.id)), rule: i < before.length - 1),
+            CampusRow(title: p.question, sub: '${Fmt.plural(p.votes.length, 'answer')}, ${Fmt.ago(p.at, now)}', trailing: Icon(Icons.chevron_right_rounded, color: h.inkFaint), onTap: () => context.openLink(AppLink(LinkKind.poll, p.id)), rule: i < before.length - 1),
         ],
       ],
     );

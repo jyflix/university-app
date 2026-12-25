@@ -42,11 +42,11 @@ class MyRepairs extends StatelessWidget {
       footer: Builder(builder: (button) => CampusButton('Ask for a repair', icon: Icons.handyman_rounded, onTap: () => button.pushPaper(const JobForm(), paper: Paper.buff))),
       children: [
         SlipList(LinkKind.job, title: 'Being looked after', top: 22, [for (final j in going) (j.id, JobSlip(j, compact: true))]),
-        SlipList(LinkKind.job, title: 'Put right', top: going.isEmpty ? 22 : Gap.section, [for (final j in over) (j.id, JobSlip(j, compact: true))]),
+        SlipList(LinkKind.job, title: 'Fixed', top: going.isEmpty ? 22 : Gap.section, [for (final j in over) (j.id, JobSlip(j, compact: true))]),
         if (mine.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 26),
-            child: Text('Nothing reported yet. Touch the thing that gives you trouble, or fill in a job card below. ${people.persona(Role.warden).first} finds someone to fix it.', style: T.body.size(16.5).tint(context.hues.inkSoft)),
+            child: Text('No repairs yet. Touch the thing that gives you trouble, or fill in a job card below. ${people.persona(Role.warden).first} finds someone to fix it.', style: T.body.size(16.5).tint(context.hues.inkSoft)),
           ),
       ],
     );

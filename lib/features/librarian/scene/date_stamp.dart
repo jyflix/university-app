@@ -84,7 +84,7 @@ class DateStampArt {
     // Neighbours with the same word share one place on the wheel, so the month
     // only moves when it ends.
     final low = days.floor(), t = days - low;
-    final here = say(from.add(Duration(days: low))), next = say(from.add(Duration(days: low + 1)));
+    final here = say(dayPlus(from, low)), next = say(dayPlus(from, low + 1));
     // Each date rests for a moment before the next one comes round.
     final roll = here == next ? 0.0 : Curves.easeInOutCubic.transform(t);
     for (final (text, at) in [(here, -roll), if (roll > 0) (next, 1 - roll)]) {

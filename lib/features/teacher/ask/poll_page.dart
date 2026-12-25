@@ -30,7 +30,9 @@ class _PollPageState extends State<PollPage> {
   @override
   Widget build(BuildContext context) {
     final look = HallPalette.of(context);
-    final poll = context.watch<PollStore>().byId(widget.id);
+    final polls = context.watch<PollStore>();
+    if (!context.campus.has(AppLink(LinkKind.poll, widget.id))) return const GonePage(title: 'Question', line: 'The board was wiped.', action: 'See all questions', link: AppLink(LinkKind.poll));
+    final poll = polls.byId(widget.id);
     final people = context.campus.people.section(poll.section);
     final media = MediaQuery.of(context);
     final now = context.watchNow();

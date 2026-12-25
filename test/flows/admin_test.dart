@@ -158,9 +158,9 @@ void main() {
 
     testWidgets('a refusal tells the student why', (tester) async {
       final c = await open(tester, const SealPage('pp-1'));
-      await tap(tester, find.text('Refuse'));
+      await tap(tester, find.text('Not this time'));
       await tap(tester, find.text('A bill is still open'));
-      await tap(tester, find.text('Refuse and tell them'));
+      await tap(tester, find.text('Send it back'));
       expect(c.papers.byId('pp-1').status, PaperStatus.refused);
       expect(c.papers.byId('pp-1').declineReason, 'A bill is still open');
     });
@@ -198,7 +198,7 @@ void main() {
 
     testWidgets('declined with a reason, the class stays', (tester) async {
       final c = await open(tester, const LeaveDeskPage('lv-1'));
-      await tap(tester, find.text('Decline'));
+      await tap(tester, find.text('Not this time'));
       await tap(tester, find.text('It is an exam week'));
       expect(c.leave.byId('lv-1').status, LeaveStatus.declined);
       expect(find.text('“It is an exam week”'), findsOneWidget);
@@ -229,7 +229,7 @@ void main() {
     testWidgets('gets a colleague and another room, one after the other', (tester) async {
       final c = await open(tester, door());
       await tap(tester, find.text('Open'));
-      await tap(tester, find.text('Let somebody else take it'));
+      await tap(tester, find.text('Let someone else take it'));
       await tap(tester, find.text('Prof. Thomas Varghese'));
       await tap(tester, find.text('Give it to Thomas'));
       expect(later(c).teacherId, 'p-thomas');
@@ -253,9 +253,9 @@ void main() {
   testWidgets('the alarm rings after a hold and is stood down with a slide', (tester) async {
     final c = await open(tester, const AlarmPage());
     await tap(tester, find.text('Stay inside'));
-    await hold(tester, find.textContaining('Hold to alert'), 200);
+    await hold(tester, find.text('Hold to ring the alarm'), 200);
     expect(c.safety.emergency, isNull);
-    await hold(tester, find.textContaining('Hold to alert'), 3000);
+    await hold(tester, find.text('Hold to ring the alarm'), 3000);
     expect(c.safety.emergency!.message, startsWith('Stay where you are.'));
     expect(c.safety.emergency!.byId, Cast.admin);
     final knob = tester.getTopLeft(find.byType(SlideToAct)) + const Offset(30, 30);

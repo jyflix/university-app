@@ -134,7 +134,7 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
   Widget _decide(BuildContext context, CoverPlan plan, Leave l, Person? cover) {
     final takes = cover != null && plan.classes.any((s) => plan.canTake(cover, s));
     return Row(children: [
-      Expanded(flex: 2, child: CampusButton('Decline', tone: Tone.quiet, onTap: () => _decline(context, l))),
+      Expanded(flex: 2, child: CampusButton('Not this time', tone: Tone.quiet, onTap: () => _decline(context, l))),
       const SizedBox(width: 10),
       Expanded(
         flex: 3,
@@ -148,7 +148,7 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
 
   Widget _after(BuildContext context, Leave? next) => next == null
       ? CampusButton('Back', tone: Tone.quiet, onTap: () => Navigator.of(context).maybePop())
-      : CampusButton('Next, ${context.campus.people.byId(next.personId).styled}', onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => LeaveDeskPage(next.id))));
+      : CampusButton('Next, ${context.campus.people.byId(next.personId).styled}', onTap: () => context.goOn(AppLink(LinkKind.leave, next.id), LeaveDeskPage(next.id)));
 
   Future<void> _decline(BuildContext context, Leave l) async {
     final who = context.campus.people.byId(l.personId);

@@ -38,7 +38,7 @@ Future<void> _reach(WidgetTester tester, Finder it) async {
     await tester.pump(const Duration(milliseconds: 500));
   }
   if (Scrollable.maybeOf(tester.element(it.last)) != null) await Scrollable.ensureVisible(tester.element(it.last), alignment: .6);
-  await tester.pump(const Duration(milliseconds: 50));
+  await settle(tester, const Duration(milliseconds: 400));
 }
 
 Future<void> _press(WidgetTester tester, String text, {Duration then = const Duration(seconds: 2)}) async {
@@ -146,7 +146,7 @@ void main() {
 
   testWidgets('when every copy is out, somebody can wait for one, and change their mind', (tester) async {
     final c = await _open(tester, (_) => const BookPage('b4'), calm: true, first: (c) => c.library.holds.clear());
-    await tester.tap(find.text('Put somebody in the queue'));
+    await tester.tap(find.text('Put someone in the queue'));
     await settle(tester);
     await tester.enterText(find.byType(TextField), 'Jai Shetty');
     await settle(tester);

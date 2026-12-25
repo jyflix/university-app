@@ -112,7 +112,8 @@ class _RoadSceneState extends State<RoadScene> with TickerProviderStateMixin {
     final next = widget.queue.take(2).toList();
     if (back) _climbing.clear();
     for (final p in _waiting) {
-      if (!back && !context.calm && !widget.queue.contains(p)) _climbing.add(p.id);
+      // Others leave because the bus does not go soon any more.
+      if (!back && !context.calm && widget.trip.riders.contains(p.face)) _climbing.add(p.id);
     }
     if (!back) _late.addAll([for (final p in next) if (!_waiting.contains(p)) p.id]);
     _waiting = [for (final p in _waiting) if (_climbing.contains(p.id)) p, ...next];
@@ -168,7 +169,7 @@ class _RoadSceneState extends State<RoadScene> with TickerProviderStateMixin {
                 land: _land,
                 driver: driver.face,
                 // Whoever is on the step is not in a window yet.
-                riders: trip.status == TripStatus.finished ? _aboard : trip.riders.take(trip.riders.length - _climbing.length).toList(),
+                riders: trip.status == TripStatus.finished ? _aboard : trip.riders.take(math.max(0, trip.riders.length - _climbing.length)).toList(),
                 off: trip.status == TripStatus.finished ? _off : const [],
                 parked: trip.status == TripStatus.parked,
                 rain: trip.rain,

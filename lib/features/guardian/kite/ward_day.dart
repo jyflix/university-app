@@ -163,7 +163,7 @@ List<DayMark> _marks(Campus c, Person ward, List<ClassSession> classes, DateTime
   for (final m in Meal.values) {
     final said = c.canteen.coming(m, ward.id);
     if (said != true) continue;
-    final at = dateOnly(now).add(Duration(minutes: (m.from * 60).round()));
+    final at = dayPlus(now, 0, (m.from * 60).round());
     out.add(DayMark(id: 'meal-${m.name}', kind: MarkKind.meal, state: hour < m.from ? MarkState.ahead : MarkState.plain, at: at, title: '${m.label} at the mess', line: hour < m.from ? 'Said yes to it, from ${Fmt.time(at)}' : 'Was on the list'));
   }
   for (final e in c.gate.of(ward.id)) {

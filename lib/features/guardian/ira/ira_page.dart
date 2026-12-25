@@ -66,20 +66,24 @@ class _IraPageState extends State<IraPage> {
   }
 }
 
-/// The pass that is moving now. One that needs a signature says so.
+/// The passes that are moving now, those that need a signature first.
 class _ToSign extends StatelessWidget {
   const _ToSign();
 
   @override
   Widget build(BuildContext context) {
-    final pass = context.watch<OutpassStore>().activeOf(context.ward.id);
-    if (pass == null) return const SizedBox.shrink();
-    final mine = pass.status == PassStatus.requested;
-    void open() => context.openLink(AppLink(LinkKind.outpass, pass.id));
+    final open = context.watch<OutpassStore>().openOf(context.ward.id);
+    final sign = [for (final p in open) if (p.status == PassStatus.requested) p], rest = [for (final p in open) if (p.status != PassStatus.requested) p];
+    void read(Outpass p) => context.openLink(AppLink(LinkKind.outpass, p.id));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHead(mine ? 'Needs your signature' : 'Outpass', top: 22, action: 'All passes', onAction: () => context.openLink(const AppLink(LinkKind.outpass))),
-      Press(onTap: open, give: .98, child: SlipHero(id: '${LinkKind.outpass}-${pass.id}', child: OutpassSlip(pass, compact: true))),
-      if (mine) ...[const SizedBox(height: 12), CampusButton('Read and sign', icon: Icons.draw_rounded, onTap: open)],
+      for (final (part, passes) in [if (sign.isNotEmpty) ('Needs your signature', sign), if (rest.isNotEmpty) ('Outpass', rest)]) ...[
+        SectionHead(part, top: 22, action: passes == sign || sign.isEmpty ? 'All passes' : null, onAction: () => context.openLink(const AppLink(LinkKind.outpass))),
+        for (final (i, p) in passes.indexed) ...[
+          if (i > 0) const SizedBox(height: 14),
+          Press(onTap: () => read(p), give: .98, child: SlipHero(id: '${LinkKind.outpass}-${p.id}', child: OutpassSlip(p, compact: true))),
+          if (i == 0 && passes == sign) ...[const SizedBox(height: 12), CampusButton('Read and sign', icon: Icons.draw_rounded, onTap: () => read(p))],
+        ],
+      ],
     ]);
   }
 }

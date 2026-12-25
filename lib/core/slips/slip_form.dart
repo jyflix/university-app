@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
-import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../campus/people.dart';
@@ -10,7 +9,6 @@ import '../design/hues.dart';
 import '../design/theme.dart';
 import '../design/type.dart';
 import '../face/face_avatar.dart';
-import '../motion/ambient.dart';
 import '../motion/appear.dart';
 import '../motion/motion.dart';
 import '../ui/buttons.dart';
@@ -424,24 +422,47 @@ class _FromLeft extends CustomClipper<Rect> {
 }
 
 /// Blinks. It takes no room, so a line does not break when its turn comes.
-class _Caret extends StatelessWidget {
+class _Caret extends StatefulWidget {
   const _Caret();
 
   @override
-  Widget build(BuildContext context) => CustomPaint(size: const Size(0, 21), painter: _CaretPainter(Ambient.of(context)));
+  State<_Caret> createState() => _CaretState();
 }
 
-class _CaretPainter extends CustomPainter {
-  _CaretPainter(this.time) : super(repaint: time);
-  final ValueListenable<double> time;
+class _CaretState extends State<_Caret> {
+  final _shown = ValueNotifier(true);
+  Timer? _beat;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    if (time.value % 1 < .55) canvas.drawRect(Rect.fromLTWH(2, 1, 2, size.height - 2), Paint()..color = _Blank.pen);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _beat?.cancel();
+    _shown.value = true;
+    if (!context.calm && TickerMode.valuesOf(context).enabled) _beat = Timer.periodic(const Duration(milliseconds: 500), (_) => _shown.value = !_shown.value);
   }
 
   @override
-  bool shouldRepaint(_CaretPainter old) => old.time != time;
+  void dispose() {
+    _beat?.cancel();
+    _shown.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(child: CustomPaint(size: const Size(0, 21), painter: _CaretPainter(_shown)));
+}
+
+class _CaretPainter extends CustomPainter {
+  _CaretPainter(this.shown) : super(repaint: shown);
+  final ValueNotifier<bool> shown;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (shown.value) canvas.drawRect(Rect.fromLTWH(2, 1, 2, size.height - 2), Paint()..color = _Blank.pen);
+  }
+
+  @override
+  bool shouldRepaint(_CaretPainter old) => false;
 }
 
 /// A stroke of highlighter drawn across the line.

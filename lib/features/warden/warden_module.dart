@@ -23,7 +23,7 @@ final wardenModule = RoleModule(
       icon: Icons.approval_outlined,
       activeIcon: Icons.approval_rounded,
       builder: (_) => const SlipsPage(),
-      badge: (context) => context.watch<OutpassStore>().withStatus(PassStatus.consented).length,
+      badge: (context) => context.watch<OutpassStore>().toStamp.length,
     ),
     RoleTab(
       label: 'Repairs',
@@ -42,7 +42,7 @@ final wardenModule = RoleModule(
   },
   deeds: [
     Deed('Stamp an outpass', icon: Icons.approval_rounded, words: 'pass approve sign slip leave home out permission decline', go: (row) => row.openLink(const AppLink(LinkKind.outpass))),
-    Deed('Find somebody in the house', icon: Icons.meeting_room_rounded, words: 'resident room roommate who lives guardian phone hostel floor', go: (row) => row.push(const ResidentsPage())),
+    Deed('Find someone in the house', icon: Icons.meeting_room_rounded, words: 'resident room roommate who lives guardian phone hostel floor', go: (row) => row.push(const ResidentsPage())),
     Deed('A word to the house', icon: Icons.campaign_rounded, words: 'notice announce tell everyone message hostel water quiet meeting', go: openWord),
     Deed('Give out a repair', icon: Icons.handyman_rounded, words: 'job card assign technician fix broken crew plumber electrician', go: (row) => row.openLink(const AppLink(LinkKind.job))),
   ],

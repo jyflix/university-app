@@ -41,7 +41,7 @@ class ClassPage extends StatelessWidget {
           sub: n.cancelled ? 'Cancelled' : n.room,
           faint: n.cancelled,
           rule: i < next.length - 1,
-          onTap: () => context.push(ClassPage(n.id)),
+          onTap: () => context.openLink(AppLink(LinkKind.register, n.id)),
           trailing: n.cancelled ? const Pill('Cancelled') : (n.slot.kind == SlotKind.lecture ? null : Pill(_kind(n.slot.kind))),
         ),
     ]);
@@ -52,7 +52,7 @@ class ClassPage extends StatelessWidget {
         SessionPhase.live => 'On now, ${Fmt.span(Duration(minutes: (c.end.difference(now).inSeconds / 60).ceil()))} left',
         SessionPhase.before when c.start.difference(now).inHours < 12 => 'Starts ${Fmt.until(c.start, now)}',
         SessionPhase.before => Fmt.dayTime(c.start, now),
-        SessionPhase.after => 'Over since ${Fmt.dayTimeIn(c.end, now)}',
+        SessionPhase.after => 'Over since ${sameDay(c.end, now) ? Fmt.time(c.end) : Fmt.dayTimeIn(c.end, now)}',
       };
 
   static List<ClassSession> _next(TimetableStore table, String section, ClassSession c, DateTime now) {

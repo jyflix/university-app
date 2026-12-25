@@ -31,12 +31,12 @@ class _DayPageState extends State<DayPage> {
     final headline = SceneTitle(
       canteen.servedToday == 0 ? 'Nobody served yet' : '${canteen.servedToday} served so far',
       above: Fmt.date(now),
-      below: wait == null ? 'The till is still empty' : 'They waited ${wait.round()} min on average',
+      below: wait == null || canteen.servedToday == 0 ? 'The till is still empty' : 'They waited ${wait.round()} min on average',
       ink: h.dark ? KitchenLight.cream : Hues.slipInk,
       oneLine: true,
     );
     return SceneHome(
-      title: 'The day',
+      title: 'Day',
       height: 470,
       ink: h.dark ? KitchenLight.cream : Hues.slipInk,
       edge: SceneEdge.flat,

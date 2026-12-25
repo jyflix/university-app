@@ -211,7 +211,7 @@ class _OpeningState extends State<_Opening> with TickerProviderStateMixin {
                         child: Opacity(
                           opacity: words,
                           child: Column(children: [
-                            _Hint(Ambient.of(context)),
+                            const _Hint(),
                             const SizedBox(height: 6),
                             Text('Pull up to break the seal, or tap', textAlign: TextAlign.center, style: T.lead.tint(Colors.white)),
                           ]),
@@ -261,16 +261,13 @@ class _AbovePocket extends CustomClipper<Rect> {
 
 /// Two chevrons that climb.
 class _Hint extends StatelessWidget {
-  const _Hint(this.time);
-  final ValueNotifier<double> time;
+  const _Hint();
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: time,
-        builder: (_, _) {
-          final k = (time.value * .8) % 1;
-          return Transform.translate(offset: Offset(0, 5 - k * 10), child: Opacity(opacity: context.calm ? 1 : math.sin(k * math.pi), child: const Icon(Icons.keyboard_double_arrow_up_rounded, size: 34, color: Colors.white)));
-        },
+  Widget build(BuildContext context) => Sway(
+        slide: (t) => Offset(0, 5 - t * .8 % 1 * 10),
+        fade: context.calm ? null : (t) => math.sin(t * .8 % 1 * math.pi),
+        child: const Icon(Icons.keyboard_double_arrow_up_rounded, size: 34, color: Colors.white),
       );
 }
 
@@ -307,7 +304,7 @@ class _Page extends StatelessWidget {
                 style: T.title.size(22),
               ),
               const SizedBox(height: 8),
-              Text('Your average over every opened term is ${exams.cgpa.toStringAsFixed(2)}.', style: T.body.size(16.5).tint(h.inkSoft)),
+              Text('Your average over every opened semester is ${exams.cgpa.toStringAsFixed(2)}.', style: T.body.size(16.5).tint(h.inkSoft)),
               const SizedBox(height: 20),
               CampusButton('All grades', tone: Tone.quiet, onTap: () => context.push(const GradesPage())),
             ]),

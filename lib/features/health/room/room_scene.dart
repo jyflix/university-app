@@ -55,8 +55,10 @@ class _RoomSceneState extends State<RoomScene> with SingleTickerProviderStateMix
   void didChangeDependencies() {
     super.didChangeDependencies();
     final health = context.watch<HealthStore>();
-    _pulse ??= Pulse(Ambient.of(context));
-    _pulse!.pace = (52 + 14 * health.queue.length.clamp(0, 7)) / 60;
+    final time = Ambient.of(context);
+    (_pulse ??= Pulse(time))
+      ..time = time
+      ..pace = (52 + 14 * health.queue.length.clamp(0, 7)) / 60;
     final now = health.inRoom;
     if (now?.id == _inside) return;
     _inside = now?.id;
@@ -224,29 +226,25 @@ class _Arrows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final time = Ambient.of(context), o = plan.opening;
+    final o = plan.opening;
+    double wave(double time) => (time * .7) % 1.7;
+    double go(double time) => Curves.easeOut.transform(wave(time).clamp(0, 1));
     return Positioned(
       left: o.left,
       right: plan.size.width - o.right,
       top: o.top + o.height * .5 - 13,
       child: ExcludeSemantics(
         child: IgnorePointer(
-          child: AnimatedBuilder(
-            animation: time,
-            builder: (context, _) {
-              final wave = (time.value * .7) % 1.7;
-              final go = Curves.easeOut.transform(wave.clamp(0, 1));
-              return Opacity(
-                opacity: wave < 1 ? 1 - .7 * go : .3 + .7 * (wave - 1) / .7,
-                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  for (final right in const [false, true]) ...[
-                    if (right) SizedBox(width: plan.leaf * RoomMotion.rest * 2 + 26),
-                    Transform.translate(offset: Offset((right ? 7 : -7) * go, 0), child: Icon(right ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded, size: 26, color: const Color(0xFFFFF4E2))),
-                  ],
-                ]),
-              );
-            },
-          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (final right in const [false, true]) ...[
+              if (right) SizedBox(width: plan.leaf * RoomMotion.rest * 2 + 26),
+              Sway(
+                slide: (t) => Offset((right ? 7 : -7) * go(t), 0),
+                fade: (t) => wave(t) < 1 ? 1 - .7 * go(t) : .3 + (wave(t) - 1).clamp(0, .7),
+                child: Icon(right ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded, size: 26, color: const Color(0xFFFFF4E2)),
+              ),
+            ],
+          ]),
         ),
       ),
     );

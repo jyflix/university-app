@@ -33,13 +33,13 @@ class Lately extends StatelessWidget {
           at: p.at,
           icon: Icons.workspace_premium_rounded,
           what: p.kind.label,
-          more: asked(p.at, switch (p.status) { PaperStatus.asked => 'not sealed yet', PaperStatus.sealed => 'sealed', PaperStatus.refused => 'refused' }),
+          more: asked(p.at, switch (p.status) { PaperStatus.asked => 'not sealed yet', PaperStatus.sealed => 'sealed', PaperStatus.refused => 'declined' }),
           link: AppLink(LinkKind.paper, p.id),
         ),
       for (final n in context.watch<BoardStore>().notices)
         if (n.byId == id) (at: n.at, icon: Icons.push_pin_rounded, what: n.title, more: 'Pinned up ${when(n.at)}', link: AppLink(LinkKind.notice, n.id)),
       for (final j in jobs)
-        if (j.raisedBy == id) (at: j.raisedAt, icon: Icons.handyman_rounded, what: j.title, more: 'Reported ${when(j.raisedAt)}, ${j.place}', link: AppLink(LinkKind.job, j.id)),
+        if (j.raisedBy == id) (at: j.raisedAt, icon: Icons.handyman_rounded, what: j.title, more: 'Asked ${when(j.raisedAt)}, ${j.place}', link: AppLink(LinkKind.job, j.id)),
       for (final j in jobs)
         if (j.assigneeId == id)
           if (j.doneAt case final at?) (at: at, icon: Icons.build_rounded, what: j.title, more: 'Fixed ${when(at)}, ${j.place}', link: AppLink(LinkKind.job, j.id)),

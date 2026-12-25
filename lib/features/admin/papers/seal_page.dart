@@ -86,7 +86,7 @@ class _SealPageState extends State<SealPage> with TickerProviderStateMixin {
     final (above, line, below) = switch (r.status) {
       PaperStatus.asked => ('${r.kind.label} for ${who.first}', _full ? 'Let go' : (_holding ? 'Keep holding' : 'Ready for the seal'), r.why),
       PaperStatus.sealed => (r.kind.label, 'Sealed', 'In ${who.first}’s papers since ${Fmt.dayTimeIn(r.decidedAt!, now)}.'),
-      PaperStatus.refused => (r.kind.label, 'Refused', '${who.first} was told ${Fmt.dayTimeIn(r.decidedAt!, now)}.'),
+      PaperStatus.refused => (r.kind.label, 'Not this time', '${who.first} was told ${Fmt.dayTimeIn(r.decidedAt!, now)}.'),
     };
     final next = papers.pending.where((p) => p.id != r.id).firstOrNull;
     return ScenePage(
@@ -102,11 +102,11 @@ class _SealPageState extends State<SealPage> with TickerProviderStateMixin {
       ]),
       footer: _footer(context, r, next),
       children: [
-        _FileCheck(who, r),
-        if (r.studentId == Cast.student && r.status == PaperStatus.sealed) ...[
+        if (r.studentId == Cast.student && r.status != PaperStatus.asked) ...[
           const SizedBox(height: 18),
-          Handoff(to: Role.student, doing: 'to pick it up', link: AppLink(LinkKind.paper, r.id)),
+          Handoff(to: Role.student, doing: r.status == PaperStatus.sealed ? 'to pick it up' : 'to ask again', link: AppLink(LinkKind.paper, r.id)),
         ],
+        _FileCheck(who, r),
       ],
     );
   }
@@ -120,8 +120,7 @@ class _SealPageState extends State<SealPage> with TickerProviderStateMixin {
         child: SizedBox(
           width: 346,
           child: Stack(clipBehavior: Clip.none, children: [
-            PaperSlip(r, lift: 1.4),
-            if (sealed) Positioned(right: 22, bottom: 24, child: GoldSeal(key: _seal)),
+            PaperSlip(r, lift: 1.4, seal: _seal),
             if (r.status == PaperStatus.asked || (sealed && _down.value > 0))
               Positioned(
                 right: 25 - over,
@@ -145,13 +144,13 @@ class _SealPageState extends State<SealPage> with TickerProviderStateMixin {
 
   Widget _footer(BuildContext context, PaperRequest r, PaperRequest? next) => switch (r.status) {
         PaperStatus.asked => Row(children: [
-            Expanded(flex: 2, child: CampusButton('Refuse', tone: Tone.quiet, onTap: () => showRefuse(context, r))),
+            Expanded(flex: 2, child: CampusButton('Not this time', tone: Tone.quiet, onTap: () => showRefuse(context, r))),
             const SizedBox(width: 10),
             Expanded(flex: 3, child: _HoldBar(label: _full ? 'Let go' : (_holding ? 'Keep holding' : 'Hold to seal'), fill: _down, onDown: _press, onUp: _release, onAll: _sealNow)),
           ]),
         _ when next != null => CampusButton(
-            'Next, ${next.kind.label.toLowerCase()} for ${context.campus.people.byId(next.studentId).first}',
-            onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => SealPage(next.id))),
+            'Next, ${Fmt.inside(next.kind.label)} for ${context.campus.people.byId(next.studentId).first}',
+            onTap: () => context.goOn(AppLink(LinkKind.paper, next.id), SealPage(next.id)),
           ),
         _ => CampusButton('Back', tone: Tone.quiet, onTap: () => Navigator.of(context).maybePop()),
       };

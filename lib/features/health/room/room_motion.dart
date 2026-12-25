@@ -193,8 +193,15 @@ class Pulse extends ChangeNotifier {
   Pulse(this._time) : _last = _time.value {
     _time.addListener(_tick);
   }
-  final ValueNotifier<double> _time;
+  ValueNotifier<double> _time;
   double _last;
+
+  /// [Ambient.of] hands out another clock when the page is covered.
+  set time(ValueNotifier<double> to) {
+    if (to == _time) return;
+    _time.removeListener(_tick);
+    _time = to..addListener(_tick);
+  }
 
   /// Beats a second, now and soon.
   double _pace = .9;

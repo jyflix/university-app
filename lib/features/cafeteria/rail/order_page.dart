@@ -66,7 +66,7 @@ class OrderPage extends StatelessWidget {
     return [
       TrailStep('Ordered', sub: at(o.placedAt, ''), done: true, who: who, icon: Icons.receipt_long_rounded),
       if (o.status == OrderStatus.cancelled)
-        const TrailStep('Taken off the rail', sub: 'Nothing was cooked', done: true, stopped: true, icon: Icons.close_rounded)
+        TrailStep('Taken off the rail', sub: o.why ?? 'Nothing was cooked', done: true, stopped: true, icon: Icons.close_rounded)
       else ...[
         TrailStep('On the stove', sub: at(o.startedAt, 'Next'), done: o.startedAt != null, who: cook),
         TrailStep('On the counter', sub: at(o.readyAt, 'Then the bell rings'), done: o.readyAt != null, who: cook),

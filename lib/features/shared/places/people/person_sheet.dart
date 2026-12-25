@@ -28,7 +28,7 @@ Future<void> showPersonSheet(BuildContext context, Person person) => showCampusS
     case Role.guardian:
       return (line: 'Not on campus', place: null);
     case Role.cafeteria:
-      return (line: from(University.canteen, kitchenOpens(now)), place: 'canteen');
+      return (line: University.canteen, place: 'canteen');
     case Role.security:
       return p.title.contains(University.sideGate) ? (line: University.sideGate, place: null) : (line: University.mainGate, place: 'gate');
     case Role.warden:

@@ -35,7 +35,7 @@ class _AlertView extends StatelessWidget {
     final who = people.byId(alert.personId);
     final helper = switch (alert.responderId) { final id? => people.byId(id), _ => null };
     final mine = who.id == me.id;
-    final (line, below) = _words(who, helper, mine: mine, going: helper?.id == me.id);
+    final (line, below) = _words(who, helper, now, mine: mine, going: helper?.id == me.id);
     final title = SceneTitle(line, below: below, ink: sky.ink);
     return ScenePage(
       title: line,
@@ -59,13 +59,13 @@ class _AlertView extends StatelessWidget {
     );
   }
 
-  (String, String) _words(Person who, Person? helper, {required bool mine, required bool going}) {
+  (String, String) _words(Person who, Person? helper, DateTime now, {required bool mine, required bool going}) {
     // Somebody's own words stay their own words.
     final what = alert.what.startsWith('I ') ? '“${alert.what}”' : alert.what;
     final where = '${alert.place}. $what';
     if (status == AlertStatus.resolved) {
-      final at = Fmt.time(alert.resolvedAt ?? alert.at);
-      return (mine ? 'You are safe' : '${who.first} is safe', 'Closed at $at. The gate can see that.');
+      final at = Fmt.at(alert.resolvedAt ?? alert.at, now);
+      return (mine ? 'You are safe' : '${who.first} is safe', 'Closed $at. The gate can see that.');
     }
     if (status == AlertStatus.responding) {
       if (going) return ('Go to ${who.first}', where);
@@ -101,10 +101,10 @@ class _Told extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final people = context.campus.people;
-    final at = Fmt.time(alert.at);
+    final at = Fmt.at(alert.at, context.watchNow());
     final rows = [
-      (people.persona(Role.security), 'Told at $at'),
-      (people.persona(Role.warden), 'Told at $at'),
+      (people.persona(Role.security), 'Told $at'),
+      (people.persona(Role.warden), 'Told $at'),
       (people.persona(Role.health), 'Not told. Ring if someone is hurt'),
     ];
     if (helper case final p? when rows.every((r) => r.$1.id != p.id)) rows.insert(0, (p, ''));

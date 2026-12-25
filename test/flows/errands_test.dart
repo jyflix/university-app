@@ -256,9 +256,16 @@ void main() {
     await g.up();
     await settle(tester, const Duration(seconds: 4));
     expect((held().storage[0] - 1).abs(), lessThan(.001));
+  });
 
+  testWidgets('a paper that is shared lands with the guardian', (tester) async {
+    final t = await open(tester, const AppLink(LinkKind.paper, 'pp-3'));
     await tester.tap(find.text('Share'));
     await settle(tester);
-    expect(find.textContaining('simulated'), findsOneWidget);
+    await tester.tap(find.text('Gets a copy to look at'));
+    await settle(tester);
+    final news = t.campus.inbox.of(Cast.guardian).first;
+    expect((news.title, news.link), ('Ira shares a bonafide certificate', const AppLink(LinkKind.paper, 'pp-3')));
+    expect(find.text('Sunil has a copy now'), findsOneWidget);
   });
 }

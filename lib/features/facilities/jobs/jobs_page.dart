@@ -59,7 +59,7 @@ class _JobsPageState extends State<JobsPage> {
     // On a short phone the drawing needs the line more than the headline does.
     final short = MediaQuery.sizeOf(context).height < 740;
     final title = shown == null
-        ? SceneTitle(free.isEmpty ? 'Nothing is broken' : 'Nothing on your list', above: 'Jobs', below: free.isEmpty ? 'As far as anybody has said' : '${Fmt.plural(free.length, 'job')} free to pick up', ink: ink.line, size: 32)
+        ? SceneTitle(free.isEmpty ? 'Nothing is broken' : 'Nothing on your list', above: 'Jobs', below: free.isEmpty ? 'As far as anyone has said' : '${Fmt.plural(free.length, 'job')} free to pick up', ink: ink.line, size: 32)
         : SceneTitle(
             shown.title,
             above: '${picked != null ? '' : (shown.status == JobStatus.started ? 'In your hands, ' : 'First, ')}${shown.place}',
@@ -95,7 +95,7 @@ class _JobsPageState extends State<JobsPage> {
           ),
         ),
         if (mine.isEmpty && free.isEmpty)
-          const Padding(padding: EdgeInsets.only(top: 30), child: EmptyState(title: 'No open jobs', line: 'When somebody asks for a repair, its pin drops onto the plan.'))
+          const Padding(padding: EdgeInsets.only(top: 30), child: EmptyState(title: 'No open jobs', line: 'When someone asks for a repair, its pin drops onto the plan.'))
         else ...[
           SectionHead(mine.isEmpty ? 'Yours' : 'Yours, in this order', top: 20),
           if (mine.isEmpty) Text('You have none. Pick one up below.', style: T.body.tint(context.hues.inkSoft)),
@@ -106,7 +106,7 @@ class _JobsPageState extends State<JobsPage> {
           ],
         ],
         if (others.isNotEmpty) ...[
-          const SectionHead('With somebody else'),
+          const SectionHead('With someone else'),
           for (final (i, j) in others.indexed) _JobRow(j, now: now, rule: i < others.length - 1, onTap: () => _open(j), onPin: () => _pick(j)),
         ],
         if (done.isNotEmpty) ...[
@@ -197,7 +197,7 @@ class _DoneRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CampusRow(
         title: job.title,
-        sub: '${job.place}, ${job.doneAt == null ? 'done' : Fmt.day(job.doneAt!, now).toLowerCase()}. ${job.rating == null ? '${context.campus.people.byId(job.raisedBy).first} has not tried it yet' : PetalRating.words[job.rating!]}',
+        sub: '${job.place}, ${job.doneAt == null ? 'done' : Fmt.dayIn(job.doneAt!, now)}. ${job.rating == null ? '${context.campus.people.byId(job.raisedBy).first} has not tried it yet' : PetalRating.words[job.rating!]}',
         leading: job.rating == null ? const SizedBox(width: 48, height: 48, child: Icon(Icons.hourglass_empty_rounded, size: 24)) : IgnorePointer(child: PetalRating(value: job.rating!, size: 48)),
         onTap: onTap,
         rule: rule,

@@ -89,13 +89,13 @@ String? clashOf(String medicine, Person who) {
 String lowLine(HealthStore health) {
   final low = [for (final m in health.runningLow) m.split(',').first];
   if (low.isEmpty) return 'Everything is well stocked.';
-  return '${_and(low)} ${low.length == 1 ? 'is' : 'are'} running low.';
+  return '${Fmt.list(low)} ${low.length == 1 ? 'is' : 'are'} running low.';
 }
 
 /// `Only 9 strips of Cetirizine 10 are left.`
 String leftLine(List<String> names, Map<String, int> shelf) {
   final left = [for (final n in names) '${howMany(shelf[n] ?? 0, n)} of ${n.split(',').first}'];
-  return 'Only ${_and(left)} ${left.length == 1 && shelf[names.single] == 1 ? 'is' : 'are'} left.';
+  return 'Only ${Fmt.list(left)} ${left.length == 1 && shelf[names.single] == 1 ? 'is' : 'are'} left.';
 }
 
 /// `9 strips`, counted in what [medicine] comes in.
@@ -103,5 +103,3 @@ String howMany(int n, String medicine) {
   final unit = Medicine.of(medicine).unit;
   return Fmt.plural(n, unit, unit == 'box' ? 'boxes' : '${unit}s');
 }
-
-String _and(List<String> all) => all.length == 1 ? all.first : '${all.take(all.length - 1).join(', ')} and ${all.last}';

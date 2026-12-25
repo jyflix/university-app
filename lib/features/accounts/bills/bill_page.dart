@@ -6,7 +6,6 @@ import '../mail/letters.dart';
 import '../mail/payer.dart';
 import '../today/till.dart';
 import 'concession_sheet.dart';
-import 'receipt.dart';
 
 /// One bill at the counter: whose it is, who pays, and everything the office
 /// can do about it.
@@ -56,13 +55,13 @@ class _BillPageState extends State<BillPage> {
     // The page is still sliding away: the stamp waits until it can be seen.
     // The money is in the till either way, so this does not depend on us.
     if (!mounted || context.calm) {
-      finance.pay(bill.id, method: 'Cash');
+      finance.pay(bill.id, method: 'Cash', byId: Cast.accounts);
       if (mounted) setState(() => _fresh = _printing = true);
       return;
     }
     setState(() => _fresh = true);
     await Future<void>.delayed(const Duration(milliseconds: 420));
-    finance.pay(bill.id, method: 'Cash');
+    finance.pay(bill.id, method: 'Cash', byId: Cast.accounts);
     _wait = Timer(const Duration(milliseconds: 950), _print);
   }
 
@@ -97,7 +96,7 @@ class _BillPageState extends State<BillPage> {
         children: [
           _Payer(faceKey: _face, bill: bill, payer: payer, told: told && !_air),
           const SizedBox(height: 16),
-          _PenSigned(bill: bill, child: SlipHero(key: _slip, id: '${LinkKind.invoice}-${bill.id}', child: InvoiceSlip(bill))),
+          SlipHero(key: _slip, id: '${LinkKind.invoice}-${bill.id}', child: InvoiceSlip(bill)),
           if (due) ...[
             const SizedBox(height: 20),
             Row(children: [
@@ -115,7 +114,7 @@ class _BillPageState extends State<BillPage> {
               child: PrintOut(
                 duration: Duration(milliseconds: _fresh ? 1700 : 700),
                 onDone: () => setState(() => _printed = true),
-                child: Padding(padding: const EdgeInsets.fromLTRB(26, 0, 26, 14), child: Receipt(bill)),
+                child: Padding(padding: const EdgeInsets.fromLTRB(26, 0, 26, 14), child: ReceiptSlip(bill)),
               ),
             ),
           ],
@@ -143,8 +142,15 @@ class _Payer extends StatelessWidget {
       pad: 6,
       rule: false,
       leading: FaceAvatar.of(payer, key: faceKey, size: 50),
-      title: own ? '${payer.name} ${due ? 'pays this' : 'was billed'}' : '${payer.name} pays for ${student.first}',
+      title: own
+          ? '${payer.name} ${due ? 'pays this' : 'was billed'}'
+          : switch (bill.status) {
+              InvoiceStatus.due => '${payer.name} pays for ${student.first}',
+              InvoiceStatus.paid => '${payer.name} paid for ${student.first}',
+              InvoiceStatus.waived => '${payer.name} was told',
+            },
       sub: switch (bill) {
+        _ when !due => payer.phone,
         _ when told => 'Got a reminder ${Fmt.ago(bill.remindedAt!, now)}',
         Invoice(remindedAt: final at?) => 'Last reminder ${Fmt.ago(at, now)}',
         _ => payer.phone,
@@ -153,27 +159,4 @@ class _Payer extends StatelessWidget {
       onTap: () => context.showPerson(payer),
     );
   }
-}
-
-/// Whoever takes something off a bill signs for it, on the bill.
-class _PenSigned extends StatelessWidget {
-  const _PenSigned({required this.bill, required this.child});
-  final Invoice bill;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Stack(children: [
-        child,
-        Positioned(
-          right: bill.status == InvoiceStatus.due ? 18 : null,
-          left: bill.status == InvoiceStatus.due ? null : 18,
-          bottom: bill.status == InvoiceStatus.due ? 11 : 24,
-          child: IgnorePointer(
-            child: ExcludeSemantics(
-              excluding: bill.concession == 0,
-              child: Signature(context.campus.people.persona(Role.accounts).name, signed: bill.concession > 0, size: const Size(94, 29)),
-            ),
-          ),
-        ),
-      ]);
 }

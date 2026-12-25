@@ -120,7 +120,7 @@ class _Actions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final due = Fmt.dayMonth(context.watchNow().add(const Duration(days: LibraryStore.loanDays)));
+    final due = Fmt.dayMonth(dayPlus(context.watchNow(), LibraryStore.loanDays));
     void lend() => unawaited(context.push(const LendPage()));
     void back() => unawaited(context.push(const TakeBackPage()));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

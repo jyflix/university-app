@@ -6,7 +6,7 @@ import 'callers.dart';
 Future<Caller?> showQueue(BuildContext context, List<Caller> callers) => showCampusSheet<Caller>(
       context,
       title: '${callers.length} people at the gate',
-      lead: 'Tap somebody to call them to the bar.',
+      lead: 'Tap someone to call them to the bar.',
       builder: (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final (i, c) in callers.indexed)
           CampusRow(
@@ -33,7 +33,7 @@ class MoreNote extends StatelessWidget {
   Widget build(BuildContext context) => Press(
         onTap: onTap,
         label: more == 1 ? 'One more person waits at the gate' : '$more more people wait at the gate',
-        hint: 'Shows everybody',
+        hint: 'Shows everyone',
         child: ExcludeSemantics(
           child: Transform.rotate(
             angle: -.05,

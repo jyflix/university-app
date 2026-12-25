@@ -1,4 +1,5 @@
 import '../../../core/core.dart';
+import '../living/mess/mess_time.dart';
 import '../study/work/work_list.dart' show WorkRow;
 import 'day_scene.dart';
 import 'desk.dart';
@@ -103,10 +104,10 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
   }
 
   /// A tap on the path sends the sun there for a moment. A tap on the headline
-  /// opens the class it speaks of.
-  void _tap(Offset at, List<ClassSession> classes, {required double clear, required String? id}) {
+  /// opens what it speaks of.
+  void _tap(Offset at, List<ClassSession> classes, {required double clear, required AppLink? open}) {
     if (at.dy < clear) {
-      if (id != null) context.openLink(AppLink(LinkKind.register, id));
+      if (open != null) context.openLink(open);
       return;
     }
     final h = DayScene.hourAt(at.dx / MediaQuery.sizeOf(context).width);
@@ -132,13 +133,14 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
     final now = context.watchNow();
     final me = context.me;
     final classes = context.watch<TimetableStore>().sectionDay(me.section!, now);
+    final pass = context.watch<OutpassStore>().activeOf(me.id);
     final dim = context.hues.dark ? .22 : 0.0;
     return ValueListenableBuilder<double?>(
       valueListenable: _looking,
       builder: (context, looking, _) {
         final hour = looking ?? _of(now), spoken = _spoken;
-        final at = spoken == null ? now : dateOnly(now).add(Duration(minutes: (spoken * 60).round()));
-        final usual = _say(context, classes, now, now, true);
+        final at = spoken == null ? now : dayPlus(now, 0, (spoken * 60).round());
+        final usual = pass?.outAt == null ? _say(context, classes, now, now, true) : _away(context, pass!, now);
         final say = spoken == null ? usual : _say(context, classes, at, now, false);
         final sky = SkyTone.at(hour, dim: dim), ink = sky.ink;
         final headline = SceneHeadline(
@@ -163,7 +165,7 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               excludeFromSemantics: true,
-              onTapUp: (d) => _tap(d.localPosition, classes, clear: clear, id: say.id),
+              onTapUp: (d) => _tap(d.localPosition, classes, clear: clear, open: say.open),
               onHorizontalDragStart: (_) => _grab(),
               onHorizontalDragUpdate: (d) => _drag(d.delta.dx, classes),
               onHorizontalDragEnd: (_) => _release(),
@@ -189,29 +191,37 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
   ];
 }
 
-/// The [id] is that of the class it speaks of.
-typedef _Say = ({String above, String line, String below, String? id});
+/// The headline, and what it speaks of.
+typedef _Say = ({String above, String line, String below, AppLink? open});
+
+/// What to say while the student is out on [pass].
+_Say _away(BuildContext context, Outpass pass, DateTime now) => (
+      above: '${Fmt.greeting(now.hour + now.minute / 60)}, ${context.me.first}',
+      line: pass.lateAt(now) ? 'You are ${Fmt.span(now.difference(pass.backBy))} late' : 'Out in ${pass.destination.split(',').first}',
+      below: pass.lateAt(now) ? 'Due back ${Fmt.at(pass.backBy, now)}' : 'Be back ${Fmt.by(pass.backBy, now)}',
+      open: AppLink(LinkKind.outpass, pass.id),
+    );
 
 /// What to say about the day at [at].
 _Say _say(BuildContext context, List<ClassSession> classes, DateTime at, DateTime now, bool live) {
   final above = live ? '${Fmt.greeting(at.hour + at.minute / 60)}, ${context.me.first}' : 'At ${Fmt.time(at)}';
   final on = classes.where((c) => !c.cancelled).toList();
   final current = on.where((c) => c.phase(at) == SessionPhase.live).firstOrNull;
-  if (current != null) return (above: above, line: current.course.name, below: '${current.room}, until ${Fmt.time(current.end)}', id: current.id);
+  if (current != null) return (above: above, line: current.course.name, below: '${current.room}, until ${Fmt.time(current.end)}', open: AppLink(LinkKind.register, current.id));
   final next = on.where((c) => c.start.isAfter(at)).firstOrNull;
   if (next != null) {
-    final wait = next.start.difference(at).inMinutes;
-    if (live && wait <= 45) return (above: above, line: '${next.course.name} in ${wait < 1 ? 'a moment' : '$wait min'}', below: '${next.room}, at ${Fmt.time(next.start)}', id: next.id);
+    final wait = Fmt.minutesTo(next.start, at);
+    if (live && wait <= 45) return (above: above, line: '${next.course.name} in ${wait <= 1 ? 'a moment' : '$wait\u00A0min'}', below: '${next.room}, at ${Fmt.time(next.start)}', open: AppLink(LinkKind.register, next.id));
     final early = next == on.first;
-    return (above: above, line: early ? 'First class at ${Fmt.timeShort(next.start)}' : 'Free until ${Fmt.timeShort(next.start)}', below: '${next.course.name}, ${next.room}', id: next.id);
+    return (above: above, line: early ? 'First class at ${Fmt.timeShort(next.start)}' : 'Free until ${Fmt.timeShort(next.start)}', below: '${next.course.name}, ${next.room}', open: AppLink(LinkKind.register, next.id));
   }
   if (on.isNotEmpty) {
-    final meal = Meal.around(at.hour + at.minute / 60);
-    final food = CanteenStore.mess[at.weekday]?[meal] ?? const [];
-    return (above: above, line: 'Classes are over', below: '${meal.label} next: ${food.take(2).join(' and ').toLowerCase()}', id: null);
+    final (:meal, :day, :today, now: served) = nextMeal(at);
+    final when = served ? 'until ${meal.closes}' : (today ? 'at ${meal.opens}' : 'tomorrow');
+    return (above: above, line: 'Classes are over', below: '${meal.label} $when: ${listFood(meal.on(day).take(2).toList(), inside: true)}', open: null);
   }
   final then = context.campus.timetable.nowOrNext(context.me.section!, at);
-  return (above: above, line: 'No classes today', below: then == null ? 'Enjoy it' : '${then.course.name} ${Fmt.onDay(then.start, now)}, ${Fmt.time(then.start)}', id: then?.id);
+  return (above: above, line: 'No classes today', below: then == null ? 'Enjoy it' : '${then.course.name} ${Fmt.onDay(then.start, now)}, ${Fmt.time(then.start)}', open: then == null ? null : AppLink(LinkKind.register, then.id));
 }
 
 /// Today's classes, or the next day that has any.
@@ -226,7 +236,7 @@ class _Classes extends StatelessWidget {
     final marks = context.watch<AttendanceStore>();
     final today = table.sectionDay(me.section!, now);
     final over = today.isEmpty || today.every((c) => c.phase(now) == SessionPhase.after || c.phase(now) == SessionPhase.cancelled);
-    final day = over ? table.nextTeachingDay(me.section!, dateOnly(now).add(const Duration(days: 1))) : dateOnly(now);
+    final day = over ? table.nextTeachingDay(me.section!, dayPlus(now, 1)) : dateOnly(now);
     final list = over ? table.sectionDay(me.section!, day) : today;
     return Column(children: [
       SectionHead(over ? '${Fmt.day(day, now)}’s classes' : 'Classes', action: 'Week', onAction: () => context.openLink(const AppLink(LinkKind.register))),
@@ -288,7 +298,7 @@ class _ClassRow extends StatelessWidget {
                 else if (live)
                   const Pill('Now', tone: PillTone.bloom)
                 else if (c.substituted)
-                  const Pill('Substitute', tone: PillTone.warn)
+                  const Pill('Stand-in', tone: PillTone.warn)
                 else if (c.slot.kind == SlotKind.lab)
                   const Pill('Lab'),
               ]),
@@ -359,31 +369,16 @@ class _Tonight extends StatelessWidget {
     final canteen = context.watch<CanteenStore>();
     final me = context.me;
     if (me.room == null) return const SizedBox.shrink();
-    final hour = now.hour + now.minute / 60;
-    final meal = Meal.around(hour);
-    final day = meal == Meal.breakfast && hour > Meal.dinner.to ? now.add(const Duration(days: 1)) : now;
-    final food = CanteenStore.mess[day.weekday]?[meal] ?? const [];
-    final coming = canteen.coming(meal, me.id);
+    final (:meal, :day, :today, now: _) = nextMeal(now);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHead('${meal.label} at the mess'),
-      Text(_listed(food), style: T.lead.size(18).weight(560)),
+      SectionHead(today ? '${meal.label} at the mess' : 'Breakfast tomorrow'),
+      EvenText(listFood(meal.on(day)), style: T.lead.size(18).weight(560)),
       const SizedBox(height: 4),
-      Text('Served ${_clock(meal.from)} to ${_clock(meal.to)}. ${canteen.headcount(meal)} are coming.', style: T.small.tint(context.hues.inkSoft)),
-      const SizedBox(height: 14),
-      ChoiceBar<bool?>(options: const {true: 'I’ll eat', false: 'Skip it'}, value: coming, onChanged: (v) => canteen.rsvp(meal, me.id, yes: v!)),
+      Text('Served ${meal.hours}.${today ? ' ${canteen.headcount(meal)} are coming.' : ''}', style: T.small.tint(context.hues.inkSoft)),
+      if (today) ...[
+        const SizedBox(height: 14),
+        ChoiceBar<bool?>(options: const {true: 'I’ll eat', false: 'Skip it'}, value: canteen.coming(meal, me.id), onChanged: (v) => canteen.rsvp(meal, me.id, yes: v!)),
+      ],
     ]);
   }
-
-  /// "Idli, sambar, coconut chutney and coffee". The last two words stay on
-  /// one line.
-  static String _listed(List<String> food) => [
-        for (final (i, dish) in food.indexed)
-          switch (i) {
-            0 => dish,
-            _ when i < food.length - 1 => ', ${dish[0].toLowerCase()}${dish.substring(1)}',
-            _ => ' and ${dish[0].toLowerCase()}${dish.substring(1)}'.replaceAll(' ', '\u00A0').replaceFirst('\u00A0', ' '),
-          },
-      ].join();
-
-  static String _clock(double h) => Fmt.time(DateTime(2000, 1, 1, h.floor(), ((h % 1) * 60).round()));
 }

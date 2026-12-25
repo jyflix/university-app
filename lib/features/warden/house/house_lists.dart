@@ -2,7 +2,6 @@ import '../../../core/core.dart';
 import '../../shared/requests/repairs/job_form.dart';
 import '../repairs/give_page.dart';
 import '../repairs/job_card.dart';
-import '../rooms/pass_record.dart';
 import '../rooms/residents_page.dart';
 import '../round/roll_call.dart';
 import '../word/word_form.dart';
@@ -122,7 +121,7 @@ class DeskPile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stamp = context.watch<OutpassStore>().withStatus(PassStatus.consented);
+    final stamp = context.watch<OutpassStore>().toStamp;
     final give = toGive(context.watch<JobStore>());
     Widget slip(String kind, String id, Widget child) => Press(key: ValueKey('$kind-$id'), onTap: () => context.openLink(AppLink(kind, id)), give: .98, child: SlipHero(id: '$kind-$id', child: child));
     if (stamp.isEmpty && give.isEmpty) return const SizedBox.shrink();
@@ -150,7 +149,7 @@ class OutList extends StatelessWidget {
           return CampusRow(
             leading: FaceAvatar.of(who, size: 46),
             title: '${who.name}, ${who.room}',
-            sub: '${p.destination}, back by ${hourOrDay(p.backBy, now)}',
+            sub: '${p.destination}, back ${Fmt.by(p.backBy, now)}',
             trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
             onTap: () => context.openLink(AppLink(LinkKind.outpass, p.id)),
             rule: i < out.length - 1,

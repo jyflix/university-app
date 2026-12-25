@@ -51,6 +51,7 @@ class _OrderPageState extends State<OrderPage> {
   @override
   Widget build(BuildContext context) {
     final canteen = context.watch<CanteenStore>();
+    if (!context.campus.has(AppLink(LinkKind.order, widget.id))) return const GonePage(title: 'Canteen', line: 'This token is not on the rail any more.', action: 'See the menu', link: AppLink(LinkKind.order));
     final o = canteen.order(widget.id);
     final now = context.watchNow();
     final live = o.live;
@@ -119,7 +120,7 @@ class _OrderPageState extends State<OrderPage> {
           _Say('How was it?', o.rating == null ? 'One petal is poor, five are the whole flower.' : 'Counted. You can still change your mind.'),
           DishRating(value: o.rating, onRate: (n) => canteen.rate(o.id, n)),
         ],
-      OrderStatus.cancelled => [_Say('Nothing was cooked', '${Fmt.rupees(o.total)} is back in your wallet.')],
+      OrderStatus.cancelled => [_Say(o.why ?? 'Nothing was cooked', '${Fmt.rupees(o.total)} is back in your wallet.')],
     };
   }
 }

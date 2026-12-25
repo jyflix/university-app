@@ -53,7 +53,7 @@ class SectionsChart extends StatelessWidget {
                 Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
                   Text(s, style: T.lead),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(under == 0 ? 'Everybody may sit the exam' : '$under of ${people.length} under the bar', style: T.small.tint(h.inkSoft))),
+                  Expanded(child: Text(under == 0 ? 'Everyone may sit the exam' : '$under of ${people.length} under the bar', style: T.small.tint(h.inkSoft))),
                   Text(Fmt.percent(rate), style: T.figure),
                 ]),
                 const SizedBox(height: 8),
@@ -97,7 +97,7 @@ class _ApplicantsChartState extends State<ApplicantsChart> {
       ),
       const SizedBox(height: 12),
       CampusButton(
-        counts[_stage] == 0 ? 'Nobody at ${stage.label.toLowerCase()}' : 'Look at the ${counts[_stage]} at ${stage.label.toLowerCase()}',
+        counts[_stage] == 0 ? 'No files here' : 'Open ${Fmt.plural(counts[_stage], 'file')}',
         tone: Tone.quiet,
         onTap: counts[_stage] == 0 ? null : () => context.push(FilesPage(stage: stage)),
       ),

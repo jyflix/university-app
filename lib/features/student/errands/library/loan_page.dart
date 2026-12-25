@@ -48,12 +48,13 @@ class _LoanPageState extends State<LoanPage> {
   Widget build(BuildContext context) {
     final h = context.hues;
     final library = context.watch<LibraryStore>();
+    if (!context.campus.has(AppLink(LinkKind.loan, widget.id))) return const GonePage(title: 'Loan', line: 'This slip is no longer in the drawer.', action: 'See the library', link: AppLink(LinkKind.loan));
     final now = context.watchNow();
     final loan = library.loan(widget.id);
     final book = library.book(loan.bookId);
     final late = loan.daysLate(now);
     final renewable = canRenew(library, loan, now);
-    final until = loan.dueAt.add(const Duration(days: LibraryStore.loanDays));
+    final until = dayPlus(loan.dueAt, LibraryStore.loanDays);
     return CampusPage(
       title: _title(loan, now),
       footer: renewable ? CampusButton('Renew until ${Fmt.dayMonth(until)}', icon: Icons.event_repeat_rounded, onTap: _renew) : null,
@@ -70,7 +71,7 @@ class _LoanPageState extends State<LoanPage> {
           const SizedBox(height: 20),
           Handoff(to: Role.librarian, doing: 'to take it back', link: AppLink(LinkKind.loan, loan.id)),
         ] else
-          Text('You had it for ${Fmt.plural(loan.returnedAt!.difference(loan.issuedAt).inDays, 'day')}.${loan.fine(now) > 0 && !loan.finePaid ? ' The fine of ${Fmt.rupees(loan.fine(now))} is still open.' : ''}', style: T.body.size(16.5)),
+          Text('You had it for ${Fmt.plural(daysBetween(loan.issuedAt, loan.returnedAt!), 'day')}.${loan.fine(now) > 0 && !loan.finePaid ? ' The fine of ${Fmt.rupees(loan.fine(now))} is still open.' : ''}', style: T.body.size(16.5)),
         const SizedBox(height: 14),
         Builder(
           builder: (row) => CampusButton('Look at the book', icon: Icons.auto_stories_rounded, tone: Tone.quiet, onTap: () => Navigator.of(row).push(BookRoute.over(row, book))),

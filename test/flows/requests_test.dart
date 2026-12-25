@@ -297,7 +297,7 @@ void main() {
     expect(find.text('Turned away'), findsWidgets);
     expect(find.textContaining('Today, ${Fmt.time(t.campus.clock.now)}. Ask'), findsOneWidget);
     expect(find.text('Send the pass'), findsNothing);
-    expect(find.text('Call it off'), findsNothing);
+    expect(find.text('Take the pass back'), findsNothing);
   });
 
   testWidgets('a declined leave says why and leads to other days', (tester) async {

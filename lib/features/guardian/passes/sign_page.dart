@@ -194,13 +194,13 @@ class _Clashes extends StatelessWidget {
           for (final s in table.sectionDay(section, d))
             if (!s.cancelled && s.end.isAfter(pass.leaveAt) && s.start.isBefore(pass.backBy)) s,
     ];
-    final nights = dateOnly(pass.backBy).difference(dateOnly(pass.leaveAt)).inDays;
+    final nights = daysBetween(pass.leaveAt, pass.backBy);
     final away = nights == 0 ? 'Back the same day' : '${Fmt.plural(nights, 'night')} away';
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(missed.isEmpty ? '$away. No\u00A0classes\u00A0missed' : '$away. ${missed.length}\u00A0${missed.length == 1 ? 'class' : 'classes'}\u00A0missed', style: T.heading),
       const SizedBox(height: 4),
       Text(
-        missed.isEmpty ? 'Nothing on the timetable falls inside this trip.' : missed.take(3).map((s) => '${s.course.name} ${Fmt.dayTimeIn(s.start, now)}').join(', '),
+        missed.isEmpty ? 'Nothing on the timetable falls inside this trip.' : missed.take(3).map((s) => '${s.course.name} ${Fmt.dayTimeIn(s.start, now)}').join(', ') + (missed.length > 3 ? ', and ${missed.length - 3} more' : ''),
         style: T.body.tint(context.hues.inkSoft),
       ),
       const SizedBox(height: 4),

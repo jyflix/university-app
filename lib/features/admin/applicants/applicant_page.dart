@@ -33,7 +33,7 @@ class ApplicantPage extends StatelessWidget {
         Slip(
           paper: Paper.buff,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SlipHead(title: 'Applicant file', number: a.admissionNo ?? a.id.toUpperCase(), issuer: 'Admissions'),
+            SlipHead(title: 'Applicant file', number: a.fileNo, issuer: 'Admissions office'),
             const SizedBox(height: 14),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               FaceAvatar(a.face, seed: stableHash(a.id), size: 72, radius: 6),
@@ -50,7 +50,7 @@ class ApplicantPage extends StatelessWidget {
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(child: SlipField('Entrance score', a.score == 0 ? 'Not known yet' : '${a.score} of 100')),
               const SizedBox(width: 16),
-              Expanded(child: SlipField('Heard of us', a.source)),
+              Expanded(child: SlipField('Found us through', a.source)),
             ]),
             const SizedBox(height: 16),
             Text('Papers, ${a.papersIn} of ${a.papers.length}', style: T.label.tint(Hues.slipInk)),
@@ -92,7 +92,7 @@ class ApplicantPage extends StatelessWidget {
     final sit = a.interviewAt;
     bool past(Stage s) => a.stage.index >= s.index;
     return [
-      TrailStep('Asked about ${store.programme(a.programmeId).short}', sub: '${Fmt.day(a.since, now)}, ${a.source.toLowerCase()}', done: true, icon: Icons.waving_hand_rounded),
+      TrailStep('Asked about ${store.programme(a.programmeId).short}', sub: '${Fmt.day(a.since, now)}, ${Fmt.inside(a.source)}', done: true, icon: Icons.waving_hand_rounded),
       TrailStep('Applied', sub: past(Stage.applied) ? '${a.papersIn} of ${a.papers.length} papers are in' : 'Has not sent the form yet', done: past(Stage.applied), icon: Icons.edit_document),
       TrailStep('Papers checked', sub: past(Stage.verified) ? 'All of them are in order' : (store.blocker(a) ?? 'The counter looks at them next'), done: past(Stage.verified), who: tashi),
       TrailStep('Seat offered', sub: past(Stage.offered) ? (sit == null ? 'After the interview' : 'Interview ${Fmt.onDay(sit, now)}') : (sit == null ? 'Needs an interview first' : 'Interview ${Fmt.dayTimeIn(sit, now)}'), done: past(Stage.offered), who: tashi),

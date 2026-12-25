@@ -5,9 +5,11 @@ import 'admissions.dart';
 import 'campus.dart';
 import 'canteen.dart';
 import 'gate.dart';
-import 'hostel.dart';
 import 'inbox.dart';
+import 'jobs.dart';
+import 'outpass.dart';
 import 'people.dart';
+import 'safety.dart';
 import 'session.dart';
 import 'store.dart';
 import 'transit.dart';
@@ -39,8 +41,13 @@ class LiveCampus {
     _timer = null;
   }
 
-  bool _every(int beats, [int offset = 0]) => _beat % beats == offset % beats;
+  /// At night all of it happens a third as often.
+  bool _every(int beats, [int offset = 0]) => _beat % (_night ? beats * 3 : beats) == offset;
+  bool get _night => campus.clock.night;
   T _pick<T>(List<T> from) => from[_dice.nextInt(from.length)];
+
+  /// The students nobody can be.
+  List<Person> get _others => [for (final p in campus.people.students) if (p.id != Cast.student) p];
 
   /// One step of campus life. Public so tests can drive it by hand.
   void beat() {
@@ -51,6 +58,7 @@ class LiveCampus {
     _buses();
     _gate();
     _classroom();
+    _crew();
     _clinic();
     _desk();
     _accounts();
@@ -59,20 +67,18 @@ class LiveCampus {
   }
 
   void _kitchen() {
-    final canteen = campus.canteen;
+    final canteen = campus.canteen, now = campus.clock.now;
     final cooking = session.role == Role.cafeteria;
-    final now = campus.clock.now;
     if (!cooking) {
-      // One order moves per beat, oldest first. Yours goes to the front.
-      final me = session.me.id;
-      final rail = canteen.rail..sort((a, b) => (a.personId == me ? 0 : 1) - (b.personId == me ? 0 : 1));
-      for (final o in rail) {
+      // One order moves per beat, oldest first. Yours goes to the front, and
+      // nobody lets you wait.
+      bool mine(Order o) => o.personId == session.me.id;
+      for (final o in [...canteen.rail.where(mine), ...canteen.rail]) {
         final since = now.difference(o.readyAt ?? o.startedAt ?? o.placedAt).inSeconds;
         final due = switch (o.status) {
-          OrderStatus.placed => since > 6,
-          OrderStatus.cooking => since > 10,
-          OrderStatus.ready => o.personId != me && since > 20,
-          _ => false,
+          OrderStatus.placed => since > (mine(o) ? 6 : 30),
+          OrderStatus.cooking => since > (mine(o) ? 10 : 60),
+          _ => !mine(o) && since > 40,
         };
         if (due) {
           canteen.advance(o.id);
@@ -80,51 +86,52 @@ class LiveCampus {
         }
       }
     }
-    final waiting = canteen.withStatus(OrderStatus.placed).length;
-    if (_every(cooking ? 7 : 5, 2) && waiting < (cooking ? 5 : 3)) {
-      // Nobody else takes the last portions.
-      final dishes = [for (final d in canteen.menu) if (d.stock > 8) d];
-      if (dishes.isEmpty) return;
-      final people = campus.people.students.where((p) => p.id != Cast.student).toList();
-      final lines = {_pick(dishes).id: 1 + _dice.nextInt(2), if (_dice.nextBool()) _pick(dishes).id: 1};
-      canteen.walkIn(_pick(people).id, lines,
-          note: _dice.nextInt(5) == 0 ? _pick(const ['Less spicy', 'No onion', 'Pack it, please', 'Extra chutney']) : '');
-    }
+    if (!_every(cooking ? 7 : 15, 2) || canteen.withStatus(OrderStatus.placed).length >= (cooking ? 5 : 3)) return;
+    // Nobody else takes the last portions.
+    final dishes = [for (final d in canteen.menu) if (d.stock > 8) d];
+    if (dishes.isEmpty) return;
+    final who = _pick([for (final p in _others) if (canteen.liveOrderOf(p.id) == null) p]);
+    final lines = {_pick(dishes).id: 1 + _dice.nextInt(2), if (_dice.nextBool()) _pick(dishes).id: 1};
+    canteen.walkIn(who.id, lines, note: _dice.nextInt(5) == 0 ? _pick(const ['Less spicy', 'No onion', 'Pack it, please', 'Extra chutney']) : '');
   }
 
+  /// Buses leave by the timetable. On the way a stop is a minute from the next.
+  /// The bus of whoever holds the phone rolls too, but stops only for them.
   void _buses() {
     final transit = campus.transit;
     for (final r in TransitStore.routes) {
       final mine = session.role == Role.transport && r.driverId == session.me.id;
       final t = transit.trip(r.id);
       switch (t.status) {
+        case TripStatus.running when t.legProgress < 1:
+          transit.roll(r.id, .045 + _dice.nextDouble() * .02);
+        case _ when mine:
+          break;
         case TripStatus.running:
-          if (t.legProgress < 1) {
-            transit.roll(r.id, .045 + _dice.nextDouble() * .02);
-          } else if (!mine) {
-            transit.arrive(r.id);
-          }
-        case TripStatus.finished || TripStatus.parked:
-          if (mine) break;
-          final until = _restUntil.putIfAbsent(r.id, () => _beat + 6);
-          if (_beat >= until) {
-            _restUntil.remove(r.id);
-            transit.park(r.id);
-            transit.start(r.id);
-          }
+          transit.arrive(r.id);
+        case TripStatus.finished:
+          if (_beat < _restUntil.putIfAbsent(r.id, () => _beat + 6)) break;
+          _restUntil.remove(r.id);
+          transit.park(r.id);
+        case TripStatus.parked:
+          if (transit.leaves(r.id)) transit.start(r.id);
       }
     }
   }
 
+  /// People walk through the gate until ten. Whoever left comes back in.
   void _gate() {
-    if (!_every(session.role == Role.security ? 3 : 6)) return;
-    final people = campus.people.students.where((p) => p.id != Cast.student).toList();
-    final p = _pick(people);
-    final pass = campus.outpass.activeOf(p.id);
-    if (pass != null && pass.status == PassStatus.out) return;
+    // A host nobody can be answers for themselves.
+    for (final v in campus.gate.visitorsWith(VisitorStatus.expected)) {
+      if (!v.asked || v.welcome != null || Cast.byRole.containsValue(v.hostId)) continue;
+      if (campus.clock.now.difference(v.expectedAt).inSeconds > 8) return campus.gate.answer(v.id, welcome: _dice.nextInt(6) > 0);
+    }
+    if (_night || !_every(session.role == Role.security ? 7 : 15)) return;
+    final p = _pick(_others);
+    if (campus.outpass.activeOf(p.id)?.status == PassStatus.out) return;
     campus.gate.log(
       personId: p.id,
-      into: _dice.nextDouble() < .55,
+      into: !(campus.gate.of(p.id).firstOrNull?.into ?? _dice.nextBool()),
       gate: _dice.nextInt(4) == 0 ? University.sideGate : University.mainGate,
     );
   }
@@ -143,9 +150,28 @@ class LiveCampus {
     }
   }
 
+  /// Whoever nobody can be mends what they were given, and tries what was
+  /// mended for them.
+  void _crew() {
+    final jobs = campus.jobs, now = campus.clock.now;
+    bool plays(String? id) => id != null && !Cast.byRole.containsValue(id);
+    bool due(DateTime? at, int seconds) => at != null && now.difference(at).inSeconds > seconds;
+    for (final j in jobs.all) {
+      switch (j.status) {
+        case JobStatus.assigned when plays(j.assigneeId) && due(j.assignedAt, 20):
+          return jobs.start(j.id);
+        case JobStatus.started when plays(j.assigneeId) && due(j.startedAt, 40):
+          return jobs.finish(j.id);
+        case JobStatus.done when plays(j.raisedBy) && due(j.doneAt, 30):
+          return jobs.confirm(j.id, 4 + _dice.nextInt(2));
+        case _:
+      }
+    }
+  }
+
   void _clinic() {
     if (session.role != Role.health || !_every(12, 5) || campus.health.queue.length > 3) return;
-    final p = _pick(campus.people.students.where((p) => p.id != Cast.student).toList());
+    final p = _pick(_others);
     final v = campus.health.book(
       personId: p.id,
       reason: _pick(const ['Cold and cough', 'Cut on the hand', 'Dizzy after practice', 'Back pain', 'Follow-up visit']),
@@ -155,7 +181,7 @@ class LiveCampus {
   }
 
   void _desk() {
-    if (session.role != Role.admissions) return;
+    if (session.role != Role.admissions || _night) return;
     if (_every(16, 9) && campus.admissions.count(Stage.enquiry) < 14) {
       final a = campus.admissions.enquire(
         name: '${_pick(const ['Asmi', 'Rudra', 'Heena', 'Kelvin', 'Shreya', 'Imaad', 'Pavitra'])} ${_pick(const ['Rana', 'Thomas', 'Lal', 'Basu', 'Hussain', 'Shinde'])}',
@@ -191,11 +217,10 @@ class LiveCampus {
     final safety = campus.safety;
     final e = safety.emergency;
     if (e != null) {
-      final rest = [for (final p in campus.people.all) if (!e.safe.contains(p.id) && p.id != session.me.id) p];
-      for (var i = 0; i < math.min(5, rest.length); i++) {
-        e.safe.add(_pick(rest).id);
+      final rest = [for (final p in campus.people.all) if (!e.safe.contains(p.id) && p.id != session.me.id) p]..shuffle(_dice);
+      for (final p in rest.take(5)) {
+        safety.markSafe(p.id);
       }
-      safety.markSafe(Cast.guard);
     }
     if (session.role == Role.security) return;
     for (final a in safety.openAlerts) {
@@ -217,11 +242,11 @@ class LiveCampus {
       if (t.lines.isEmpty) continue;
       final last = t.lines.last;
       final fresh = campus.clock.now.difference(last.at).inSeconds < 40;
+      final other = t.other(me);
       if (last.fromId != me || !fresh) {
-        _replyAt.remove(t.id);
+        if (_replyAt.remove(t.id) != null) campus.chat.setTyping(t.id, other, on: false);
         continue;
       }
-      final other = t.other(me);
       final due = _replyAt[t.id];
       if (due == null) {
         _replyAt[t.id] = _beat + 2;
@@ -236,6 +261,8 @@ class LiveCampus {
   String _reply(Role role, String to) {
     final question = to.trim().endsWith('?');
     return switch (role) {
+      Role.security || Role.health when _night => question ? 'Yes. Somebody is always up here.' : 'Noted. Good night.',
+      _ when _night => question ? 'It is late. I will look at it in the morning.' : 'Thank you. Good night.',
       Role.teacher => question ? 'Come by at four, room 210. We will sort it out.' : 'Good. Show me in the next class.',
       Role.guardian => question ? 'Yes, that works for us.' : 'Thank you for telling me.',
       Role.warden => question ? 'Let me check the register and tell you by evening.' : 'Noted. Thank you.',

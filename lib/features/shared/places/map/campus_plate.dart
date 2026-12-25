@@ -185,7 +185,7 @@ class CampusPlate {
     final r = Layout.plot(id);
     if (life.hosting.contains(id)) _pennants(b, id, r, time);
     switch (id) {
-      case 'canteen' when life.kitchenOpen:
+      case 'canteen':
         _smoke(b, iso(r.left + 12, r.top + 6, 36), life.orders, time);
       case 'gate':
         paintBarrier(b, Offset(planSize * .5 + 12, r.bottom + 5), 25, barrier);

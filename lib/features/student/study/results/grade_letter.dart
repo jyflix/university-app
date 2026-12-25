@@ -98,7 +98,7 @@ class _GradeLetterState extends State<GradeLetter> with SingleTickerProviderStat
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Average this term', style: T.small.tint(Hues.slipInkSoft)),
+              Text('Average this semester', style: T.small.tint(Hues.slipInkSoft)),
               const SizedBox(height: 2),
               SizedBox(
                 key: _figure,

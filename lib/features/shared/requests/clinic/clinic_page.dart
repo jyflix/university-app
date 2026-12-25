@@ -146,7 +146,7 @@ class _ClinicPageState extends State<ClinicPage> {
     final me = context.me;
     final guardian = people.find(me.guardianId);
     final fresh = now.difference(visit.seenAt ?? visit.at).inHours < 1;
-    final until = dateOnly(visit.seenAt ?? visit.at).add(Duration(days: visit.restDays));
+    final until = dayPlus(visit.seenAt ?? visit.at, visit.restDays);
     final slip = RestSlip(visit);
     final told = [if (guardian != null) guardian.first, if (visit.restDays > 0 && me.section == 'CS-2A') people.persona(Role.teacher).styled];
     return [

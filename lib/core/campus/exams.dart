@@ -1,0 +1,127 @@
+import 'store.dart';
+
+class CourseGrade {
+  const CourseGrade(this.code, this.name, this.credits, this.marks);
+  final String code;
+  final String name;
+  final int credits;
+  final int marks;
+
+  int get points => switch (marks) {
+        >= 90 => 10,
+        >= 80 => 9,
+        >= 70 => 8,
+        >= 60 => 7,
+        >= 50 => 6,
+        >= 40 => 5,
+        _ => 0,
+      };
+  String get letter => switch (points) { 10 => 'O', 9 => 'A+', 8 => 'A', 7 => 'B+', 6 => 'B', 5 => 'C', _ => 'F' };
+}
+
+class Term {
+  const Term(this.id, this.name, this.grades);
+  final String id;
+  final String name;
+  final List<CourseGrade> grades;
+
+  int get credits => grades.fold(0, (s, g) => s + g.credits);
+  double get sgpa => grades.fold(0, (s, g) => s + g.credits * g.points) / credits;
+}
+
+class Exam {
+  const Exam({required this.code, required this.start, required this.minutes, required this.hall, required this.seat});
+  final String code;
+  final DateTime start;
+  final int minutes;
+  final String hall;
+  final String seat;
+}
+
+/// Exams ahead and results behind, for the signed-in student.
+class ExamStore extends CampusStore {
+  @override
+  String get key => 'exams';
+
+  static const terms = [
+    Term('t1', 'Semester 1', [
+      CourseGrade('CS101', 'Programming in C', 4, 84),
+      CourseGrade('MA101', 'Calculus', 4, 71),
+      CourseGrade('PH101', 'Physics', 4, 76),
+      CourseGrade('EN101', 'English', 2, 88),
+      CourseGrade('ME101', 'Engineering Drawing', 3, 81),
+    ]),
+    Term('t2', 'Semester 2', [
+      CourseGrade('CS102', 'Object-Oriented Programming', 4, 87),
+      CourseGrade('MA102', 'Linear Algebra', 4, 79),
+      CourseGrade('EE101', 'Basic Electronics', 4, 74),
+      CourseGrade('CH101', 'Chemistry', 3, 82),
+      CourseGrade('HS101', 'Design Thinking', 2, 93),
+    ]),
+    Term('t3', 'Semester 3', [
+      CourseGrade('CS103', 'Digital Logic', 4, 91),
+      CourseGrade('MA201', 'Differential Equations', 4, 78),
+      CourseGrade('CS105', 'Python Workshop', 2, 95),
+      CourseGrade('CS107', 'Data Handling', 4, 86),
+      CourseGrade('HS102', 'Ethics', 2, 83),
+    ]),
+  ];
+
+  final Set<String> _opened = {};
+  List<Exam> _exams = [];
+
+  List<Exam> get exams => _exams;
+  bool opened(String termId) => _opened.contains(termId);
+  Term term(String id) => terms.firstWhere((t) => t.id == id);
+
+  /// Grade average across every term that has been opened.
+  double get cgpa {
+    final seen = [for (final t in terms) if (opened(t.id)) ...t.grades];
+    if (seen.isEmpty) return 0;
+    return seen.fold(0, (s, g) => s + g.credits * g.points) / seen.fold(0, (s, g) => s + g.credits);
+  }
+
+  void open(String termId) {
+    _opened.add(termId);
+    commit();
+  }
+
+  @override
+  void seed() {
+    _opened
+      ..clear()
+      ..addAll(['t1', 't2']);
+    _build();
+    notifyListeners();
+  }
+
+  void _build() {
+    var d = dayPlus(now, 9);
+    DateTime next() {
+      if (d.weekday == DateTime.sunday) d = dayPlus(d, 1);
+      final at = dayPlus(d, 0, 10 * 60);
+      d = dayPlus(d, 2);
+      return at;
+    }
+
+    _exams = [
+      Exam(code: 'CS201', start: next(), minutes: 120, hall: 'Exam Hall 1', seat: 'C-14'),
+      Exam(code: 'MA202', start: next(), minutes: 120, hall: 'Exam Hall 1', seat: 'F-09'),
+      Exam(code: 'CS203', start: next(), minutes: 120, hall: 'Exam Hall 2', seat: 'A-22'),
+      Exam(code: 'CS205', start: next(), minutes: 90, hall: 'Exam Hall 2', seat: 'D-05'),
+      Exam(code: 'HS204', start: next(), minutes: 90, hall: 'Exam Hall 1', seat: 'B-17'),
+    ];
+  }
+
+  @override
+  Json toJson() => {'opened': _opened.toList()};
+
+  @override
+  void fromJson(Json json) {
+    _opened
+      ..clear()
+      ..addAll((json['opened'] as List).cast<String>());
+    _build();
+    notifyListeners();
+  }
+}

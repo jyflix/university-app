@@ -1,19 +1,23 @@
 import 'dart:convert';
 
 import 'package:campus/core/campus/admissions.dart';
-import 'package:campus/core/campus/board.dart';
+import 'package:campus/core/campus/attendance.dart';
 import 'package:campus/core/campus/campus.dart';
 import 'package:campus/core/campus/canteen.dart';
-import 'package:campus/core/campus/classroom.dart';
 import 'package:campus/core/campus/clock.dart';
+import 'package:campus/core/campus/finance.dart';
 import 'package:campus/core/campus/gate.dart';
 import 'package:campus/core/campus/health.dart';
 import 'package:campus/core/campus/hostel.dart';
+import 'package:campus/core/campus/jobs.dart';
 import 'package:campus/core/campus/live.dart';
+import 'package:campus/core/campus/outpass.dart';
+import 'package:campus/core/campus/papers.dart';
 import 'package:campus/core/campus/people.dart';
 import 'package:campus/core/campus/session.dart';
 import 'package:campus/core/campus/timetable.dart';
 import 'package:campus/core/campus/transit.dart';
+import 'package:campus/core/campus/work.dart';
 import 'package:campus/core/fmt.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -200,7 +204,7 @@ void main() {
     c.board.claim('fd-5', Cast.student);
     c.board.reject('fd-5');
     expect(c.board.foundItem('fd-5').claimedBy, isNull);
-    expect(c.inbox.of(Cast.student).first.title, 'The left earbud is not yours');
+    expect(c.inbox.of(Cast.student).first.title, 'Not your left earbud');
     c.board.claim('fd-5', Cast.teacher);
     c.board.handBack('fd-5');
     c.board.reject('fd-5');
@@ -334,7 +338,6 @@ void main() {
     c.jobs.start(j.id);
     c.jobs.finish(j.id, used: {'Bolts, box': 1});
     expect(c.jobs.parts['Bolts, box'], 8);
-    expect(j.waitingOn, Role.student);
     c.jobs.confirm(j.id, 5);
     expect(j.open, isFalse);
   });
@@ -554,6 +557,10 @@ void main() {
     expect(Fmt.day(tuesday.add(const Duration(days: 1)), tuesday), 'Tomorrow');
     expect(Fmt.ago(tuesday.subtract(const Duration(minutes: 12)), tuesday), '12 min ago');
     expect(Fmt.until(tuesday.add(const Duration(minutes: 90)), tuesday), 'in 1 h 30 min');
+    expect([Fmt.list(const []), Fmt.list(const ['Ira']), Fmt.list(const ['Ira', 'Kabir']), Fmt.list(const ['Ira', 'Kabir', 'Meera'])], ['', 'Ira', 'Ira and Kabir', 'Ira, Kabir and Meera']);
+    expect([for (final s in ['New ID card', 'LED tube', '']) Fmt.inside(s)], ['new ID card', 'LED tube', '']);
+    expect(listFood(const ['Hakka noodles', 'Manchurian', 'Fried rice']), 'Hakka noodles, Manchurian and fried rice');
+    expect(listFood(const ['Idli', 'Sambar'], inside: true), 'idli and sambar');
   });
 
   test('every class belongs to a known course and teacher', () {

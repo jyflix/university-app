@@ -4,7 +4,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
 import '../../../core/core.dart';
-import '../gate/callers.dart';
 
 /// The inside of the booth: the board where the passes of expected guests hang
 /// on brass hooks. Pull one down and its guest is let in.
@@ -100,9 +99,8 @@ class _BadgeState extends State<_Badge> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final v = widget.guest;
-    final time = Ambient.of(context);
     final seed = stableHash(v.id) % 97;
-    final late = context.campus.clock.now.isAfter(v.expectedAt);
+    final now = context.campus.clock.now, late = now.isAfter(v.expectedAt);
     final face = math.min(62.0, widget.tall * .42);
     return Semantics(
       customSemanticsActions: {CustomSemanticsAction(label: 'Let ${v.short} in'): widget.onTake},
@@ -115,15 +113,14 @@ class _BadgeState extends State<_Badge> with SingleTickerProviderStateMixin {
                 ..onUpdate = _drag
                 ..onEnd = _end),
         },
-        child: AnimatedBuilder(
-          animation: Listenable.merge([time, _pull]),
-          builder: (context, child) => Transform.translate(
-            offset: Offset(0, _pull.value),
-            child: Transform.rotate(alignment: Alignment.topCenter, angle: context.calm ? 0 : math.sin(time.value * 1.1 + seed) * .025, child: child),
-          ),
+        child: Sway(
+          also: _pull,
+          pivot: Alignment.topCenter,
+          slide: (_) => Offset(0, _pull.value),
+          turn: context.calm ? null : (t) => math.sin(t * 1.1 + seed) * .025,
           child: Press(
             onTap: () => context.openLink(AppLink(LinkKind.visitor, v.id)),
-            label: '${v.name}, expected at ${Fmt.time(v.expectedAt)}',
+            label: '${v.name}, expected ${Fmt.dayTimeIn(v.expectedAt, now)}',
             hint: 'Opens the pass',
             child: CustomPaint(
               painter: _StringPainter(widget.light),
@@ -144,7 +141,7 @@ class _BadgeState extends State<_Badge> with SingleTickerProviderStateMixin {
                               FaceAvatar(v.face, size: face, seed: seed),
                               const SizedBox(height: 4),
                               Text(v.short, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.size(14).tint(Hues.slipInk)),
-                              Text(Fmt.time(v.expectedAt), maxLines: 1, style: T.figureSmall.size(14).tint(late ? Hues.stampRed : Hues.slipInkSoft)),
+                              Text(sameDay(v.expectedAt, now) ? Fmt.time(v.expectedAt) : Fmt.dayIn(v.expectedAt, now), maxLines: 1, style: T.figureSmall.size(14).tint(late ? Hues.stampRed : Hues.slipInkSoft)),
                             ]),
                           ),
                         ),

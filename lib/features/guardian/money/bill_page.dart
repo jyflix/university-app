@@ -10,7 +10,7 @@ class BillSlip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Press(
-        onTap: () => context.push(BillPage(bill.id)),
+        onTap: () => context.openLink(AppLink(LinkKind.invoice, bill.id)),
         give: .98,
         child: SlipHero(id: '${LinkKind.invoice}-${bill.id}', child: InvoiceSlip(bill, compact: true)),
       );
@@ -117,7 +117,7 @@ class _BillPageState extends State<BillPage> {
             ]),
           ),
         if (paid || _asking) Fold(open: paid, child: const Padding(padding: EdgeInsets.only(top: 26), child: _Slot())),
-        if (paid && (!_fresh || _printing)) PrintOut(onDone: _out, duration: _fresh ? const Duration(milliseconds: 1700) : const Duration(milliseconds: 700), child: _Receipt(bill)),
+        if (paid && (!_fresh || _printing)) PrintOut(onDone: _out, duration: _fresh ? const Duration(milliseconds: 1700) : const Duration(milliseconds: 700), child: Padding(padding: const EdgeInsets.fromLTRB(22, 0, 22, 14), child: ReceiptSlip(bill))),
         const SizedBox(height: 22),
         CampusButton('Ask ${accounts.first} in accounts', tone: Tone.ghost, icon: Icons.chat_bubble_rounded, onTap: () => context.writeTo(accounts)),
       ],
@@ -148,32 +148,6 @@ class _Slot extends StatelessWidget {
       );
 }
 
-class _Receipt extends StatelessWidget {
-  const _Receipt(this.bill);
-  final Invoice bill;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
-        child: Slip(
-          paper: Paper.white,
-          bottom: SlipEdge.zigzag,
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 26),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SlipHead(title: 'Receipt', number: bill.receiptNo, issuer: University.name),
-            const SizedBox(height: 12),
-            SlipField('For', bill.title),
-            const SizedBox(height: 8),
-            SlipLine('Amount', Fmt.rupees(bill.amount), strong: true),
-            SlipLine('Paid by', bill.method ?? 'Counter'),
-            SlipLine(Fmt.date(bill.paidAt!), Fmt.time(bill.paidAt!)),
-            const SizedBox(height: 14),
-            BarStrip(bill.receiptNo, height: 40),
-          ]),
-        ),
-      );
-}
-
 /// Everything paid so far in this academic year.
 class PaidThisYear extends StatelessWidget {
   const PaidThisYear(this.studentId, {super.key});
@@ -193,7 +167,7 @@ class PaidThisYear extends StatelessWidget {
           title: i.title,
           sub: '${Fmt.dayMonth(i.paidAt!)}${i.how.isEmpty ? '' : ',${i.how}'}',
           trailing: Text(Fmt.rupees(i.amount), style: T.figureSmall.size(17)),
-          onTap: () => context.push(BillPage(i.id)),
+          onTap: () => context.openLink(AppLink(LinkKind.invoice, i.id)),
           rule: i != paid.last,
         ),
     ]);

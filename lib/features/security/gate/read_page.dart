@@ -50,7 +50,7 @@ class _ReadPageState extends State<ReadPage> {
 
   void _open(AppLink link) {
     Buzz.tap(context);
-    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => link.kind == LinkKind.outpass ? PassPage(link.id!, here: true) : GuestPage(link.id!)));
+    context.goOn(link, link.kind == LinkKind.outpass ? PassPage(link.id!, here: true) : GuestPage(link.id!));
   }
 
   @override

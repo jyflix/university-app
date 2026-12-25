@@ -11,7 +11,7 @@ class Visit {
   final String id;
   final String personId;
   final String reason;
-  final DateTime at;
+  DateTime at;
   final int token;
   VisitStatus status;
   String? note;
@@ -52,6 +52,14 @@ class HealthStore extends CampusStore {
         link: AppLink(LinkKind.visit, v.id));
     commit();
     return v;
+  }
+
+  @override
+  void turned(Duration by) {
+    for (final v in [...queue, ?inRoom]) {
+      v.at = v.at.add(by);
+    }
+    notifyListeners();
   }
 
   void cancel(String id) {
@@ -133,15 +141,17 @@ class HealthStore extends CampusStore {
   @override
   void seed() {
     final t = campus.clock.today;
+    // The doctor is there all night.
+    DateTime min(int ago) => now.subtract(Duration(minutes: ago));
     visits
       ..clear()
       ..addAll([
-        Visit(id: 'vt-1', personId: 's-9', reason: 'Fever since last night', at: ago(18), token: 7, status: VisitStatus.waiting),
-        Visit(id: 'vt-2', personId: 's-16', reason: 'Sore throat, hard to swallow', at: ago(11), token: 8, status: VisitStatus.waiting),
-        Visit(id: 'vt-3', personId: 's-70', reason: 'Allergy, itchy eyes', at: now.add(const Duration(minutes: 35)), token: 9),
-        Visit(id: 'vt-4', personId: 'p-anjali', reason: 'Blood pressure check', at: now.add(const Duration(minutes: 70)), token: 10),
-        Visit(id: 'vt-5', personId: 's-31', reason: 'Stomach ache', at: ago(75), token: 6, status: VisitStatus.done, note: 'Mild food upset. Plain food and water.', medicines: const {'ORS sachet': 'morning, noon and night'}, seenAt: ago(60)),
-        Visit(id: 'vt-6', personId: 's-17', reason: 'Headache', at: ago(110), token: 5, status: VisitStatus.done, note: 'Lack of sleep. Rest and a glass of water every hour.', medicines: const {'Paracetamol 500': 'when needed'}, restDays: 1, seenAt: ago(98), temperature: 37.1),
+        Visit(id: 'vt-1', personId: 's-9', reason: 'Fever since last night', at: min(18), token: 7, status: VisitStatus.waiting),
+        Visit(id: 'vt-2', personId: 's-16', reason: 'Sore throat, hard to swallow', at: min(11), token: 8, status: VisitStatus.waiting),
+        Visit(id: 'vt-3', personId: 's-70', reason: 'Allergy, itchy eyes', at: soon(35), token: 9),
+        Visit(id: 'vt-4', personId: 'p-anjali', reason: 'Blood pressure check', at: soon(70), token: 10),
+        Visit(id: 'vt-5', personId: 's-31', reason: 'Stomach ache', at: min(75), token: 6, status: VisitStatus.done, note: 'Mild food upset. Plain food and water.', medicines: const {'ORS sachet': 'morning, noon and night'}, seenAt: min(60)),
+        Visit(id: 'vt-6', personId: 's-17', reason: 'Headache', at: min(110), token: 5, status: VisitStatus.done, note: 'Lack of sleep. Rest and a glass of water every hour.', medicines: const {'Paracetamol 500': 'when needed'}, restDays: 1, seenAt: min(98), temperature: 37.1),
         Visit(id: 'vt-7', personId: Cast.student, reason: 'Sore throat', at: DateTime(t.year, t.month, t.day - 21, 17), token: 4, status: VisitStatus.done, note: 'Viral. Warm water, no cold drinks for a week.', medicines: const {'Lozenges': 'morning, noon and night'}, temperature: 37.6, seenAt: DateTime(t.year, t.month, t.day - 21, 17, 20)),
       ]);
     shelf

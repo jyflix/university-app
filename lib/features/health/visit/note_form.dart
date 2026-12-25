@@ -58,7 +58,7 @@ class _NoteFormState extends State<NoteForm> {
       form: 'Medical note',
       issuer: '${University.clinic}, token ${widget.visit.token}',
       to: _who,
-      toDoes: 'came in with: ${_lower(widget.visit.reason)}',
+      toDoes: 'came in with: ${Fmt.inside(widget.visit.reason)}',
       send: 'Sign and tear off',
       // The page underneath sees that the note is done and shows it.
       onSend: (context) => context.campus.health.finish(widget.visit.id, note: _findingsLine, medicines: _given, restDays: _rest!, temperature: _temperature),
@@ -102,8 +102,6 @@ class _NoteFormState extends State<NoteForm> {
       ],
     );
   }
-
-  static String _lower(String s) => s.isEmpty ? s : s[0].toLowerCase() + s.substring(1);
 }
 
 /// Before the note leaves: the signature, and everybody who will read it.

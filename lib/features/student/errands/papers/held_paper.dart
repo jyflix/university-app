@@ -63,10 +63,7 @@ class _HeldPaperState extends State<HeldPaper> with TickerProviderStateMixin {
           valueListenable: _tilt,
           child: Unfold(
             onDone: widget.onOpen,
-            child: Stack(clipBehavior: Clip.none, children: [
-              MediaQuery.withClampedTextScaling(maxScaleFactor: 1.12, child: PaperSlip(widget.request, lift: 1.4)),
-              Positioned(right: 22, bottom: 24, child: GoldSeal(tilt: _tilt)),
-            ]),
+            child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.12, child: PaperSlip(widget.request, lift: 1.4, tilt: _tilt)),
           ),
           builder: (context, k, paper) => Transform(
             alignment: Alignment.center,

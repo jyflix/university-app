@@ -24,7 +24,7 @@ class _OutpassFormState extends State<OutpassForm> {
   late DateTime _day = _likely.day;
   late int _leave = _likely.leave;
   late int _back = _likely.back;
-  late int _nights = widget.like == null ? 0 : _between(widget.like!.leaveAt, widget.like!.backBy);
+  late int _nights = widget.like == null ? 0 : daysBetween(widget.like!.leaveAt, widget.like!.backBy);
 
   /// A pass that never got to be used is copied with its times.
   late bool _leaveSet = widget.like?.leaveAt.isAfter(context.campus.clock.now) ?? false;
@@ -38,10 +38,8 @@ class _OutpassFormState extends State<OutpassForm> {
   static const _reasons = {
     PassKind.outing: ['Dentist', 'Shopping', 'Family visit', 'Bank work'],
     PassKind.home: ['A family function', 'A festival'],
-    PassKind.urgent: ['Somebody is ill', 'I need a doctor', 'Family emergency'],
+    PassKind.urgent: ['Someone is ill', 'I need a doctor', 'Family emergency'],
   };
-
-  static int _between(DateTime from, DateTime to) => (dateOnly(to).difference(dateOnly(from)).inHours / 24).round();
 
   /// The same trip leaves at the same time of day, on the first day that time
   /// is still ahead.
@@ -71,8 +69,8 @@ class _OutpassFormState extends State<OutpassForm> {
     super.dispose();
   }
 
-  DateTime get _leaveAt => _day.add(Duration(minutes: _leave));
-  DateTime get _backBy => _day.add(Duration(days: _nights, minutes: _back));
+  DateTime get _leaveAt => dayPlus(_day, 0, _leave);
+  DateTime get _backBy => dayPlus(_day, _nights, _back);
   String? _text(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
 
   void _pick(PassKind k) => setState(() {
@@ -198,7 +196,7 @@ class _OutpassFormState extends State<OutpassForm> {
           label: 'Reason',
           question: 'What for?',
           value: _text(_why),
-          ask: (_) => _words(_why, _usual(_reasons, (p) => p.reason), label: 'Or in your words', hint: 'A few words are enough', most: 80),
+          ask: (_) => _words(_why, _usual(_reasons, (p) => p.reason), label: 'Or in your own words', hint: 'A few words are enough', most: 80),
         ),
       ],
     );

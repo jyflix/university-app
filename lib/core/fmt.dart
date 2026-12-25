@@ -61,8 +61,7 @@ abstract final class Fmt {
 
   /// `Today`, `Tomorrow`, `Yesterday`, a weekday within the week, or a date.
   static String day(DateTime d, DateTime now) {
-    final n = dateOnly(d).difference(dateOnly(now)).inHours / 24;
-    return switch (n.round()) {
+    return switch (daysBetween(now, d)) {
       0 => 'Today',
       1 => 'Tomorrow',
       -1 => 'Yesterday',
@@ -89,26 +88,34 @@ abstract final class Fmt {
   /// The same inside a sentence: `today at 4:00 pm`.
   static String dayTimeIn(DateTime d, DateTime now) => '${dayIn(d, now)} at ${time(d)}';
 
+  /// The same without the word today: `at 4:00 pm`, `tomorrow at 9:00 am`.
+  static String at(DateTime d, DateTime now) => sameDay(d, now) ? 'at ${time(d)}' : dayTimeIn(d, now);
+
+  /// The same for a time to be back: `by 4:00 pm`, `tomorrow at 9:00 am`.
+  static String by(DateTime d, DateTime now) => sameDay(d, now) ? 'by ${time(d)}' : dayTimeIn(d, now);
+
   /// `just now`, `12 min ago`, `3 h ago`, `yesterday`, `18 Jul`
   static String ago(DateTime d, DateTime now) {
     final m = now.difference(d).inMinutes;
     if (m < 1) return 'just now';
     if (m < 60) return '$m min ago';
     if (m < 60 * 12 || sameDay(d, now)) return '${m ~/ 60} h ago';
-    final days = dateOnly(now).difference(dateOnly(d)).inHours / 24;
-    if (days.round() == 1) return 'yesterday';
-    if (days < 7) return '${days.round()} days ago';
+    final days = daysBetween(d, now);
+    if (days == 1) return 'yesterday';
+    if (days < 7) return '$days days ago';
     return dayMonth(d);
   }
 
-  /// `in 25 min`, `in 3 h`, `tomorrow`, `in 4 days`. A minute that has begun
-  /// still counts.
+  /// Whole minutes from [now] to [d]. One that has begun still counts.
+  static int minutesTo(DateTime d, DateTime now) => (d.difference(now).inSeconds / 60).ceil();
+
+  /// `in 25 min`, `in 3 h`, `tomorrow`, `in 4 days`.
   static String until(DateTime d, DateTime now) {
-    final m = (d.difference(now).inSeconds / 60).ceil();
+    final m = minutesTo(d, now);
     if (m <= 0) return 'now';
     if (m < 60) return 'in $m min';
     if (sameDay(d, now)) return 'in ${m ~/ 60} h${m % 60 >= 10 ? ' ${m % 60} min' : ''}';
-    final days = (dateOnly(d).difference(dateOnly(now)).inHours / 24).round();
+    final days = daysBetween(now, d);
     return days == 1 ? 'tomorrow' : 'in $days days';
   }
 
@@ -119,6 +126,13 @@ abstract final class Fmt {
     final h = m ~/ 60;
     return m % 60 == 0 ? '$h h' : '$h h ${m % 60} min';
   }
+
+  /// A title inside a sentence: `New ID card` is a `new ID card`, but an
+  /// `LED tube` stays as it is.
+  static String inside(String s) => s.isEmpty || s.startsWith(RegExp('[A-Z]{2}')) ? s : s[0].toLowerCase() + s.substring(1);
+
+  /// `Ira, Kabir and Meera`
+  static String list(Iterable<String> all) => all.length < 2 ? all.join() : '${all.take(all.length - 1).join(', ')} and ${all.last}';
 
   /// `1 book`, `3 books`
   static String plural(int n, String one, [String? many]) => '$n ${n == 1 ? one : many ?? '${one}s'}';

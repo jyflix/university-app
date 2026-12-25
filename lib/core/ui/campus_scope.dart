@@ -1,61 +1,89 @@
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
-import '../campus/admissions.dart';
-import '../campus/board.dart';
 import '../campus/campus.dart';
-import '../campus/canteen.dart';
-import '../campus/classroom.dart';
-import '../campus/clock.dart';
-import '../campus/gate.dart';
-import '../campus/health.dart';
-import '../campus/hostel.dart';
-import '../campus/inbox.dart';
-import '../campus/library.dart';
-import '../campus/people.dart';
 import '../campus/session.dart';
-import '../campus/timetable.dart';
-import '../campus/transit.dart';
 
 /// Makes the campus and each of its stores available below. Watch the stores a
 /// widget shows, for example `context.watch<OutpassStore>()`.
-class CampusScope extends StatelessWidget {
+///
+/// Around something that can be covered, such as a tab, this keeps the news
+/// back until it is seen again, and then tells it all at once. Every stamp and
+/// every minute would otherwise build all the tabs, in the same frame in which
+/// something begins to move in front of them.
+class CampusScope extends StatefulWidget {
   const CampusScope({super.key, required this.campus, required this.session, required this.child});
   final Campus campus;
   final Session session;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => MultiProvider(
-        providers: [
-          Provider<Campus>.value(value: campus),
-          ChangeNotifierProvider<Session>.value(value: session),
-          ChangeNotifierProvider<CampusClock>.value(value: campus.clock),
-          ChangeNotifierProvider<PeopleStore>.value(value: campus.people),
-          ChangeNotifierProvider<InboxStore>.value(value: campus.inbox),
-          ChangeNotifierProvider<TimetableStore>.value(value: campus.timetable),
-          ChangeNotifierProvider<LeaveStore>.value(value: campus.leave),
-          ChangeNotifierProvider<AttendanceStore>.value(value: campus.attendance),
-          ChangeNotifierProvider<WorkStore>.value(value: campus.work),
-          ChangeNotifierProvider<ExamStore>.value(value: campus.exams),
-          ChangeNotifierProvider<PollStore>.value(value: campus.polls),
-          ChangeNotifierProvider<OutpassStore>.value(value: campus.outpass),
-          ChangeNotifierProvider<HostelStore>.value(value: campus.hostel),
-          ChangeNotifierProvider<JobStore>.value(value: campus.jobs),
-          ChangeNotifierProvider<GateStore>.value(value: campus.gate),
-          ChangeNotifierProvider<SafetyStore>.value(value: campus.safety),
-          ChangeNotifierProvider<CanteenStore>.value(value: campus.canteen),
-          ChangeNotifierProvider<WalletStore>.value(value: campus.wallet),
-          ChangeNotifierProvider<FinanceStore>.value(value: campus.finance),
-          ChangeNotifierProvider<LibraryStore>.value(value: campus.library),
-          ChangeNotifierProvider<TransitStore>.value(value: campus.transit),
-          ChangeNotifierProvider<HealthStore>.value(value: campus.health),
-          ChangeNotifierProvider<AdmissionStore>.value(value: campus.admissions),
-          ChangeNotifierProvider<BoardStore>.value(value: campus.board),
-          ChangeNotifierProvider<ChatStore>.value(value: campus.chat),
-          ChangeNotifierProvider<PaperStore>.value(value: campus.papers),
-          ChangeNotifierProvider<GroveStore>.value(value: campus.grove),
-        ],
-        child: child,
+  State<CampusScope> createState() => _CampusScopeState();
+}
+
+class _CampusScopeState extends State<CampusScope> {
+  bool _seen = true;
+
+  /// The stores with news for whoever watches them below.
+  final _waiting = <InheritedContext<Object?>>{};
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _seen = TickerMode.valuesOf(context).enabled;
+    if (!_seen) return;
+    for (final store in _waiting) {
+      store.markNeedsNotifyDependents();
+    }
+    _waiting.clear();
+  }
+
+  InheritedProvider<T> _news<T extends Listenable>(T store) => InheritedProvider.value(
+        value: store,
+        startListening: (scope, store) {
+          void hear() => _seen ? scope.markNeedsNotifyDependents() : _waiting.add(scope);
+          store.addListener(hear);
+          return () {
+            store.removeListener(hear);
+            _waiting.remove(scope);
+          };
+        },
       );
+
+  @override
+  Widget build(BuildContext context) {
+    final campus = widget.campus;
+    return MultiProvider(
+      providers: [
+        Provider.value(value: campus),
+        _news(widget.session),
+        _news(campus.clock),
+        _news(campus.people),
+        _news(campus.inbox),
+        _news(campus.timetable),
+        _news(campus.leave),
+        _news(campus.attendance),
+        _news(campus.work),
+        _news(campus.exams),
+        _news(campus.polls),
+        _news(campus.outpass),
+        _news(campus.hostel),
+        _news(campus.jobs),
+        _news(campus.gate),
+        _news(campus.safety),
+        _news(campus.canteen),
+        _news(campus.wallet),
+        _news(campus.finance),
+        _news(campus.library),
+        _news(campus.transit),
+        _news(campus.health),
+        _news(campus.admissions),
+        _news(campus.board),
+        _news(campus.chat),
+        _news(campus.papers),
+        _news(campus.grove),
+      ],
+      child: widget.child,
+    );
+  }
 }

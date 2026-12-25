@@ -102,7 +102,7 @@ Map<Part, Reading> readParts(BuildContext context) {
   final term = termRate(c, c.people.students);
   final open = [for (final s in classesOn(c, c.clock.now)) if (!s.cancelled && !s.start.isAfter(c.clock.now) && !(attendance.registerById(s.id)?.submitted ?? false)) s].length;
   final classes = today == null || today.asked == 0
-      ? Reading(figure: Fmt.percent(term), of: 'Classes, term', share: term, line: '${Fmt.percent(term)} come to class this term', below: open == 0 ? 'No class has begun today.' : 'Today’s registers are still open.', open: 'See today’s classes')
+      ? Reading(figure: Fmt.percent(term), of: 'Classes', share: term, line: '${Fmt.percent(term)} come to class this semester', below: open == 0 ? 'No class has begun today.' : 'Today’s registers are still open.', open: 'See today’s classes')
       : Reading(figure: Fmt.percent(today.came / today.asked), of: 'Classes, today', share: today.came / today.asked, line: '${today.came} of ${today.asked} came to class today', below: open == 0 ? 'Every register is closed.' : '${Fmt.plural(open, 'register')} still open.', open: 'See today’s classes');
 
   // The warden counts whoever is in their room, so the same count stands here.

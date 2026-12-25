@@ -14,6 +14,7 @@ class WorkPage extends StatelessWidget {
     final h = context.hues;
     final now = context.watchNow();
     final store = context.watch<WorkStore>();
+    if (!context.campus.has(AppLink(LinkKind.work, id))) return const GonePage(title: 'Work', line: 'This work is not on the pile any more.', action: 'See all work', link: AppLink(LinkKind.work));
     final a = store.byId(id);
     final people = context.campus.people.section(a.section);
     final subs = store.submissions(id);

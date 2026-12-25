@@ -38,7 +38,7 @@ class PaperPage extends StatelessWidget {
         const SizedBox(height: 26),
         Hands([
           Hand(people.byId(r.studentId), 'Asked', r.at),
-          Hand(registrar, sealed ? 'Sealed' : (refused ? 'Refused' : 'Seals it'), r.decidedAt, stopped: refused),
+          Hand(registrar, sealed ? 'Sealed' : (refused ? 'Declined' : 'Seals it'), r.decidedAt, stopped: refused),
         ]),
         const SizedBox(height: 20),
         if (r.status == PaperStatus.asked) ...[Handoff(to: Role.admin, doing: 'to seal it', link: AppLink(LinkKind.paper, r.id)), const SizedBox(height: 14)],
@@ -68,16 +68,17 @@ class PaperPage extends StatelessWidget {
     showCampusSheet<void>(
       context,
       title: 'Share this paper',
-      lead: 'Sending is simulated. Nothing leaves this phone.',
+      lead: 'Whoever has the serial can check the paper with the registrar.',
       builder: (sheet) => Column(children: [
         if (guardian != null)
           CampusRow(
             leading: FaceAvatar.of(guardian),
             title: guardian.name,
-            sub: 'Would get a copy',
+            sub: 'Gets a copy to look at',
             onTap: () {
               Navigator.pop(sheet);
-              say(context, 'Simulated: ${guardian.first} would have a copy now', icon: Icons.ios_share_rounded, paper: Paper.white);
+              context.campus.papers.share(r.id, guardian.id);
+              say(context, '${guardian.first} has a copy now', icon: Icons.ios_share_rounded, paper: Paper.white);
             },
           ),
         CampusRow(

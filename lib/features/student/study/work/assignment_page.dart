@@ -68,6 +68,7 @@ class _AssignmentPageState extends State<AssignmentPage> {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<WorkStore>();
+    if (!context.campus.has(AppLink(LinkKind.work, widget.id))) return const GonePage(title: 'Work', line: 'This work was taken back.', action: 'See all work', link: AppLink(LinkKind.work));
     final now = context.watchNow();
     final a = store.byId(widget.id);
     final me = context.me;
@@ -173,7 +174,7 @@ class _Sheet extends StatelessWidget {
       paper: Paper.white,
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SlipHead(title: 'Assignment', number: '${a.points} points', issuer: 'Set ${Fmt.date(a.postedAt)}'),
+        SlipHead(title: 'Assignment', number: '${a.points} marks', issuer: 'Set ${Fmt.date(a.postedAt)}'),
         const SizedBox(height: 14),
         Text(a.brief, style: T.body.size(17).tint(Hues.slipInk)),
         if (handed case final s? when s.fileName.isNotEmpty) ...[
@@ -253,7 +254,7 @@ class _Choices extends StatelessWidget {
           onTap: () => onChoose(f),
         ),
       const SizedBox(height: 6),
-      Text('Example files. This demo does not read your phone.', style: T.small.tint(h.inkSoft)),
+      Text('Example files. Nothing on your phone is read.', style: T.small.tint(h.inkSoft)),
       const SizedBox(height: 18),
       CampusField(label: 'A note to the teacher', hint: 'Only if something needs saying', controller: note, lines: 2, maxLength: 140),
     ]);

@@ -14,7 +14,7 @@ extension LateNews on Campus {
         Role.warden,
         glyph: InboxGlyph.pass,
         title: _title(p),
-        body: 'Due at ${Fmt.time(p.backBy)}, now ${Fmt.span(clock.now.difference(p.backBy))} late. ${University.mainGate} is watching for them.',
+        body: 'Due ${Fmt.at(p.backBy, clock.now)}, was in ${p.destination}. ${University.mainGate} is watching for them.',
         link: AppLink(LinkKind.outpass, p.id),
       );
 }

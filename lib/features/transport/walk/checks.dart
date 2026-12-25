@@ -16,7 +16,7 @@ enum Side {
 /// One thing to look at before the bus may leave, and where it is on the bus.
 /// Its [name] is the one on the checklist of the store.
 enum Check {
-  doors('Doors', Side.door, Offset(213, 44), 'Do both leaves open and shut?', ['Does not shut', 'Sticks half way', 'Opens by itself']),
+  doors('Doors', Side.door, Offset(213, 44), 'Do both halves open and shut?', ['Does not shut', 'Sticks half way', 'Opens by itself']),
   aid('First-aid box', Side.door, Offset(100, 38), 'Is it full, and in date?', ['Things are missing', 'Out of date', 'The box is gone']),
   tyres('Tyres', Side.door, Offset(48, 85), 'Hard, with tread left on them?', ['Low on air', 'Worn flat', 'A nail in one']),
   lights('Lights and horn', Side.front, Offset(44, 66), 'Do both lamps light up, and is the horn loud?', ['One lamp is out', 'The horn is silent', 'An indicator is dead']),

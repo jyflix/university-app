@@ -47,8 +47,6 @@ class _GatePageState extends State<GatePage> {
     } else if (caller.out) {
       campus.outpass.punchOut(id);
     } else {
-      final p = campus.outpass.byId(id);
-      if (p.lateAt(campus.clock.now) && !campus.wardenKnows(p)) campus.tellWarden(p);
       campus.outpass.punchIn(id);
     }
   }
@@ -119,7 +117,7 @@ class _GatePageState extends State<GatePage> {
 
   (({String line, String below}), bool) _say(BuildContext context, Caller? c, DateTime now) {
     final campus = context.campus;
-    if (c == null) return ((line: 'The gate is quiet', below: campus.gate.inToday + campus.gate.outToday == 0 ? 'Nobody has come through today' : '${campus.gate.inToday} came in today, ${campus.gate.outToday} went out'), false);
+    if (c == null) return ((line: 'The gate is quiet', below: countToday(campus.gate)), false);
     if (c.link.kind == LinkKind.visitor) {
       final v = campus.gate.visitor(c.link.id!);
       if (_passing != null) return ((line: '${v.short} is in', below: '${campus.people.find(v.hostId)?.styled ?? 'The office'} has been told'), false);
@@ -180,7 +178,7 @@ class _Quiet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 8),
-        child: Text('Nobody is due in the next half hour. If somebody comes up with a pass, type its code or scan it.', style: T.body.size(16.5).tint(context.hues.inkSoft)),
+        child: Text('Nobody is due in the next half hour. If someone comes up with a pass, type its code or scan it.', style: T.body.size(16.5).tint(context.hues.inkSoft)),
       );
 }
 
@@ -219,7 +217,7 @@ class _OutNow extends StatelessWidget {
           say(context, '$warden knows about ${untold.length == 1 ? campus.people.byId(untold.first.studentId).first : '${untold.length} people'}', icon: Icons.send_rounded, paper: Paper.canary);
         },
       ),
-      if (out.isEmpty) Text('Everybody with a pass is back.', style: T.body.tint(context.hues.inkSoft)),
+      if (out.isEmpty) Text('Everyone with a pass is back.', style: T.body.tint(context.hues.inkSoft)),
       for (final (i, p) in out.indexed) OutRow(p, rule: i < out.length - 1),
     ]);
   }
@@ -234,7 +232,7 @@ class _Book extends StatelessWidget {
     final gate = context.watch<GateStore>();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHead('Gate book', action: 'Whole book', onAction: () => context.push(const BookPage())),
-      Text(gate.inToday + gate.outToday == 0 ? 'The page for today is still blank.' : '${Fmt.plural(gate.inToday, 'person', 'people')} came in today and ${gate.outToday} went out.', style: T.body.tint(context.hues.inkSoft)),
+      Text('${countToday(gate)}.', style: T.body.tint(context.hues.inkSoft)),
       const SizedBox(height: 14),
       if (gate.book.isNotEmpty) Press(onTap: () => context.push(const BookPage()), give: .985, label: 'Open the gate book', child: Ledger(gate.book.take(5).toList())),
     ]);

@@ -27,7 +27,7 @@ class LessonBoard extends StatelessWidget {
     final (first, line, below) = switch (lesson.stage) {
       LessonStage.taking => (name, 'Who is here?', null),
       LessonStage.taken => (name, '${lesson.came} of ${lesson.total} came', s!.end.isAfter(now) ? '${s.room}, until ${Fmt.time(s.end)}' : 'Closed ${Fmt.dayTimeIn(lesson.register!.submittedAt!, now)}'),
-      LessonStage.gathering => (name, '${s!.slot.section} is coming in', '${s.room}, starts in ${_minutes(s.start.difference(now))}'),
+      LessonStage.gathering => (name, '${s!.slot.section} is coming in', '${s.room}, starts in ${_minutes(Fmt.minutesTo(s.start, now))}'),
       LessonStage.quiet when s == null => (null, 'No classes ahead', 'Nothing for a whole week'),
       LessonStage.quiet when s!.cancelled => (name, 'Cancelled', '${Fmt.day(s.start, now)}, ${Fmt.time(s.start)}'),
       LessonStage.quiet when !sameDay(s!.start, now) => (null, wide ? name : (context.campus.timetable.teacherDay(context.me.id, now).isEmpty ? 'No classes today' : 'No more classes'), '${s.slot.section} ${Fmt.dayTimeIn(s.start, now)}, ${s.room}'),
@@ -55,7 +55,7 @@ class LessonBoard extends StatelessWidget {
     );
   }
 
-  static String _minutes(Duration d) => d.inMinutes < 1 ? 'a moment' : Fmt.span(Duration(minutes: d.inMinutes + 1));
+  static String _minutes(int n) => n <= 1 ? 'a moment' : Fmt.span(Duration(minutes: n));
 }
 
 /// Counts up as people are marked.

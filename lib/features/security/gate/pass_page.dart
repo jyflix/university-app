@@ -34,7 +34,6 @@ class _PassPageState extends State<PassPage> {
 
   void _punch(Outpass p, Caller caller) {
     final campus = context.campus;
-    if (!caller.out && p.lateAt(campus.clock.now) && !campus.wardenKnows(p)) campus.tellWarden(p);
     setState(() => _passing = caller);
     _scroll.animateTo(0, duration: context.motion(const Duration(milliseconds: 420)) + const Duration(milliseconds: 1), curve: Moves.ease);
     caller.out ? campus.outpass.punchOut(p.id) : campus.outpass.punchIn(p.id);

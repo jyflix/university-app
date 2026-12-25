@@ -1,4 +1,5 @@
 import '../../../core/core.dart';
+import 'gate_words.dart';
 import 'ledger.dart';
 
 enum _Way { all, out, into }
@@ -37,7 +38,7 @@ class _BookPageState extends State<BookPage> {
     final high = LedgerPage.row(context);
     return CampusPage(
       title: 'Gate book',
-      lead: gate.inToday + gate.outToday == 0 ? 'Nobody has come through today.' : '${Fmt.plural(gate.inToday, 'person', 'people')} came in today, ${gate.outToday} went out.',
+      lead: '${countToday(gate)}.',
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(Gap.page, 4, Gap.page, 16),

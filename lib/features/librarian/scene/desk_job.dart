@@ -49,7 +49,7 @@ List<DeskJob> deskQueue(Campus campus, DateTime now) {
 }
 
 /// Whole days until [l] is due. Negative once it is late.
-int daysLeft(Loan l, DateTime now) => dateOnly(l.dueAt).difference(dateOnly(now)).inDays;
+int daysLeft(Loan l, DateTime now) => daysBetween(now, l.dueAt);
 
 /// Whether a copy is in for this hold, counting the people before them.
 bool holdReady(LibraryStore library, Hold hold) {

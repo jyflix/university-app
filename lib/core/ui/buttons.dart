@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../blossom/blossom.dart';
@@ -22,7 +24,7 @@ enum Tone {
 }
 
 /// A button. Its letters stretch a little under the finger.
-class CampusButton extends StatelessWidget {
+class CampusButton extends StatefulWidget {
   const CampusButton(this.label, {super.key, required this.onTap, this.icon, this.tone = Tone.bloom, this.busy = false, this.wide = true, this.small = false});
 
   /// Say what it does: `Send to the warden`, not `Submit`.
@@ -41,54 +43,82 @@ class CampusButton extends StatelessWidget {
   final bool small;
 
   @override
+  State<CampusButton> createState() => _CampusButtonState();
+}
+
+class _CampusButtonState extends State<CampusButton> {
+  /// What it said when it was last tapped, for as long as a double tap takes.
+  String? _said;
+  Timer? _forget;
+
+  @override
+  void dispose() {
+    _forget?.cancel();
+    super.dispose();
+  }
+
+  /// The second tap of two quick ones meant the words of the first. Without
+  /// this, a double tap would do the next step as well.
+  void _tap() {
+    if (_said != null && _said != widget.label) return;
+    _said = widget.label;
+    _forget?.cancel();
+    _forget = Timer(const Duration(milliseconds: 350), () => _said = null);
+    widget.onTap!();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final h = context.hues;
-    final off = onTap == null && !busy;
-    final (fill, ink) = switch (tone) {
+    final off = widget.onTap == null && !widget.busy;
+    final (fill, ink) = switch (widget.tone) {
       Tone.bloom => (h.bloom, h.onBloom),
       Tone.quiet => (h.bloomWash, h.bloomText),
       Tone.ghost => (Colors.transparent, h.bloomText),
       Tone.good => (h.good, h.dark ? h.ground : Colors.white),
       Tone.bad => (h.bad, h.dark ? h.ground : Colors.white),
     };
-    final size = small ? 14.5 : 16.5;
     final person = context.session.role;
     return TweenAnimationBuilder<double>(
       tween: Tween(end: off ? 0 : 1),
       duration: context.motion(const Duration(milliseconds: 220)),
-      builder: (context, on, _) => _button(context, Color.lerp(h.well, fill, on)!, Color.lerp(h.inkFaint, ink, on)!, size, person),
+      builder: (context, on, _) => _button(context, Color.lerp(h.well, fill, on)!, Color.lerp(h.inkFaint, ink, on)!, person),
     );
   }
 
-  Widget _button(BuildContext context, Color fill, Color ink, double size, Role? person) => Press.builder(
-        onTap: busy ? null : onTap,
-        give: wide ? .975 : .95,
-        builder: (context, t) => DecoratedBox(
-          decoration: ShapeDecoration(color: fill, shape: Corners.soft(small ? 14 : 18)),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: small ? 42 : 54, minWidth: small ? 42 : 54),
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: small ? 14 : 20, vertical: 8),
-              child: Row(
-                mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (busy && person != null) ...[
-                    BlossomLoader(RoleLook.of(person).flower, size: size * 1.4, color: ink),
-                    SizedBox(width: small ? 7 : 9),
-                  ] else if (icon != null) ...[
-                    Icon(icon, size: size * 1.28, color: ink),
-                    SizedBox(width: small ? 7 : 9),
-                  ],
-                  Flexible(
-                    child: Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: T.style(size, 660, width: 102 + 9 * t, height: 1.12).tint(ink)),
-                  ),
+  Widget _button(BuildContext context, Color fill, Color ink, Role? person) {
+    final CampusButton(:label, :icon, :busy, :wide, :small) = widget;
+    final size = small ? 14.5 : 16.5;
+    return Press.builder(
+      onTap: busy || widget.onTap == null ? null : _tap,
+      give: wide ? .975 : .95,
+      builder: (context, t) => DecoratedBox(
+        decoration: ShapeDecoration(color: fill, shape: Corners.soft(small ? 14 : 18)),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: small ? 42 : 54, minWidth: small ? 42 : 54),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: small ? 14 : 20, vertical: 8),
+            child: Row(
+              mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (busy && person != null) ...[
+                  BlossomLoader(RoleLook.of(person).flower, size: size * 1.4, color: ink),
+                  SizedBox(width: small ? 7 : 9),
+                ] else if (icon != null) ...[
+                  Icon(icon, size: size * 1.28, color: ink),
+                  SizedBox(width: small ? 7 : 9),
                 ],
-              ),
+                Flexible(
+                  child: Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: T.style(size, 660, width: 102 + 9 * t, height: 1.12).tint(ink)),
+                ),
+              ],
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// A round button with only an icon. [label] is what a screen reader says.

@@ -82,7 +82,7 @@ class _Written extends StatelessWidget {
     final names = [for (final r in receiversOf(context.campus, who, restDays: visit.restDays)) r.who.first];
     return CampusPage(
       title: '${who.first}’s note',
-      lead: '${names.length == 1 ? names.single : '${names.take(names.length - 1).join(', ')} and ${names.last}'} ${names.length == 1 ? 'has' : 'have'} it.',
+      lead: '${Fmt.list(names)} ${names.length == 1 ? 'has' : 'have'} it.',
       footer: health.inRoom == null && next != null && sameDay(visit.seenAt!, context.watchNow())
           ? CampusButton('Next, please', icon: Icons.meeting_room_rounded, onTap: () {
               context.campus.health.callNext();

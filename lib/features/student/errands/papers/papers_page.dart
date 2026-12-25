@@ -42,7 +42,7 @@ class PapersPage extends StatelessWidget {
           for (final (i, p) in sealed.indexed) Appear(index: open.length + i, child: _Letter(p, now)),
         ],
         if (refused.isNotEmpty) ...[
-          const SectionHead('Refused'),
+          const SectionHead('Declined'),
           for (final (i, p) in refused.indexed) Appear(index: open.length + sealed.length + i, child: _Letter(p, now)),
         ],
       ],
@@ -62,7 +62,7 @@ class _Letter extends StatelessWidget {
     final registrar = context.campus.people.persona(Role.admin);
     final (String line, Widget mark) = switch (paper.status) {
       PaperStatus.asked => ('On ${registrar.first}’s desk', FaceAvatar.of(registrar, size: 46)),
-      PaperStatus.refused => ('Refused ${Fmt.onDay(paper.decidedAt!, now)}', const Icon(Icons.block_rounded, size: 34, color: Hues.stampRed)),
+      PaperStatus.refused => ('Declined ${Fmt.onDay(paper.decidedAt!, now)}', const Icon(Icons.block_rounded, size: 34, color: Hues.stampRed)),
       PaperStatus.sealed => ('Sealed ${Fmt.onDay(paper.decidedAt!, now)}', const GoldSeal(size: 58)),
     };
     return Padding(

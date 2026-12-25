@@ -28,13 +28,13 @@ class _InterviewPartState extends State<InterviewPart> {
       _day = dateOnly(at);
       _minutes = at.hour * 60 + at.minute;
     } else {
-      _day = dateOnly(now).add(const Duration(days: 1));
-      if (_day.weekday == DateTime.sunday) _day = _day.add(const Duration(days: 1));
+      _day = dayPlus(now, 1);
+      if (_day.weekday == DateTime.sunday) _day = dayPlus(_day, 1);
       _minutes = _free(_day);
     }
   }
 
-  DateTime get _at => _day.add(Duration(minutes: _minutes));
+  DateTime get _at => dayPlus(_day, 0, _minutes);
 
   /// Everybody else who comes on [day].
   List<Applicant> _others(DateTime day) => [for (final a in context.campus.admissions.all) if (a.id != widget.a.id && !a.withdrawn && a.interviewAt != null && sameDay(a.interviewAt!, day)) a]..sort((a, b) => a.interviewAt!.compareTo(b.interviewAt!));

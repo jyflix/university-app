@@ -99,7 +99,7 @@ void main() {
     await settle(tester, const Duration(seconds: 1));
     await g.up();
     await settle(tester, const Duration(milliseconds: 1500));
-    expect(find.text('Skip ahead (demo)'), findsOneWidget);
+    expect(find.text('Skip ahead, just to see it grow'), findsOneWidget);
     t.campus.clock.shift = const Duration(minutes: 24);
     await settle(tester);
     expect(t.campus.grove.trees.length, trees);

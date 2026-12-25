@@ -87,6 +87,7 @@ class _OutpassPageState extends State<OutpassPage> {
     final now = context.watchNow();
     return CampusPage(
       title: switch (pass.status) {
+        _ when pass.overAt(now) => 'Not used',
         PassStatus.requested => 'Waiting for a signature',
         PassStatus.consented => 'Waiting for the stamp',
         PassStatus.approved => sameDay(pass.leaveAt, now) || pass.leaveAt.isBefore(now) ? 'Ready to go' : 'Ready for ${Fmt.dayIn(pass.leaveAt, now)}',
@@ -107,28 +108,23 @@ class _OutpassPageState extends State<OutpassPage> {
               child: SlipHero(
                 key: _slip,
                 id: '${LinkKind.outpass}-${pass.id}',
-                child: Stamped(
-                  down: pass.status == PassStatus.cancelled,
-                  at: const Alignment(.76, .36),
-                  stamp: const RubberStamp('TAKEN BACK', color: Hues.stampRed, size: 25),
-                  child: OutpassSlip(shown),
-                ),
+                child: OutpassSlip(shown),
               ),
             ),
             _Now(
               key: _card,
               child: switch (pass.status) {
-                PassStatus.approved => Padding(key: const ValueKey(1), padding: const EdgeInsets.only(top: 18), child: _GateCode(pass, now)),
+                PassStatus.approved when !pass.overAt(now) => Padding(key: const ValueKey(1), padding: const EdgeInsets.only(top: 18), child: _GateCode(pass, now)),
                 PassStatus.out => Padding(key: const ValueKey(2), padding: const EdgeInsets.only(top: 18), child: _BackBy(pass, now)),
                 _ => const SizedBox(width: double.infinity),
               },
             ),
-            // Nobody else is asked once it has been taken back.
-            _after(5, Fold(key: _hands, open: pass.status != PassStatus.cancelled, child: Padding(padding: const EdgeInsets.only(top: 18), child: Hands.outpass(context, shown)))),
+            // Nobody else is asked once it has been taken back or has run out.
+            _after(5, Fold(key: _hands, open: pass.status != PassStatus.cancelled && !pass.overAt(now), child: Padding(padding: const EdgeInsets.only(top: 18), child: Hands.outpass(context, shown)))),
           ]),
         ),
         const SizedBox(height: 22),
-        _after(7, Swap(key: _rest, child: Column(key: ValueKey(pass.status), crossAxisAlignment: CrossAxisAlignment.stretch, children: _next(context, pass, now)))),
+        _after(7, Swap(key: _rest, child: Column(key: ValueKey((pass.status, pass.overAt(now))), crossAxisAlignment: CrossAxisAlignment.stretch, children: _next(context, pass, now)))),
       ],
     );
   }
@@ -141,9 +137,24 @@ class _OutpassPageState extends State<OutpassPage> {
     final link = AppLink(LinkKind.outpass, pass.id);
     final late = pass.lateAt(now);
     Text say(String line) => Text(line, style: T.body.size(16.5));
+    if (pass.overAt(now)) {
+      return [
+        say('It ran until ${Fmt.dayTimeIn(pass.backBy, now)}, and you did not go.'),
+        const SizedBox(height: 18),
+        CampusButton('Same trip again', icon: Icons.replay_rounded, onTap: () => _again(pass)),
+      ];
+    }
     return [
       ...switch (pass.status) {
-        PassStatus.requested => [Handoff(to: Role.guardian, doing: 'to sign it', link: link)],
+        PassStatus.requested => [
+            Handoff(to: Role.guardian, doing: 'to sign it', link: link),
+            if (pass.kind == PassKind.urgent) ...[
+              const SizedBox(height: 18),
+              say('It is urgent, so the warden may stamp it before that.'),
+              const SizedBox(height: 14),
+              Handoff(to: Role.warden, doing: 'to stamp it', link: link),
+            ],
+          ],
         PassStatus.consented => [Handoff(to: Role.warden, doing: 'to stamp it', link: link)],
         PassStatus.approved => [Handoff(to: Role.security, doing: 'to open the gate', link: link)],
         PassStatus.out => [
@@ -151,7 +162,7 @@ class _OutpassPageState extends State<OutpassPage> {
             Handoff(to: Role.security, doing: 'to let you back in', link: link),
           ],
         PassStatus.returned => [
-            say(late ? 'In at ${Fmt.time(pass.inAt!)}, ${Fmt.span(pass.inAt!.difference(pass.backBy))} after the time on the slip.' : 'In at ${Fmt.time(pass.inAt!)}, in good time.'),
+            say(late ? 'In at ${Fmt.time(pass.inAt!)}, ${Fmt.span(pass.inAt!.difference(pass.backBy))} late. ${_whoKnows(context)} know.' : 'In at ${Fmt.time(pass.inAt!)}, in good time.'),
             const SizedBox(height: 18),
             CampusButton('Same trip again', icon: Icons.replay_rounded, tone: Tone.quiet, onTap: () => _again(pass)),
           ],
@@ -173,6 +184,9 @@ class _OutpassPageState extends State<OutpassPage> {
     ];
   }
 }
+
+/// `Meera and Sunil`: whoever sees that somebody is late.
+String _whoKnows(BuildContext context) => [context.campus.people.persona(Role.warden).first, ?context.campus.people.find(context.me.guardianId)?.first].join(' and ');
 
 /// Lets the slip start where the pad's top sheet lies, and slide up into its
 /// place while the page appears around it.
@@ -263,7 +277,7 @@ class _BackBy extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(late ? 'Head back now' : '${left.inHours < 24 ? Fmt.span(left) : Fmt.plural(left.inDays, 'day')} left', style: T.heading.tint(late ? h.bad : h.ink)),
             const SizedBox(height: 2),
-            Text(late ? 'You were due ${Fmt.dayTimeIn(pass.backBy, now)}. The warden can see that.' : 'Be back by ${sameDay(pass.backBy, now) ? Fmt.time(pass.backBy) : Fmt.dayTimeIn(pass.backBy, now)}.', style: T.body.tint(h.inkSoft)),
+            Text(late ? 'You were due ${Fmt.at(pass.backBy, now)}. ${_whoKnows(context)} can see that.' : 'Be back ${Fmt.by(pass.backBy, now)}.', style: T.body.tint(h.inkSoft)),
           ]),
         ),
       ]),

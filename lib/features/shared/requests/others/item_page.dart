@@ -52,7 +52,7 @@ class DeskPage extends StatelessWidget {
         LinkKind.loan => (title: 'Library slips', line: 'Every book that is out has one, with the day it is due.', icon: Icons.menu_book_rounded, paper: Paper.mint, desk: Role.librarian, from: Role.student),
         LinkKind.trip => (title: 'Buses', line: 'They all start at the Bus Bay, and riders see them move on the map.', icon: Icons.directions_bus_rounded, paper: Paper.canary, desk: Role.transport, from: Role.student),
         LinkKind.paper => (title: 'Certificates', line: 'Students ask for them, and the registrar puts a seal on each one.', icon: Icons.workspace_premium_rounded, paper: Paper.white, desk: Role.admin, from: Role.student),
-        LinkKind.poll => (title: 'Questions to a class', line: 'A teacher asks, the class answers on their phones, and everybody sees the bars grow.', icon: Icons.poll_rounded, paper: Paper.pink, desk: Role.teacher, from: Role.student),
+        LinkKind.poll => (title: 'Questions to a class', line: 'A teacher asks, the class answers on their phones, and everyone sees the bars grow.', icon: Icons.poll_rounded, paper: Paper.pink, desk: Role.teacher, from: Role.student),
         LinkKind.leave => (title: 'Leave', line: 'Staff have twelve days a year and ask the registrar. Students need an outpass instead.', icon: Icons.event_available_rounded, paper: Paper.buff, desk: Role.admin, from: Role.teacher),
         _ => null,
       };

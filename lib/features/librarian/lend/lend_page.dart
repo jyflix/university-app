@@ -61,7 +61,7 @@ class _LendPageState extends State<LendPage> {
     final now = context.watchNow();
     final who = _who, book = _book, done = _done;
     final why = book == null && (who?.active ?? true) ? null : whyNot(campus, who, book ?? campus.library.books.first);
-    final due = Fmt.dayMonth(now.add(const Duration(days: LibraryStore.loanDays)));
+    final due = Fmt.dayMonth(dayPlus(now, LibraryStore.loanDays));
     final (line, below) = switch ((done, who, book)) {
       (final Loan l, _, _) => ('Due back ${Fmt.dayMonth(l.dueAt)}', '${campus.people.byId(l.personId).first} has ${shortTitle(campus.library.book(l.bookId).title, 28)}'),
       (_, null, null) => ('Lend a book', 'Find the reader and the book'),

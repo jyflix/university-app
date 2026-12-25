@@ -141,4 +141,4 @@ class _DrawerPainter extends CustomPainter {
 }
 
 /// Says whether there is enough of a part, in a word.
-String stockWord(int count) => count == 0 ? 'Empty, order some' : (count <= lowMark ? 'Low, order more' : 'Enough for now');
+String stockWord(int count) => count == 0 ? 'Empty' : (count <= lowMark ? 'Running low' : 'Enough for now');

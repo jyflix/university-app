@@ -5,20 +5,32 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'admissions.dart';
+import 'attendance.dart';
 import 'board.dart';
 import 'canteen.dart';
-import 'classroom.dart';
+import 'chat.dart';
 import 'clock.dart';
+import 'exams.dart';
+import 'finance.dart';
 import 'gate.dart';
+import 'grove.dart';
 import 'health.dart';
 import 'hostel.dart';
 import 'inbox.dart';
+import 'jobs.dart';
+import 'leave.dart';
 import 'library.dart';
 import 'link.dart';
+import 'outpass.dart';
+import 'papers.dart';
 import 'people.dart';
+import 'polls.dart';
+import 'safety.dart';
 import 'store.dart';
 import 'timetable.dart';
 import 'transit.dart';
+import 'wallet.dart';
+import 'work.dart';
 
 /// The whole university: one clock, one set of desks, one save file.
 ///
@@ -30,6 +42,12 @@ class Campus {
     for (final s in stores) {
       s.campus = this;
     }
+    this.clock.onTurn = (by) {
+      for (final s in stores) {
+        s.turned(by);
+      }
+      scheduleSave();
+    };
   }
 
   final CampusClock clock;
@@ -62,16 +80,27 @@ class Campus {
   final papers = PaperStore();
   final grove = GroveStore();
 
-  /// People come first: the others look them up while seeding.
+  /// People come first: the others look them up while seeding. The inbox comes
+  /// last, for it writes about the others.
   late final List<CampusStore> stores = [
-    people, inbox, timetable, leave, attendance, work, exams, polls, outpass, hostel, jobs, gate, //
-    safety, canteen, wallet, finance, library, transit, health, admissions, board, chat, papers, grove,
+    people, timetable, leave, attendance, work, exams, polls, outpass, hostel, jobs, gate, //
+    safety, canteen, wallet, finance, library, transit, health, admissions, board, chat, papers, grove, inbox,
   ];
 
+  /// The number goes up whenever the example day changes so much that a day
+  /// saved by an older app would not fit any more.
   static const _saveKey = 'campus.v1';
   int _ids = 0;
+
+  /// The day this campus was made for. Null before the first.
+  DateTime? _day;
+
+  /// Runs while something is not saved yet.
   Timer? _saveTimer;
-  bool _ready = false;
+
+  /// Whether midnight has passed since. The campus goes on as it is until
+  /// somebody calls [reset].
+  bool get over => _day != null && !sameDay(_day!, clock.now);
 
   String nextId(String prefix) => '$prefix-n${++_ids}';
 
@@ -107,45 +136,56 @@ class Campus {
   }
 
   /// Opens today's campus: the saved one if it is from today, a fresh one
-  /// otherwise. The demo day always starts with something to do.
-  Future<void> open() async {
+  /// otherwise. The example day always starts with something to do. Returns
+  /// whether an older day was put away for it.
+  Future<bool> open() async {
+    String? raw;
     if (persist) {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_saveKey);
-      if (raw != null && _load(raw)) {
-        _ready = true;
-        return;
+      try {
+        raw = (await SharedPreferences.getInstance()).getString(_saveKey);
+      } catch (e) {
+        debugPrint('Could not look for a saved campus: $e');
       }
     }
+    if (raw != null && _load(raw)) return false;
     reset();
+    return raw != null;
   }
 
+  /// Starts the example day from the beginning.
   void reset() {
+    _day = clock.today;
     _ids = 0;
     for (final s in stores) {
       s.seed();
     }
-    _ready = true;
     scheduleSave();
   }
 
+  /// All or nothing: the desks know each other's things, so one that cannot be
+  /// read makes a fresh day of it.
   bool _load(String raw) {
     try {
       final json = jsonDecode(raw) as Json;
-      if (!sameDay(fromMs(json['day'])!, clock.now)) return false;
+      final day = fromMs(json['day'])!;
+      clock.shift = Duration(milliseconds: json['shift'] as int? ?? 0);
+      if (!sameDay(day, clock.now)) throw 'it is from another day';
       _ids = json['ids'] as int;
       for (final s in stores) {
         s.fromJson((json[s.key] as Map).cast<String, dynamic>());
       }
+      _day = day;
       return true;
     } catch (e) {
-      debugPrint('Could not read the saved campus, starting fresh: $e');
+      debugPrint('Did not open the saved campus: $e');
+      clock.shift = Duration.zero;
       return false;
     }
   }
 
   String encode() => jsonEncode({
-        'day': toMs(clock.today),
+        'day': toMs(_day),
+        'shift': clock.shift.inMilliseconds,
         'ids': _ids,
         for (final s in stores) s.key: s.toJson(),
       });
@@ -154,18 +194,25 @@ class Campus {
   @visibleForTesting
   bool decode(String raw) => _load(raw);
 
+  /// On a living campus something changes every few seconds, and the whole text
+  /// is written each time. So changes are collected for a while. The app calls
+  /// [saveNow] before it goes to sleep.
   void scheduleSave() {
-    if (!persist || !_ready) return;
-    _saveTimer?.cancel();
-    _saveTimer = Timer(const Duration(milliseconds: 700), saveNow);
+    if (persist && _day != null) _saveTimer ??= Timer(const Duration(seconds: 15), saveNow);
   }
 
+  /// Writes down what has changed since the last time, if anything has. When
+  /// that fails, the day goes on and is saved with the next change.
   Future<void> saveNow() async {
-    if (!persist || !_ready) return;
-    _saveTimer?.cancel();
+    if (_saveTimer == null) return;
+    _saveTimer!.cancel();
     _saveTimer = null;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_saveKey, encode());
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!await prefs.setString(_saveKey, encode())) throw 'the phone refused';
+    } catch (e) {
+      debugPrint('Could not save the campus: $e');
+    }
   }
 
   void dispose() {

@@ -54,7 +54,7 @@ List<Caller> callersNow(Campus campus) {
     for (final p in campus.outpass.all)
       if ((p.status == PassStatus.approved && mins(p.leaveAt) <= 45 && now.isBefore(p.backBy)) || (p.status == PassStatus.out && mins(p.backBy) <= 30 && mins(p.backBy) > -20)) Caller.pass(p, campus.people.byId(p.studentId)),
     for (final v in campus.gate.visitorsWith(VisitorStatus.expected))
-      if (mins(v.expectedAt) <= 45 && mins(v.expectedAt) > -90) Caller.guest(v),
+      if (v.welcome != false && mins(v.expectedAt) <= 45 && mins(v.expectedAt) > -90) Caller.guest(v),
   ]..sort((a, b) => a.due.compareTo(b.due));
 }
 
@@ -63,40 +63,14 @@ typedef Snag = ({String line, String why});
 
 /// Null when the pass is good.
 Snag? snagOf(Outpass p, Person who, DateTime now) => switch (p.status) {
+      _ when p.overAt(now) => (line: 'This pass is over', why: 'It ran until ${Fmt.dayTimeIn(p.backBy, now)}. ${who.first} needs a new one.'),
       PassStatus.requested => (line: 'No signature yet', why: 'A guardian signs it first, then the warden stamps it.'),
       PassStatus.consented => (line: 'No stamp yet', why: 'Signed at home. The warden’s stamp is missing.'),
       PassStatus.approved when p.earlyAt(now) => (line: '${who.first} is early', why: sameDay(p.leaveAt, now) ? 'The pass starts at ${Fmt.time(p.leaveAt)}.' : 'The pass is for ${Fmt.dayTimeIn(p.leaveAt, now)}.'),
-      PassStatus.approved when now.isAfter(p.backBy) => (line: 'This pass is over', why: 'It ran until ${Fmt.dayTimeIn(p.backBy, now)}. ${who.first} needs a new one.'),
       PassStatus.declined => (line: 'Declined', why: p.declineReason ?? 'It was turned down. ${who.first} stays in.'),
-      PassStatus.cancelled => (line: 'Called off', why: '${who.first} took this request back.'),
+      PassStatus.cancelled => (line: 'Taken back', why: '${who.first} took this one back, and stays in.'),
       _ => null,
     };
 
 /// `50 min late`, or null when they are in time.
 String? latenessOf(Outpass p, DateTime now) => p.lateAt(now) ? '${Fmt.span((p.inAt ?? now).difference(p.backBy))} late' : null;
-
-/// `Prof.` and `Dr.` stay with the last name.
-extension GuestAtGate on Visitor {
-  String get short {
-    final parts = name.split(' ');
-    return parts.first.endsWith('.') && parts.length > 1 ? '${parts.first} ${parts.last}' : parts.first;
-  }
-
-  /// Nobody has a photograph of a guest, so they keep one drawn face. Hair and
-  /// beard go by the first names the campus knows.
-  Face get face {
-    final d = Dice(stableHash(id) + 5);
-    final first = name.replaceFirst(RegExp(r'^\w+\.\s*'), '').split(' ').first;
-    final long = RegExp(r'(a|i|ee|en|ar)$').hasMatch(first.toLowerCase());
-    final older = d.chance(.4);
-    return Face(
-      skin: d.next(5),
-      hair: long ? d.pick(const [Hair.bun, Hair.bob, Hair.long, Hair.braid]) : d.pick(const [Hair.side, Hair.crop, Hair.bald]),
-      hairTone: older ? 2 : 0,
-      wear: d.next(8),
-      glasses: d.chance(.45),
-      beard: !long && d.chance(.5),
-      bindi: long && d.chance(.4),
-    );
-  }
-}

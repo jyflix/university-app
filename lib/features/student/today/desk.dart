@@ -11,10 +11,10 @@ class Desk extends StatelessWidget {
     final c = context.campus;
     final me = context.me;
     final now = context.watchNow();
-    final pass = context.watch<OutpassStore>().activeOf(me.id);
+    final passes = context.watch<OutpassStore>().openOf(me.id);
     final order = context.watch<CanteenStore>().liveOrderOf(me.id);
     final loans = context.watch<LibraryStore>().openLoansOf(me.id);
-    final parcels = context.watch<GateStore>().parcelsFor(me.id);
+    final gate = context.watch<GateStore>(), parcels = gate.parcelsFor(me.id);
     final jobs = context.watch<JobStore>().raisedBy(me.id);
     final bills = context.watch<FinanceStore>().dueFor(me.id);
     final visits = context.watch<HealthStore>();
@@ -28,7 +28,7 @@ class Desk extends StatelessWidget {
 
     return SlipPile(title: 'On your desk', top: 14, slips: [
       if (order != null) slip(LinkKind.order, order.id, TokenSlip(order, compact: true)),
-      if (pass != null) slip(LinkKind.outpass, pass.id, OutpassSlip(pass, compact: true)),
+      for (final p in passes) slip(LinkKind.outpass, p.id, OutpassSlip(p, compact: true)),
       if (visit != null)
         slip(
           LinkKind.visit,
@@ -45,6 +45,8 @@ class Desk extends StatelessWidget {
             figure: '${visit.token}',
           ),
         ),
+      for (final v in gate.visitorsOf(me.id).where((v) => v.status == VisitorStatus.inside || v.status == VisitorStatus.expected && sameDay(v.expectedAt, now)))
+        slip(LinkKind.visitor, v.id, VisitorSlip(v, compact: true)),
       for (final p in parcels.where((p) => p.waiting)) slip(LinkKind.parcel, p.id, ParcelSlip(p, showCode: true)),
       for (final l in loans.where((l) => l.dueAt.difference(now).inDays <= 3))
         slip(

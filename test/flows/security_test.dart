@@ -3,7 +3,6 @@ import 'package:campus/core/core.dart';
 import 'package:campus/features/security/alerts/broadcast_page.dart';
 import 'package:campus/features/security/gate/callers.dart';
 import 'package:campus/features/security/gate/gate_page.dart';
-import 'package:campus/features/security/gate/late.dart';
 import 'package:campus/features/security/gate/pass_page.dart';
 import 'package:campus/features/security/gate/read_page.dart';
 import 'package:campus/features/security/parcels/parcel_page.dart';
@@ -72,11 +71,11 @@ void main() {
   testWidgets('somebody late is punched in and the warden hears of it', (tester) async {
     final campus = await open(tester, const PassPage('op-8', here: true));
     final pass = campus.outpass.byId('op-8');
-    expect(campus.wardenKnows(pass), isFalse);
     await tester.tap(find.text('Punch in and open'));
     await settle(tester, const Duration(seconds: 5));
     expect(pass.status, PassStatus.returned);
-    expect(campus.wardenKnows(pass), isTrue);
+    expect(campus.inbox.of(Cast.warden).first.title, contains('is back, '));
+    expect(campus.inbox.of(Cast.warden).first.link, const AppLink(LinkKind.outpass, 'op-8'));
     expect(find.textContaining('late'), findsWidgets);
   });
 
@@ -144,7 +143,7 @@ void main() {
     final last = all.last;
     await tester.tap(find.text(last.name).last);
     await settle(tester, const Duration(seconds: 3));
-    expect(find.text('Tap somebody to call them to the bar.'), findsNothing);
+    expect(find.text('Tap someone to call them to the bar.'), findsNothing);
     expect(find.textContaining('${last.short} is'), findsWidgets);
   });
 
@@ -223,11 +222,11 @@ void main() {
     expect(find.text('I am on my way'), findsOneWidget);
   });
 
-  testWidgets('a warning goes out after a hold and is taken back', (tester) async {
+  testWidgets('the alarm rings after a hold and is stood down', (tester) async {
     final campus = await open(tester, const BroadcastPage());
     await tester.tap(find.text('Storm'));
     await settle(tester, const Duration(milliseconds: 400));
-    final g = await tester.startGesture(tester.getCenter(find.text('Hold to send to every phone')));
+    final g = await tester.startGesture(tester.getCenter(find.text('Hold to ring the alarm')));
     await settle(tester, const Duration(milliseconds: 1800));
     await g.up();
     await settle(tester);

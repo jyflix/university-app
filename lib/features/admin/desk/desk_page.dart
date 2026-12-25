@@ -84,7 +84,7 @@ class _Lately extends StatelessWidget {
           sub: '${d.what}, ${Fmt.ago(d.at, now)}',
           rule: i < few.length - 1,
           onTap: () => context.openLink(d.link),
-          trailing: d.link.kind == LinkKind.paper && d.good ? const GoldSeal(size: 38, ribbons: false) : Pill(d.good ? 'Granted' : (d.link.kind == LinkKind.paper ? 'Refused' : 'Declined'), tone: d.good ? PillTone.good : PillTone.bad, icon: d.good ? Icons.check_rounded : Icons.close_rounded),
+          trailing: d.link.kind == LinkKind.paper && d.good ? const GoldSeal(size: 38, ribbons: false) : Pill(d.good ? 'Granted' : 'Declined', tone: d.good ? PillTone.good : PillTone.bad, icon: d.good ? Icons.check_rounded : Icons.close_rounded),
         ),
       const SizedBox(height: 14),
       Row(children: [

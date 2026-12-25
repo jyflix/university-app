@@ -1,5 +1,4 @@
 import '../../../core/core.dart';
-import 'applicant_page.dart';
 import 'pot.dart';
 
 /// Everybody who wants to join, by how far they have grown. The registrar
@@ -47,7 +46,7 @@ class _FilesPageState extends State<FilesPage> {
                 sub: '${store.programme(a.programmeId).short}, from ${a.city}',
                 rule: i < found.length - 1,
                 trailing: PotPicture(a.stage),
-                onTap: () => context.push(ApplicantPage(a.id)),
+                onTap: () => context.openLink(AppLink(LinkKind.applicant, a.id)),
               );
             },
           ),

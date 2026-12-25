@@ -98,7 +98,7 @@ class _CallPageState extends State<CallPage> {
               ),
             ),
             const SizedBox(height: 10),
-            Text('This call is only played on your phone.\nNobody is really rung.', textAlign: TextAlign.center, style: T.small.tint(ink)),
+            Text('The call is only played on this phone.\nNobody is really rung.', textAlign: TextAlign.center, style: T.small.tint(ink)),
             const SizedBox(height: 20),
             SolidButton('Hang up', icon: Icons.call_end_rounded, fill: const Color(0xFFB92B20), ink: Colors.white, onTap: () => Navigator.of(context).maybePop()),
           ]),

@@ -74,7 +74,7 @@ class _CounterPageState extends State<CounterPage> {
     final headline = SceneTitle(
       queue.isEmpty ? 'Nobody is waiting' : '${Fmt.plural(queue.length, 'person', 'people')} waiting',
       above: short ? null : 'The counter',
-      below: short ? null : (queue.isEmpty ? 'New people come in on their own.' : 'Ring the bell for number ${queue.first.$1}.'),
+      below: short ? null : (queue.isNotEmpty ? 'Ring the bell for number ${queue.first.$1}.' : (context.watchNow().hour < 9 ? 'The hall fills up at nine.' : 'New people come in on their own.')),
       ink: light.ink,
     );
     return SceneHome(
@@ -96,7 +96,7 @@ class _CounterPageState extends State<CounterPage> {
         SectionHead('Waiting', trailing: queue.isEmpty ? null : Text('${queue.length}', style: T.figureSmall.tint(context.hues.inkSoft))),
         Resize(
           child: queue.isEmpty
-              ? SizedBox(width: double.infinity, child: Text('The bench is empty. Print a token when somebody comes in.', style: T.body.tint(context.hues.inkSoft)))
+              ? SizedBox(width: double.infinity, child: Text('The bench is empty. Print a token when someone comes in.', style: T.body.tint(context.hues.inkSoft)))
               : Column(children: [
                   for (final (i, (n, why)) in queue.indexed)
                     CampusRow(
@@ -110,7 +110,7 @@ class _CounterPageState extends State<CounterPage> {
                 ]),
         ),
         const SectionHead('Print a token'),
-        Text('For somebody who has just come in.', style: T.body.tint(context.hues.inkSoft)),
+        Text('For someone who has just come in.', style: T.body.tint(context.hues.inkSoft)),
         const SizedBox(height: 12),
         ChoiceWrap<Errand>(options: {for (final e in Errand.values) e: e.label}, icons: {for (final e in Errand.values) e: e.icon}, isOn: (_) => false, onTap: _take),
         const SizedBox(height: 28),

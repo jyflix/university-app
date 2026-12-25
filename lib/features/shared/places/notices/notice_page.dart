@@ -30,8 +30,7 @@ class _NoticePageState extends State<NoticePage> {
   /// Everyone, or the roles it was written for.
   static String _audience(Notice n) {
     if (n.audience.isEmpty) return 'For everyone on campus';
-    final names = [for (final r in n.audience) _many(r)];
-    return names.length == 1 ? 'For ${names.first}' : 'For ${names.take(names.length - 1).join(', ')} and ${names.last}';
+    return 'For ${Fmt.list([for (final r in n.audience) _many(r)])}';
   }
 
   static String _many(Role r) => switch (r) {
@@ -56,7 +55,7 @@ class _NoticePageState extends State<NoticePage> {
 
   /// The next one takes the place of this one, so that the way back stays
   /// short.
-  void _next(Notice n) => Navigator.of(context).pushReplacement(MaterialPageRoute<void>(settings: RouteSettings(name: '${AppLink(LinkKind.notice, n.id)}'), builder: (_) => NoticePage(n.id)));
+  void _next(Notice n) => context.goOn(AppLink(LinkKind.notice, n.id), NoticePage(n.id));
 
   @override
   Widget build(BuildContext context) {
@@ -108,6 +107,8 @@ class _NoticePageState extends State<NoticePage> {
           ),
           Positioned(top: -17, left: 0, right: 0, child: Center(child: NoticePin(by.role, size: 40))),
         ]),
+        for (final d in LinkScope.maybeOf(context)!.deeds)
+          if (d.title == n.deed) Padding(padding: const EdgeInsets.only(top: 18), child: Builder(builder: (row) => CampusButton(d.title, icon: d.icon, onTap: () => d.go(row)))),
         const SizedBox(height: 22),
         Row(children: [
           FaceAvatar.of(by, size: 44),

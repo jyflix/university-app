@@ -76,7 +76,7 @@ class _VisitorFormState extends State<VisitorForm> {
           vehicle: plate.isEmpty ? null : plate,
           by: me.id,
         );
-        Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => VisitorPage(id: v.id)));
+        context.goOn(AppLink(LinkKind.visitor, v.id), VisitorPage(id: v.id));
       },
       ready: (context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(ward != null ? 'Then you have a pass' : 'Then send it on', style: T.title.size(23)),
@@ -106,7 +106,7 @@ class _VisitorFormState extends State<VisitorForm> {
           ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             ChoiceWrap(options: {for (final r in reasons) r: r}, isOn: (r) => _why.text == r, onTap: (r) => setState(() => _why.text = r)),
             const SizedBox(height: 14),
-            CampusField(label: 'Or in your words', controller: _why, maxLength: 40, onChanged: (_) => setState(() {})),
+            CampusField(label: 'Or in your own words', controller: _why, maxLength: 40, onChanged: (_) => setState(() {})),
           ]),
         ),
         SlipStep(

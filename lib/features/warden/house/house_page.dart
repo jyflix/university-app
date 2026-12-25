@@ -175,7 +175,7 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
       ].join(', ');
 
   static String _waiting(OutpassStore passes, JobStore jobs) {
-    final late = passes.late.length, stamp = passes.withStatus(PassStatus.consented).length, give = jobs.withStatus(JobStatus.raised).length;
+    final late = passes.late.length, stamp = passes.toStamp.length, give = jobs.withStatus(JobStatus.raised).length;
     final parts = [if (late > 0) '$late late', if (stamp > 0) Fmt.plural(stamp, 'slip'), if (give > 0) Fmt.plural(give, 'repair')];
     return parts.isEmpty ? 'Nothing waits for you' : '${parts.join(', ')} for you';
   }

@@ -65,10 +65,11 @@ class _MessPageState extends State<MessPage> with TickerProviderStateMixin {
   void _remind(BuildContext context, Sitting s) {
     context.campus.board.post(
       title: 'Coming to ${s.meal.label.toLowerCase()}?',
-      body: '${foodAt(s).take(3).join(', ')}. Say yes or skip it in the mess list, so the kitchen cooks the right amount.',
+      body: '${listFood(foodAt(s).take(3).toList())}. Say that you eat or skip it, so the kitchen cooks the right amount.',
       byId: context.me.id,
       kind: NoticeKind.hostel,
       audience: const {Role.student, Role.warden},
+      deed: 'See what the mess cooks',
     );
     say(context, 'It is on the notice board', icon: Icons.push_pin_rounded);
   }

@@ -69,7 +69,7 @@ class _ClassSheetState extends State<_ClassSheet> {
         if (!s.cancelled) ...[
           _choice(context, _Change.room, Icons.meeting_room_rounded, 'Move it to another room', 'Same time. $told'),
           Fold(open: _open == _Change.room, child: _rooms(context, table, s)),
-          _choice(context, _Change.teacher, Icons.swap_horiz_rounded, 'Let somebody else take it', 'Same room, same time. $told'),
+          _choice(context, _Change.teacher, Icons.swap_horiz_rounded, 'Let someone else take it', 'Same room, same time. $told'),
           Fold(open: _open == _Change.teacher, child: _teachers(context, s)),
         ],
         if (!s.cancelled)
@@ -120,11 +120,11 @@ class _ClassSheetState extends State<_ClassSheet> {
     final free = freeFor(c, [s], except: s.teacherId);
     final who = c.people.find(_pick);
     return _Options(
-      line: free.isEmpty ? 'Everybody teaches at ${Fmt.timeShort(s.start)}.' : 'Free at ${Fmt.timeShort(s.start)}',
+      line: free.isEmpty ? 'Everyone teaches at ${Fmt.timeShort(s.start)}.' : 'Free at ${Fmt.timeShort(s.start)}',
       options: {for (final p in free) p.id: p.styled},
       pick: _pick,
       onPick: (id) => setState(() => _pick = id),
-      button: who == null ? 'Pick somebody' : 'Give it to ${who.first}',
+      button: who == null ? 'Pick someone' : 'Give it to ${who.first}',
       onDone: () => _then(() {
         c.timetable.substitute(s, who!.id, by: page.me.id);
         c.chat.send(c.chat.between(page.me.id, who.id).id, page.me.id, 'Can you take ${s.course.name} for ${s.slot.section} ${Fmt.onDay(s.date, c.clock.now)} at ${Fmt.time(s.start)}? It is in ${s.room}.');

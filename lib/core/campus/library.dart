@@ -39,8 +39,7 @@ class Loan {
   bool get out => returnedAt == null;
 
   int daysLate(DateTime now) {
-    final end = dateOnly(returnedAt ?? now);
-    final late = end.difference(dateOnly(dueAt)).inDays;
+    final late = daysBetween(dueAt, returnedAt ?? now);
     return late > 0 ? late : 0;
   }
 
@@ -109,7 +108,7 @@ class LibraryStore extends CampusStore {
 
   Loan? issue(String bookId, String personId) {
     if (available(bookId) <= 0) return null;
-    final l = Loan(id: campus.nextId('ln'), bookId: bookId, personId: personId, issuedAt: now, dueAt: dateOnly(now).add(const Duration(days: loanDays)));
+    final l = Loan(id: campus.nextId('ln'), bookId: bookId, personId: personId, issuedAt: now, dueAt: dayPlus(now, loanDays));
     loans.insert(0, l);
     holds.removeWhere((h) => h.bookId == bookId && h.personId == personId);
     campus.inbox.send(
@@ -157,7 +156,7 @@ class LibraryStore extends CampusStore {
     if (l.renewals >= maxRenewals || l.daysLate(now) > 0 || holds.any((h) => h.bookId == l.bookId)) return false;
     l
       ..renewals += 1
-      ..dueAt = l.dueAt.add(const Duration(days: loanDays));
+      ..dueAt = dayPlus(l.dueAt, loanDays);
     commit();
     return true;
   }

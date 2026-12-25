@@ -19,7 +19,7 @@ String readerLine(Campus campus, Person p) {
 DateTime? remindedAt(InboxStore inbox, Loan l) {
   final link = AppLink(LinkKind.loan, l.id);
   for (final i in inbox.of(l.personId)) {
-    if (i.link == link && i.at.isAfter(l.dueAt.add(const Duration(days: 1)))) return i.at;
+    if (i.link == link && i.at.isAfter(dayPlus(l.dueAt, 1))) return i.at;
   }
   return null;
 }

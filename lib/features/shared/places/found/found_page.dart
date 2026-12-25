@@ -87,7 +87,7 @@ class FoundPage extends StatelessWidget {
     final me = context.me;
     final guard = me.role == Role.security;
     if (owner?.id == me.id) return 'Say at the gate what makes it yours. Security checks, then hands it over.';
-    if (owner != null) return guard ? '${owner.name} says it is theirs. Ask what makes it theirs before you hand it over.' : 'Somebody has asked for it. If they are wrong, it comes back to the shelf.';
+    if (owner != null) return guard ? '${owner.name} says it is theirs. Ask what makes it theirs before you hand it over.' : 'Someone has asked for it. If they are wrong, it comes back to the shelf.';
     // The only news about a thing on the shelf goes to somebody who asked for
     // it in vain.
     if (!guard && context.campus.inbox.of(me.id).any((n) => n.link == AppLink(LinkKind.found, id))) return 'Security did not think it is yours. Show the gate something that proves it, then ask again.';
@@ -161,7 +161,7 @@ class _CloseUpState extends State<_CloseUp> {
                     Text(back ? (item.returned ? 'Went home with' : 'Asked for by') : 'Lost property', style: T.tiny.tint(Hues.slipInkSoft)),
                     const SizedBox(height: 3),
                     // Other people's names are not everybody's business.
-                    Text(back ? (named ? _asked!.name : 'Somebody') : Fmt.date(item.at), style: T.lead),
+                    Text(back ? (named ? _asked!.name : 'Someone') : Fmt.date(item.at), style: T.lead),
                     if (!back) Text(Fmt.time(item.at), style: T.small),
                   ]),
                 ),

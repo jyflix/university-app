@@ -192,7 +192,7 @@ class _FocusPageState extends State<FocusPage> with TickerProviderStateMixin {
                       child: Center(
                         child: Press(
                           onTap: _skipping ? null : _skip,
-                          child: Padding(padding: const EdgeInsets.all(14), child: Text('Skip ahead (demo)', style: T.label.tint(_onGrass(tone)))),
+                          child: Padding(padding: const EdgeInsets.all(14), child: Text('Skip ahead, just to see it grow', style: T.label.tint(_onGrass(tone)))),
                         ),
                       ),
                     ),

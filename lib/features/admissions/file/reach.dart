@@ -5,13 +5,13 @@ import '../words.dart';
 
 /// Rings an applicant. Nobody is really rung: it is played on the phone, and
 /// what came of it goes into the file.
-Future<void> callApplicant(BuildContext context, Applicant a) => showCampusSheet(context, title: 'Calling ${a.first}', lead: a.phone.isEmpty ? 'No number in the file. Played on this phone.' : '${a.phone}. Played on this phone, nobody is really rung.', builder: (_) => _Call(a));
+Future<void> callApplicant(BuildContext context, Applicant a) => showCampusSheet(context, title: 'Calling ${a.first}', lead: a.phone.isEmpty ? 'No number in the file. The call is only played on this phone.' : '${a.phone}. The call is only played on this phone.', builder: (_) => _Call(a));
 
 /// Writes to an applicant with one of the messages the desk sends every day.
 Future<void> writeToApplicant(BuildContext context, Applicant a, {VoidCallback? onReminded}) => showCampusSheet(context, title: 'Write to ${a.first}', lead: 'The message stays on this phone. The file remembers what you sent.', builder: (sheet) => _Write(a, onReminded: onReminded));
 
 /// Keeps in the file what was said: `Called, did not pick up.`
-void _log(BuildContext context, Applicant a, String did, String what) => context.campus.admissions.note(a.id, '$did ${inSentence(what)}.');
+void _log(BuildContext context, Applicant a, String did, String what) => context.campus.admissions.note(a.id, '$did ${Fmt.inside(what)}.');
 
 class _Call extends StatefulWidget {
   const _Call(this.a);
@@ -46,7 +46,7 @@ class _CallState extends State<_Call> {
         Stage.applied => 'Hello. Is something still missing?',
         Stage.verified => 'Hello. Is it about the interview?',
         Stage.offered => 'I have your letter right here.',
-        Stage.enrolled => 'Hello. When does term start again?',
+        Stage.enrolled => 'Hello. When does the semester start?',
       };
 
   List<String> get _outcomes => switch (widget.a.stage) {

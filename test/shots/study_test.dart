@@ -185,7 +185,7 @@ void main() {
     t.campus.clock.shift = const Duration(minutes: 17);
     await settle(tester, const Duration(seconds: 3));
     await shoot(tester, 'focus_more');
-    await tester.tap(find.text('Skip ahead (demo)'));
+    await tester.tap(find.text('Skip ahead, just to see it grow'));
     await settle(tester, const Duration(milliseconds: 4800));
     await shoot(tester, 'focus_burst');
     await settle(tester, const Duration(seconds: 3));

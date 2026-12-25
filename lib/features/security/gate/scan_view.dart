@@ -39,7 +39,6 @@ class _ScanViewState extends State<ScanView> with SingleTickerProviderStateMixin
     final h = context.hues;
     if (widget.callers.isEmpty) return const EmptyState(title: 'No pass in sight', line: 'Nobody has a pass that could be scanned now. New ones come from the hostel and from hosts.');
     final at = widget.callers[_at];
-    final time = Ambient.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ClipRSuperellipse(
         borderRadius: BorderRadius.circular(30),
@@ -55,7 +54,7 @@ class _ScanViewState extends State<ScanView> with SingleTickerProviderStateMixin
               },
               itemBuilder: (context, i) => _Held(widget.callers[i]),
             ),
-            IgnorePointer(child: AnimatedBuilder(animation: Listenable.merge([_lock, time]), builder: (_, _) => CustomPaint(painter: _FinderPainter(_lock.value, context.calm ? .3 : time.value)))),
+            IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _FinderPainter(_lock, Ambient.of(context), still: context.calm)))),
           ]),
         ),
       ),
@@ -76,7 +75,7 @@ class _ScanViewState extends State<ScanView> with SingleTickerProviderStateMixin
       const SizedBox(height: 14),
       CampusButton('Read this one', icon: Icons.center_focus_strong_rounded, onTap: _read),
       const SizedBox(height: 12),
-      Text('The camera is simulated. These are the passes that could be held up at the gate now.', style: T.small.tint(h.inkSoft)),
+      Text('The camera stays off here. These are the passes that could be held up at the gate now.', style: T.small.tint(h.inkSoft)),
     ]);
   }
 
@@ -138,12 +137,16 @@ class _Held extends StatelessWidget {
 
 /// Four corners that close in on the code, and the red line that looks for it.
 class _FinderPainter extends CustomPainter {
-  _FinderPainter(this.lock, this.time);
-  final double lock;
-  final double time;
+  _FinderPainter(this.locked, this.clock, {required this.still}) : super(repaint: Listenable.merge([locked, clock]));
+  final Animation<double> locked;
+  final ValueNotifier<double> clock;
+
+  /// Shows the line in one place.
+  final bool still;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final lock = locked.value, time = still ? .3 : clock.value;
     final t = Moves.spring.transform(lock);
     final far = Rect.fromCenter(center: size.center(Offset.zero), width: size.width - 44, height: size.height - 44);
     final code = math.min(size.width, size.height) * .5;
@@ -171,5 +174,5 @@ class _FinderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FinderPainter old) => old.lock != lock || old.time != time;
+  bool shouldRepaint(_FinderPainter old) => old.still != still;
 }

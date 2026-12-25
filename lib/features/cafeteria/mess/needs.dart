@@ -71,5 +71,5 @@ List<Sitting> nextSittings(DateTime now) {
 List<String> foodAt(Sitting s) => CanteenStore.mess[s.day.weekday]?[s.meal] ?? const [];
 
 /// When serving starts.
-DateTime startOf(Sitting s) => s.day.add(Duration(minutes: (s.meal.from * 60).round()));
-DateTime endOf(Sitting s) => s.day.add(Duration(minutes: (s.meal.to * 60).round()));
+DateTime startOf(Sitting s) => dayPlus(s.day, 0, (s.meal.from * 60).round());
+DateTime endOf(Sitting s) => dayPlus(s.day, 0, (s.meal.to * 60).round());

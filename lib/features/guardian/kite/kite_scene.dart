@@ -70,12 +70,8 @@ class _KiteSceneState extends State<KiteScene> with SingleTickerProviderStateMix
   void didChangeDependencies() {
     super.didChangeDependencies();
     final time = Ambient.of(context);
-    if (_flight?.time != time) {
-      _flight?.dispose();
-      _flight = KiteFlight(time);
-    }
-    _flight!
-      ..active = TickerMode.valuesOf(context).enabled
+    (_flight ??= KiteFlight(time))
+      ..time = time
       ..calm = context.calm;
   }
 

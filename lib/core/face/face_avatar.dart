@@ -1,12 +1,15 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../campus/people.dart';
 import '../campus/store.dart' show stableHash;
 import '../motion/ambient.dart';
+import '../motion/motion.dart';
 
-/// A drawn portrait. It blinks now and then.
+/// A drawn portrait. It blinks now and then, and asks for no frames between.
 class FaceAvatar extends StatefulWidget {
   const FaceAvatar(this.face, {super.key, this.size = 44, this.seed = 0, this.back, this.ring, this.asleep = false, this.radius});
 
@@ -47,26 +50,47 @@ class FaceAvatar extends StatefulWidget {
 class _FaceAvatarState extends State<FaceAvatar> {
   final _lids = ValueNotifier<double>(0);
   ValueNotifier<double>? _time;
+  Timer? _next;
+
+  /// When the blink began, in seconds of [_time].
+  double _since = 0;
+  double get _every => 3.4 + widget.seed % 29 / 10;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final time = Ambient.of(context);
-    if (identical(time, _time)) return;
-    _time?.removeListener(_look);
-    _time = time..addListener(_look);
+    _rest();
+    _time = Ambient.of(context);
+    if (!context.calm && TickerMode.valuesOf(context).enabled) _wait(_every * (widget.seed % 17 + 1) / 18);
+  }
+
+  void _wait(double seconds) => _next = Timer(Duration(milliseconds: (seconds * 1000).round()), _blink);
+
+  void _blink() {
+    // Not all faces at once when the app comes back from the background.
+    _since = _time!.value + (SchedulerBinding.instance.framesEnabled ? 0 : widget.seed % 23 / 10);
+    _time!.addListener(_look);
   }
 
   void _look() {
-    final every = 3.4 + widget.seed % 29 / 10;
-    final t = (_time!.value + widget.seed % 17) % every;
-    final lids = t < .16 ? math.sin(t / .16 * math.pi) : 0.0;
-    if (lids != _lids.value) _lids.value = lids;
+    final t = (_time!.value - _since) / .16;
+    if (t < 1) {
+      _lids.value = math.sin(math.max(0, t) * math.pi);
+    } else {
+      _rest();
+      _wait(_every);
+    }
+  }
+
+  void _rest() {
+    _next?.cancel();
+    _time?.removeListener(_look);
+    _lids.value = 0;
   }
 
   @override
   void dispose() {
-    _time?.removeListener(_look);
+    _rest();
     _lids.dispose();
     super.dispose();
   }
@@ -128,8 +152,9 @@ const _wears = [
   Color(0xFF2B4C9B), Color(0xFF7B8A3A), Color(0xFFC2447A), Color(0xFFF4F1EA),
 ];
 
-/// The skin and the clothes of a face, for hands and arms that belong to it.
+/// The skin, hair and clothes of a face, for whatever else belongs to it.
 Color skinOf(Face f) => _skins[f.skin % _skins.length];
+Color hairOf(Face f) => _hairs[f.hairTone % _hairs.length];
 Color wearOf(Face f) => _wears[f.wear % _wears.length];
 
 /// Paints a head and shoulders in a 100 by 100 box. [body] draws something
@@ -138,7 +163,7 @@ void paintFace(Canvas canvas, Face f, {double lids = 0, bool fine = true, void F
   final p = Paint()..isAntiAlias = true;
   final skin = skinOf(f);
   final shadow = Color.lerp(skin, const Color(0xFF5B1F1F), .22)!;
-  final hair = _hairs[f.hairTone % _hairs.length];
+  final hair = hairOf(f);
   final hairLight = Color.lerp(hair, const Color(0xFFFFFFFF), .12)!;
   final wear = wearOf(f);
   final wearDark = Color.lerp(wear, const Color(0xFF1C1726), .2)!;

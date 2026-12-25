@@ -67,7 +67,7 @@ class RestMoons extends StatelessWidget {
       Row(children: [
         Expanded(
           child: Text(
-            n == 0 ? (days == null ? 'Touch a moon for each day.' : '$back today.') : '$back ${Fmt.dayIn(now.add(Duration(days: n)), now)}.',
+            n == 0 ? (days == null ? 'Touch a moon for each day.' : '$back today.') : '$back ${Fmt.dayIn(dayPlus(now, n), now)}.',
             style: T.body.tint(h.inkSoft),
           ),
         ),

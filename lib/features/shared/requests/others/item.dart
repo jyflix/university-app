@@ -89,11 +89,11 @@ class Item {
             owner: _persona(l.personId),
           )),
       LinkKind.paper => _in(context.watch<PaperStore>().all, (p) => p.id == id, (p) => Item(
-            what: p.kind.label.toLowerCase(),
+            what: Fmt.inside(p.kind.label),
             whose: people.byId(p.studentId),
             // A whole page of text. Any larger, and the seal at its foot is far out of sight.
             slip: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.12, child: PaperSlip(p)),
-            line: switch (p.status) { PaperStatus.asked => 'It is not sealed yet, so it proves nothing.', PaperStatus.sealed => 'It is sealed and valid.', PaperStatus.refused => 'The office refused it.' },
+            line: switch (p.status) { PaperStatus.asked => 'It is not sealed yet, so it proves nothing.', PaperStatus.sealed => 'It is sealed and valid.', PaperStatus.refused => 'It was declined.' },
             next: p.status == PaperStatus.asked ? Role.admin : null,
             doing: 'to seal it',
             owner: _persona(p.studentId),
@@ -113,7 +113,7 @@ class Item {
             slip: VisitorSlip(v),
             line: switch (v.status) { VisitorStatus.expected => 'Expected ${Fmt.dayTimeIn(v.expectedAt, now)}.', VisitorStatus.inside => 'On campus right now.', VisitorStatus.left => 'They went home.', VisitorStatus.turnedAway => 'The gate did not let them in.' },
             next: v.status == VisitorStatus.expected || v.status == VisitorStatus.inside ? Role.security : null,
-            doing: v.status == VisitorStatus.expected ? 'to check them in' : 'to check them out',
+            doing: v.status == VisitorStatus.expected ? (v.welcome == false ? 'to turn them away' : 'to let them in') : 'to see them out',
             owner: _persona(v.hostId),
           )),
       LinkKind.parcel => _in(context.watch<GateStore>().parcels, (p) => p.id == id, (p) => Item(

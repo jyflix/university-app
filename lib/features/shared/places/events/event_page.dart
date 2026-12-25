@@ -59,7 +59,7 @@ class _EventPageState extends State<EventPage> {
     if (!mounted) return;
     context.campus.board.toggleGoing(widget.id, context.me.id);
     setState(() => _ticket = _Ticket.none);
-    say(context, 'Your seat is free for somebody else', icon: Icons.event_seat_rounded, paper: Paper.lilac);
+    say(context, 'Your seat is free for someone else', icon: Icons.event_seat_rounded, paper: Paper.lilac);
   }
 
   @override

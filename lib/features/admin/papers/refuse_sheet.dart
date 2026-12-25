@@ -55,6 +55,6 @@ class _ReasonsState extends State<_Reasons> {
         const SizedBox(height: 16),
         CampusField(label: 'In your own words', controller: _own, hint: 'One sentence is enough', maxLength: 140, onChanged: (_) => setState(() {})),
         const SizedBox(height: 16),
-        CampusButton('Refuse and tell them', tone: Tone.bad, onTap: _why.isEmpty ? null : _refuse),
+        CampusButton('Send it back', tone: Tone.bad, onTap: _why.isEmpty ? null : _refuse),
       ]);
 }

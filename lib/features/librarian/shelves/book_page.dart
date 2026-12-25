@@ -66,7 +66,7 @@ class BookPage extends StatelessWidget {
       footer: switch (ready.firstOrNull) {
         final next? => CampusButton('Hand it to ${campus.people.byId(next.personId).first}', icon: Icons.approval_rounded, onTap: () => lend(campus.people.byId(next.personId))),
         _ when free > 0 => CampusButton('Lend it', icon: Icons.approval_rounded, onTap: lend),
-        _ => CampusButton('Put somebody in the queue', icon: Icons.hourglass_top_rounded, onTap: () => _add(context, book)),
+        _ => CampusButton('Put someone in the queue', icon: Icons.hourglass_top_rounded, onTap: () => _add(context, book)),
       },
       children: [
         const SizedBox(height: 20),
@@ -87,7 +87,7 @@ class BookPage extends StatelessWidget {
         ],
         Resize(
           child: Column(children: [
-            if (queue.isEmpty) const SizedBox(width: double.infinity) else SectionHead('Waiting', action: ready.isEmpty ? null : 'Add somebody', onAction: () => _add(context, book)),
+            if (queue.isEmpty) const SizedBox(width: double.infinity) else SectionHead('Waiting', action: ready.isEmpty ? null : 'Add someone', onAction: () => _add(context, book)),
             for (final o in queue)
               if (campus.people.byId(o.personId) case final who)
                 CampusRow(

@@ -22,12 +22,3 @@ extension MessTime on Meal {
   final today = hour < Meal.dinner.to;
   return (meal: meal, day: DateTime(now.year, now.month, now.day + (today ? 0 : 1)), today: today, now: today && meal.servedAt(hour));
 }
-
-/// `Idli, sambar and coconut chutney`
-String listFood(List<String> items) {
-  if (items.isEmpty) return '';
-  final all = [items.first, for (final i in items.skip(1)) _names.hasMatch(i) ? i : i.toLowerCase()];
-  return all.length == 1 ? all.first : '${all.take(all.length - 1).join(', ')} and ${all.last}';
-}
-
-final _names = RegExp('^(Hakka|Manchurian)');

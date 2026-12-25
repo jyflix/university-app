@@ -126,7 +126,6 @@ class _CaughtSlipState extends State<CaughtSlip> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final time = Ambient.of(context);
     final paper = widget.decision.paper.of(context);
     return Semantics(
       button: true,
@@ -138,17 +137,13 @@ class _CaughtSlipState extends State<CaughtSlip> with TickerProviderStateMixin {
         onStart: _grab,
         onMove: _pull,
         onEnd: _letGo,
-        child: AnimatedBuilder(
-          animation: Listenable.merge([_moves, time]),
-          child: RepaintBoundary(key: _sheet, child: CustomPaint(size: CaughtSlip.size, painter: _SheetPainter(paper), child: Align(alignment: const Alignment(0, -.62), child: FaceAvatar.of(widget.decision.who, size: 26)))),
-          builder: (context, sheet) {
-            final at = _at, far = at.distance;
-            final shake = _out ? 0 : widget.works.travel(time.value) - widget.works.travel(time.value.floorToDouble() + .9);
-            return Transform.translate(
-              offset: at,
-              child: Transform.rotate(angle: widget.lean * (1 - math.min(1, far / 90)) + shake * .16, alignment: const Alignment(0, .7), child: Transform.scale(scale: 1 + math.min(.12, far / 500), child: sheet)),
-            );
-          },
+        child: Sway(
+          also: _moves,
+          pivot: const Alignment(0, .7),
+          slide: (_) => _at,
+          turn: (t) => widget.lean * (1 - math.min(1, _at.distance / 90)) + (_out ? 0 : widget.works.travel(t) - widget.works.travel(t.floorToDouble() + .9)) * .16,
+          scale: (_) => 1 + math.min(.12, _at.distance / 500),
+          child: CustomPaint(key: _sheet, size: CaughtSlip.size, painter: _SheetPainter(paper), child: Align(alignment: const Alignment(0, -.62), child: FaceAvatar.of(widget.decision.who, size: 26))),
         ),
       ),
     );

@@ -12,9 +12,9 @@ Future<void> cancelOrder(BuildContext context, Order o) async {
     lead: o.cash ? 'Give them ${Fmt.rupees(o.total)} back from the till.' : '${Fmt.rupees(o.total)} goes back to ${nameOn(campus, o)}.',
     builder: (sheet) => Column(mainAxisSize: MainAxisSize.min, children: [
       for (final d in dishes)
-        CampusRow(leading: DishPicture(d.id, size: 44), title: '${d.name} ran out', sub: 'It also goes off the menu for today.', onTap: () => Navigator.pop(sheet, (says: '${d.name} ran out.', out: d))),
-      CampusRow(leading: const GlyphDisc(Icons.undo_rounded), title: 'They changed their mind', onTap: () => Navigator.pop(sheet, (says: 'As you asked.', out: null))),
-      CampusRow(leading: const GlyphDisc(Icons.schedule_rounded), title: 'We cannot make it in time', rule: false, onTap: () => Navigator.pop(sheet, (says: 'The kitchen could not make it in time.', out: null))),
+        CampusRow(leading: DishPicture(d.id, size: 44), title: '${d.name} ran out', sub: 'It also goes off the menu for today.', onTap: () => Navigator.pop(sheet, (says: '${d.name} ran out', out: d))),
+      CampusRow(leading: const GlyphDisc(Icons.undo_rounded), title: 'They changed their mind', onTap: () => Navigator.pop(sheet, (says: 'As you asked', out: null))),
+      CampusRow(leading: const GlyphDisc(Icons.schedule_rounded), title: 'We cannot make it in time', rule: false, onTap: () => Navigator.pop(sheet, (says: 'The kitchen could not make it in time', out: null))),
     ]),
   );
   // It may have been cooked, or cancelled by its owner, while the sheet was up.

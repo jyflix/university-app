@@ -23,7 +23,7 @@ class MorningBrief extends StatelessWidget {
     final came = parts[Part.classes]!;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _Line('**${came.figure}** ${cameToday(c) == null ? 'of students come to class this term.' : 'came to class today.'} ${came.below}', onTap: () => context.push(const ClassesPage())),
+      _Line('**${came.figure}** ${cameToday(c) == null ? 'of students come to class this semester.' : 'came to class today.'} ${came.below}', onTap: () => context.push(const ClassesPage())),
       _leave(context, now),
       _Line('**${Fmt.rupeesShort(finance.collected)}** of ${Fmt.rupeesShort(finance.billed)} in fees are in. ${overdue == 0 ? 'No bill is late.' : '**$overdue** ${overdue == 1 ? 'bill is' : 'bills are'} past the day.'}', onTap: () => context.push(const PartPage(Part.fees))),
       _Line(
@@ -31,7 +31,7 @@ class MorningBrief extends StatelessWidget {
         onTap: () => context.push(const PartPage(Part.repairs)),
       ),
       if (low.isNotEmpty) _Line('${low.length == 1 ? '**${_plain(low.first)}** runs' : '**${low.take(2).map(_plain).join(' and ')}** run'} low at ${University.clinic}${low.length > 2 ? ', and ${low.length - 2} more' : ''}.', onTap: () => showShelf(context)),
-      _Line(late.isEmpty ? 'Everybody is back in time from a pass.' : '**${late.length == 1 ? c.people.byId(late.first.studentId).name : Fmt.plural(late.length, 'student')}** ${late.length == 1 ? 'is' : 'are'} late back${late.length == 1 ? ' from ${late.first.destination}' : ''}.', onTap: () => context.push(const PartPage(Part.hostel)), rule: false),
+      _Line(late.isEmpty ? 'Everyone is back in time from a pass.' : '**${late.length == 1 ? c.people.byId(late.first.studentId).name : Fmt.plural(late.length, 'student')}** ${late.length == 1 ? 'is' : 'are'} late back${late.length == 1 ? ' from ${late.first.destination}' : ''}.', onTap: () => context.push(const PartPage(Part.hostel)), rule: false),
     ]);
   }
 

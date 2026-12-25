@@ -19,3 +19,13 @@ Working notes for resuming the build. Removed when the app ships.
 - [x] Review and polish, round one: seven area reviewers, and what they reported about lib/core worked in
 - [ ] Review and polish, round two: five reviewers who look at the app as a whole (workflow run wf_29558126-a75; briefs in the scratchpad under brief/round_two.md, their diaries under notes/round2)
 - [ ] README, video, preview, Android build
+
+## Round two, where it stands
+
+Five reviewers with one question each. They stopped at the usage limit on 25 December, 05:30 UTC, and go on from here.
+
+- paper (does every slip really travel, test/flows/hands_test.dart): outpass and fees are done. Next: certificates, leave, class changes, attendance, assignments, polls, library, results, messages, the daily limit.
+- campus (test/flows/campus_life_test.dart, helper test/support/journey.dart): food and repairs are done. Next: visitors, parcels, gate rounds, hostel, clinic, admissions, bus, lost and found, notices and events, help.
+- time: every store has its own file, calendar arithmetic, night and seeds, a new day while the app is open, saving. Next: tests for the new day and for saving, three simulated hours per role, every action twice, a monkey, unused members.
+- engine: idle frames, covered tabs, look change, paper route, petals are done. Next: dark and tablet costs, shared motion on film, phones and tablets, platform folders, code and lints.
+- client: role change from the card, headline under the bar, faces on all tabs, words and names are done. Next: the teacher's week, the wallet's coin, the paperclip on the clinic token, thin roles (accounts, clinic, facilities), then a new list of ten.

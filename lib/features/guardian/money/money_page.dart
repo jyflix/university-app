@@ -41,7 +41,7 @@ class _MoneyPageState extends State<MoneyPage> {
       ),
       children: [
         SendLine(fill: _fill, ward: ward),
-        SectionHead(bills.isEmpty ? 'Bills' : 'To pay', action: 'All bills', onAction: () => context.push(const BillList())),
+        SectionHead(bills.isEmpty ? 'Bills' : 'To pay', action: 'All bills', onAction: () => context.openLink(const AppLink(LinkKind.invoice))),
         if (bills.isEmpty)
           Text('All paid. The next bill lands here.', style: T.body.tint(context.hues.inkSoft))
         else
@@ -51,7 +51,7 @@ class _MoneyPageState extends State<MoneyPage> {
         const SizedBox(height: 10),
         for (final (i, e) in entries.take(3).indexed) EntryRow(e, now: now, rule: i < 2),
         const SizedBox(height: 8),
-        CampusButton('Everything in and out', tone: Tone.quiet, onTap: () => context.push(const WalletPage())),
+        CampusButton('Everything in and out', tone: Tone.quiet, onTap: () => context.openLink(const AppLink(LinkKind.wallet))),
         const SectionHead('Daily limit'),
         LimitDial(ward.id),
         PaidThisYear(ward.id),

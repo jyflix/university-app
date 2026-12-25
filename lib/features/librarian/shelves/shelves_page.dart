@@ -84,7 +84,7 @@ class _ShelvesPageState extends State<ShelvesPage> {
           sliver: SliverList.list(children: [
             Text('${copies - out.length} of $copies books are in, ${out.length} are with readers.', style: T.body.size(16).tint(h.inkSoft)),
             const SizedBox(height: 14),
-            SearchField(controller: _search, hint: 'Title, writer or shelf', onChanged: (_) => setState(() {})),
+            SearchField(controller: _search, hint: 'Title, author or shelf', onChanged: (_) => setState(() {})),
             const SizedBox(height: 12),
             ChoiceWrap<_Show>(
               scroll: true,

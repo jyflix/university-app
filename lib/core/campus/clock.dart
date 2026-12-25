@@ -24,8 +24,12 @@ class CampusClock extends ChangeNotifier {
   /// After the last class and before the first light.
   bool get dark => now.hour >= 17 || now.hour < 6;
 
+  /// When most of the campus sleeps.
+  bool get night => now.hour >= 22 || now.hour < 6;
+
   bool get followsDevice => _shift == Duration.zero;
 
+  /// How far the campus is ahead of the phone.
   Duration get shift => _shift;
   set shift(Duration value) {
     if (value == _shift) return;
@@ -33,14 +37,22 @@ class CampusClock extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Moves the campus to [hour] today. The clock keeps running from there.
+  /// Hears by how much the clock was turned by hand.
+  void Function(Duration by)? onTurn;
+
+  /// Turns the clock to [hour] on the day the phone has. It runs on from there.
   void jumpTo(double hour) {
     final real = _source();
-    final target = dateOnly(real).add(Duration(seconds: (hour * 3600).round()));
-    shift = target.difference(real);
+    _turn(dayPlus(real, 0, (hour * 60).round()).difference(real));
   }
 
-  void followDevice() => shift = Duration.zero;
+  void followDevice() => _turn(Duration.zero);
+
+  void _turn(Duration to) {
+    final by = to - _shift;
+    shift = to;
+    if (by != Duration.zero) onTurn?.call(by);
+  }
 
   void start() {
     _timer ??= Timer.periodic(const Duration(seconds: 15), (_) => notifyListeners());

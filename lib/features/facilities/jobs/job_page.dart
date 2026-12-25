@@ -15,6 +15,7 @@ class JobPage extends StatefulWidget {
 
 class _JobPageState extends State<JobPage> {
   final _bench = GlobalKey<BenchState>();
+  final _scroll = ScrollController();
 
   /// Keep a thumb on the buttons of whoever asked while their row gives way.
   final _call = GlobalKey(), _write = GlobalKey();
@@ -29,6 +30,7 @@ class _JobPageState extends State<JobPage> {
   @override
   void dispose() {
     _note.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -39,8 +41,10 @@ class _JobPageState extends State<JobPage> {
     _store.finish(job.id, note: _note.text.trim(), used: {for (final MapEntry(:key, :value) in _used.entries) if (value > 0) key: value});
   }
 
+  /// Up to the bolt, so that everybody sees it go in.
   void _done() {
     setState(() => _turning = true);
+    context.calm ? _scroll.jumpTo(0) : _scroll.animateTo(0, duration: Moves.brisk, curve: Moves.ease);
     _bench.currentState?.tighten();
   }
 
@@ -57,6 +61,7 @@ class _JobPageState extends State<JobPage> {
     final (line, below) = switch (job.status) {
       JobStatus.raised => (job.title, 'Free to pick up'),
       _ when !mine && job.open => (job.title, jobLine(job, people)),
+      JobStatus.assigned when job.cameBack => (job.title, 'Still broken, ${asker.first} tried it'),
       JobStatus.assigned => (job.title, job.detail.isEmpty ? 'Asked ${Fmt.ago(job.raisedAt, now)}' : job.detail),
       JobStatus.started => ('Turn the bolt', 'Note the parts first, then tighten it.'),
       JobStatus.done => ('It works again', '${asker.first} tries it now'),
@@ -70,6 +75,7 @@ class _JobPageState extends State<JobPage> {
       edge: SceneEdge.torn,
       height: 424,
       picture: 236,
+      controller: _scroll,
       scene: (context, clear) => Bench(key: _bench, clear: clear, job: job, mine: mine, onTight: () => _finish(job)),
       footer: switch (job.status) {
         JobStatus.raised => CampusButton('Take it', icon: Icons.front_hand_rounded, onTap: () => store.take(job.id, context.me.id)),

@@ -107,8 +107,8 @@ class RoomPart extends StatelessWidget {
         leading: const _Mark(Icons.build_outlined),
         title: repair?.title ?? 'Something broken?',
         sub: switch (repair?.status) {
-          null => 'Say what, and somebody comes with tools',
-          JobStatus.raised => 'Reported. Nobody has it yet',
+          null => 'Say what, and someone comes with tools',
+          JobStatus.raised => 'Nobody has it yet',
           JobStatus.assigned => repair!.assigneeId == null ? 'Booked' : '${context.campus.people.byId(repair.assigneeId!).first} has the job',
           _ => 'Being fixed now',
         },

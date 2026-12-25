@@ -53,7 +53,7 @@ class _PaperFormState extends State<PaperForm> {
       onSend: (context) {
         final why = kind == PaperKind.nameChange ? 'It should read $_written, as on the ${_proof!.toLowerCase().replaceFirst('aadhaar', 'Aadhaar')}.' : _written;
         final paper = campus.papers.ask(me.id, kind, why);
-        Navigator.of(context).pushReplacement(MaterialPageRoute<void>(settings: RouteSettings(name: '${AppLink(LinkKind.paper, paper.id)}'), builder: (_) => PaperPage(id: paper.id)));
+        context.goOn(AppLink(LinkKind.paper, paper.id), PaperPage(id: paper.id));
       },
       ready: (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('Ready to go', style: T.title.size(23)),
@@ -69,7 +69,7 @@ class _PaperFormState extends State<PaperForm> {
       ]),
       steps: switch (kind) {
         PaperKind.bonafide => [_words('For', 'What is it for?', _uses, 'One paper is good for one purpose.')],
-        PaperKind.transcript => [_words('For', 'What is it for?', _goals, 'It lists every term so far.')],
+        PaperKind.transcript => [_words('For', 'What is it for?', _goals, 'It lists every semester so far.')],
         PaperKind.idCard => [_words('Old card', 'What happened to the old card?', _fates, null)],
         PaperKind.nameChange => [
             SlipStep(
@@ -101,7 +101,7 @@ class _PaperFormState extends State<PaperForm> {
         ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           ChoiceWrap(options: {for (final u in usual) u: u}, isOn: (u) => _text.text == u, onTap: (u) => setState(() => _text.text = u)),
           const SizedBox(height: 14),
-          CampusField(label: 'Or in your words', controller: _text, hint: 'One line is enough', formatters: [LengthLimitingTextInputFormatter(80)], onChanged: (_) => setState(() {})),
+          CampusField(label: 'Or in your own words', controller: _text, hint: 'One line is enough', formatters: [LengthLimitingTextInputFormatter(80)], onChanged: (_) => setState(() {})),
         ]),
       );
 }

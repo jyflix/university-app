@@ -8,7 +8,9 @@ class DoctorPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final v = context.watch<HealthStore>().visit(id);
+    final health = context.watch<HealthStore>();
+    if (!context.campus.has(AppLink(LinkKind.visit, id))) return const GonePage(title: 'Visit', line: 'This visit is not on the list any more.', action: 'See all visits', link: AppLink(LinkKind.visit));
+    final v = health.visit(id);
     final now = context.watchNow();
     final name = context.ward.first;
     final warden = context.campus.people.persona(Role.warden);
@@ -67,7 +69,7 @@ class DoctorList extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Press(
-              onTap: () => context.push(DoctorPage(v.id)),
+              onTap: () => context.openLink(AppLink(LinkKind.visit, v.id)),
               give: .98,
               child: SlipNote(paper: Paper.mint, icon: Icons.medical_services_rounded, title: v.reason, line: v.note ?? Fmt.dayTime(v.at, now), figure: Fmt.dayMonth(v.at)),
             ),

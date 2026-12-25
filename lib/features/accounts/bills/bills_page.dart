@@ -39,7 +39,7 @@ class _BillsPageState extends State<BillsPage> {
     }
     final some = [for (final i in all) if (_filter.has(i, now)) i];
     final today = dateOnly(now);
-    int days(DateTime d) => dateOnly(d).difference(today).inDays;
+    int days(DateTime d) => daysBetween(today, d);
     final shelves = <String, List<Invoice>>{};
     for (final i in some) {
       final name = switch (_filter) {
@@ -69,7 +69,7 @@ class _BillsPageState extends State<BillsPage> {
     final pages = [for (final p in _pages(all, now)) if (p.$2.isNotEmpty) p];
     return CampusPage(
       title: 'Bills',
-      lead: '${Fmt.rupeesShort(finance.billed)} billed this term, ${Fmt.percent(finance.collectedShare)} of it is in.',
+      lead: '${Fmt.rupeesShort(finance.billed)} billed this semester, ${Fmt.percent(finance.collectedShare)} of it is in.',
       actions: [RoundButton(Icons.post_add_rounded, label: 'Write a bill', onTap: () => context.push(const BillForm()))],
       slivers: [
         SliverPadding(

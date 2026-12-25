@@ -12,7 +12,6 @@ class CampusLife {
     required this.seats,
     required this.classrooms,
     required this.orders,
-    required this.kitchenOpen,
     required this.queue,
     required this.hosting,
     required this.onNow,
@@ -52,7 +51,6 @@ class CampusLife {
       seats: library.seats.keys.toSet(),
       classrooms: {for (final c in classes) if (c.phase(now) == SessionPhase.live) c.room},
       orders: canteen.rail.length,
-      kitchenOpen: hour >= Meal.breakfast.from && hour < Meal.dinner.to,
       queue: health.queue.length + (health.inRoom == null ? 0 : 1),
       hosting: {for (final e in today) ?placeOf(e.place)},
       onNow: {for (final e in today) if (!e.start.isAfter(now) && e.start.add(Duration(minutes: (e.hours * 60).round())).isAfter(now)) ?placeOf(e.place)},
@@ -80,7 +78,6 @@ class CampusLife {
 
   /// Tokens on the canteen rail.
   final int orders;
-  final bool kitchenOpen;
 
   /// People at Neem House.
   final int queue;
@@ -107,7 +104,6 @@ class CampusLife {
         'kaveri' => Object.hashAllUnordered(rooms),
         'library' => Object.hashAllUnordered(seats),
         'banyan' => Object.hashAllUnordered(classrooms),
-        'canteen' => kitchenOpen,
         'bus' => Object.hashAll(parked),
         'ground' || 'hall' => onNow.contains(id),
         _ => 0,
@@ -121,7 +117,6 @@ class CampusLife {
       setEquals(other.seats, seats) &&
       setEquals(other.classrooms, classrooms) &&
       other.orders == orders &&
-      other.kitchenOpen == kitchenOpen &&
       other.queue == queue &&
       setEquals(other.hosting, hosting) &&
       setEquals(other.onNow, onNow) &&

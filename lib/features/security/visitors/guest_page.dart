@@ -41,7 +41,7 @@ class _GuestPageState extends State<GuestPage> {
   Future<void> _turnAway(Visitor v, Person host) async {
     final gate = context.campus.gate;
     final caller = Caller.guest(v);
-    final yes = await confirm(context, title: 'Turn ${v.short} away?', line: 'The bar stays down and the pass is no longer good. Call ${host.first} first if you are not sure.', yes: 'Turn away', no: 'Keep waiting');
+    final yes = await confirm(context, title: 'Turn ${v.short} away?', line: 'The bar stays down and the pass is no longer good. ${v.welcome == false ? '${host.first} does not expect them.' : 'Call ${host.first} first if you are not sure.'}', yes: 'Turn away', no: 'Keep waiting');
     if (!yes || !mounted) return;
     setState(() => _away = caller);
     gate.turnAway(v.id);
@@ -78,6 +78,7 @@ class _GuestPageState extends State<GuestPage> {
       ),
       footer: switch (v.status) {
         _ when _passing != null => CampusButton(_passing!.out ? 'The bar is up' : 'Printing the pass', onTap: null),
+        VisitorStatus.expected when v.welcome == false => CampusButton('Turn away', icon: Icons.block_rounded, onTap: () => _turnAway(v, host)),
         VisitorStatus.expected => Column(mainAxisSize: MainAxisSize.min, children: [
             CampusButton('Let ${v.short} in', icon: Icons.door_front_door_rounded, onTap: () => _pass(v)),
             const SizedBox(height: 6),
@@ -90,10 +91,20 @@ class _GuestPageState extends State<GuestPage> {
         const SizedBox(height: 18),
         if (_print) PrintOut(child: VisitorSlip(v)) else SlipHero(id: '${LinkKind.visitor}-${v.id}', child: VisitorSlip(v)),
         const SizedBox(height: 14),
+        if (v.status == VisitorStatus.expected && v.asked && v.welcome == null)
+          if (Cast.byRole.entries.where((e) => e.value == v.hostId).firstOrNull case final answers?) ...[
+            Handoff(to: answers.key, doing: 'to say yes or no', link: AppLink(LinkKind.visitor, v.id)),
+            const SizedBox(height: 14),
+          ],
         CampusRow(
           leading: FaceAvatar.of(host),
           title: host.styled,
-          sub: v.status == VisitorStatus.expected ? 'Expects them ${Fmt.dayTimeIn(v.expectedAt, now)}' : 'Is meeting them',
+          sub: switch (v.status) {
+            VisitorStatus.expected when v.asked => switch (v.welcome) { null => 'Has not answered yet', true => 'Says yes, let them in', false => 'Says no, turn them away' },
+            VisitorStatus.expected => 'Expects them ${Fmt.dayTimeIn(v.expectedAt, now)}',
+            VisitorStatus.inside => 'Is meeting them',
+            _ => 'Has been told',
+          },
           trailing: RoundButton(Icons.call_rounded, label: 'Call ${host.name}', onTap: () => context.call(host)),
           onTap: () => context.showPerson(host),
         ),

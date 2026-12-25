@@ -28,7 +28,7 @@ class _PostWorkFormState extends State<PostWorkForm> {
   }
 
   String? _text(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
-  DateTime get _due => _day!.add(Duration(minutes: _time));
+  DateTime get _due => dayPlus(_day!, 0, _time);
 
   void _add(String line) => setState(() {
         final now = _brief.text.trim();
@@ -52,7 +52,7 @@ class _PostWorkFormState extends State<PostWorkForm> {
       send: 'Hand it out',
       onSend: (context) {
         final a = c.work.post(code: taught[_section]!.code, section: _section!, title: _title.text.trim(), brief: _brief.text.trim(), due: _due, points: _points!);
-        Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => WorkPage(a.id)));
+        context.goOn(AppLink(LinkKind.work, a.id), WorkPage(a.id));
       },
       ready: (context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('$count copies', style: T.title.size(23)),
@@ -92,7 +92,7 @@ class _PostWorkFormState extends State<PostWorkForm> {
           hint: past ? 'That time has passed.' : null,
           value: _day == null || past ? null : Fmt.dayTime(_due, now),
           // As far ahead as the strip shows without sliding it.
-          onTurn: () => setState(() => _day ??= dateOnly(now).add(const Duration(days: 3))),
+          onTurn: () => setState(() => _day ??= dayPlus(now, 3)),
           ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             DayStrip(first: dateOnly(now), value: _day, count: 21, onChanged: (d) => setState(() => _day = d)),
             const SizedBox(height: 14),

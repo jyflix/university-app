@@ -27,11 +27,10 @@ class _VisitFormState extends State<VisitForm> {
   /// Every half hour that is still free on that day.
   List<DateTime> _slots(bool tomorrow) {
     final now = context.campus.clock.now;
-    final day = dateOnly(now).add(Duration(days: tomorrow ? 1 : 0));
     final visits = context.campus.health.visits;
     return [
       for (var m = 9 * 60; m < 18 * 60; m += 30)
-        if (day.add(Duration(minutes: m)) case final at when at.isAfter(now.add(const Duration(minutes: 10))) && !visits.any((v) => v.at == at && v.status == VisitStatus.booked)) at,
+        if (dayPlus(now, tomorrow ? 1 : 0, m) case final at when at.isAfter(now.add(const Duration(minutes: 10))) && !visits.any((v) => v.at == at && v.status == VisitStatus.booked)) at,
     ];
   }
 
@@ -53,7 +52,7 @@ class _VisitFormState extends State<VisitForm> {
       send: 'Tear off and book',
       onSend: (context) {
         final visit = campus.health.book(personId: me.id, reason: text, at: _when!.at);
-        Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => ClinicPage(id: visit.id)));
+        context.goOn(AppLink(LinkKind.visit, visit.id), ClinicPage(id: visit.id));
       },
       ready: (context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(_when!.now ? 'Then walk over' : 'Then come at ${Fmt.time(_when!.at)}', style: T.title.size(23)),
@@ -79,7 +78,7 @@ class _VisitFormState extends State<VisitForm> {
               }),
             ),
             const SizedBox(height: 14),
-            CampusField(label: 'In your words', controller: _reason, hint: 'Since when, and what makes it worse', maxLength: 70, onChanged: (_) => setState(() => _ache = null)),
+            CampusField(label: 'In your own words', controller: _reason, hint: 'Since when, and what makes it worse', maxLength: 70, onChanged: (_) => setState(() => _ache = null)),
           ]),
         ),
         SlipStep(

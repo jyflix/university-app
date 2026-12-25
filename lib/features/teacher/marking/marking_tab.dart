@@ -1,7 +1,6 @@
 import '../../../core/core.dart';
 import 'paper_pile.dart';
 import 'post_form.dart';
-import 'work_page.dart';
 
 /// Sheets waiting for a red pen, and everything set so far.
 class MarkingTab extends StatelessWidget {
@@ -33,7 +32,7 @@ class MarkingTab extends StatelessWidget {
             sub: '${a.section}. ${work.submissions(a.id).length} of ${context.campus.people.section(a.section).length} in${_unmarked(work, a)}',
             trailing: a.due.isAfter(now) ? Pill('Due ${Fmt.dayIn(a.due, now)}', tone: a.due.difference(now).inHours < 48 ? PillTone.warn : PillTone.plain) : Text('Closed', style: T.small.tint(h.inkSoft)),
             faint: !a.due.isAfter(now) && work.unmarked(a.id).isEmpty,
-            onTap: () => context.push(WorkPage(a.id)),
+            onTap: () => context.openLink(AppLink(LinkKind.work, a.id)),
             rule: i < all.length - 1,
           ),
         const SizedBox(height: 16),
@@ -69,7 +68,7 @@ class _Desk extends StatelessWidget {
             final a = waiting[i];
             final n = work.unmarked(a.id).length;
             return Press(
-              onTap: () => context.push(WorkPage(a.id)),
+              onTap: () => context.openLink(AppLink(LinkKind.work, a.id)),
               give: .96,
               child: SizedBox(
                 width: 158 * (MediaQuery.textScalerOf(context).scale(10) / 10).clamp(1, 1.3),
