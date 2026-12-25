@@ -1,7 +1,11 @@
+import 'dart:ui' show PointerDeviceKind;
+
+import 'package:campus/app/app.dart';
 import 'package:campus/core/core.dart';
 import 'package:campus/core/motion/touch_room.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/shots.dart';
 import '../support/stage.dart';
 
 /// A finger is wider than a small button.
@@ -54,6 +58,21 @@ void main() {
     );
     await tester.tapAt(tester.getCenter(find.byType(Press)) + const Offset(16, 0));
     expect(taps, 0);
+  });
+
+  testWidgets('a mouse pulls a page the way a finger does', (tester) async {
+    usePhone(tester);
+    final t = testCampus(role: Role.student);
+    await tester.pumpWidget(CampusApp(campus: t.campus, session: t.session, alive: false));
+    await settle(tester);
+    final page = tester.state<ScrollableState>(find.byType(Scrollable).hitTestable().first).position;
+    final mouse = await tester.startGesture(const Offset(300, 640), kind: PointerDeviceKind.mouse);
+    for (var i = 0; i < 10; i++) {
+      await mouse.moveBy(const Offset(0, -20));
+    }
+    await mouse.up();
+    await settle(tester);
+    expect(page.pixels, greaterThan(100));
   });
 
   testWidgets('screen readers hear about the room there is', (tester) async {

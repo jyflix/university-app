@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import '../core/core.dart';
 import '../core/motion/touch_room.dart';
 import '../features/shared/me/emergency.dart';
@@ -30,6 +32,9 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
   final _emergency = GlobalKey<EmergencyHostState>();
   late final _live = LiveCampus(widget.campus, widget.session);
   late final _over = _OverTheTabs(_turnDay);
+
+  /// A mouse beside a tablet pulls pages the way a finger does.
+  static final _pull = const MaterialScrollBehavior().copyWith(dragDevices: PointerDeviceKind.values.toSet());
 
   /// Kept, because a theme that is made again counts as another one, and then
   /// everything on screen is built again.
@@ -191,6 +196,7 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
             themeMode: session.look,
             // A new role comes behind the curtain, a new look with [Dissolve].
             themeAnimationStyle: AnimationStyle.noAnimation,
+            scrollBehavior: _pull,
             home: const _Root(),
             builder: (context, page) {
               final media = MediaQuery.of(context);
