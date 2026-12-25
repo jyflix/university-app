@@ -19,7 +19,7 @@ void pinSpecial(BuildContext context, Dish d) {
   final campus = context.campus;
   final me = context.me.id;
   if (specialNow(campus.board, campus.canteen, me, campus.clock.now) case (final n, _)?) campus.board.removeNotice(n.id);
-  campus.board.post(title: '$_head${d.name}', body: '${d.note}. ${Fmt.rupees(d.price)} at the ${University.canteen} until it runs out.', byId: me, kind: NoticeKind.general, pinned: true, deed: 'Order food');
+  campus.board.post(title: '$_head${d.name}', body: '${d.note}. ${Fmt.rupees(d.price)} at the ${University.canteen} until it runs out.', byId: me, kind: NoticeKind.general, audience: Role.values.toSet()..remove(Role.guardian), pinned: true, deed: 'Order food');
   say(context, '${d.name} is on the notice board', icon: Icons.push_pin_rounded);
 }
 

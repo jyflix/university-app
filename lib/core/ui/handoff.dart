@@ -43,7 +43,7 @@ class Handoff extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                EvenText('Waiting for ${person.styled} $doing', style: T.small.weight(560).tint(h.ink)),
+                EvenText('Waiting for ${person.styled.replaceAll(' ', '\u00A0')} $doing', style: T.small.weight(560).tint(h.ink)),
                 const SizedBox(height: 2),
                 Text('Open as ${to.label.toLowerCase()}', style: T.label.tint(h.bloomText)),
               ]),

@@ -111,6 +111,9 @@ class JobStore extends CampusStore {
   List<Job> withStatus(JobStatus s) => [for (final j in all) if (j.status == s) j];
   List<Job> get openJobs => [for (final j in all) if (j.open) j];
 
+  /// `Urgent: leaking tap`.
+  static String _named(Job j) => j.urgent ? 'Urgent: ${Fmt.inside(j.title)}' : j.title;
+
   Job raise({
     required JobKind kind,
     required String title,
@@ -133,7 +136,7 @@ class JobStore extends CampusStore {
     );
     all.insert(0, j);
     campus.inbox.sendRole(Role.warden,
-        glyph: InboxGlyph.job, title: '${urgent ? 'Urgent: ' : ''}$title, $place', body: detail, link: AppLink(LinkKind.job, j.id));
+        glyph: InboxGlyph.job, title: '${_named(j)}, $place', body: 'From ${campus.people.byId(by).name}.${detail.isEmpty ? '' : ' $detail'}', link: AppLink(LinkKind.job, j.id));
     commit();
     return j;
   }
@@ -149,7 +152,7 @@ class JobStore extends CampusStore {
     if (before != null && before != personId) {
       campus.inbox.send(to: before, glyph: InboxGlyph.job, title: '${j.title} is off your list', body: '${campus.people.byId(personId).first} has the card now.', link: link);
     }
-    campus.inbox.send(to: personId, glyph: InboxGlyph.job, title: j.urgent ? 'Urgent: ${j.title}' : j.title, body: j.place, link: link);
+    campus.inbox.send(to: personId, glyph: InboxGlyph.job, title: _named(j), body: j.place, link: link);
     _give(j, personId);
   }
 
@@ -193,7 +196,7 @@ class JobStore extends CampusStore {
     campus.inbox.send(
         to: j.raisedBy,
         glyph: InboxGlyph.job,
-        title: '${j.title} is fixed',
+        title: 'Fixed: ${Fmt.inside(j.title)}',
         body: 'Tell us how it went.',
         link: AppLink(LinkKind.job, id));
     commit();
@@ -211,7 +214,7 @@ class JobStore extends CampusStore {
       campus.inbox.send(
           to: j.assigneeId!,
           glyph: InboxGlyph.job,
-          title: '${j.title}: it works again',
+          title: 'It works again: ${Fmt.inside(j.title)}',
           body: '${campus.people.byId(j.raisedBy).first} gave it $rating ${rating == 1 ? 'petal' : 'petals'} out of 5.',
           link: AppLink(LinkKind.job, id));
     }
@@ -232,7 +235,7 @@ class JobStore extends CampusStore {
       campus.inbox.send(
           to: j.assigneeId!,
           glyph: InboxGlyph.job,
-          title: '${j.title}, still broken',
+          title: 'Still broken: ${Fmt.inside(j.title)}',
           body: '${campus.people.byId(j.raisedBy).first} tried it in ${j.place}.',
           link: AppLink(LinkKind.job, id));
     }
@@ -242,11 +245,6 @@ class JobStore extends CampusStore {
   void restock(String part, int n) {
     parts[part] = (parts[part] ?? 0) + n;
     commit();
-  }
-
-  double get averageRating {
-    final rated = [for (final j in all) if (j.rating != null) j.rating!];
-    return rated.isEmpty ? 0 : rated.reduce((a, b) => a + b) / rated.length;
   }
 
   @override

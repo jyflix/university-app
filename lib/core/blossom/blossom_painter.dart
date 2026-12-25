@@ -15,7 +15,6 @@ class BlossomPainter extends CustomPainter {
     this.open = 1,
     this.spin = 0,
     this.shade = true,
-    super.repaint,
   });
 
   final BlossomSpec spec;

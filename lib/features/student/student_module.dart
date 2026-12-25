@@ -14,7 +14,6 @@ import 'study/study.dart';
 import 'today/today_page.dart';
 
 final studentModule = RoleModule(
-  role: Role.student,
   tabs: [
     RoleTab(label: 'Today', icon: Icons.wb_sunny_outlined, activeIcon: Icons.wb_sunny_rounded, builder: (_) => const TodayPage()),
     RoleTab(label: 'Study', icon: Icons.menu_book_outlined, activeIcon: Icons.menu_book_rounded, builder: (_) => const StudyTab()),

@@ -7,8 +7,8 @@ import '../design/hues.dart';
 import '../design/type.dart';
 import '../fmt.dart';
 import '../motion/motion.dart';
-import 'marks.dart';
 import 'slip.dart';
+import 'stamps.dart';
 
 /// An assignment on paper: the task, what was handed in, and the red pen of
 /// whoever marked it.

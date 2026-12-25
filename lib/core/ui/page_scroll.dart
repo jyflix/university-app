@@ -30,6 +30,15 @@ class PageScroll extends ScrollController with WidgetsBindingObserver {
     if (!hasClients) WidgetsBinding.instance.removeObserver(this);
   }
 
+  /// Keeps the lower end in sight from the next frame on, as long as [comesOut]
+  /// says that more paper is coming out there.
+  void follow(bool Function() comesOut) => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!comesOut() || !hasClients) return;
+        final p = position;
+        if (p.pixels < p.maxScrollExtent) jumpTo(p.pixels + (p.maxScrollExtent - p.pixels) * .14);
+        follow(comesOut);
+      });
+
   @override
   void handleStatusBarTap() {
     for (final page in positions) {

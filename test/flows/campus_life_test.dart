@@ -160,7 +160,7 @@ void main() {
 
     await j.become(Role.facilities);
     expect(j.badge('Jobs'), 4);
-    await j.mail('Urgent: Leaking tap');
+    await j.mail('Urgent: leaking tap');
     await j.tap('Start');
     await j.tap(find.bySemanticsLabel('One more Tap washer'));
     await j.tap('New washer.');
@@ -185,7 +185,7 @@ void main() {
 
     await j.become(Role.facilities);
     expect(j.badge('Jobs'), 3);
-    await j.mail('Leaking tap: it works again');
+    await j.mail('It works again: leaking tap');
     j.sees('5 petals out of 5 from Ira');
     await j.home();
     await j.tab('Store');

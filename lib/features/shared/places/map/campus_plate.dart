@@ -22,7 +22,6 @@ class CampusPlate {
   CampusLife? _life;
   int _minute = -1;
 
-  CampusLife? get life => _life;
   SkyTone get tone => _tone;
 
   static ui.Picture _record(SkyTone tone, void Function(IsoBrush b) paint) {

@@ -52,20 +52,31 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
     _fly.addListener(() => _at.value = Offset.lerp(_let, _toss, Curves.easeOut.transform(_fly.value))!);
   }
 
-  /// While the pen is at work, sheets are taken back and new ones come in.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _sort();
+  }
+
+  /// While the pen is at work, sheets are taken back and new ones come in. The
+  /// one on top does not vanish: whoever wrote it pulls it away.
+  void _sort() {
     if (_busy) return;
     final top = _queue.firstOrNull;
-    _queue.removeWhere((s) => _work.submission(_a.id, s.studentId) != s);
+    bool isGone(Submission s) => _work.submission(_a.id, s.studentId) != s;
+    _queue.removeWhere((s) => s != top && isGone(s));
     if (widget.only == null) _queue.addAll([for (final s in _work.unmarked(_a.id)) if (!_queue.contains(s)) s]);
-    if (top == null || _queue.firstOrNull == top) return;
-    _wipe();
-    afterFrame(this, () {
-      _at.value = Offset.zero;
-      say(context, '${context.campus.people.byId(top.studentId).first} took the sheet back', icon: Icons.undo_rounded);
-    });
+    if (top == null || !isGone(top)) return;
+    _busy = true;
+    afterFrame(this, _pulled);
+  }
+
+  Future<void> _pulled() async {
+    _back.stop();
+    Buzz.tap(context);
+    say(context, '${context.campus.people.byId(_queue.first.studentId).first} took the sheet back', icon: Icons.undo_rounded);
+    await _throwTo(Offset(_at.value.dx, -MediaQuery.sizeOf(context).height), Offset.zero);
+    if (mounted) _next(() => _queue.removeAt(0));
   }
 
   /// Nothing is written on the top sheet yet.
@@ -141,7 +152,10 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
       if (ModalRoute.isCurrentOf(context) ?? false) Navigator.of(context).pop();
       return;
     }
-    _next(() => _done.add(_queue.removeAt(0)));
+    _next(() {
+      // Unless it was taken back in the air.
+      if (_queue.removeAt(0) case final s when s.marked) _done.add(s);
+    });
     if (_queue.isNotEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) PetalBurst.fire(context, RoleLook.of(Role.teacher).flower);
@@ -180,6 +194,7 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
       change();
       _busy = false;
       _wipe();
+      _sort();
     });
   }
 
@@ -222,7 +237,8 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
     final people = context.campus.people;
     final width = MediaQuery.sizeOf(context).width;
     final at = _at.value;
-    final gone = (at.dx.abs() / (width * .7)).clamp(0.0, 1.0);
+    // The others move up as it leaves, to a side or, pulled away, to the top.
+    final gone = math.max(at.dx.abs() / (width * .7), _busy ? -at.dy / width : 0).clamp(0.0, 1.0).toDouble();
     final turn = (at.dx / width * .34).clamp(-.5, .5);
     Widget sheet(int i, {bool top = false}) {
       final s = _queue[i];

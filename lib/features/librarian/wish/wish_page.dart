@@ -85,8 +85,6 @@ class _WishPageState extends State<WishPage> {
   late final BookWish? _wish = context.campus.library.wish(widget.id);
   Book? _got;
 
-  static const _reasons = ['The budget for this year is spent.', 'It is out of print.', 'We have one much like it on the shelf.'];
-
   Future<void> _get(BookWish w) async {
     final library = context.campus.library;
     final draft = await context.push<BookDraft>(AddBookPage(title: w.title, author: w.author));
@@ -99,13 +97,11 @@ class _WishPageState extends State<WishPage> {
 
   Future<void> _no(BookWish w, Person who) async {
     final library = context.campus.library;
-    final why = await showCampusSheet<String>(
+    final why = await askWhy(
       context,
       title: 'Why not this one?',
       lead: '${who.first} reads your answer.',
-      builder: (sheet) => Column(children: [
-        for (final (i, r) in _reasons.indexed) CampusRow(title: r, trailing: Icon(Icons.send_rounded, size: 20, color: sheet.hues.bloomText), onTap: () => Navigator.pop(sheet, r), rule: i < _reasons.length - 1),
-      ]),
+      usual: const ['The budget for this year is spent.', 'It is out of print.', 'We have one much like it on the shelf.'],
     );
     if (why != null) library.turnDown(w.id, why);
   }

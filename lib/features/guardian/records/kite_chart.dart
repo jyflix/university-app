@@ -8,8 +8,11 @@ import '../kite/ward_day.dart';
 /// Attendance as a row of small kites, one per course, against the line that
 /// decides who may sit the exam. Slide a finger along to read any of them.
 class KiteChart extends StatefulWidget {
-  const KiteChart(this.studentId, {super.key});
+  const KiteChart(this.studentId, {super.key, this.sky = 150});
   final String studentId;
+
+  /// How high the kites can fly.
+  final double sky;
 
   @override
   State<KiteChart> createState() => _KiteChartState();
@@ -67,8 +70,8 @@ class _KiteChartState extends State<KiteChart> with SingleTickerProviderStateMix
               child: AnimatedBuilder(
                 animation: _rise,
                 builder: (_, _) => CustomPaint(
-                  size: Size(box.maxWidth, 150 + scaler.scale(18)),
-                  painter: _ChartPainter(rates: [for (final e in tallies) e.value.rate], on: on, t: _rise.value, hues: h, scaler: scaler),
+                  size: Size(box.maxWidth, widget.sky + scaler.scale(18)),
+                  painter: _ChartPainter(rates: [for (final e in tallies) e.value.rate], on: on, t: _rise.value, r: widget.sky * .113, hues: h, scaler: scaler),
                 ),
               ),
             ),
@@ -96,10 +99,13 @@ String standing(Tally t, String name) {
 }
 
 class _ChartPainter extends CustomPainter {
-  _ChartPainter({required this.rates, required this.on, required this.t, required this.hues, required this.scaler});
+  _ChartPainter({required this.rates, required this.on, required this.t, required this.r, required this.hues, required this.scaler});
   final List<double> rates;
   final int on;
   final double t;
+
+  /// Half a kite.
+  final double r;
   final Hues hues;
   final TextScaler scaler;
 
@@ -113,7 +119,6 @@ class _ChartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const r = 17.0;
     final top = r + scaler.scale(19), ground = size.height - 5;
     double y(double rate) => ground - 14 - (ground - 14 - top) * ((rate - _floor) / (1 - _floor)).clamp(0, 1);
     final slot = (size.width - gutter) / rates.length;
@@ -149,12 +154,12 @@ class _ChartPainter extends CustomPainter {
         ..save()
         ..translate(at.dx, at.dy)
         ..rotate(-.16);
-      const half = r * .92;
+      final half = r * .92;
       final p = Paint();
       canvas
-        ..drawPath(Path()..addPolygon(const [Offset(0, r * .7), Offset(-r * .3, r * 1.3), Offset(r * .3, r * 1.3)], true), p..color = Color.lerp(sail, hues.ink, .18)!)
-        ..drawPath(Path()..addPolygon(const [Offset(0, -r), Offset(-half, 0), Offset(0, r), Offset(half, 0)], true), p..color = sail)
-        ..drawPath(Path()..addPolygon(const [Offset(0, -r), Offset(half, 0), Offset(0, r)], true), p..color = Color.lerp(sail, hues.ink, .1)!)
+        ..drawPath(Path()..addPolygon([Offset(0, r * .7), Offset(-r * .3, r * 1.3), Offset(r * .3, r * 1.3)], true), p..color = Color.lerp(sail, hues.ink, .18)!)
+        ..drawPath(Path()..addPolygon([Offset(0, -r), Offset(-half, 0), Offset(0, r), Offset(half, 0)], true), p..color = sail)
+        ..drawPath(Path()..addPolygon([Offset(0, -r), Offset(half, 0), Offset(0, r)], true), p..color = Color.lerp(sail, hues.ink, .1)!)
         ..restore();
       if (picked) {
         final l = _text(Fmt.percent(rate), T.figureSmall.weight(740).tint(hues.ink));
@@ -169,5 +174,5 @@ class _ChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ChartPainter old) => old.t != t || old.on != on || !listEquals(old.rates, rates) || old.hues != hues;
+  bool shouldRepaint(_ChartPainter old) => old.t != t || old.on != on || old.r != r || !listEquals(old.rates, rates) || old.hues != hues;
 }

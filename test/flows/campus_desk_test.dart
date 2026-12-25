@@ -53,7 +53,26 @@ void main() {
     j.sees('This notice is no longer on the board.');
   });
 
-  testWidgets('a poster goes up, a ticket is torn at the door, and an event is called off', (tester) async {
+  testWidgets('a ticket is taken on the day and torn at the door', (tester) async {
+    final j = await Journey.begin(tester, Role.student, at: DateTime(2026, 7, 14, 16, 40));
+    await j.lookUp('See what is on');
+    await j.tap(find.widgetWithText(CampusRow, 'Guest lecture: how compilers think'));
+    await j.tap('I am going', then: 2600);
+    j.sees('Give the ticket back');
+    await j.handOver(Role.security);
+    await j.tap('Check the tickets');
+    j.sees('of 1 is in. The other 73 have paper tickets.');
+    await j.tap('Tear off the stub', then: 2200);
+    j
+      ..sees('Everyone is in')
+      ..sees('Inside')
+      ..misses('Tear off the stub');
+    await j.become(Role.student);
+    await j.mail('You are in');
+    j.misses('Give the ticket back');
+  });
+
+  testWidgets('a poster goes up, somebody takes a ticket, and the event is called off', (tester) async {
     final j = await Journey.begin(tester, Role.teacher, at: DateTime(2026, 7, 14, 16, 40));
     await j.lookUp('Put up a poster');
     await j.type('Sitar on the lawn');
@@ -71,24 +90,6 @@ void main() {
     await j.mail('Sitar on the lawn');
     await j.tap('I am going', then: 2600);
     j.sees('Give the ticket back');
-
-    // Today there is a lecture, and Harpreet stands at its door.
-    await j.back();
-    await j.home();
-    await j.lookUp('See what is on');
-    await j.tap(find.widgetWithText(CampusRow, 'Guest lecture: how compilers think'));
-    await j.tap('I am going', then: 2600);
-    await j.handOver(Role.security);
-    await j.tap('Check the tickets');
-    j.sees('of 1 is in. The other 73 have paper tickets.');
-    await j.tap('Tear off the stub', then: 2200);
-    j
-      ..sees('Everyone is in')
-      ..sees('Inside')
-      ..misses('Tear off the stub');
-    await j.become(Role.student);
-    await j.mail('You are in');
-    j.misses('Give the ticket back');
 
     await j.become(Role.teacher);
     await j.lookUp('See what is on');
@@ -249,6 +250,6 @@ void main() {
     j.misses('Enrol Varun');
     await j.become(Role.admin);
     await j.mail('Varun Nambiar declined the offer');
-    j.sees('Declined the offer. The pot stays empty.');
+    j.sees('Declined the offer.');
   });
 }

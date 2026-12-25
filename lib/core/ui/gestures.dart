@@ -4,7 +4,6 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../blossom/blossom.dart';
-import '../design/hues.dart';
 import '../design/role_look.dart';
 import '../design/theme.dart';
 import '../design/type.dart';
@@ -125,16 +124,12 @@ class _FillPainter extends CustomPainter {
 /// Drag the knob across to do it. For actions with a physical counterpart,
 /// such as opening a barrier or starting a bus.
 class SlideToAct extends StatefulWidget {
-  const SlideToAct({super.key, required this.label, required this.onDone, this.icon = Icons.arrow_forward_rounded, this.color, this.ink, this.track, this.enabled = true, this.reset = true, this.busy = false});
+  const SlideToAct({super.key, required this.label, required this.onDone, this.icon = Icons.arrow_forward_rounded, this.color, this.ink, this.reset = true, this.busy = false});
   final String label;
   final VoidCallback onDone;
   final IconData icon;
   final Color? color;
   final Color? ink;
-
-  /// The groove, when it lies on something that does not follow the theme.
-  final Color? track;
-  final bool enabled;
 
   /// Springs back afterwards, ready for the next one.
   final bool reset;
@@ -189,28 +184,27 @@ class _SlideToActState extends State<SlideToAct> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final h = context.hues;
-    final fill = widget.enabled ? widget.color ?? h.bloom : h.well;
-    final ink = widget.enabled ? widget.ink ?? h.onBloom : h.inkFaint;
+    final fill = widget.color ?? h.bloom, ink = widget.ink ?? h.onBloom;
     final flower = widget.busy && context.session.role != null ? RoleLook.of(context.session.role!).flower : null;
     return Semantics(
       button: true,
-      enabled: widget.enabled && !widget.busy,
+      enabled: !widget.busy,
       label: widget.label,
-      onTap: widget.enabled && !widget.busy ? _finish : null,
+      onTap: widget.busy ? null : _finish,
       child: ExcludeSemantics(
         child: LayoutBuilder(builder: (context, box) {
           final run = box.maxWidth - _knob - 10;
           return GestureDetector(
-            onHorizontalDragUpdate: widget.enabled && !_done ? (d) => _c.value += d.delta.dx / run : null,
-            onHorizontalDragEnd: widget.enabled && !_done
-                ? (d) {
+            onHorizontalDragUpdate: _done ? null : (d) => _c.value += d.delta.dx / run,
+            onHorizontalDragEnd: _done
+                ? null
+                : (d) {
                     if (_c.value > .82 || (d.primaryVelocity ?? 0) > 900 && _c.value > .35) {
                       _c.animateTo(1, duration: const Duration(milliseconds: 120)).whenComplete(_finish);
                     } else {
                       _c.animateBack(0, duration: const Duration(milliseconds: 420), curve: Moves.spring);
                     }
-                  }
-                : null,
+                  },
             child: AnimatedBuilder(
               animation: _c,
               builder: (context, _) {
@@ -218,13 +212,13 @@ class _SlideToActState extends State<SlideToAct> with SingleTickerProviderStateM
                 return Container(
                   width: double.infinity,
                   height: _knob + 10,
-                  decoration: ShapeDecoration(color: widget.track == null ? Color.alphaBlend(fill.withValues(alpha: widget.enabled ? .16 + .84 * t : 1), h.paper) : Color.lerp(widget.track, fill, t), shape: Corners.soft(21)),
+                  decoration: ShapeDecoration(color: Color.alphaBlend(fill.withValues(alpha: .16 + .84 * t), h.paper), shape: Corners.soft(21)),
                   child: Stack(alignment: Alignment.center, children: [
                     Padding(
                       padding: const EdgeInsets.only(left: _knob, right: 14),
                       child: Opacity(
                         opacity: (1 - t * 1.7).clamp(0, 1),
-                        child: Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.size(16.5).tint(widget.track != null ? Hues.on(widget.track!) : (widget.enabled ? h.ink : h.inkFaint))),
+                        child: Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.size(16.5).tint(h.ink)),
                       ),
                     ),
                     if (widget.busy)
@@ -275,8 +269,8 @@ class EagerDrag extends StatelessWidget {
   Widget build(BuildContext context) => RawGestureDetector(
         behavior: HitTestBehavior.opaque,
         gestures: {
-          _EagerPan: GestureRecognizerFactoryWithHandlers<_EagerPan>(
-            _EagerPan.new,
+          EagerPan: GestureRecognizerFactoryWithHandlers<EagerPan>(
+            EagerPan.new,
             (r) => r
               ..catches = catches
               ..dragStartBehavior = DragStartBehavior.down
@@ -290,7 +284,9 @@ class EagerDrag extends StatelessWidget {
       );
 }
 
-class _EagerPan extends PanGestureRecognizer {
+/// Takes a finger at once. See [EagerDrag].
+class EagerPan extends PanGestureRecognizer {
+  /// Whether it wants a finger that comes down here. All of them when null.
   bool Function(Offset at)? catches;
 
   @override
@@ -301,4 +297,10 @@ class _EagerPan extends PanGestureRecognizer {
     super.addAllowedPointer(event);
     resolve(GestureDisposition.accepted);
   }
+}
+
+/// Follows a finger that pulls down. One that goes up scrolls the page.
+class PullDown extends VerticalDragGestureRecognizer {
+  @override
+  bool hasSufficientGlobalDistanceToAccept(PointerDeviceKind pointerDeviceKind, double? deviceTouchSlop) => globalDistanceMoved > 0 && super.hasSufficientGlobalDistanceToAccept(pointerDeviceKind, deviceTouchSlop);
 }

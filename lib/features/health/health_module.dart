@@ -7,7 +7,6 @@ import 'visit/visit_page.dart';
 /// Neem House: the room with its queue outside, the notes, and the medicine
 /// shelf.
 final healthModule = RoleModule(
-  role: Role.health,
   tabs: [
     RoleTab(
       label: 'Queue',

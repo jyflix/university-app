@@ -54,19 +54,15 @@ class OfferSealPage extends StatelessWidget {
 
   Future<void> _ask(BuildContext context, Applicant a) async {
     final desk = context.campus.people.persona(Role.admissions).first;
-    final why = await showCampusSheet<String>(
+    final why = await askWhy(
       context,
       title: 'What is missing?',
       lead: '$desk reads it in the file, and signs again when it is settled.',
-      builder: (sheet) => Column(children: [
-        for (final (i, w) in _whys.indexed) CampusRow(title: w, pad: 19, rule: i < _whys.length - 1, trailing: Icon(Icons.chevron_right_rounded, color: sheet.hues.inkFaint), onTap: () => Navigator.pop(sheet, w)),
-      ]),
+      usual: const ['How did the interview go?', 'The score is low, tell me why', 'We have more offers out than seats', 'A paper does not look right'],
     );
     if (why == null || !context.mounted) return;
     context.campus.admissions.returnOffer(a.id, why);
     Buzz.tap(context);
     say(context, '$desk has it back', icon: Icons.reply_rounded);
   }
-
-  static const _whys = ['How did the interview go?', 'The score is low, tell me why', 'We have more offers out than seats', 'A paper does not look right'];
 }

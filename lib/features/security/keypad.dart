@@ -50,11 +50,8 @@ class Keypad extends StatelessWidget {
 
 /// Four places for four digits. They shake their heads at a wrong code.
 class DigitBoxes extends StatefulWidget {
-  const DigitBoxes(this.text, {super.key, this.good = false});
+  const DigitBoxes(this.text, {super.key});
   final String text;
-
-  /// The code was right.
-  final bool good;
 
   @override
   State<DigitBoxes> createState() => DigitBoxesState();
@@ -96,8 +93,8 @@ class DigitBoxesState extends State<DigitBoxes> with SingleTickerProviderStateMi
                     height: high,
                     alignment: Alignment.center,
                     decoration: ShapeDecoration(
-                      color: widget.good ? h.goodWash : (i < widget.text.length ? h.bloomWash : h.paper),
-                      shape: Corners.soft(18, BorderSide(color: widget.good ? h.good : (i == widget.text.length ? h.bloom : h.line), width: i == widget.text.length ? 2.4 : 1.4)),
+                      color: i < widget.text.length ? h.bloomWash : h.paper,
+                      shape: Corners.soft(18, BorderSide(color: i == widget.text.length ? h.bloom : h.line, width: i == widget.text.length ? 2.4 : 1.4)),
                     ),
                     child: Swap(
                       up: 22,

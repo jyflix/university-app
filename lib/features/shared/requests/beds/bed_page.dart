@@ -75,20 +75,16 @@ class BedPage extends StatelessWidget {
   }
 
   Future<void> _refuse(BuildContext context, BedRequest b, Person who) async {
-    final why = await showCampusSheet<String>(
+    final why = await askWhy(
       context,
       title: 'Not this time',
       lead: '${b.from == null ? context.campus.people.persona(Role.admissions).first : who.first} will read your reason.',
-      builder: (sheet) => Column(children: [
-        for (final (i, w) in _whys.indexed) CampusRow(title: w, pad: 19, rule: i < _whys.length - 1, trailing: Icon(Icons.chevron_right_rounded, color: sheet.hues.inkFaint), onTap: () => Navigator.pop(sheet, w)),
-      ]),
+      usual: const ['Every bed is taken', 'Ask again when the semester ends', 'Come and talk to me first', 'Narmada House has a bed'],
     );
     if (why == null || !context.mounted) return;
     Buzz.thud(context);
     context.campus.hostel.refuseBed(b.id, why);
   }
-
-  static const _whys = ['Every bed is taken', 'Ask again when the semester ends', 'Come and talk to me first', 'Narmada House has a bed'];
 }
 
 /// Every free bed in the house, to give one to [person].

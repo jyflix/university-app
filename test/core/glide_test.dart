@@ -204,21 +204,35 @@ void main() {
     }
   });
 
-  testWidgets('what is taken somewhere else leaves nothing behind', (tester) async {
-    final row = GlobalKey();
-    Future<void> put({required bool first}) => tester.pumpWidget(Directionality(
+  group('what is taken somewhere else', () {
+    final row = GlobalKey(), scroll = PageScroll();
+    Future<void> put(WidgetTester tester, int? part) => tester.pumpWidget(Directionality(
           textDirection: TextDirection.ltr,
           child: MediaQuery(
             data: const MediaQueryData(),
-            child: CustomScrollView(slivers: [
+            child: CustomScrollView(controller: scroll, slivers: [
               GlideList(children: [
-                for (final here in [first, !first]) Column(children: [if (here) Glide(key: row, child: const _Row('a')), const _Row('b')]),
+                for (var i = 0; i < 2; i++) Column(children: [if (part == i) Glide(key: row, child: const _Row('a')), const _Row('b')]),
+                const SizedBox(height: 700),
               ]),
             ]),
           ),
         ));
-    await put(first: true);
-    await put(first: false);
-    expect(_passing(tester), isEmpty);
+
+    testWidgets('leaves nothing behind', (tester) async {
+      await put(tester, 0);
+      await put(tester, 1);
+      expect(_passing(tester), isEmpty);
+    });
+
+    testWidgets('may go from there before anybody has seen it', (tester) async {
+      await put(tester, 0);
+      scroll.jumpTo(200);
+      await tester.pump(_frame);
+      await put(tester, 1);
+      await put(tester, null);
+      expect(tester.takeException(), isNull);
+      expect(_passing(tester), isEmpty);
+    });
   });
 }

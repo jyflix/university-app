@@ -39,15 +39,16 @@ class _MailRowState extends State<MailRow> with TickerProviderStateMixin {
       _paper.value = widget.read ? 0 : 1;
       return;
     }
-    // Marks fall in the order they stand on the screen.
-    final box = context.findRenderObject() as RenderBox?;
-    final y = box != null && box.hasSize ? box.localToGlobal(Offset.zero).dy : 0.0;
-    final wait = _past ? 0 : (y.clamp(0, 900) * .5).round();
-    Future<void>.delayed(Duration(milliseconds: wait), () {
-      final mark = _mark.currentContext;
-      if (!mounted || mark == null || !mark.mounted) return;
-      PetalFall.drop(mark);
-      _paper.reverse();
+    // Marks fall in the order they stand on the screen, which is known once this
+    // frame is laid out.
+    afterFrame(this, () {
+      final y = (context.findRenderObject()! as RenderBox).localToGlobal(Offset.zero).dy;
+      Future<void>.delayed(Duration(milliseconds: _past ? 0 : (y.clamp(0, 900) * .5).round()), () {
+        final mark = _mark.currentContext;
+        if (!mounted || mark == null || !mark.mounted) return;
+        PetalFall.drop(mark);
+        _paper.reverse();
+      });
     });
   }
 
@@ -70,7 +71,9 @@ class _MailRowState extends State<MailRow> with TickerProviderStateMixin {
   }
 
   void _drop(DragEndDetails d) {
-    if (_past && !widget.read) {
+    // Its mark falls at once then.
+    final read = _past && !widget.read;
+    if (read) {
       Buzz.tap(context);
       widget.onRead();
     }
@@ -79,7 +82,7 @@ class _MailRowState extends State<MailRow> with TickerProviderStateMixin {
     } else {
       _slide.animateWith(SpringSimulation(SpringDescription.withDurationAndBounce(duration: const Duration(milliseconds: 420), bounce: .18), _slide.value, 0, d.primaryVelocity ?? 0, snapToEnd: true));
     }
-    _past = false;
+    _past = read;
   }
 
   /// The page opens before the message counts as read: that way it knows that

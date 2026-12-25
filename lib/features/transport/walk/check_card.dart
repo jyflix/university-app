@@ -54,8 +54,8 @@ class CheckCard extends StatelessWidget {
       title: 'What is wrong with it?',
       lead: 'This asks for a repair. The bus stays here until it is done.',
       builder: (sheet) => Column(children: [
-        for (final (i, f) in check.faults.indexed)
-          CampusRow(title: f, pad: 19, rule: i < check.faults.length - 1, trailing: Icon(Icons.chevron_right_rounded, color: sheet.hues.inkFaint), onTap: () => Navigator.pop(sheet, f)),
+        for (final (i, (said, title)) in check.faults.indexed)
+          CampusRow(title: said, pad: 19, rule: i < check.faults.length - 1, trailing: Icon(Icons.chevron_right_rounded, color: sheet.hues.inkFaint), onTap: () => Navigator.pop(sheet, title)),
       ]),
     );
     if (fault != null) onWrong(fault);

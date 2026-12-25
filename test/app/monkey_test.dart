@@ -147,7 +147,7 @@ class _Monkey {
         return 'held ${_at(at)}';
       case < 88:
         final mid = _screen.center(Offset.zero);
-        final a = await tester.startGesture(mid - const Offset(40, 0), pointer: 71), b = await tester.startGesture(mid + const Offset(40, 0), pointer: 72);
+        final a = await tester.startGesture(mid - const Offset(40, 0)), b = await tester.startGesture(mid + const Offset(40, 0));
         final by = Offset(_n(200) - 60, 0);
         await a.moveBy(-by / 2);
         await b.moveBy(by / 2);

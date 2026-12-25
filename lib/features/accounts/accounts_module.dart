@@ -8,7 +8,6 @@ import 'today/today_page.dart';
 /// The accounts office: a jar that fills with the fees of the term, and the
 /// ledger of every bill.
 final accountsModule = RoleModule(
-  role: Role.accounts,
   tabs: [
     RoleTab(
       label: 'Today',

@@ -125,7 +125,7 @@ class _CampusButtonState extends State<CampusButton> {
 
 /// A round button with only an icon. [label] is what a screen reader says.
 class RoundButton extends StatelessWidget {
-  const RoundButton(this.icon, {super.key, required this.label, required this.onTap, this.fill, this.ink, this.size = 44, this.badge = 0, this.selected});
+  const RoundButton(this.icon, {super.key, required this.label, required this.onTap, this.fill, this.ink, this.size = 44, this.badge = 0});
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
@@ -135,7 +135,6 @@ class RoundButton extends StatelessWidget {
 
   /// Shows a count when above zero.
   final int badge;
-  final bool? selected;
 
   @override
   Widget build(BuildContext context) {
@@ -144,7 +143,6 @@ class RoundButton extends StatelessWidget {
       onTap: onTap,
       give: .88,
       label: badge > 0 ? '$label, $badge new' : label,
-      selected: selected,
       child: Stack(clipBehavior: Clip.none, children: [
         AnimatedContainer(
           duration: const Duration(milliseconds: 200),

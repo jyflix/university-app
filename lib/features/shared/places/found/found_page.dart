@@ -73,7 +73,7 @@ class FoundPage extends StatelessWidget {
                   Text(mine ? 'It is back with you.' : 'It is back with its owner.', style: T.lead)
                 else if (_standing(context, item, owner) case final line? when !asks)
                   Text(line, style: T.body.tint(h.inkSoft)),
-                if (mine && !item.returned) ...[
+                if (!item.returned && (mine || owner != null && finder.id == me.id)) ...[
                   const SizedBox(height: 16),
                   Handoff(to: Role.security, doing: 'to hand it back', link: AppLink(LinkKind.found, id)),
                 ],

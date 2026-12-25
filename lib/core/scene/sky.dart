@@ -67,7 +67,6 @@ class SkyTone {
 
   /// Reads at the upper edge, where the buttons are.
   Color get barInk => inkOver(.15, .4);
-  Color get inkSoft => ink.withValues(alpha: .82);
   bool get darkSky => top.computeLuminance() <= .19;
 
   /// How something of this [color] looks in the present light. At sunrise and

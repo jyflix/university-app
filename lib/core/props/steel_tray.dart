@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show listEquals;
+
 import '../core.dart';
 
 /// Paints a pressed-steel tray with sunken [compartments].
@@ -34,13 +36,5 @@ class SteelTrayPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(SteelTrayPainter old) => old.dark != dark || old.corner != corner || !_same(old.compartments, compartments);
-
-  static bool _same(List<Rect> a, List<Rect> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
-  }
+  bool shouldRepaint(SteelTrayPainter old) => old.dark != dark || old.corner != corner || !listEquals(old.compartments, compartments);
 }

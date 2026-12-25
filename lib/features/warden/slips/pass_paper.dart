@@ -24,7 +24,7 @@ class PassPaper extends StatelessWidget {
       child: ClipRect(
         child: Stack(children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+            padding: Slip.small,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SlipHead(title: 'Outpass', number: pass.code, issuer: '${University.hostel}, ${University.town}'),
               const SizedBox(height: 14),

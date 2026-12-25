@@ -93,6 +93,18 @@ void main() {
       expect(opened, [fresh.link]);
     });
 
+    testWidgets('one is read in the moment in which another lands above it', (tester) async {
+      final t = await _open(tester, const AppLink(LinkKind.inbox));
+      final inbox = t.campus.inbox, first = inbox.of(Cast.student).firstWhere((i) => !i.read);
+      inbox
+        ..send(to: Cast.student, glyph: InboxGlyph.parcel, title: 'A box from home', body: 'At the gate.')
+        ..markRead(first.id);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.takeException(), isNull);
+      await settle(tester);
+      expect(find.text('A box from home'), findsWidgets);
+    });
+
     testWidgets('a swipe reads one, the button reads the rest', (tester) async {
       final t = await _open(tester, const AppLink(LinkKind.inbox));
       final me = t.session.me.id;

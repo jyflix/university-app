@@ -84,7 +84,7 @@ void main() {
       await settle(tester);
       final job = c.jobs.all.first;
       expect(c.jobs.all.length, before + 1);
-      expect(job.title, 'Doors: sticks half way');
+      expect(job.title, 'Door sticks half way');
       expect((job.placeId, job.raisedBy, job.urgent), ('bus', Cast.driver, true));
       expect(c.transit.trip(_r).checks['Doors'], isFalse);
       expect(c.transit.checksDone(_r), isFalse);
@@ -169,6 +169,22 @@ void main() {
       await settle(tester);
       expect(find.text('Back to the bay'), findsNothing);
       expect(find.text('Walk round the bus'), findsOneWidget);
+    });
+
+    testWidgets('whoever parks a bus without having seen the last stop is told nothing false', (tester) async {
+      final c = await _open(tester, Role.transport, const TripView(_r), before: (c) {
+        _checked(c);
+        c.transit.board(_r, c.transit.riders(_r).first.id, on: true);
+        c.transit.start(_r);
+        while (c.transit.trip(_r).status == TripStatus.running) {
+          c.transit.arrive(_r);
+        }
+      });
+      await tester.tap(find.text('Park the bus'));
+      await settle(tester);
+      expect(c.transit.trip(_r).status, TripStatus.parked);
+      expect(find.text('Everyone is off'), findsOneWidget);
+      expect(find.text('Nobody rode along'), findsNothing);
     });
 
     testWidgets('without motion the bus is back at once', (tester) async {

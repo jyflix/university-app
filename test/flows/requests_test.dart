@@ -117,7 +117,7 @@ void main() {
     await settle(tester);
     await tap(tester, 'Still broken');
     expect(bad.open, isTrue);
-    expect(t.campus.inbox.of(Cast.fixer).first.title, contains('still broken'));
+    expect(t.campus.inbox.of(Cast.fixer).first.title, startsWith('Still broken: '));
     await settle(tester, const Duration(seconds: 5));
   });
 

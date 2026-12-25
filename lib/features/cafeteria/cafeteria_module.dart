@@ -10,7 +10,6 @@ import 'rail/walk_in_page.dart';
 
 /// Joseph's kitchen: the ticket rail, the chalkboard menu and the day's takings.
 final cafeteriaModule = RoleModule(
-  role: Role.cafeteria,
   tabs: [
     RoleTab(label: 'Rail', icon: Icons.receipt_long_outlined, activeIcon: Icons.receipt_long_rounded, builder: (_) => const RailPage(), badge: (context) => context.watch<CanteenStore>().withStatus(OrderStatus.placed).length),
     RoleTab(label: 'Menu', icon: Icons.restaurant_menu_outlined, activeIcon: Icons.restaurant_menu_rounded, builder: (_) => const MenuBoard()),

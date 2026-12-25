@@ -45,7 +45,10 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    if (widget.toFuel) _toPump = Timer(const Duration(milliseconds: 550), () => Scrollable.ensureVisible(_fuel.currentContext!, alignment: .4, duration: context.motion(Moves.settle), curve: Moves.ease));
+    if (!widget.toFuel) return;
+    _toPump = Timer(const Duration(milliseconds: 550), () {
+      if (_fuel.currentContext case final fuel?) unawaited(Scrollable.ensureVisible(fuel, alignment: .4, duration: context.motion(Moves.settle), curve: Moves.ease));
+    });
   }
 
   @override
@@ -182,7 +185,7 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
           label: 'The bus',
           child: Stack(fit: StackFit.expand, children: [
             Sky(hour: hour, dim: context.hues.dark ? .22 : 0, horizon: .6, peak: .05, seed: 3, clouds: 2, sun: !(hour > sunrise && hour < 9.6 || hour > 15.4 && hour < 17.9)),
-            RepaintBoundary(child: CustomPaint(painter: _YardPainter(tone, clear, _turn, hour))),
+            RepaintBoundary(child: CustomPaint(painter: _YardPainter(tone, clear, _turn))),
             LayoutBuilder(
               builder: (context, box) => AnimatedBuilder(
                 animation: _turn,
@@ -286,11 +289,10 @@ class _Done extends StatelessWidget {
 
 /// What stands around the Bus Bay. It moves the other way as you walk.
 class _YardPainter extends CustomPainter {
-  _YardPainter(this.tone, this.clear, this.turn, this.hour) : super(repaint: turn);
+  _YardPainter(this.tone, this.clear, this.turn) : super(repaint: turn);
   final SkyTone tone;
   final double clear;
   final Animation<double> turn;
-  final double hour;
 
   @override
   void paint(Canvas canvas, Size size) {

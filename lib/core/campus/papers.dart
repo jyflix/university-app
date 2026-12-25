@@ -5,14 +5,13 @@ import 'people.dart';
 import 'store.dart';
 
 enum PaperKind {
-  bonafide('Bonafide certificate', 'Proof that you study here'),
-  transcript('Transcript', 'Grades for every semester so far'),
-  idCard('New ID card', 'Lost, broken or out of date'),
-  nameChange('Name correction', 'Fix a spelling on record');
+  bonafide('Bonafide certificate'),
+  transcript('Transcript'),
+  idCard('New ID card'),
+  nameChange('Name correction');
 
-  const PaperKind(this.label, this.line);
+  const PaperKind(this.label);
   final String label;
-  final String line;
 }
 
 enum PaperStatus { asked, sealed, refused }

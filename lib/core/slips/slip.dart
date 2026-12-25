@@ -53,6 +53,9 @@ enum SlipEdge {
 
 /// A piece of coloured paper. Everything on campus that needs a decision is
 /// one of these. Text on it is always dark, in both themes.
+///
+/// Every role that touches a form of the university shows the same widget, such
+/// as an [OutpassSlip], so a mark made by one person is seen by the next.
 class Slip extends StatelessWidget {
   const Slip({super.key, required this.paper, required this.child, this.top = SlipEdge.plain, this.bottom = SlipEdge.plain, this.padding = const EdgeInsets.fromLTRB(18, 14, 18, 18), this.lift = 1, this.lines = false});
 
@@ -67,6 +70,10 @@ class Slip extends StatelessWidget {
 
   /// Faint ruled lines, like a register.
   final bool lines;
+
+  /// Room inside a small slip. The full forms start at the same corner, so the
+  /// heading stays where it is while one grows into the other.
+  static const small = EdgeInsets.fromLTRB(18, 14, 18, 16);
 
   @override
   Widget build(BuildContext context) => CustomPaint(
@@ -286,42 +293,37 @@ class SlipField extends StatelessWidget {
 }
 
 class DottedRule extends StatelessWidget {
-  const DottedRule({super.key, this.color = const Color(0x66241C30)});
-  final Color color;
+  const DottedRule({super.key});
 
   @override
-  Widget build(BuildContext context) => CustomPaint(size: const Size(double.infinity, 1.4), painter: _DotsPainter(color));
+  Widget build(BuildContext context) => const CustomPaint(size: Size(double.infinity, 1.4), painter: _DotsPainter());
 }
 
 class _DotsPainter extends CustomPainter {
-  const _DotsPainter(this.color);
-  final Color color;
+  const _DotsPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     final dots = Paint()
-      ..color = color
+      ..color = const Color(0x66241C30)
       ..strokeWidth = 1.24
       ..strokeCap = StrokeCap.round;
     canvas.drawPoints(PointMode.points, [for (var x = .7; x < size.width; x += 4) Offset(x, .7)], dots);
   }
 
   @override
-  bool shouldRepaint(_DotsPainter old) => old.color != color;
+  bool shouldRepaint(_DotsPainter old) => false;
 }
 
 /// A slip in two parts. When [torn] turns true the stub rips away and falls.
 class TearSlip extends StatefulWidget {
-  const TearSlip({super.key, required this.paper, required this.body, required this.stub, this.torn = false, this.onTorn, this.lift = 1, this.top = SlipEdge.plain, this.bodyPadding = const EdgeInsets.fromLTRB(18, 14, 18, 16), this.stubPadding = const EdgeInsets.fromLTRB(18, 14, 18, 16)});
+  const TearSlip({super.key, required this.paper, required this.body, required this.stub, this.torn = false, this.onTorn, this.top = SlipEdge.plain});
   final Paper paper;
   final Widget body;
   final Widget stub;
   final bool torn;
   final VoidCallback? onTorn;
-  final double lift;
   final SlipEdge top;
-  final EdgeInsets bodyPadding;
-  final EdgeInsets stubPadding;
 
   @override
   State<TearSlip> createState() => _TearSlipState();
@@ -363,7 +365,7 @@ class _TearSlipState extends State<TearSlip> with SingleTickerProviderStateMixin
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Slip(paper: widget.paper, top: widget.top, bottom: SlipEdge.cut, padding: widget.bodyPadding, lift: widget.lift, child: widget.body),
+              Slip(paper: widget.paper, top: widget.top, bottom: SlipEdge.cut, padding: Slip.small, child: widget.body),
               if (t < 1)
                 Opacity(
                   opacity: 1 - Curves.easeIn.transform(((t - .72) / .28).clamp(0, 1)),
@@ -372,7 +374,7 @@ class _TearSlipState extends State<TearSlip> with SingleTickerProviderStateMixin
                     child: Transform.rotate(
                       alignment: Alignment.topRight,
                       angle: -.075 * rip - .5 * fall,
-                      child: Slip(paper: widget.paper, top: SlipEdge.cut, padding: widget.stubPadding, lift: widget.lift, child: widget.stub),
+                      child: Slip(paper: widget.paper, top: SlipEdge.cut, padding: Slip.small, child: widget.stub),
                     ),
                   ),
                 ),

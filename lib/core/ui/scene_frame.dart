@@ -34,11 +34,10 @@ enum SceneEdge {
 
 /// An extra round button in the top bar of a scene.
 class SceneAction {
-  const SceneAction(this.icon, this.label, this.onTap, {this.badge = 0});
+  const SceneAction(this.icon, this.label, this.onTap);
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final int badge;
 }
 
 /// What [SceneHome] and [ScenePage] share: the picture, the list under it, and
@@ -315,7 +314,7 @@ class _BarState extends State<_Bar> {
                     ),
             ),
             for (final a in page.actions) ...[
-              RoundButton(a.icon, label: a.label, onTap: a.onTap, badge: a.badge, fill: fill, ink: ink),
+              RoundButton(a.icon, label: a.label, onTap: a.onTap, fill: fill, ink: ink),
               const SizedBox(width: 8),
             ],
             if (page.trailing != null) page.trailing!(context, fill, ink),

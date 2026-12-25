@@ -1,5 +1,6 @@
 import '../../../core/core.dart';
 import '../../shared/me/help/alert_strip.dart';
+import '../../shared/week/day_thread.dart';
 import '../living/mess/mess_time.dart';
 import '../study/work/work_list.dart' show WorkRow;
 import 'day_scene.dart';
@@ -269,7 +270,6 @@ class _ClassRow extends StatelessWidget {
     final phase = c.phase(now);
     final live = phase == SessionPhase.live;
     final over = phase == SessionPhase.after || phase == SessionPhase.cancelled;
-    final tone = c.cancelled ? h.inkFaint : h.tone(c.course.tone);
     final who = context.campus.people.byId(c.teacherId);
     return Press(
       onTap: () => context.openLink(AppLink(LinkKind.register, c.id)),
@@ -283,7 +283,7 @@ class _ClassRow extends StatelessWidget {
               child: Text(Fmt.timeShort(c.start), style: T.figureSmall.size(17).tint(over ? h.inkFaint : h.ink)),
             ),
           ),
-          SizedBox(width: 22, child: CustomPaint(painter: _ThreadPainter(tone, h.line, c.progress(now), live: live, over: over, last: last))),
+          DayThread(c, now, last: last),
           const SizedBox(width: 10),
           Expanded(
             child: Padding(
@@ -321,34 +321,6 @@ class _ClassRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The thread that ties the day together. It fills as a class goes by.
-class _ThreadPainter extends CustomPainter {
-  _ThreadPainter(this.color, this.rest, this.progress, {required this.live, required this.over, required this.last});
-  final Color color;
-  final Color rest;
-  final double progress;
-  final bool live;
-  final bool over;
-  final bool last;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const y = 24.0;
-    final x = size.width / 2;
-    final line = Paint()
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round
-      ..color = rest;
-    if (!last) canvas.drawLine(Offset(x, y), Offset(x, size.height + y), line);
-    if (live || over) canvas.drawLine(Offset(x, y), Offset(x, y + (last ? 0 : size.height * (over ? 1 : progress))), line..color = color.withValues(alpha: over ? .4 : 1));
-    if (live) canvas.drawCircle(Offset(x, y), 10, Paint()..color = color.withValues(alpha: .25));
-    canvas.drawCircle(Offset(x, y), 6, Paint()..color = over ? Color.lerp(rest, color, .5)! : color);
-  }
-
-  @override
-  bool shouldRepaint(_ThreadPainter old) => old.progress != progress || old.color != color || old.live != live || old.over != over || old.last != last;
 }
 
 /// Work that is due today or tomorrow, or was. The rest waits under Study.

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:campus/app/app.dart';
+import 'package:campus/app/curtain.dart';
 import 'package:campus/core/core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -47,10 +48,10 @@ class Journey {
   Person get me => session.me;
 
   /// Lets the app run on, in steps that are long enough to be quick.
-  Future<void> wait([int ms = 800]) async {
+  Future<void> wait([int ms = 800, int step = 160]) async {
     await tester.pump();
-    for (var left = ms; left > 0; left -= 160) {
-      await tester.pump(Duration(milliseconds: left < 160 ? left : 160));
+    for (var left = ms; left > 0; left -= step) {
+      await tester.pump(Duration(milliseconds: left < step ? left : step));
     }
   }
 
@@ -96,7 +97,7 @@ class Journey {
         await _still();
       }
     }
-    expect(all, findsWidgets, reason: 'On the screen: ${script()}');
+    if (all.evaluate().isEmpty) expect(all, findsWidgets, reason: 'On the screen: ${script()}');
     if (last || all.hitTestable().evaluate().isEmpty) {
       // How far a list goes is only known once its end is built.
       for (var i = 0; i < 3; i++) {
@@ -201,8 +202,12 @@ class Journey {
     await _travelled(to);
   }
 
+  /// Waits until the curtain has gone.
   Future<void> _travelled(Role to) async {
-    await wait(2400);
+    final curtain = tester.state<CurtainState>(find.byType(Curtain));
+    do {
+      await wait(400, 200);
+    } while (curtain.travelling);
     expect(session.role, to);
   }
 
@@ -229,6 +234,10 @@ class Journey {
   void sees(Object what, {int? times}) {
     // On a small phone it may lie further down, where nothing is built yet.
     if (looks.contains('small') && (_list?.maxScrollExtent ?? 0) > 0) return;
+    // The words of a whole page take their time, so they are only read out when
+    // something is wrong.
+    final there = _of(what).evaluate().length;
+    if (times == null ? there > 0 : there == times) return;
     expect(_of(what), times == null ? findsWidgets : findsNWidgets(times), reason: '${me.first} does not see "$what". On the screen: ${script()}');
   }
 

@@ -146,7 +146,6 @@ class TrainPlan {
   final wheels = <Wheel>[];
 
   double get field => size.height - top;
-  Wheel of(Part part) => wheels[part.index];
 
   double get dialRadius => math.min(size.width * .36, field * .64);
   Offset get dial => Offset(size.width * .5, top + dialRadius * 1.1);

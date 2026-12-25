@@ -6,7 +6,6 @@ import 'files/files_page.dart';
 import 'garden/garden_page.dart';
 
 final admissionsModule = RoleModule(
-  role: Role.admissions,
   tabs: [
     RoleTab(label: 'Garden', icon: Icons.local_florist_outlined, activeIcon: Icons.local_florist_rounded, builder: (_) => const GardenPage()),
     RoleTab(label: 'Files', icon: Icons.folder_outlined, activeIcon: Icons.folder_rounded, builder: (_) => const FilesPage()),

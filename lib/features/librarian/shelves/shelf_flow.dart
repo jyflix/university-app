@@ -5,16 +5,13 @@ import '../../../core/core.dart';
 /// A place on the shelves: a book, or the mint card that stands in for it while
 /// every copy is out.
 class Standing {
-  const Standing(this.book, this.row, this.box, {required this.wide, this.loan});
+  const Standing(this.book, this.row, this.box, {this.loan});
   final Book book;
 
   final int row;
 
   /// In pixels. The bottom is the board.
   final Rect box;
-
-  /// Room it takes with the dots under it.
-  final double wide;
 
   /// The loan that comes back first, on a card.
   final Loan? loan;
@@ -64,7 +61,7 @@ class ShelfFlow {
           x = side;
         }
         final back = library.available(b.id) > 0 ? null : library.openLoans.where((l) => l.bookId == b.id).firstOrNull;
-        spots.add(Standing(b, row, Rect.fromLTWH(x + (wide - size.width) / 2, row * pitch + top + tall - size.height, size.width, size.height), wide: wide, loan: back));
+        spots.add(Standing(b, row, Rect.fromLTWH(x + (wide - size.width) / 2, row * pitch + top + tall - size.height, size.width, size.height), loan: back));
         x += wide + space;
       }
       ends[row] = math.max(x - space, x > from ? from + block.wide : x) + gap;

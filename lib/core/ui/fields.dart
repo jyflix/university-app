@@ -11,7 +11,7 @@ import '../motion/rolling.dart';
 
 /// A text field with its label above.
 class CampusField extends StatelessWidget {
-  const CampusField({super.key, required this.label, this.controller, this.hint, this.help, this.lines = 1, this.maxLength, this.keyboard, this.onChanged, this.onSubmitted, this.autofocus = false, this.validator, this.capitals = TextCapitalization.sentences, this.icon, this.formatters});
+  const CampusField({super.key, required this.label, this.controller, this.hint, this.help, this.lines = 1, this.maxLength, this.keyboard, this.onChanged, this.onSubmitted, this.autofocus = false, this.capitals = TextCapitalization.sentences, this.icon, this.formatters});
   final String label;
   final TextEditingController? controller;
   final String? hint;
@@ -24,7 +24,6 @@ class CampusField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final bool autofocus;
-  final FormFieldValidator<String>? validator;
   final TextCapitalization capitals;
   final IconData? icon;
   final List<TextInputFormatter>? formatters;
@@ -47,7 +46,6 @@ class CampusField extends StatelessWidget {
           onChanged: onChanged,
           onFieldSubmitted: onSubmitted,
           autofocus: autofocus,
-          validator: validator,
           textCapitalization: capitals,
           inputFormatters: formatters,
           style: T.body.size(16.5).weight(500).tint(h.ink),

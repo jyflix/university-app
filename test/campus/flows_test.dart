@@ -499,7 +499,7 @@ void main() {
     expect(Fmt.ago(tuesday.subtract(const Duration(minutes: 12)), tuesday), '12 min ago');
     expect(Fmt.until(tuesday.add(const Duration(minutes: 90)), tuesday), 'in 1 h 30 min');
     expect([Fmt.list(const []), Fmt.list(const ['Ira']), Fmt.list(const ['Ira', 'Kabir']), Fmt.list(const ['Ira', 'Kabir', 'Meera'])], ['', 'Ira', 'Ira and Kabir', 'Ira, Kabir and Meera']);
-    expect([for (final s in ['New ID card', 'LED tube', '']) Fmt.inside(s)], ['new ID card', 'LED tube', '']);
+    expect([for (final s in ['New ID card', 'LED tube', 'Wi-Fi is down', '']) Fmt.inside(s)], ['new ID card', 'LED tube', 'Wi-Fi is down', '']);
     expect(listFood(const ['Hakka noodles', 'Manchurian', 'Fried rice']), 'Hakka noodles, Manchurian and fried rice');
     expect(listFood(const ['Idli', 'Sambar'], inside: true), 'idli and sambar');
   });

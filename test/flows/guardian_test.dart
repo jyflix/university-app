@@ -307,15 +307,15 @@ void main() {
     final c = await open(
       tester,
       Builder(builder: (context) {
-        badges = [for (final t in guardianModule.tabs) t.badge!(context)];
+        badges = [for (final t in guardianModule.tabs) t.badge?.call(context) ?? 0];
         return const SizedBox();
       }),
     );
-    expect(badges, [1, 2]);
+    expect(badges, [1, 0, 2]);
     c.outpass.consent('op-2');
     c.finance.pay('iv-2', method: 'UPI', byId: Cast.guardian);
     await settle(tester);
-    expect(badges, [0, 1]);
+    expect(badges, [0, 0, 1]);
   });
 
   group('every link opens on a small phone with large text', () {

@@ -9,9 +9,10 @@ import '../design/hues.dart';
 import '../design/theme.dart';
 import '../design/type.dart';
 import '../fmt.dart';
-import 'forms.dart';
-import 'marks.dart';
+import 'bill_slips.dart';
+import 'signature.dart';
 import 'slip.dart';
+import 'stamps.dart';
 
 /// Everything that came in on one day, as the till prints it. The accounts
 /// office signs the roll to close the day, and the registrar gets a copy.

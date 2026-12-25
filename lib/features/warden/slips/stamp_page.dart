@@ -65,9 +65,9 @@ class _StampPageState extends State<StampPage> with SingleTickerProviderStateMix
     for (final edge in const [ScrollPositionAlignmentPolicy.keepVisibleAtEnd, ScrollPositionAlignmentPolicy.keepVisibleAtStart]) {
       if (!ring.mounted) return;
       await Scrollable.ensureVisible(ring, alignmentPolicy: edge, duration: context.motion(const Duration(milliseconds: 240)), curve: Curves.easeOut);
-      if (!mounted) return;
     }
-    final box = _ring.currentContext!.findRenderObject()! as RenderBox;
+    if (!mounted || !ring.mounted) return;
+    final box = ring.findRenderObject()! as RenderBox;
     _tool.currentState?.stampAt(box.localToGlobal(box.size.center(const Offset(-5, 3))));
   }
 

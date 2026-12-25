@@ -59,15 +59,7 @@ class _BillPageState extends State<BillPage> {
   void _print() {
     if (!mounted) return;
     setState(() => _printing = true);
-    WidgetsBinding.instance.addPostFrameCallback(_follow);
-  }
-
-  /// Keeps the paper in sight while it comes out.
-  void _follow(Duration _) {
-    if (!mounted || !_scroll.hasClients) return;
-    final p = _scroll.position;
-    if (p.pixels < p.maxScrollExtent) _scroll.jumpTo(p.pixels + (p.maxScrollExtent - p.pixels) * .16);
-    if (!_printed) WidgetsBinding.instance.addPostFrameCallback(_follow);
+    _scroll.follow(() => mounted && !_printed);
   }
 
   void _out() {

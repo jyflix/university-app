@@ -107,7 +107,7 @@ class HostelStore extends CampusStore {
     _presence[personId] = usualOf(personId);
     _bedNews(b, personId, 'Your room is $room now', '${floorOf(room)}. ${mate == null ? 'You have it to yourself for now.' : 'You share it with ${mate.name}.'}');
     if (p.guardianId case final family?) _bedNews(b, family, '${p.first} lives in room $room now', '${University.hostel}, ${floorOf(room).toLowerCase()}.');
-    if (mate != null) _bedNews(b, mate.id, '${p.name} shares your room now', 'They moved in ${b.from == null ? 'and are new here' : 'from ${b.from}'}.');
+    if (mate != null) _bedNews(b, mate.id, '${p.name} shares your room now', b.from == null ? 'They are new here.' : 'They moved in from ${b.from}.');
     _tellDesk(b, '${p.name} has a bed', 'Room $room in ${University.hostel}.');
     commit();
   }
@@ -119,8 +119,8 @@ class HostelStore extends CampusStore {
       ..status = BedStatus.declined
       ..reason = reason
       ..decidedAt = now;
-    _bedNews(b, b.personId, 'No other room this time', '“$reason”');
-    _tellDesk(b, 'No bed for ${campus.people.byId(b.personId).name} this time', '“$reason”');
+    _bedNews(b, b.personId, 'No other room this time', reason);
+    _tellDesk(b, 'No bed for ${campus.people.byId(b.personId).name} this time', reason);
     commit();
   }
 

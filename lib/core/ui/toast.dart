@@ -121,6 +121,8 @@ class _ToastHostState extends State<ToastHost> with SingleTickerProviderStateMix
   }
 
   void _letGo(double speed) {
+    // It has left on its own, with a finger still on it.
+    if (_now == null) return;
     if (_drag < -18 || speed < -300) {
       _hide();
     } else {

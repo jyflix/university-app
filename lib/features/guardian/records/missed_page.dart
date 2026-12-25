@@ -1,7 +1,7 @@
 import '../../../core/core.dart';
-import '../ira/kite_chart.dart';
 import '../kite/kite_paint.dart';
 import '../kite/ward_day.dart';
+import 'kite_chart.dart';
 
 /// One class: whether the student was there, and what it does to the exam.
 class MissedPage extends StatelessWidget {

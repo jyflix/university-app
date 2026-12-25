@@ -198,7 +198,7 @@ void main() {
       // The same bill and the same receipt for all three.
       final receipt = ['Paid', 'Receipt', '−₹300', '₹900', 'by UPI', '10:20 am', j.campus.finance.all.firstWhere((i) => i.title == 'Broken glassware').receiptNo];
       receipt.forEach(j.sees);
-      for (final (role, title) in [(Role.accounts, 'Ira Sen paid ₹900'), (Role.student, 'Broken glassware is paid')]) {
+      for (final (role, title) in [(Role.accounts, 'Sunil Sen paid ₹900'), (Role.student, 'Broken glassware is paid')]) {
         await j.become(role);
         await j.mail(title);
         receipt.forEach(j.sees);

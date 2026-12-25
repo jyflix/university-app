@@ -4,17 +4,16 @@ import '../../../../core/core.dart';
 
 /// The big campus bell, swinging, with its sound running out of it.
 class AlarmBell extends StatelessWidget {
-  const AlarmBell({super.key, required this.size, required this.ink, required this.shade, this.ringing = true});
+  const AlarmBell({super.key, required this.size, required this.ink, required this.shade});
   final double size;
   final Color ink;
 
   /// The side of the bell away from the light, and the clapper.
   final Color shade;
-  final bool ringing;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-        child: RepaintBoundary(child: CustomPaint(size: Size.square(size), painter: _BellPainter(ink, shade, ringing && !context.calm ? Ambient.of(context) : null))),
+        child: RepaintBoundary(child: CustomPaint(size: Size.square(size), painter: _BellPainter(ink, shade, context.calm ? null : Ambient.of(context)))),
       );
 }
 

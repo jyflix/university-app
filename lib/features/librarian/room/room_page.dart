@@ -173,7 +173,7 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
 
   void _tell(BuildContext context) {
     final now = context.campus.clock.now;
-    context.campus.board.post(title: _closing, body: 'The reading room closes at ${Fmt.time(now.add(const Duration(minutes: 15)))}. Books can go home with you until then.', byId: context.me.id, kind: NoticeKind.general);
+    context.campus.board.post(title: _closing, body: 'The reading room closes at ${Fmt.time(now.add(const Duration(minutes: 15)))}. Books can go home with you until then.', byId: context.me.id, kind: NoticeKind.general, audience: const {Role.student, Role.teacher});
     Buzz.thud(context);
     say(context, 'Posted to the notice board', icon: Icons.campaign_rounded, paper: Paper.mint);
   }

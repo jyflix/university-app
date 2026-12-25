@@ -7,7 +7,6 @@ import 'store/store_page.dart';
 
 /// The technician: repairs all over campus, and the store of spare parts.
 final facilitiesModule = RoleModule(
-  role: Role.facilities,
   tabs: [
     RoleTab(
       label: 'Jobs',

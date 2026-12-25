@@ -214,10 +214,14 @@ class LibraryStore extends CampusStore {
     return true;
   }
 
+  /// Nobody else waits for the book, it is not late, and it has not been done
+  /// too often.
+  bool canRenew(Loan l) => l.out && l.renewals < maxRenewals && l.daysLate(now) == 0 && !holds.any((h) => h.bookId == l.bookId);
+
   /// Two more weeks. The reader hears about it when it was done [atDesk].
   bool renew(String loanId, {bool atDesk = false}) {
     final l = loan(loanId);
-    if (l.renewals >= maxRenewals || l.daysLate(now) > 0 || holds.any((h) => h.bookId == l.bookId)) return false;
+    if (!canRenew(l)) return false;
     l
       ..renewals += 1
       ..dueAt = dayPlus(l.dueAt, loanDays);

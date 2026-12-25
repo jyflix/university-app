@@ -30,7 +30,7 @@ enum Prop { plant, globe, pile, bell }
 /// Where every book stands, in pixels from the left end of the room. The case
 /// is as wide as the collection.
 class ShelfLayout {
-  ShelfLayout({required this.spines, required this.sections, required this.props, required this.quiet, required this.width, required this.tall})
+  ShelfLayout({required this.spines, required this.sections, required this.props, required this.quiet, required this.width})
       : plates = [for (final (code, _, _) in sections) _lay(LibraryStore.sectionName(code), T.style(13, 640, width: 98, height: 1.1).tint(const Color(0xFF33241F)))];
 
   /// [tall] is the clear height of the shelf.
@@ -82,7 +82,7 @@ class ShelfLayout {
         }
       }
     }
-    return ShelfLayout(spines: spines, sections: sections, props: props, quiet: quiet, width: x + 26, tall: tall);
+    return ShelfLayout(spines: spines, sections: sections, props: props, quiet: quiet, width: x + 26);
   }
 
   /// Width of the window bay at the left end, and of the boards between
@@ -102,7 +102,6 @@ class ShelfLayout {
 
   final List<QuietBook> quiet;
   final double width;
-  final double tall;
 
   /// The place at [x], or the nearest one within reach of a finger.
   int? at(double x) {

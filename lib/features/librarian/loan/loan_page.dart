@@ -42,7 +42,7 @@ class LoanPage extends StatelessWidget {
     final book = library.book(l.bookId);
     final late = l.daysLate(now) > 0;
     final today = l.remindedToday(now);
-    final renewable = canRenew(library, l, now);
+    final renewable = library.canRenew(l);
     final open = library.owes(l);
     return CampusPage(
       title: _title(l, now),

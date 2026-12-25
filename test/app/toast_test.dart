@@ -72,4 +72,17 @@ void main() {
     await settle(tester, const Duration(milliseconds: 400));
     expect(find.text('Cooked'), findsNothing);
   });
+
+  testWidgets('a toast leaves when its time is over, also under a finger', (tester) async {
+    usePhone(tester, dpr: 1);
+    final (:campus, :session) = testCampus(role: Role.student);
+    await tester.pumpWidget(CampusApp(campus: campus, session: session, alive: false));
+    await settle(tester);
+    say(tester.element(find.byType(RoleShell)), 'Cooked');
+    await settle(tester, const Duration(milliseconds: 700));
+    await tester.startGesture(tester.getCenter(find.text('Cooked')));
+    await settle(tester, const Duration(seconds: 3));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Cooked'), findsNothing);
+  });
 }

@@ -54,6 +54,26 @@ void main() {
     expect(j.campus.over, isFalse);
   });
 
+  testWidgets('it begins once the last page is out of sight', (tester) async {
+    final j = await Journey.begin(tester, Role.student, at: _late);
+    final order = j.campus.canteen.place(Cast.student, {'coffee': 1})!;
+    tester.element(find.byType(RoleShell)).openLink(AppLink(LinkKind.order, order.id));
+    await j.wait();
+    j.campus.canteen.cancel(order.id);
+    await j.later(const Duration(minutes: 10));
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    // Another minute begins while it slides out.
+    j.campus.clock.shift += const Duration(minutes: 1);
+    await tester.pump(const Duration(milliseconds: 16));
+    j.sees('Nothing was cooked');
+    expect(j.campus.over, isTrue);
+    await j.wait(1200);
+    j.sees(_line);
+    expect(j.campus.over, isFalse);
+  });
+
   testWidgets('a bus on the road drives to the end of its day', (tester) async {
     final j = await Journey.begin(tester, Role.transport, at: _late, before: (c) => c.transit.start('r-lake'));
     await j.later(const Duration(minutes: 10));

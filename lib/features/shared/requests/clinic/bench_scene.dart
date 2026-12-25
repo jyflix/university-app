@@ -59,7 +59,7 @@ class _BenchSceneState extends State<BenchScene> with SingleTickerProviderStateM
           ),
         ),
         Positioned.fromRect(rect: room.sign, child: _Sign(inside?.token)),
-        if (widget.onSit != null) Positioned.fromRect(rect: Rect.fromCenter(center: seat.translate(0, -room.pitch * .5), width: room.pitch * .92, height: room.pitch * 1.1), child: _FreeSeat(token: mine!.token, near: _held && _close(seat, room))),
+        if (widget.onSit != null) Positioned.fromRect(rect: Rect.fromCenter(center: seat.translate(0, -room.pitch * .5), width: room.pitch * .92, height: room.pitch * 1.1), child: _FreeSeat(near: _held && _close(seat, room))),
         for (final v in [?inside, ...line])
           WaitingPerson(
             key: ValueKey(v.id),
@@ -307,8 +307,7 @@ class _Sign extends StatelessWidget {
 
 /// The gap on the bench that is meant for me.
 class _FreeSeat extends StatelessWidget {
-  const _FreeSeat({required this.token, required this.near});
-  final int token;
+  const _FreeSeat({required this.near});
   final bool near;
 
   @override

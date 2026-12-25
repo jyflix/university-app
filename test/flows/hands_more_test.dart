@@ -179,6 +179,7 @@ void main() {
     await j.mail('Ira missed Data Structures');
     j.sees('88% in Data Structures. Came to 28 of 32. Room to miss 5 more.');
     await j.home();
+    await j.tab('Studies');
     await j.look('79% in all. An exam asks for 75%.');
     await j.tap('All 5');
     await j.look('Fri 10:00 am, not on the hall ticket yet');

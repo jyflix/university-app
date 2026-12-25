@@ -92,8 +92,8 @@ class _GuestPageState extends State<GuestPage> {
         if (_print) PrintOut(child: VisitorSlip(v)) else SlipHero(id: '${LinkKind.visitor}-${v.id}', child: VisitorSlip(v)),
         const SizedBox(height: 14),
         if (v.status == VisitorStatus.expected && v.asked && v.welcome == null)
-          if (Cast.byRole.entries.where((e) => e.value == v.hostId).firstOrNull case final answers?) ...[
-            Handoff(to: answers.key, doing: 'to say yes or no', link: AppLink(LinkKind.visitor, v.id)),
+          if (Cast.roleOf(v.hostId) case final host?) ...[
+            Handoff(to: host, doing: 'to say yes or no', link: AppLink(LinkKind.visitor, v.id)),
             const SizedBox(height: 14),
           ],
         CampusRow(

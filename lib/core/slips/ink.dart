@@ -42,12 +42,11 @@ void paintInk(Canvas canvas, Handwriting ink, Color color) {
 
 /// Handwriting on a slip, scaled to fit its line.
 class InkMark extends StatelessWidget {
-  const InkMark(this.ink, {super.key, this.size = const Size(132, 44)});
+  const InkMark(this.ink, {super.key});
   final Handwriting ink;
-  final Size size;
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(child: CustomPaint(size: size, painter: _InkPainter(ink)));
+  Widget build(BuildContext context) => RepaintBoundary(child: CustomPaint(size: const Size(132, 44), painter: _InkPainter(ink)));
 }
 
 class _InkPainter extends CustomPainter {

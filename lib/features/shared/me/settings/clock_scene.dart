@@ -144,9 +144,10 @@ class ClockSceneState extends State<ClockScene> with SingleTickerProviderStateMi
               onDecrease: () => goTo((_clock.hour - 1) % 24),
               child: RawGestureDetector(
                 behavior: HitTestBehavior.deferToChild,
+                // Taking hold of the sun never scrolls the page.
                 gestures: {
-                  _GrabRecognizer: GestureRecognizerFactoryWithHandlers<_GrabRecognizer>(
-                    _GrabRecognizer.new,
+                  EagerPan: GestureRecognizerFactoryWithHandlers<EagerPan>(
+                    EagerPan.new,
                     (r) => r
                       ..dragStartBehavior = DragStartBehavior.down
                       ..onStart = ((d) => _grab(d, plan))
@@ -192,15 +193,6 @@ class ClockSceneState extends State<ClockScene> with SingleTickerProviderStateMi
     final far = Duration(minutes: (gap.abs() * 60).round());
     if (far.inMinutes < 1) return 'Same as your phone';
     return '${Fmt.span(far)} ${gap > 0 ? 'ahead of' : 'behind'} your phone';
-  }
-}
-
-/// Wins at once, so taking hold of the sun never scrolls the page.
-class _GrabRecognizer extends PanGestureRecognizer {
-  @override
-  void addAllowedPointer(PointerDownEvent event) {
-    super.addAllowedPointer(event);
-    resolve(GestureDisposition.accepted);
   }
 }
 

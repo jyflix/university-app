@@ -137,8 +137,8 @@ abstract final class Fmt {
   }
 
   /// A title inside a sentence: `New ID card` is a `new ID card`, but an
-  /// `LED tube` stays as it is.
-  static String inside(String s) => s.isEmpty || s.startsWith(RegExp('[A-Z]{2}')) ? s : s[0].toLowerCase() + s.substring(1);
+  /// `LED tube` and `Wi-Fi` stay as they are.
+  static String inside(String s) => s.isEmpty || s.startsWith(RegExp('[A-Z][^ ]*[A-Z]')) ? s : s[0].toLowerCase() + s.substring(1);
 
   /// `Ira, Kabir and Meera`
   static String list(Iterable<String> all) => all.length < 2 ? all.join() : '${all.take(all.length - 1).join(', ')} and ${all.last}';

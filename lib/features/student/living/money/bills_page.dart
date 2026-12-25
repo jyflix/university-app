@@ -37,7 +37,7 @@ class BillsPage extends StatelessWidget {
           Padding(
             key: ValueKey(bill.id),
             padding: const EdgeInsets.only(bottom: 14),
-            child: Press(onTap: () => context.openLink(AppLink(LinkKind.invoice, bill.id)), give: .98, child: SlipHero(id: '${LinkKind.invoice}-${bill.id}', child: _PaidSlip(bill, now))),
+            child: Press(onTap: () => context.openLink(AppLink(LinkKind.invoice, bill.id)), give: .98, child: SlipHero(id: '${LinkKind.invoice}-${bill.id}', child: _PaidSlip(bill))),
           ),
       ],
     );
@@ -111,9 +111,8 @@ class _DueSlip extends StatelessWidget {
 }
 
 class _PaidSlip extends StatelessWidget {
-  const _PaidSlip(this.bill, this.now);
+  const _PaidSlip(this.bill);
   final Invoice bill;
-  final DateTime now;
 
   @override
   Widget build(BuildContext context) => Slip(

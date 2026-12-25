@@ -28,7 +28,7 @@ class ClassPage extends StatelessWidget {
     final next = _next(table, me.section!, c, now);
     return CampusPage(title: c.course.name, lead: _lead(c, now), children: [
       const SizedBox(height: 4),
-      _Register(c, mark: marks.markOf(me.id, c), closed: marks.registerById(c.id)?.submitted ?? false, now: now),
+      _Register(c, mark: marks.markOf(me.id, c), now: now),
       MarkQuestion(c),
       const SizedBox(height: 18),
       _Teacher(c),
@@ -80,10 +80,9 @@ String _kind(SlotKind k) => switch (k) { SlotKind.lecture => 'Lecture', SlotKind
 
 /// The line in the register, stamped once the teacher has closed it.
 class _Register extends StatelessWidget {
-  const _Register(this.c, {required this.mark, required this.closed, required this.now});
+  const _Register(this.c, {required this.mark, required this.now});
   final ClassSession c;
   final Mark? mark;
-  final bool closed;
   final DateTime now;
 
   @override

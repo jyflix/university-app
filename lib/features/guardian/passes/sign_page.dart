@@ -89,8 +89,9 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
     if (!mounted) return;
     if (_scroll.hasClients && _scroll.offset > 0) await _scroll.animateTo(0, duration: const Duration(milliseconds: 280), curve: Curves.easeInOut);
     if (!mounted) return;
-    final from = _slip.currentContext!.findRenderObject()! as RenderBox;
-    final face = _face.currentContext!.findRenderObject()! as RenderBox;
+    final from = _slip.currentContext?.findRenderObject() as RenderBox?, face = _face.currentContext?.findRenderObject() as RenderBox?;
+    // Somebody has scrolled on meanwhile.
+    if (from == null || face == null) return;
     _goal = face.localToGlobal(face.size.center(Offset.zero)) - from.localToGlobal(from.size.center(Offset.zero));
     Buzz.thud(context);
     await _fly.forward().orCancel.catchError((_) {});
@@ -98,7 +99,7 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
 
   Future<void> _refuse() async {
     final store = context.campus.outpass;
-    final reason = await showCampusSheet<String>(context, title: 'Not this time', lead: '${context.ward.first} will read your reason.', builder: (_) => const _Reason());
+    final reason = await askWhy(context, title: 'Not this time', lead: '${context.ward.first} will read your reason.', usual: const ['Exams are close', 'Too many nights away', 'I will come to campus instead', 'Let us talk first'], send: 'Send it back');
     if (reason != null) store.decline(widget.pass.id, by: Role.guardian, reason: reason);
   }
 
@@ -156,7 +157,7 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
         child: Slip(
           paper: Paper.canary,
           bottom: SlipEdge.cut,
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+          padding: Slip.small,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             PassFields(widget.pass),
             const SizedBox(height: 16),
@@ -207,35 +208,4 @@ class _Clashes extends StatelessWidget {
       Text('Asked ${Fmt.dayTimeIn(pass.requestedAt, now)}.', style: T.body.tint(context.hues.inkSoft)),
     ]);
   }
-}
-
-class _Reason extends StatefulWidget {
-  const _Reason();
-
-  @override
-  State<_Reason> createState() => _ReasonState();
-}
-
-class _ReasonState extends State<_Reason> {
-  final _text = TextEditingController();
-  static const _usual = ['Exams are close', 'Too many nights away', 'I will come to campus instead', 'Let us talk first'];
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        ChoiceWrap(
-          options: {for (final r in _usual) r: r},
-          isOn: (r) => _text.text == r,
-          onTap: (r) => setState(() => _text.value = TextEditingValue(text: r, selection: TextSelection.collapsed(offset: r.length))),
-        ),
-        const SizedBox(height: 14),
-        CampusField(label: 'Reason', controller: _text, hint: 'A few words are enough', maxLength: 80, onChanged: (_) => setState(() {})),
-        const SizedBox(height: 12),
-        CampusButton('Send it back', tone: Tone.bad, onTap: _text.text.trim().isEmpty ? null : () => Navigator.pop(context, _text.text.trim())),
-      ]);
 }

@@ -128,7 +128,7 @@ void paintTree(Canvas canvas, Offset base, double h, SkyTone tone, {double far =
 
 /// A campus building with rows of windows that light up in the evening.
 class Block {
-  const Block({required this.wall, this.trim = const Color(0xFFFFF4E2), this.floors = 3, this.bays = 5, this.arches = false, this.parapet = true, this.door = true, this.lit = .6, this.seed = 1});
+  const Block({required this.wall, this.trim = const Color(0xFFFFF4E2), this.floors = 3, this.bays = 5, this.arches = false, this.door = true, this.lit = .6, this.seed = 1});
   final Color wall;
   final Color trim;
   final int floors;
@@ -136,7 +136,6 @@ class Block {
 
   /// Arched windows on the ground floor.
   final bool arches;
-  final bool parapet;
   final bool door;
 
   /// Share of windows with a light on after dark.
@@ -153,11 +152,9 @@ void paintBlock(Canvas canvas, Rect r, SkyTone tone, Block b, {double far = 0, d
   canvas.drawRect(r, p..color = wall);
   // The side turned away from the light.
   canvas.drawRect(Rect.fromLTRB(r.right - r.width * .14, r.top, r.right, r.bottom), p..color = shade);
-  if (b.parapet) {
-    canvas
-      ..drawRect(Rect.fromLTRB(r.left - 3, r.top - r.height * .035, r.right + 3, r.top + r.height * .02), p..color = trim)
-      ..drawRect(Rect.fromLTRB(r.left, r.top + r.height * .02, r.right, r.top + r.height * .04), p..color = shade.withValues(alpha: .5));
-  }
+  canvas
+    ..drawRect(Rect.fromLTRB(r.left - 3, r.top - r.height * .035, r.right + 3, r.top + r.height * .02), p..color = trim)
+    ..drawRect(Rect.fromLTRB(r.left, r.top + r.height * .02, r.right, r.top + r.height * .04), p..color = shade.withValues(alpha: .5));
   final d = Dice(b.seed * 23 + 1);
   final cw = r.width / (b.bays + .6), ch = r.height / (b.floors + .35);
   for (var f = 0; f < b.floors; f++) {

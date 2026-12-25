@@ -9,6 +9,7 @@ import 'package:campus/features/guardian/passes/pen_ink.dart';
 import 'package:campus/features/guardian/records/doctor_page.dart';
 import 'package:campus/features/guardian/records/missed_page.dart';
 import 'package:campus/features/guardian/records/results_page.dart';
+import 'package:campus/features/guardian/records/studies_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
@@ -80,7 +81,8 @@ void main() {
 
   // Every page from top to bottom.
   final pages = <String, (double, Widget)>{
-    'ira': (2300, const IraPage()),
+    'ira': (1500, const IraPage()),
+    'studies': (1000, const StudiesPage()),
     'money': (2300, const MoneyPage()),
     'wallet': (2100, const WalletPage()),
     'bill': (980, const BillPage('iv-2')),

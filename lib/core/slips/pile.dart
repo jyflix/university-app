@@ -12,24 +12,22 @@ import '../ui/rows.dart';
 /// show of the ones below, so you can tell what is waiting. Tap to spread them
 /// out.
 class SlipPile extends StatefulWidget {
-  const SlipPile({super.key, required this.title, required this.slips, this.gap = 12, this.top = 28, this.startOpen = false});
+  const SlipPile({super.key, required this.title, required this.slips, this.top = 28});
   final String title;
 
   /// Compact slips. Give each a key.
   final List<Widget> slips;
-  final double gap;
 
   /// Space above the heading.
   final double top;
-  final bool startOpen;
 
   @override
   State<SlipPile> createState() => _SlipPileState();
 }
 
 class _SlipPileState extends State<SlipPile> with SingleTickerProviderStateMixin {
-  late bool _open = widget.startOpen;
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 760), reverseDuration: const Duration(milliseconds: 420), value: _open ? 1 : 0);
+  bool _open = false;
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 760), reverseDuration: const Duration(milliseconds: 420));
 
   @override
   void dispose() {
@@ -70,7 +68,7 @@ class _SlipPileState extends State<SlipPile> with SingleTickerProviderStateMixin
               ignoring: piled,
               child: AnimatedBuilder(
                 animation: _c,
-                builder: (context, _) => _PileLayout(t: n == 1 ? 1 : _c.value, back: _c.status == AnimationStatus.reverse, gap: widget.gap, children: [for (final slip in widget.slips) Glide(key: slip.key == null ? null : ValueKey(slip.key), child: slip)]),
+                builder: (context, _) => _PileLayout(t: n == 1 ? 1 : _c.value, back: _c.status == AnimationStatus.reverse, children: [for (final slip in widget.slips) Glide(key: slip.key == null ? null : ValueKey(slip.key), child: slip)]),
               ),
             ),
           ),
@@ -81,16 +79,15 @@ class _SlipPileState extends State<SlipPile> with SingleTickerProviderStateMixin
 }
 
 class _PileLayout extends MultiChildRenderObjectWidget {
-  const _PileLayout({required this.t, required this.back, required this.gap, required super.children});
+  const _PileLayout({required this.t, required this.back, required super.children});
   final double t;
   final bool back;
-  final double gap;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderPile(t, back, gap);
+  RenderObject createRenderObject(BuildContext context) => _RenderPile(t, back);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderPile render) => render.update(t, back, gap);
+  void updateRenderObject(BuildContext context, _RenderPile render) => render.update(t, back);
 }
 
 class _PileData extends ContainerBoxParentData<RenderBox> {
@@ -98,20 +95,21 @@ class _PileData extends ContainerBoxParentData<RenderBox> {
 }
 
 class _RenderPile extends RenderBox with ContainerRenderObjectMixin<RenderBox, _PileData>, RenderBoxContainerDefaultsMixin<RenderBox, _PileData> {
-  _RenderPile(this._t, this._back, this._gap);
+  _RenderPile(this._t, this._back);
   double _t;
   bool _back;
-  double _gap;
 
   /// How much of each lower slip shows, and how many of them.
   static const _peek = 10.0;
   static const _shown = 3;
 
-  void update(double t, bool back, double gap) {
-    if (t == _t && back == _back && gap == _gap) return;
+  /// Between two of them once they are spread out.
+  static const _gap = 12.0;
+
+  void update(double t, bool back) {
+    if (t == _t && back == _back) return;
     _t = t;
     _back = back;
-    _gap = gap;
     markNeedsLayout();
   }
 

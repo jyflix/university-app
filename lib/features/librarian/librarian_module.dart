@@ -12,7 +12,6 @@ import 'wish/wish_page.dart';
 
 /// Leela's library: the issue desk, the shelves and the reading room.
 final librarianModule = RoleModule(
-  role: Role.librarian,
   tabs: [
     RoleTab(label: 'Desk', icon: Icons.approval_outlined, activeIcon: Icons.approval_rounded, builder: (_) => const DeskPage(), badge: _kept),
     RoleTab(label: 'Shelves', icon: Icons.menu_book_outlined, activeIcon: Icons.menu_book_rounded, builder: (_) => const ShelvesPage(), badge: _late),

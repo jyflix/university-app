@@ -201,9 +201,8 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
   Future<void> _send() async {
     if (_sent) return;
     FocusScope.of(context).unfocus();
-    final from = _slip.currentContext!.findRenderObject()! as RenderBox;
-    final face = _face.currentContext?.findRenderObject() as RenderBox?;
-    if (face != null) _goal = face.localToGlobal(face.size.center(Offset.zero)) - from.localToGlobal(from.size.center(Offset.zero));
+    final from = _slip.currentContext?.findRenderObject() as RenderBox?, face = _face.currentContext?.findRenderObject() as RenderBox?;
+    if (from != null && face != null) _goal = face.localToGlobal(face.size.center(Offset.zero)) - from.localToGlobal(from.size.center(Offset.zero));
     setState(() => _sent = true);
     Buzz.thud(context);
     if (!context.calm) {

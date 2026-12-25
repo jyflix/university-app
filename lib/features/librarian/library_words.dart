@@ -17,8 +17,6 @@ String readerLine(Campus campus, Person p) {
 /// `15 days at ₹2 a day is ₹30`
 String fineLine(Loan l, DateTime now) => '${Fmt.plural(l.daysLate(now), 'day')} at ${Fmt.rupees(LibraryStore.finePerDay)} a day is ${Fmt.rupees(l.fine(now))}';
 
-bool canRenew(LibraryStore library, Loan l, DateTime now) => l.out && l.renewals < LibraryStore.maxRenewals && l.daysLate(now) == 0 && !library.holds.any((h) => h.bookId == l.bookId);
-
 /// Why a loan can or cannot run on, said to the librarian.
 String renewLine(Campus campus, Loan l, DateTime now) {
   final waiting = [for (final h in campus.library.holds) if (h.bookId == l.bookId) campus.people.byId(h.personId)];

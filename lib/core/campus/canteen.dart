@@ -244,11 +244,6 @@ class CanteenStore extends CampusStore {
     commit();
   }
 
-  double get averageRating {
-    final r = [for (final o in orders) if (o.rating != null) o.rating!];
-    return r.isEmpty ? 0 : r.reduce((a, b) => a + b) / r.length;
-  }
-
   void setStock(String dishId, int n) {
     dish(dishId).stock = n.clamp(0, 999);
     commit();

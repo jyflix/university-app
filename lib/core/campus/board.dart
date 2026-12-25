@@ -267,7 +267,7 @@ class BoardStore extends CampusStore {
     f.returned = true;
     lost.removeWhere((n) => n.byId == owner && n.fits(f));
     _tellAbout(f, owner, 'It is back with you', '${f.what}, handed over at the gate.');
-    if (f.byId != owner && f.byId != Cast.guard) _tellAbout(f, f.byId, 'What you found went home', '${f.what} is back with its owner. Thank you for handing it in.');
+    if (f.byId != owner && f.byId != Cast.guard) _tellAbout(f, f.byId, 'What you found went home', '${f.what}. The owner has it back. Thank you for handing it in.');
     commit();
   }
 

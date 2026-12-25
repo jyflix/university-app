@@ -89,7 +89,6 @@ class OfficeLight {
   Color get brass => _in(const Color(0xFFE9B949), const Color(0xFFD09A3C));
   Color get brassDark => _in(const Color(0xFFB27F22), const Color(0xFF8C611C));
   Color get cream => _in(const Color(0xFFFFF4E2), const Color(0xFFE6D5BD));
-  Color get ink => const Color(0xFFFFF4E2);
 
   Color _in(Color day, Color night) => dark ? night : Color.lerp(day, night, lamp * .45)!;
 

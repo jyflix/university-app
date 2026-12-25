@@ -248,7 +248,7 @@ class _FocusPageState extends State<FocusPage> with TickerProviderStateMixin {
         for (final c in _courses)
           Padding(
             padding: const EdgeInsets.only(right: 8),
-            child: _CourseChip(c, on: c.code == _code, tone: tone, onTap: () => setState(() => _code = c.code)),
+            child: _CourseChip(c, on: c.code == _code, onTap: () => setState(() => _code = c.code)),
           ),
       ]);
 
@@ -306,10 +306,9 @@ class _Preview extends CustomPainter {
 }
 
 class _CourseChip extends StatelessWidget {
-  const _CourseChip(this.course, {required this.on, required this.tone, required this.onTap});
+  const _CourseChip(this.course, {required this.on, required this.onTap});
   final Course course;
   final bool on;
-  final SkyTone tone;
   final VoidCallback onTap;
 
   @override

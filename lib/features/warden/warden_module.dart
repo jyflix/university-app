@@ -10,7 +10,6 @@ import 'slips/slips_page.dart';
 
 /// The warden: a house whose windows show who is in, a stamp, and a crew.
 final wardenModule = RoleModule(
-  role: Role.warden,
   tabs: [
     RoleTab(
       label: 'House',

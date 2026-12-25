@@ -54,7 +54,7 @@ void main() {
       child: ValueListenableBuilder(
         valueListenable: x,
         builder: (_, x, _) => Stack(children: [
-          SceneFigure(ira.face, at: Offset(x, 220), height: 130, bag: const Color(0xFFE0A526), tag: const Text('Ira'), label: 'Ira at the gate', onTap: () {}, onArrive: () => arrived++),
+          SceneFigure(ira.face, at: Offset(x, 220), height: 130, bag: const Color(0xFFE0A526), label: 'Ira at the gate', onTap: () {}, onArrive: () => arrived++),
         ]),
       ),
     ));

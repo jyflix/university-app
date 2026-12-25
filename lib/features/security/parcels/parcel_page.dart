@@ -86,6 +86,7 @@ class _ParcelPageState extends State<ParcelPage> {
           onTap: () => context.showPerson(who),
           rule: false,
         ),
+        if (Cast.roleOf(who.id) case final role? when p.waiting) ...[const SizedBox(height: 10), Handoff(to: role, doing: 'to read out the code', link: AppLink(LinkKind.parcel, p.id))],
       ],
     );
   }

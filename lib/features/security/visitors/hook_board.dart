@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
 import '../../../core/core.dart';
@@ -107,8 +106,8 @@ class _BadgeState extends State<_Badge> with SingleTickerProviderStateMixin {
       child: RawGestureDetector(
         excludeFromSemantics: true,
         gestures: {
-          _PullDown: GestureRecognizerFactoryWithHandlers<_PullDown>(
-              _PullDown.new,
+          PullDown: GestureRecognizerFactoryWithHandlers<PullDown>(
+              PullDown.new,
               (r) => r
                 ..onUpdate = _drag
                 ..onEnd = _end),
@@ -156,12 +155,6 @@ class _BadgeState extends State<_Badge> with SingleTickerProviderStateMixin {
       ),
     );
   }
-}
-
-/// A pull downwards. A finger that goes up scrolls the page.
-class _PullDown extends VerticalDragGestureRecognizer {
-  @override
-  bool hasSufficientGlobalDistanceToAccept(PointerDeviceKind pointerDeviceKind, double? deviceTouchSlop) => globalDistanceMoved > 0 && super.hasSufficientGlobalDistanceToAccept(pointerDeviceKind, deviceTouchSlop);
 }
 
 class _StringPainter extends CustomPainter {

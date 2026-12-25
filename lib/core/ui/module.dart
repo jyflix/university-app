@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
 import '../campus/link.dart';
-import '../campus/people.dart';
 
 /// One tab of a role.
 class RoleTab {
@@ -37,8 +36,7 @@ class Deed {
 /// Everything one role adds to the app. The shell puts the shared Campus tab
 /// after [tabs], so two or three are enough.
 class RoleModule {
-  const RoleModule({required this.role, required this.tabs, this.pageFor, this.deeds = const []});
-  final Role role;
+  const RoleModule({required this.tabs, this.pageFor, this.deeds = const []});
   final List<RoleTab> tabs;
 
   /// What only this role can do, most wanted first.

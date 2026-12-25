@@ -12,15 +12,14 @@ class DayLine extends StatelessWidget {
   Widget build(BuildContext context) {
     if (marks.isEmpty) return Text('Nothing planned, nothing to report. Meals and trips would show here.', style: T.body.tint(context.hues.inkSoft));
     return GlideColumn(children: [
-      for (final (i, m) in marks.indexed) Appear(key: ValueKey(m.id), index: i, child: _Row(m, first: i == 0, last: i == marks.length - 1, tied: i + 1 < marks.length && marks[i + 1].happened)),
+      for (final (i, m) in marks.indexed) Appear(key: ValueKey(m.id), index: i, child: _Row(m, last: i == marks.length - 1, tied: i + 1 < marks.length && marks[i + 1].happened)),
     ]);
   }
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.m, {required this.first, required this.last, required this.tied});
+  const _Row(this.m, {required this.last, required this.tied});
   final DayMark m;
-  final bool first;
   final bool last;
 
   /// The next thing has happened too, so the thread between is drawn.
@@ -37,7 +36,7 @@ class _Row extends StatelessWidget {
       child: IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SizedBox(width: 50, child: Padding(padding: const EdgeInsets.only(top: 14), child: Text(Fmt.timeShort(m.at), maxLines: 1, style: T.figureSmall.size(17).tint(ahead ? h.inkSoft : h.ink)))),
-          SizedBox(width: 34, child: CustomPaint(painter: _ThreadPainter(m, thread: const Color(0xFFE0482E), rest: h.line, first: first, last: last, tied: tied, dark: h.dark))),
+          SizedBox(width: 34, child: CustomPaint(painter: _ThreadPainter(m, thread: const Color(0xFFE0482E), rest: h.line, last: last, tied: tied, dark: h.dark))),
           const SizedBox(width: 10),
           Expanded(
             child: Padding(
@@ -69,11 +68,10 @@ class _Row extends StatelessWidget {
 }
 
 class _ThreadPainter extends CustomPainter {
-  _ThreadPainter(this.mark, {required this.thread, required this.rest, required this.first, required this.last, required this.tied, required this.dark});
+  _ThreadPainter(this.mark, {required this.thread, required this.rest, required this.last, required this.tied, required this.dark});
   final DayMark mark;
   final Color thread;
   final Color rest;
-  final bool first;
   final bool last;
   final bool tied;
   final bool dark;

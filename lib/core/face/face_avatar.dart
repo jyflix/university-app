@@ -387,7 +387,7 @@ void paintFace(Canvas canvas, Face f, {double lids = 0, bool fine = true, void F
 
 /// Overlapping avatars with a count for the rest.
 class FaceStack extends StatelessWidget {
-  const FaceStack(this.people, {super.key, this.size = 30, this.max = 4, this.more = 0, required this.edge, this.countStyle});
+  const FaceStack(this.people, {super.key, this.size = 30, this.max = 4, this.more = 0, required this.edge});
   final List<Person> people;
   final double size;
   final int max;
@@ -397,7 +397,6 @@ class FaceStack extends StatelessWidget {
 
   /// Colour of the surface behind, drawn between faces.
   final Color edge;
-  final TextStyle? countStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -426,7 +425,7 @@ class FaceStack extends StatelessWidget {
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 6),
               decoration: BoxDecoration(color: edge.computeLuminance() < .1 ? const Color(0xFF4A4060) : const Color(0xFF1C1726), borderRadius: BorderRadius.circular(size), border: Border.all(color: edge, width: 2)),
-              child: Text('+$rest', style: countStyle ?? TextStyle(fontFamily: 'Anek', fontSize: size * .4, color: const Color(0xFFFFFFFF), fontVariations: const [FontVariation('wght', 650)])),
+              child: Text('+$rest', style: TextStyle(fontFamily: 'Anek', fontSize: size * .4, color: const Color(0xFFFFFFFF), fontVariations: const [FontVariation('wght', 650)])),
             ),
           ),
       ]),

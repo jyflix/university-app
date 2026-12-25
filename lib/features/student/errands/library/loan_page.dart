@@ -14,8 +14,6 @@ String renewLine(LibraryStore library, Loan l, DateTime now) {
   };
 }
 
-bool canRenew(LibraryStore library, Loan l, DateTime now) => l.out && l.renewals < LibraryStore.maxRenewals && l.daysLate(now) == 0 && !library.holds.any((h) => h.bookId == l.bookId);
-
 /// One loan: the mint slip from inside the cover, and what can be done with it.
 class LoanPage extends StatefulWidget {
   const LoanPage(this.id, {super.key});
@@ -53,7 +51,7 @@ class _LoanPageState extends State<LoanPage> {
     final loan = library.loan(widget.id);
     final book = library.book(loan.bookId);
     final late = loan.daysLate(now);
-    final renewable = canRenew(library, loan, now);
+    final renewable = library.canRenew(loan);
     final until = dayPlus(loan.dueAt, LibraryStore.loanDays);
     return CampusPage(
       title: _title(loan, now),

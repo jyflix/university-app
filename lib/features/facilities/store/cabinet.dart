@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/gestures.dart';
 
 import '../../../core/core.dart';
 import 'part_art.dart';
@@ -147,7 +146,7 @@ class _Front extends StatelessWidget {
     final low = count <= lowMark;
     return RawGestureDetector(
       gestures: {
-        _PullOut: GestureRecognizerFactoryWithHandlers<_PullOut>(_PullOut.new, (pull) {
+        PullDown: GestureRecognizerFactoryWithHandlers<PullDown>(PullDown.new, (pull) {
           pull
             ..onUpdate = ((d) => onPull(d.delta.dy))
             ..onEnd = ((d) => onDrop(d.primaryVelocity ?? 0))
@@ -196,12 +195,6 @@ class _Front extends StatelessWidget {
 
 /// Where the label sits on a drawer of [size].
 Rect _plate(Size size) => Rect.fromLTRB(10, size.height * .44, size.width - 10, size.height * .84);
-
-/// A pull towards you. Pushing up from a shut drawer scrolls the page.
-class _PullOut extends VerticalDragGestureRecognizer {
-  @override
-  bool hasSufficientGlobalDistanceToAccept(PointerDeviceKind pointerDeviceKind, double? deviceTouchSlop) => globalDistanceMoved > 0 && super.hasSufficientGlobalDistanceToAccept(pointerDeviceKind, deviceTouchSlop);
-}
 
 class _FrontPainter extends CustomPainter {
   _FrontPainter(this.look, this.light, this.low, this.out);

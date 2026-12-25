@@ -11,12 +11,11 @@ import '../motion/motion.dart';
 import 'hues.dart';
 import 'type.dart';
 
-/// Corner radii. Controls are soft; slips of paper are crisp.
+/// Corner radii. Controls are soft; slips of paper have corners of their own.
 abstract final class Corners {
   static const control = 16.0;
   static const card = 20.0;
   static const sheet = 30.0;
-  static const paper = 5.0;
 
   static ShapeBorder soft([double r = card, BorderSide side = BorderSide.none]) =>
       RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(r), side: side);

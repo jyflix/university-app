@@ -42,13 +42,16 @@ class _OfferPageState extends State<OfferPage> {
     Buzz.thud(context);
     if (context.calm) return _landed();
     if (_scroll.offset > 0) await _scroll.animateTo(0, duration: const Duration(milliseconds: 240), curve: Curves.easeOut);
-    if (!mounted) return;
-    Rect on(GlobalKey k) {
-      final box = k.currentContext!.findRenderObject()! as RenderBox;
-      return box.localToGlobal(Offset.zero, ancestor: context.findRenderObject()) & box.size;
-    }
+    if (!mounted || _flight != null) return;
+    Rect? on(GlobalKey k) => switch (k.currentContext?.findRenderObject()) {
+          final RenderBox box => box.localToGlobal(Offset.zero, ancestor: context.findRenderObject()) & box.size,
+          _ => null,
+        };
 
-    setState(() => _flight = (on(_letter), on(_face).center));
+    final from = on(_letter), to = on(_face);
+    // Somebody has scrolled on meanwhile. It goes out all the same.
+    if (from == null || to == null) return _landed();
+    setState(() => _flight = (from, to.center));
   }
 
   void _landed() {

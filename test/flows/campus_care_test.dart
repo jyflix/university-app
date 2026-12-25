@@ -31,10 +31,10 @@ void main() {
     await j.mail('Lake Road bus waits for a repair');
     j
       ..sees('Your bus waits for a repair')
-      ..sees('Tyres: a nail in one');
+      ..sees('Nail in a tyre');
 
     await j.become(Role.transport);
-    j.sees('Tyres: a nail in one. Try it now.');
+    j.sees('Nail in a tyre. Try it now.');
     await j.tab('Bus');
     await j.tap('Try it');
     await j.tap('It works', then: 1500);
@@ -132,7 +132,7 @@ void main() {
     await j.become(Role.student);
     j.sees('Dr. Ao will see you now');
     expect(tester.widget<SlipPile>(find.byType(SlipPile)).slips.first.key, ValueKey('${LinkKind.visit}-${health.inRoom!.id}'));
-    await j.mail('Token 11, please come in');
+    await j.mail('It is your turn');
     j.sees('Go in, room 1');
 
     await j.handOver(Role.health);

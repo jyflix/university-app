@@ -9,10 +9,11 @@ import 'records/doctor_page.dart';
 import 'records/marked_page.dart';
 import 'records/missed_page.dart';
 import 'records/results_page.dart';
+import 'records/studies_page.dart';
 
-/// The guardian: a kite that says how the student is, and the family purse.
+/// The guardian: a kite that says how the student is, their studies, and the
+/// family purse.
 final guardianModule = RoleModule(
-  role: Role.guardian,
   tabs: [
     RoleTab(
       label: 'Ira',
@@ -21,6 +22,7 @@ final guardianModule = RoleModule(
       builder: (_) => const IraPage(),
       badge: (context) => context.watch<OutpassStore>().openOf(context.ward.id).where((p) => p.status == PassStatus.requested).length,
     ),
+    RoleTab(label: 'Studies', icon: Icons.school_outlined, activeIcon: Icons.school_rounded, builder: (_) => const StudiesPage()),
     RoleTab(
       label: 'Money',
       icon: Icons.savings_outlined,

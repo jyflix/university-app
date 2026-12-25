@@ -58,6 +58,8 @@ class _Follow extends StatelessWidget {
                 Text(late ? 'Due ${Fmt.at(pass.backBy, now)}, ${Fmt.span(now.difference(pass.backBy))} ago.' : 'Back ${Fmt.by(pass.backBy, now)}. The gate tells you the moment they are.', style: T.body.size(16.5).tint(late ? context.hues.bad : context.hues.ink)),
                 const SizedBox(height: 14),
                 CampusButton(late ? 'Write to ${warden.first}' : 'Write to $name', tone: late ? Tone.bloom : Tone.quiet, icon: Icons.chat_bubble_rounded, onTap: () => context.writeTo(late ? warden : context.ward)),
+                const SizedBox(height: 14),
+                Handoff(to: Role.security, doing: 'to let $name back in', link: link),
               ],
             PassStatus.returned => [Text('In ${Fmt.at(pass.inAt!, now)}, ${late ? '${Fmt.span(pass.inAt!.difference(pass.backBy))} late.' : 'in\u00A0good\u00A0time.'}', style: T.body.size(16.5))],
             PassStatus.declined => [

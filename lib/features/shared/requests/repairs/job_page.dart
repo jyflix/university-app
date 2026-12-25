@@ -90,12 +90,8 @@ class _JobPageState extends State<JobPage> {
               ]),
               const SizedBox(height: 26),
             ],
-            if (mine) ...switch (job.status) {
-              JobStatus.raised => [Handoff(to: Role.warden, doing: 'to give it to someone', link: AppLink(LinkKind.job, job.id)), const SizedBox(height: 26)],
-              // The other technicians are not among the people you can be.
-              JobStatus.assigned || JobStatus.started when job.assigneeId == Cast.fixer => [Handoff(to: Role.facilities, doing: 'to fix it', link: AppLink(LinkKind.job, job.id)), const SizedBox(height: 26)],
-              _ => const <Widget>[],
-            },
+            if (mine || context.me.role == Role.warden)
+              if (_next(job, mine: mine) case (final to, final doing)?) ...[Handoff(to: to, doing: doing, link: AppLink(LinkKind.job, job.id)), const SizedBox(height: 26)],
           ]),
         ),
         Trail(_steps(job, people, now, mine)),
@@ -110,6 +106,14 @@ class _JobPageState extends State<JobPage> {
       ],
     );
   }
+
+  /// Who has to act now, as long as it is somebody you can be.
+  (Role, String)? _next(Job job, {required bool mine}) => switch (job.status) {
+        JobStatus.raised => (Role.warden, 'to give it to someone'),
+        JobStatus.assigned || JobStatus.started when job.assigneeId == Cast.fixer => (Role.facilities, 'to fix it'),
+        JobStatus.done when !mine => switch (Cast.roleOf(job.raisedBy)) { final role? => (role, 'to try it'), _ => null },
+        _ => null,
+      };
 
   List<TrailStep> _steps(Job job, PeopleStore people, DateTime now, bool mine) {
     final asker = people.byId(job.raisedBy);

@@ -13,7 +13,6 @@ import 'today/today_page.dart';
 import 'word/word_form.dart';
 
 final teacherModule = RoleModule(
-  role: Role.teacher,
   tabs: [
     RoleTab(label: 'Today', icon: Icons.co_present_outlined, activeIcon: Icons.co_present_rounded, builder: (_) => const TeacherToday(), badge: (context) => context.watch<AttendanceStore>().openRegisters(context.me.id).length + context.watch<AttendanceStore>().questioned(context.me.id).length),
     RoleTab(label: 'Class', icon: Icons.groups_outlined, activeIcon: Icons.groups_rounded, builder: (_) => const ClassTab()),

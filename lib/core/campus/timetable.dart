@@ -133,7 +133,6 @@ class TimetableStore extends CampusStore {
   ];
 
   Course course(String code) => courses.firstWhere((c) => c.code == code);
-  ClassSlot slot(String id) => slots.firstWhere((s) => s.id == id);
 
   /// Whether [teacherId] teaches [section] at all.
   bool teaches(String teacherId, String section) => slots.any((s) => s.section == section && course(s.code).teacherId == teacherId);

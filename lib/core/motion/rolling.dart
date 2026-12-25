@@ -6,7 +6,7 @@ import 'motion.dart';
 /// A number whose digits roll like an odometer when it changes: up when it
 /// grows, down when it shrinks.
 class RollingNumber extends StatelessWidget {
-  const RollingNumber(this.value, {super.key, required this.style, this.decimals = 0, this.prefix = '', this.suffix = '', this.grouped = true, this.fromZero = false, this.duration = const Duration(milliseconds: 700)});
+  const RollingNumber(this.value, {super.key, required this.style, this.decimals = 0, this.prefix = '', this.suffix = '', this.fromZero = false, this.duration = const Duration(milliseconds: 700)});
 
   final num value;
 
@@ -18,19 +18,15 @@ class RollingNumber extends StatelessWidget {
   final String prefix;
   final String suffix;
 
-  /// Adds Indian digit grouping.
-  final bool grouped;
-
   /// Rolls up from zero the first time it is shown.
   final bool fromZero;
   final Duration duration;
 
   @override
   Widget build(BuildContext context) {
-    final figures = decimals > 0 ? value.toStringAsFixed(decimals) : (grouped ? Fmt.count(value.round()) : '${value.round()}');
+    final figures = decimals > 0 ? value.toStringAsFixed(decimals) : Fmt.count(value.round());
     final text = '$prefix$figures$suffix';
     final full = DefaultTextStyle.of(context).style.merge(style);
-    final scaler = MediaQuery.textScalerOf(context);
     final chars = text.characters.toList();
     return Semantics(
       label: text,
@@ -43,7 +39,7 @@ class RollingNumber extends StatelessWidget {
           for (final (i, ch) in chars.indexed)
             if (int.tryParse(ch) case final digit?)
               // Keyed from the right so units stay units when a digit is added.
-              _Digit(key: ValueKey(chars.length - i), digit: digit, of: value, style: full, scaler: scaler, fromZero: fromZero, duration: context.motion(duration + Duration(milliseconds: 60 * (chars.length - i))))
+              _Digit(key: ValueKey(chars.length - i), digit: digit, of: value, style: full, fromZero: fromZero, duration: context.motion(duration + Duration(milliseconds: 60 * (chars.length - i))))
             else
               Text(ch, style: full),
         ],
@@ -53,13 +49,12 @@ class RollingNumber extends StatelessWidget {
 }
 
 class _Digit extends StatefulWidget {
-  const _Digit({super.key, required this.digit, required this.of, required this.style, required this.scaler, required this.fromZero, required this.duration});
+  const _Digit({super.key, required this.digit, required this.of, required this.style, required this.fromZero, required this.duration});
   final int digit;
 
   /// The whole number, which says which way to roll.
   final num of;
   final TextStyle style;
-  final TextScaler scaler;
   final bool fromZero;
   final Duration duration;
 

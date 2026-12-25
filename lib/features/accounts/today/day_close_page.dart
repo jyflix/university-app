@@ -25,21 +25,13 @@ class _DayClosePageState extends State<DayClosePage> {
     super.initState();
     _closed = context.campus.finance.closedAt;
     _old = _printed = _signed = _closed != null;
-    WidgetsBinding.instance.addPostFrameCallback(_follow);
+    _scroll.follow(() => mounted && !_printed);
   }
 
   @override
   void dispose() {
     _scroll.dispose();
     super.dispose();
-  }
-
-  /// Keeps the end of the roll in sight while it comes out.
-  void _follow(Duration _) {
-    if (!mounted || _printed || !_scroll.hasClients) return;
-    final p = _scroll.position;
-    if (p.pixels < p.maxScrollExtent) _scroll.jumpTo(p.pixels + (p.maxScrollExtent - p.pixels) * .14);
-    WidgetsBinding.instance.addPostFrameCallback(_follow);
   }
 
   void _done() {

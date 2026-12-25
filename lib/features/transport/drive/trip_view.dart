@@ -25,11 +25,11 @@ class _TripViewState extends State<TripView> {
   final _call = GlobalKey();
   TransitStore get _transit => context.campus.transit;
 
-  /// Who rode to the last stop.
-  int _riders = 0;
+  /// How many rode to the last stop. Null when this page was not there to see.
+  int? _riders;
 
   /// The run that is over, while the bus still rolls back to the Bus Bay.
-  ({int riders, int delay, DateTime at})? _over;
+  ({int? riders, int delay, DateTime at})? _over;
 
   void _walk() => context.push(const WalkPage());
 
@@ -139,14 +139,14 @@ class _TripViewState extends State<TripView> {
 /// is nothing to press.
 class _Done extends StatelessWidget {
   const _Done(this.riders, this.next);
-  final int riders;
+  final int? riders;
   final DateTime next;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 92),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(riders == 0 ? 'Nobody rode along' : '${Fmt.plural(riders, 'person', 'people')} rode with you', style: T.title),
+          Text(switch (riders) { null => 'Everyone is off', 0 => 'Nobody rode along', final n => '${Fmt.plural(n, 'person', 'people')} rode with you' }, style: T.title),
           const SizedBox(height: 4),
           Text('The next run leaves ${Fmt.at(next, context.watchNow())}.', style: T.lead.tint(context.hues.inkSoft)),
         ]),

@@ -49,7 +49,7 @@ class Item {
             // Only Ira has a guardian you can be.
             next: p.waitingOn == Role.guardian && p.studentId != Cast.student ? null : p.waitingOn,
             doing: switch (p.waitingOn) { Role.guardian => 'to sign it', Role.warden => 'to stamp it', _ => p.status == PassStatus.out ? 'to let them back in' : 'to let them out' },
-            owner: _persona(p.studentId),
+            owner: Cast.roleOf(p.studentId),
           )),
       LinkKind.order => _in(context.watch<CanteenStore>().orders, (o) => o.id == id, (o) => Item(
             what: 'canteen token',
@@ -64,7 +64,7 @@ class Item {
             },
             next: o.live ? Role.cafeteria : null,
             doing: switch (o.status) { OrderStatus.placed => 'to cook it', OrderStatus.cooking => 'to finish it', _ => 'to hand it over' },
-            owner: _persona(o.personId),
+            owner: Cast.roleOf(o.personId),
           )),
       LinkKind.invoice => _in(context.watch<FinanceStore>().all, (i) => i.id == id, (i) => Item(
             what: 'bill',
@@ -86,7 +86,7 @@ class Item {
             line: !l.out ? 'The book is back on its shelf.' : (l.daysLate(now) > 0 ? '${Fmt.plural(l.daysLate(now), 'day')} late. The fine is ${Fmt.rupees(l.fine(now))} so far.' : 'The book is due ${Fmt.onDay(l.dueAt, now)}.'),
             next: l.out ? Role.librarian : null,
             doing: 'to take it back',
-            owner: _persona(l.personId),
+            owner: Cast.roleOf(l.personId),
           )),
       LinkKind.paper => _in(context.watch<PaperStore>().all, (p) => p.id == id, (p) => Item(
             what: Fmt.inside(p.kind.label),
@@ -96,7 +96,7 @@ class Item {
             line: switch (p.status) { PaperStatus.asked => 'It is not sealed yet, so it proves nothing.', PaperStatus.sealed => 'It is sealed and valid.', PaperStatus.refused => 'It was declined.' },
             next: p.status == PaperStatus.asked ? Role.admin : null,
             doing: 'to seal it',
-            owner: _persona(p.studentId),
+            owner: Cast.roleOf(p.studentId),
           )),
       LinkKind.leave => _in(context.watch<LeaveStore>().all, (l) => l.id == id, (l) => Item(
             what: 'leave request',
@@ -105,7 +105,7 @@ class Item {
             line: switch (l.status) { LeaveStatus.pending => 'It is not decided yet.', LeaveStatus.approved => 'It was granted.', LeaveStatus.declined => 'It was declined.' },
             next: l.status == LeaveStatus.pending ? Role.admin : null,
             doing: 'to decide',
-            owner: _persona(l.personId),
+            owner: Cast.roleOf(l.personId),
           )),
       LinkKind.visitor => _in(context.watch<GateStore>().visitors, (v) => v.id == id, (v) => Item(
             what: 'visitor',
@@ -114,7 +114,7 @@ class Item {
             line: switch (v.status) { VisitorStatus.expected => 'Expected ${Fmt.dayTimeIn(v.expectedAt, now)}.', VisitorStatus.inside => 'On campus right now.', VisitorStatus.left => 'They went home.', VisitorStatus.turnedAway => 'The gate did not let them in.' },
             next: v.status == VisitorStatus.expected || v.status == VisitorStatus.inside ? Role.security : null,
             doing: v.status == VisitorStatus.expected ? (v.welcome == false ? 'to turn them away' : 'to let them in') : 'to see them out',
-            owner: _persona(v.hostId),
+            owner: Cast.roleOf(v.hostId),
           )),
       LinkKind.parcel => _in(context.watch<GateStore>().parcels, (p) => p.id == id, (p) => Item(
             what: 'parcel',
@@ -123,7 +123,7 @@ class Item {
             line: p.waiting ? 'It waits at ${University.mainGate}. The code is only shown to ${people.byId(p.personId).first}.' : 'It was collected.',
             next: p.waiting ? Role.security : null,
             doing: 'to hand it over',
-            owner: _persona(p.personId),
+            owner: Cast.roleOf(p.personId),
           )),
       LinkKind.visit => _in(context.watch<HealthStore>().visits, (v) => v.id == id, (v) => Item(
             what: 'visit to the doctor',
@@ -133,7 +133,7 @@ class Item {
             line: '${v.restDays > 0 ? 'Rest until ${Fmt.dayIn(v.restUntil, now)}. ' : ''}What it is about stays between ${people.byId(v.personId).first} and ${people.persona(Role.health).styled}.',
             next: v.status == VisitStatus.waiting || v.status == VisitStatus.inRoom ? Role.health : null,
             doing: 'to see them',
-            owner: _persona(v.personId),
+            owner: Cast.roleOf(v.personId),
           )),
       LinkKind.applicant => _in(context.watch<AdmissionStore>().all, (a) => a.id == id, (a) => Item(
             what: 'application',
@@ -165,7 +165,7 @@ class Item {
             line: p.open ? 'The class is still answering.' : 'The answers are in.',
             next: p.open && p.section == 'CS-2A' && !p.votes.containsKey(Cast.student) ? Role.student : null,
             doing: 'to answer',
-            owner: _persona(p.byId),
+            owner: Cast.roleOf(p.byId),
           )),
       LinkKind.register => _register(context, id, now),
       LinkKind.result => _in(ExamStore.terms, (t) => t.id == id, (t) => Item(
@@ -185,7 +185,6 @@ class Item {
     return found == null ? null : make(found);
   }
 
-  static Role? _persona(String personId) => Cast.byRole.entries.where((e) => e.value == personId).firstOrNull?.key;
 
   static Item? _register(BuildContext context, String id, DateTime now) {
     final campus = context.campus;

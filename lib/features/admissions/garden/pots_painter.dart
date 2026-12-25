@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 import '../../../core/core.dart';
 import '../../shared/applicants/plant_brush.dart';
 import '../plant/pot_brush.dart';
@@ -170,13 +172,5 @@ class PotsPainter extends CustomPainter {
     ..close();
 
   @override
-  bool shouldRepaint(PotsPainter old) => old.plan != plan || old.light != light || old.picked != picked || old.names != names || old.hint != hint || !_same(old.ready, ready);
-
-  static bool _same(List<String> a, List<String> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
-  }
+  bool shouldRepaint(PotsPainter old) => old.plan != plan || old.light != light || old.picked != picked || old.names != names || old.hint != hint || !listEquals(old.ready, ready);
 }

@@ -106,6 +106,7 @@ void main() {
 
   testWidgets('a result is sealed for Sunil until Ira has opened it, then both read the same marks', (tester) async {
     final j = await Journey.begin(tester, Role.guardian);
+    await j.tab('Studies');
     await j.look('Semester 3 is out');
     await j.tap('Semester 3 is out', then: 1200);
     j.sees('Ira has not opened this yet');

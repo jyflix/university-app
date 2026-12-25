@@ -3,9 +3,8 @@ import '../core.dart';
 /// Somebody asks for a bed in the hostel, or for another one. The warden
 /// stamps the number of the room on it.
 class BedSlip extends StatelessWidget {
-  const BedSlip(this.request, {super.key, this.lift = 1});
+  const BedSlip(this.request, {super.key});
   final BedRequest request;
-  final double lift;
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +20,6 @@ class BedSlip extends StatelessWidget {
           : RubberStamp.round(b.room ?? '', rim: University.hostel.toUpperCase(), sub: b.decidedAt == null ? null : Fmt.dayMonth(b.decidedAt!).toUpperCase(), size: 96),
       child: Slip(
         paper: Paper.canary,
-        lift: lift,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SlipHead(title: b.from == null ? 'A bed' : 'Another room', issuer: University.hostel),
           const SizedBox(height: 12),

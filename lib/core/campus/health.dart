@@ -112,8 +112,8 @@ class HealthStore extends CampusStore {
     campus.inbox.send(
         to: next.personId,
         glyph: InboxGlyph.health,
-        title: 'Token ${next.token}, please come in',
-        body: 'Neem House, room 1.',
+        title: 'It is your turn',
+        body: 'Token ${next.token}. Neem House, room 1.',
         link: AppLink(LinkKind.visit, next.id));
     commit();
     return next;
@@ -133,18 +133,19 @@ class HealthStore extends CampusStore {
       if (shelf.containsKey(m)) shelf[m] = (shelf[m]! - 1).clamp(0, 999);
     }
     final p = campus.people.byId(v.personId);
+    final days = Fmt.plural(restDays, 'day'), advice = [note, if (restDays > 0) 'Rest for $days.'].join(' ');
     campus.inbox.send(
         to: v.personId,
         glyph: InboxGlyph.health,
         title: 'Your note from Neem House',
-        body: note,
+        body: advice,
         link: AppLink(LinkKind.visit, id));
     if (p.guardianId != null) {
       campus.inbox.send(
           to: p.guardianId!,
           glyph: InboxGlyph.health,
           title: '${p.first} saw the doctor',
-          body: restDays > 0 ? '$note Rest for $restDays ${restDays == 1 ? 'day' : 'days'}.' : note,
+          body: advice,
           link: AppLink(LinkKind.visit, id));
     }
     if (restDays > 0 && p.section != null) {
@@ -153,7 +154,7 @@ class HealthStore extends CampusStore {
         campus.inbox.send(
             to: Cast.teacher,
             glyph: InboxGlyph.health,
-            title: '${p.name} rests for $restDays ${restDays == 1 ? 'day' : 'days'}',
+            title: '${p.name} rests for $days',
             body: 'Excused in your register until ${Fmt.dayIn(v.restUntil, now)}. Signed by ${campus.people.persona(Role.health).styled}.',
             link: AppLink(LinkKind.visit, id));
       }
@@ -162,7 +163,7 @@ class HealthStore extends CampusStore {
       campus.inbox.send(
           to: Cast.warden,
           glyph: InboxGlyph.health,
-          title: '${p.name} rests for $restDays ${restDays == 1 ? 'day' : 'days'}',
+          title: '${p.name} rests for $days',
           body: 'Room ${p.room}. Signed by ${campus.people.persona(Role.health).styled}.',
           link: AppLink(LinkKind.visit, id));
     }

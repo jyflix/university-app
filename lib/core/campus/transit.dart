@@ -185,9 +185,9 @@ class TransitStore extends CampusStore {
   List<String> faults(String routeId) => [for (final c in checklist) if (trip(routeId).checks[c] == false) c];
 
   /// Something on the bus is not fine: a card for the workshop, and the riders
-  /// hear that it waits.
-  Job fault(String routeId, String item, String what, {required String by}) {
-    final r = route(routeId), title = '$item: ${Fmt.inside(what)}';
+  /// hear that it waits. [title] is what the card says: `Nail in a tyre`.
+  Job fault(String routeId, String item, String title, {required String by}) {
+    final r = route(routeId);
     final job = campus.jobs.raise(kind: JobKind.bus, title: title, detail: 'Found on the walk round. The bus waits for it.', place: '${r.bus}, Bus Bay', placeId: 'bus', by: by, urgent: true);
     trip(routeId)
       ..checks[item] = false
@@ -218,7 +218,13 @@ class TransitStore extends CampusStore {
       ..legProgress = 0
       ..lost = t.delay
       ..passed.add(now);
-    _tellRiders(routeId, '${route(routeId).name} bus has left', 'Next stop: ${nextStop(routeId)!.name}.');
+    // Whoever sits in it knows that it has left, their family does not.
+    final r = route(routeId), p = campus.people.byId(Cast.student), next = 'Next stop: ${nextStop(routeId)!.name}.';
+    if (t.onBoard.contains(p.id)) {
+      _tell(p.guardianId!, routeId, '${p.first}’s bus has left', '${r.name}, ${r.bus}. $next');
+    } else if (p.busRouteId == routeId) {
+      _tell(p.id, routeId, '${r.name} bus has left', next);
+    }
     commit();
   }
 
@@ -263,7 +269,7 @@ class TransitStore extends CampusStore {
         TripStatus.finished => 'At $stop, the last stop.',
         TripStatus.running => '${t.legProgress < .02 ? 'At' : 'After'} $stop.',
       };
-      campus.inbox.send(to: family, glyph: InboxGlyph.bus, title: '${p.first} ${on ? 'is on' : 'got off'} the bus', body: on ? '${r.name}, ${r.bus}.' : where, link: AppLink(LinkKind.trip, routeId));
+      _tell(family, routeId, '${p.first} ${on ? 'is on' : 'got off'} the bus', on ? '${r.name}, ${r.bus}.' : where);
     }
     commit();
   }
@@ -313,9 +319,11 @@ class TransitStore extends CampusStore {
     final p = campus.people.byId(Cast.student);
     final on = trip(routeId).onBoard.contains(p.id);
     for (final id in [if (on || p.busRouteId == routeId) p.id, if (on) p.guardianId!]) {
-      campus.inbox.send(to: id, glyph: InboxGlyph.bus, title: title, body: body, link: AppLink(LinkKind.trip, routeId));
+      _tell(id, routeId, title, body);
     }
   }
+
+  void _tell(String to, String routeId, String title, String body) => campus.inbox.send(to: to, glyph: InboxGlyph.bus, title: title, body: body, link: AppLink(LinkKind.trip, routeId));
 
   @override
   void seed() {

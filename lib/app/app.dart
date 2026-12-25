@@ -86,10 +86,10 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
     return role == Role.student && (c.grove.growing != null || c.canteen.liveOrderOf(Cast.student) != null);
   }
 
-  /// Starts the new day once midnight has passed, as soon as no page is open
-  /// and nobody is in the middle of something.
+  /// Starts the new day once midnight has passed, as soon as no page is in
+  /// sight and nobody is in the middle of something.
   void _turnDay({bool slept = false}) {
-    if (!mounted || !widget.campus.over || (_nav.currentState?.canPop() ?? false) || (_busy && !slept)) return;
+    if (!mounted || !widget.campus.over || (_nav.currentState?.canPop() ?? false) || _over.leaving || (_busy && !slept)) return;
     widget.campus.reset();
     _sayNewDay();
   }
@@ -240,9 +240,13 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
 class _OverTheTabs extends NavigatorObserver {
   _OverTheTabs(this.onHome);
 
-  /// Somebody is back at the tabs, and the page they came from is out of sight.
+  /// The last page is out of sight.
   final VoidCallback onHome;
   final _pages = <Route<dynamic>>[];
+
+  /// Pages that are closed and still on their way out of sight.
+  final _closing = <Route<dynamic>>{};
+  bool get leaving => _closing.isNotEmpty;
 
   /// Takes them all away at once. When somebody else holds the phone from now
   /// on, a page that slides out slowly would show them what is not theirs.
@@ -256,7 +260,12 @@ class _OverTheTabs extends NavigatorObserver {
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     _pages.remove(route);
-    if (route is TransitionRoute && (previousRoute?.isFirst ?? false)) route.completed.then((_) => onHome());
+    if (route is! TransitionRoute) return;
+    _closing.add(route);
+    route.completed.then((_) {
+      _closing.remove(route);
+      if (_pages.isEmpty && !leaving) onHome();
+    });
   }
 
   @override

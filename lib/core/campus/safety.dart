@@ -30,7 +30,7 @@ class Emergency {
 }
 
 class Checkpoint {
-  Checkpoint(this.id, this.name, [this.taggedAt]);
+  Checkpoint(this.id, this.name);
   final String id;
   final String name;
   DateTime? taggedAt;

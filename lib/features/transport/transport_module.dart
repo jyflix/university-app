@@ -6,7 +6,6 @@ import 'walk/walk_page.dart';
 
 /// The bus driver: the road, the riders, and the bus itself.
 final transportModule = RoleModule(
-  role: Role.transport,
   tabs: [
     RoleTab(label: 'Drive', icon: Icons.directions_bus_outlined, activeIcon: Icons.directions_bus_rounded, builder: (context) => TripView(_mine(context).id)),
     RoleTab(label: 'Riders', icon: Icons.groups_outlined, activeIcon: Icons.groups_rounded, builder: (_) => const RidersPage()),

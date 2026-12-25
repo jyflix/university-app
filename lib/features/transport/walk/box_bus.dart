@@ -82,11 +82,10 @@ typedef Poke = ({Check? part, double t});
 /// The bus as a box you can walk around. Each side is a flat drawing, put in
 /// its place in space.
 class BoxBusPainter extends CustomPainter {
-  BoxBusPainter({required this.view, required this.art, required this.tone, required this.time, required this.poke, required this.driver}) : super(repaint: Listenable.merge([time, poke]));
+  BoxBusPainter({required this.view, required this.art, required this.tone, required ValueNotifier<double> time, required this.poke, required this.driver}) : super(repaint: Listenable.merge([time, poke]));
   final BusView view;
   final BusSides art;
   final SkyTone tone;
-  final ValueNotifier<double> time;
   final ValueNotifier<Poke> poke;
   final Face driver;
 

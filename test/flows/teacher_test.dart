@@ -294,6 +294,36 @@ void main() {
     expect(tester.getRect(find.byType(WorkSheet).last), lay);
   });
 
+  testWidgets('a sheet that is taken back is pulled off the pile, also out of a hand', (tester) async {
+    final c = await _open(tester, const PilePage('w-2'));
+    final pile = c.work.unmarked('w-2')..sort((a, b) => a.at.compareTo(b.at));
+    Finder sheet(int i) => find.byWidgetPredicate((w) => w is WorkSheet && w.submission == pile[i]);
+    double top(int i) => tester.getRect(sheet(i)).top;
+    final lay = top(0);
+    final hand = await tester.startGesture(const Offset(190, 380));
+    for (var i = 0; i < 6; i++) {
+      await hand.moveBy(const Offset(10, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    c.work.withdraw('w-2', pile[0].studentId);
+    await tester.pump();
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    // It is on its way out, and the next one comes to light under it.
+    expect(top(0), lessThan(lay - 200));
+    expect(find.text(c.people.byId(pile[1].studentId).name), findsOneWidget);
+    await settle(tester);
+    await hand.up();
+    await settle(tester);
+    expect(sheet(0), findsNothing);
+    expect(top(1), closeTo(lay, 1));
+    // Somewhere below nobody has to see it.
+    c.work.withdraw('w-2', pile[6].studentId);
+    await settle(tester);
+    expect(top(1), closeTo(lay, 1));
+  });
+
   testWidgets('a mark counts also when the page is left at once, and only that page goes', (tester) async {
     late String who;
     final c = await _open(

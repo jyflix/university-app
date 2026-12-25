@@ -49,14 +49,21 @@ class _AlertView extends StatelessWidget {
       ]),
       footer: _action(context, who, helper, mine: mine),
       children: [
-        if (status == AlertStatus.open && me.role != Role.security && helper == null) ...[
-          Handoff(to: Role.security, doing: 'to set out', link: AppLink(LinkKind.alert, alert.id)),
+        if (_turn(helper) case final role? when role != me.role) ...[
+          Handoff(to: role, doing: helper == null ? 'to set out' : 'to reach ${mine ? 'you' : who.first}', link: AppLink(LinkKind.alert, alert.id)),
           const SizedBox(height: 6),
         ],
         _Told(alert, status, helper: helper),
       ],
     );
   }
+
+  /// Who has to do something now.
+  Role? _turn(Person? helper) => switch (status) {
+        AlertStatus.open => Role.security,
+        AlertStatus.responding => Cast.roleOf(helper?.id),
+        AlertStatus.resolved => null,
+      };
 
   (String, String) _words(Person who, Person? helper, DateTime now, {required bool mine, required bool going}) {
     // Somebody's own words stay their own words.

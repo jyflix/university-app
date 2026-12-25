@@ -32,10 +32,11 @@ class _AssignmentPageState extends State<AssignmentPage> {
     super.dispose();
   }
 
-  Rect _boxOf(GlobalKey key) {
-    final box = key.currentContext!.findRenderObject()! as RenderBox;
-    return box.localToGlobal(Offset.zero, ancestor: _stage.currentContext!.findRenderObject()) & box.size;
-  }
+  /// Nothing while it is scrolled away.
+  Rect? _boxOf(GlobalKey key) => switch (key.currentContext?.findRenderObject()) {
+        final RenderBox box => box.localToGlobal(Offset.zero, ancestor: _stage.currentContext!.findRenderObject()) & box.size,
+        _ => null,
+      };
 
   void _choose() {
     setState(() => _choosing = true);
@@ -49,9 +50,12 @@ class _AssignmentPageState extends State<AssignmentPage> {
     FocusScope.of(context).unfocus();
     if (context.calm) return _landed();
     if (_scroll.offset > 0) await _scroll.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
-    if (!mounted) return;
+    if (!mounted || _flight != null) return;
+    final from = _boxOf(_sheet), to = _boxOf(_face);
+    // Somebody has scrolled on meanwhile. It is handed in all the same.
+    if (from == null || to == null) return _landed();
     Buzz.thud(context);
-    setState(() => _flight = (from: _boxOf(_sheet), to: _boxOf(_face).center));
+    setState(() => _flight = (from: from, to: to.center));
   }
 
   void _landed() {

@@ -1,14 +1,5 @@
-import 'package:campus/core/campus/campus.dart';
-import 'package:campus/core/campus/clock.dart';
-import 'package:campus/core/campus/people.dart';
-import 'package:campus/core/design/hues.dart';
-import 'package:campus/core/design/theme.dart';
-import 'package:campus/core/design/type.dart';
-import 'package:campus/core/face/face_avatar.dart';
-import 'package:campus/core/slips/marks.dart';
-import 'package:campus/core/slips/slip.dart';
+import 'package:campus/core/core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/shots.dart';
 

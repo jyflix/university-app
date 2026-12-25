@@ -16,7 +16,6 @@ import 'visitors/visitors_page.dart';
 
 /// Harpreet at Banyan Gate: who comes, who goes, and the round at night.
 final securityModule = RoleModule(
-  role: Role.security,
   tabs: [
     RoleTab(
       label: 'Gate',

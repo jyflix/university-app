@@ -56,6 +56,28 @@ void main() {
     expect(find.text('Hand it in'), findsNothing);
   });
 
+  testWidgets('work is handed in also when somebody scrolls on while it is folded', (tester) async {
+    final t = await open(tester, linked(LinkKind.work, 'w-2'), size: const Size(360, 480), scale: 1.3);
+    await tester.tap(find.text('Hand it in'));
+    await settle(tester, const Duration(seconds: 1));
+    await tester.ensureVisible(find.text('stack_machine_ira.pdf'));
+    await settle(tester, const Duration(milliseconds: 500));
+    await tester.tap(find.text('stack_machine_ira.pdf'));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
+    await settle(tester, const Duration(seconds: 1));
+    await tester.tap(find.text('Fold it and send'));
+    // The page goes up to the sheet by itself, and is caught.
+    await tester.pump(const Duration(milliseconds: 16));
+    final finger = await tester.startGesture(tester.getCenter(find.byType(CustomScrollView)));
+    for (var i = 0; i < 12; i++) {
+      await finger.moveBy(const Offset(0, -60));
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    await finger.up();
+    await settle(tester, const Duration(seconds: 4));
+    expect(t.campus.work.submission('w-2', Cast.student)?.fileName, 'stack_machine_ira.pdf');
+  });
+
   testWidgets('a short pull closes the envelope again, a long one opens it', (tester) async {
     final t = await open(tester, linked(LinkKind.result, 't3'));
     await tester.timedDragFrom(const Offset(195, 600), const Offset(0, -40), const Duration(milliseconds: 600));

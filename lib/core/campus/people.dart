@@ -93,7 +93,6 @@ class Person {
     this.blood,
     this.allergies = const [],
     this.busRouteId,
-    this.active = true,
   });
 
   final String id;
@@ -120,14 +119,13 @@ class Person {
   final String? busRouteId;
 
   /// Access can be paused by an admin.
-  bool active;
+  bool active = true;
 
   /// How often the campus card was replaced.
   int cardsLost = 0;
 
   String get first => name.split(' ').first;
   String get styled => honorific == null ? name : '$honorific $name';
-  String get initials => name.split(' ').map((w) => w[0]).take(2).join();
 
   /// Whether somebody may mean them when they type this: a name, a job, a
   /// section or a room.
@@ -168,6 +166,9 @@ abstract final class Cast {
     Role.health: doctor,
     Role.facilities: fixer,
   };
+
+  /// The role in which somebody can be played. Null for everyone who cannot.
+  static Role? roleOf(String? personId) => byRole.entries.where((e) => e.value == personId).firstOrNull?.key;
 }
 
 class PeopleStore extends CampusStore {

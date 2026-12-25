@@ -168,14 +168,11 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
 
   Future<void> _decline(BuildContext context, Leave l) async {
     final who = context.campus.people.byId(l.personId);
-    final why = await showCampusSheet<String>(
+    final why = await askWhy(
       context,
       title: 'Why not these days?',
       lead: '${who.first} reads your answer on the letter.',
-      builder: (sheet) => Column(children: [
-        for (final (i, w) in const ['Too many people are away', 'It is an exam week', 'Nobody can take over', 'Let us find another day'].indexed)
-          CampusRow(title: w, rule: i < 3, trailing: Icon(Icons.chevron_right_rounded, color: sheet.hues.inkFaint), onTap: () => Navigator.pop(sheet, w)),
-      ]),
+      usual: const ['Too many people are away', 'It is an exam week', 'Nobody can take over', 'Let us find another day'],
     );
     if (why == null || !context.mounted) return;
     context.campus.leave.decide(l.id, approve: false, reason: why);

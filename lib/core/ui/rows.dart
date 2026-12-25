@@ -43,7 +43,7 @@ class SectionHead extends StatelessWidget {
 /// not in a box of its own. With a key it moves to its new place when others
 /// come and go, see [Glide].
 class CampusRow extends StatelessWidget {
-  const CampusRow({super.key, required this.title, this.sub, this.subLines = 2, this.leading, this.trailing, this.onTap, this.onLongPress, this.rule = true, this.faint = false, this.pad = 13});
+  const CampusRow({super.key, required this.title, this.sub, this.subLines = 2, this.leading, this.trailing, this.onTap, this.rule = true, this.faint = false, this.pad = 13});
   final String title;
   final String? sub;
   final int subLines;
@@ -52,7 +52,6 @@ class CampusRow extends StatelessWidget {
   final Widget? leading;
   final Widget? trailing;
   final VoidCallback? onTap;
-  final VoidCallback? onLongPress;
 
   /// Hairline below.
   final bool rule;
@@ -84,7 +83,7 @@ class CampusRow extends StatelessWidget {
       ),
     );
     return Glide(
-      child: onTap == null && onLongPress == null ? MergeSemantics(child: body) : Press(onTap: onTap, onLongPress: onLongPress, give: .985, child: body),
+      child: onTap == null ? MergeSemantics(child: body) : Press(onTap: onTap, give: .985, child: body),
     );
   }
 }
@@ -140,21 +139,14 @@ class Fact extends StatelessWidget {
 /// A sheet of the page's paper colour for things that belong together, such as
 /// a form or a summary. Use sparingly: most lists need no box.
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.color, this.onTap});
+  const Panel({super.key, required this.child});
   final Widget child;
-  final EdgeInsets padding;
-  final Color? color;
-  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final box = AnimatedContainer(
-      duration: const Duration(milliseconds: 240),
-      width: double.infinity,
-      padding: padding,
-      decoration: ShapeDecoration(color: color ?? context.hues.paper, shape: Corners.soft(22)),
-      child: child,
-    );
-    return onTap == null ? box : Press(onTap: onTap, give: .98, child: box);
-  }
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: ShapeDecoration(color: context.hues.paper, shape: Corners.soft(22)),
+        child: child,
+      );
 }

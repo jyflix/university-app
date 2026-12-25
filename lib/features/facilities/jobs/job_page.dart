@@ -137,7 +137,7 @@ class _JobPageState extends State<JobPage> {
         ]),
       ];
     }
-    final role = Cast.byRole.entries.where((e) => e.value == asker.id).firstOrNull?.key;
+    final role = Cast.roleOf(asker.id);
     return [
       const SizedBox(height: 22),
       if (role != null)

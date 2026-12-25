@@ -41,8 +41,11 @@ class _BillPageState extends State<BillPage> {
 
   void _remind(Invoice bill) {
     context.campus.finance.remind(bill.id);
+    final slip = _slip.currentContext, face = _face.currentContext;
+    // On a small phone the face may be scrolled away.
+    if (slip == null || face == null) return Buzz.tap(context);
     setState(() => _air = true);
-    Letters.of(_slip.currentContext!).send(_slip.currentContext!, _face.currentContext!, onDone: () {
+    Letters.of(slip).send(slip, face, onDone: () {
       if (!mounted) return;
       Buzz.tap(context);
       setState(() => _air = false);
@@ -68,15 +71,7 @@ class _BillPageState extends State<BillPage> {
   void _print() {
     if (!mounted) return;
     setState(() => _printing = true);
-    WidgetsBinding.instance.addPostFrameCallback(_follow);
-  }
-
-  /// Keeps the paper in sight while it comes out.
-  void _follow(Duration _) {
-    if (!mounted || _printed || !_scroll.hasClients) return;
-    final p = _scroll.position;
-    if (p.pixels < p.maxScrollExtent) _scroll.jumpTo(p.pixels + (p.maxScrollExtent - p.pixels) * .14);
-    WidgetsBinding.instance.addPostFrameCallback(_follow);
+    _scroll.follow(() => mounted && !_printed);
   }
 
   @override

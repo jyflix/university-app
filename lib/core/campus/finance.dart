@@ -102,10 +102,11 @@ class FinanceStore extends CampusStore {
     final s = campus.people.byId(i.studentId);
     // Whoever took it at the counter knows already.
     if (byId != Cast.accounts) {
+      final payer = campus.people.find(byId) ?? s;
       campus.inbox.sendRole(Role.accounts,
           glyph: InboxGlyph.money,
-          title: '${s.name} paid ${Fmt.rupees(i.amount)}',
-          body: '${i.title},${i.how}.',
+          title: '${payer.name} paid ${Fmt.rupees(i.amount)}',
+          body: '${i.title}${payer.id == s.id ? '' : ' for ${s.name}'},${i.how}.',
           link: AppLink(LinkKind.invoice, id));
     }
     campus.inbox.send(

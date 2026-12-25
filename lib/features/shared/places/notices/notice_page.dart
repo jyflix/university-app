@@ -27,9 +27,9 @@ class _NoticePageState extends State<NoticePage> {
         if (mounted) setState(() => _open = true);
       });
 
-  /// Everyone, or the roles it was written for.
+  /// Everyone, or the roles it was written for. Guardians are not on campus.
   static String _audience(Notice n) {
-    if (n.audience.isEmpty) return 'For everyone on campus';
+    if (n.audience.isEmpty || n.audience.length == Role.values.length - 1 && !n.audience.contains(Role.guardian)) return 'For everyone on campus';
     if (n.section case final section?) return n.audience.contains(Role.guardian) ? 'For $section and their guardians' : 'For $section';
     final who = Fmt.list([for (final r in n.audience) _many(r)]);
     return n.floor == null ? 'For $who' : '${HostelStore.floorName(n.floor!)}. For $who';

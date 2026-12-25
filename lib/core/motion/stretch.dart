@@ -8,24 +8,19 @@ import 'motion.dart';
 /// A line of type that arrives narrow and light, then opens out to its full
 /// width and weight. It does so again whenever [text] changes.
 class StretchText extends StatefulWidget {
-  const StretchText(this.text, {super.key, required this.style, this.weight = 740, this.width = 108, this.align = TextAlign.start, this.maxLines = 3, this.wait = Duration.zero});
+  const StretchText(this.text, {super.key, required this.style});
 
   final String text;
 
-  /// Size, height and colour. Its weight and width are replaced by the ones
-  /// given here, because they move.
+  /// Size, height and colour. Its weight and width move.
   final TextStyle style;
-  final double weight;
-  final double width;
-  final TextAlign align;
-  final int maxLines;
-  final Duration wait;
 
   @override
   State<StretchText> createState() => _StretchTextState();
 }
 
 class _StretchTextState extends State<StretchText> with SingleTickerProviderStateMixin {
+  static const _weight = 740.0, _width = 108.0, _lines = 3;
   late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 780));
   String? _shown;
 
@@ -41,15 +36,9 @@ class _StretchTextState extends State<StretchText> with SingleTickerProviderStat
     if (old.text != widget.text) _play();
   }
 
-  Future<void> _play() async {
+  void _play() {
     _shown = widget.text;
-    if (context.calm) {
-      _c.value = 1;
-      return;
-    }
-    _c.value = 0;
-    if (widget.wait > Duration.zero) await Future<void>.delayed(widget.wait);
-    if (mounted) await _c.forward(from: 0).orCancel.catchError((_) {});
+    context.calm ? _c.value = 1 : _c.forward(from: 0);
   }
 
   @override
@@ -64,7 +53,7 @@ class _StretchTextState extends State<StretchText> with SingleTickerProviderStat
       text: TextSpan(text: widget.text, style: DefaultTextStyle.of(context).style.merge(full)),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
-      maxLines: widget.maxLines,
+      maxLines: _lines,
     )..layout(maxWidth: room);
     final text = widget.text, lines = <String>[];
     var at = 0;
@@ -81,11 +70,11 @@ class _StretchTextState extends State<StretchText> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    final full = widget.style.weight(widget.weight).width(widget.width);
+    final full = widget.style.weight(_weight).width(_width);
     return Stack(children: [
       // Holds the final size, so nothing around the line moves, and is what a
       // screen reader reads.
-      Opacity(opacity: 0, alwaysIncludeSemantics: true, child: Text(widget.text, style: full, textAlign: widget.align, maxLines: widget.maxLines, overflow: TextOverflow.ellipsis)),
+      Opacity(opacity: 0, alwaysIncludeSemantics: true, child: Text(widget.text, style: full, maxLines: _lines, overflow: TextOverflow.ellipsis)),
       Positioned.fill(
         child: ExcludeSemantics(
           child: LayoutBuilder(builder: (context, box) {
@@ -100,11 +89,10 @@ class _StretchTextState extends State<StretchText> with SingleTickerProviderStat
                   opacity: Curves.easeOut.transform((_c.value * 3.2).clamp(0, 1)),
                   child: Text(
                     broken ?? widget.text,
-                    textAlign: widget.align,
                     softWrap: broken == null,
-                    maxLines: widget.maxLines,
+                    maxLines: _lines,
                     overflow: broken == null ? TextOverflow.ellipsis : TextOverflow.visible,
-                    style: widget.style.weight(lerpDouble(380, widget.weight, t)!.clamp(100, 800)).width(lerpDouble(78, widget.width, t)!.clamp(75, 125)),
+                    style: widget.style.weight(lerpDouble(380, _weight, t)!.clamp(100, 800)).width(lerpDouble(78, _width, t)!.clamp(75, 125)),
                   ),
                 );
               },

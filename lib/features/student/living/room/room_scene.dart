@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../../../core/core.dart';
@@ -188,9 +187,10 @@ class RoomSceneState extends State<RoomScene> with TickerProviderStateMixin {
             child: RawGestureDetector(
               behavior: HitTestBehavior.opaque,
               excludeFromSemantics: true,
+              // The page would scroll when the cord is pulled.
               gestures: {
-                _CordGesture: GestureRecognizerFactoryWithHandlers<_CordGesture>(
-                  _CordGesture.new,
+                EagerPan: GestureRecognizerFactoryWithHandlers<EagerPan>(
+                  EagerPan.new,
                   (g) => g
                     ..onStart = ((_) => _travel = 0)
                     ..onUpdate = ((d) {
@@ -218,15 +218,6 @@ class RoomSceneState extends State<RoomScene> with TickerProviderStateMixin {
       (RoomThing.tiffin, say('Canteen food', RoomThing.tiffin)),
       if (look.parcels > 0) (RoomThing.parcel, say('Parcel by the door', RoomThing.parcel)),
     ];
-  }
-}
-
-/// Takes the cord at once. Otherwise the page would scroll when it is pulled.
-class _CordGesture extends PanGestureRecognizer {
-  @override
-  void addAllowedPointer(PointerDownEvent event) {
-    super.addAllowedPointer(event);
-    resolve(GestureDisposition.accepted);
   }
 }
 

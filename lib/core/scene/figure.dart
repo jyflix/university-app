@@ -144,7 +144,6 @@ class SceneFigure extends StatefulWidget {
     this.bag,
     this.held,
     this.leaves = false,
-    this.tag,
     this.onTap,
     this.label,
     this.onArrive,
@@ -172,8 +171,6 @@ class SceneFigure extends StatefulWidget {
   /// Fades at the end of the walk, through a door or round a corner.
   final bool leaves;
 
-  /// A small sign over the head.
-  final Widget? tag;
   final VoidCallback? onTap;
 
   /// Who it is and what they are waiting for, for screen readers.
@@ -255,10 +252,7 @@ class _SceneFigureState extends State<SceneFigure> with SingleTickerProviderStat
           child: gone < 1 ? Opacity(opacity: gone, child: child) : child!,
         );
       },
-      child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
-        body,
-        if (w.tag case final tag?) Positioned(bottom: h + under + 5, child: tag),
-      ]),
+      child: body,
     );
   }
 }
