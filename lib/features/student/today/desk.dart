@@ -8,51 +8,85 @@ class Desk extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.campus;
     final me = context.me;
     final now = context.watchNow();
     final passes = context.watch<OutpassStore>().openOf(me.id);
     final order = context.watch<CanteenStore>().liveOrderOf(me.id);
-    final loans = context.watch<LibraryStore>().openLoansOf(me.id);
+    final library = context.watch<LibraryStore>(), loans = library.openLoansOf(me.id);
     final gate = context.watch<GateStore>(), parcels = gate.parcelsFor(me.id);
     final jobs = context.watch<JobStore>().raisedBy(me.id);
     final bills = context.watch<FinanceStore>().dueFor(me.id);
     final visits = context.watch<HealthStore>();
     final events = context.watch<BoardStore>().upcoming;
+    final papers = context.watch<PaperStore>().of(me.id), inbox = context.campus.inbox;
+    bool unseen(PaperRequest p) => inbox.hasNews(me.id, AppLink(LinkKind.paper, p.id));
+    context.select<InboxStore, int>((_) => papers.where(unseen).length);
+    final ride = context.watch<TransitStore>().rideOf(me.id);
 
     void open(String kind, String id) => context.openLink(AppLink(kind, id));
     Widget slip(String kind, String id, Widget child) => Press(key: ValueKey('$kind-$id'), onTap: () => open(kind, id), give: .98, child: SlipHero(id: '$kind-$id', child: child));
 
-    final visit = visits.of(me.id).where((v) => v.status == VisitStatus.booked || v.status == VisitStatus.waiting || v.status == VisitStatus.inRoom).firstOrNull;
+    final visit = visits.of(me.id).where((v) => v.open).firstOrNull;
     final ahead = visit == null ? 0 : visits.queue.where((v) => v.token < visit.token).length;
 
+    final clinic = visit == null
+        ? null
+        : slip(
+            LinkKind.visit,
+            visit.id,
+            SlipNote(
+              paper: Paper.mint,
+              icon: Icons.medical_services_rounded,
+              title: University.clinic,
+              line: switch (visit.status) {
+                VisitStatus.inRoom => 'Dr. Ao will see you now',
+                VisitStatus.waiting => ahead == 0 ? 'You are next' : '${Fmt.plural(ahead, 'person', 'people')} before you',
+                _ => Fmt.dayTime(visit.at, now),
+              },
+              figure: '${visit.token}',
+            ),
+          );
+    // Whoever sits on the bench listens for their number.
+    final sits = visit != null && visit.status != VisitStatus.booked;
+
     return SlipPile(title: 'On your desk', top: 14, slips: [
+      if (sits) clinic!,
+      if (ride != null) slip(LinkKind.trip, ride.routeId, RideSlip(ride)),
       if (order != null) slip(LinkKind.order, order.id, TokenSlip(order, compact: true)),
       for (final p in passes) slip(LinkKind.outpass, p.id, OutpassSlip(p, compact: true)),
-      if (visit != null)
-        slip(
-          LinkKind.visit,
-          visit.id,
-          SlipNote(
-            paper: Paper.mint,
-            icon: Icons.medical_services_rounded,
-            title: University.clinic,
-            line: switch (visit.status) {
-              VisitStatus.inRoom => 'Dr. Ao will see you now',
-              VisitStatus.waiting => ahead == 0 ? 'You are next' : '${Fmt.plural(ahead, 'person', 'people')} before you',
-              _ => Fmt.dayTime(visit.at, now),
-            },
-            figure: '${visit.token}',
-          ),
-        ),
+      if (!sits) ?clinic,
       for (final v in gate.visitorsOf(me.id).where((v) => v.status == VisitorStatus.inside || v.status == VisitorStatus.expected && sameDay(v.expectedAt, now)))
         slip(LinkKind.visitor, v.id, VisitorSlip(v, compact: true)),
       for (final p in parcels.where((p) => p.waiting)) slip(LinkKind.parcel, p.id, ParcelSlip(p, showCode: true)),
+      for (final h in library.holds.where((h) => h.personId == me.id && library.kept(h)))
+        Press(
+          key: ValueKey('hold-${h.bookId}'),
+          onTap: () => context.openLink(h.link),
+          give: .98,
+          child: SlipNote(paper: Paper.mint, icon: Icons.bookmark_rounded, title: library.book(h.bookId).title, line: 'Kept for you at the desk until tomorrow'),
+        ),
       for (final l in loans.where((l) => l.dueAt.difference(now).inDays <= 3))
         slip(
           LinkKind.loan,
           l.id,
-          SlipNote(paper: Paper.mint, icon: Icons.menu_book_rounded, title: c.library.book(l.bookId).title, line: loanLine(l, now), urgent: l.daysLate(now) > 0),
+          SlipNote(paper: Paper.mint, icon: Icons.menu_book_rounded, title: library.book(l.bookId).title, line: loanLine(l, now), urgent: l.daysLate(now) > 0),
+        ),
+      // A paper lies here until its owner has seen what became of it.
+      for (final p in papers.where((p) => p.status == PaperStatus.asked || unseen(p)))
+        slip(
+          LinkKind.paper,
+          p.id,
+          SlipNote(
+            paper: Paper.white,
+            icon: Icons.workspace_premium_rounded,
+            title: p.kind.label,
+            line: switch (p.status) {
+              PaperStatus.asked => 'On ${context.campus.people.persona(Role.admin).first}’s desk',
+              PaperStatus.sealed => 'Sealed. It is yours to pick up',
+              PaperStatus.refused => 'Declined. Read why',
+            },
+            urgent: p.status == PaperStatus.refused,
+          ),
         ),
       for (final j in jobs.where((j) => j.status == JobStatus.done || j.open)) slip(LinkKind.job, j.id, JobSlip(j, compact: true)),
       for (final i in bills.where((i) => i.due.difference(now).inDays <= 7)) slip(LinkKind.invoice, i.id, InvoiceSlip(i, compact: true)),

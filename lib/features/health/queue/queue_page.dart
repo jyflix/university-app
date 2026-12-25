@@ -1,4 +1,5 @@
 import '../../../core/core.dart';
+import '../../shared/me/help/alert_strip.dart';
 import '../medicines/medicines_page.dart';
 import '../room/room_scene.dart';
 import 'patient_file.dart';
@@ -39,6 +40,8 @@ class QueuePage extends StatelessWidget {
       headline: headline,
       scene: RoomScene(clear: SceneTitle.clearOf(context, headline), onNote: note, onShelf: () => context.push(const MedicinesPage())),
       children: [
+        const AlertStrip(),
+        const OutageLine('clinic'),
         const SizedBox(height: 20),
         if (inside != null) ...[
           CampusButton('Write the note', icon: Icons.edit_note_rounded, onTap: note),

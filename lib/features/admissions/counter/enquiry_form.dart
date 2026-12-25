@@ -1,6 +1,7 @@
 import '../../../core/core.dart';
 import '../file/file_page.dart';
 import '../plant/plant_look.dart';
+import 'counter_page.dart';
 import 'hall.dart';
 
 /// Somebody new asks about a place. The slip becomes a buff file, and a seed
@@ -39,10 +40,13 @@ class _EnquiryFormState extends State<EnquiryForm> {
         _ => null,
       };
 
-  String get _first => (_text(_name) ?? 'them').split(' ').first;
+  String get _first => (_tidy(_name) ?? 'them').split(' ').first;
 
   /// Files begin with a full name in capitals, however quickly it was typed.
-  static String _tidy(String text) => [for (final w in text.trim().split(RegExp(r'\s+'))) w[0].toUpperCase() + w.substring(1)].join(' ');
+  static String? _tidy(TextEditingController c) => switch (_text(c)) {
+        final text? => [for (final w in text.split(RegExp(r'\s+'))) w[0].toUpperCase() + w.substring(1)].join(' '),
+        _ => null,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +58,10 @@ class _EnquiryFormState extends State<EnquiryForm> {
       issuer: 'Admissions, Clock Tower',
       send: 'Plant the seed',
       onSend: (context) {
-        final a = store.enquire(name: _tidy(_name.text), programmeId: _programme!, city: _tidy(_city.text), phone: _phone.text.trim(), source: _source!, score: _marks ?? 0, face: store.errand == 'New enquiry' ? faceOf(store.serving) : null);
+        // Whoever asked at the counter has what they came for.
+        final asked = store.errand == Errand.enquiry.label;
+        final a = store.enquire(name: _tidy(_name)!, programmeId: _programme!, city: _tidy(_city)!, phone: _phone.text.trim(), source: _source!, score: _marks ?? 0, face: asked ? faceOf(store.serving) : null);
+        if (asked) store.counterFree();
         context.goOn(AppLink(LinkKind.applicant, a.id), FilePage(a.id, fresh: true));
       },
       ready: (context) => Row(children: [
@@ -72,7 +79,7 @@ class _EnquiryFormState extends State<EnquiryForm> {
         SlipStep(
           label: 'Name',
           question: 'Who is asking?',
-          value: _text(_name),
+          value: _tidy(_name),
           ask: (_) => CampusField(label: 'Name', controller: _name, capitals: TextCapitalization.words, hint: 'First and last name', maxLength: 40, onChanged: (_) => setState(() {})),
         ),
         SlipStep(
@@ -85,7 +92,7 @@ class _EnquiryFormState extends State<EnquiryForm> {
               CampusRow(
                 leading: Icon(Icons.local_florist_rounded, color: Species.of(p.id).color),
                 title: p.name,
-                sub: p.seats - store.filled(p.id) > 0 ? '${Fmt.plural(p.seats - store.filled(p.id), 'seat')} left' : 'Full this year',
+                sub: store.left(p.id) > 0 ? '${Fmt.plural(store.left(p.id), 'seat')} left' : 'Full this year',
                 trailing: p.id == _programme ? Icon(Icons.check_circle_rounded, color: context.hues.bloomText) : null,
                 rule: i < AdmissionStore.programmes.length - 1,
                 onTap: () => setState(() => _programme = p.id),
@@ -96,7 +103,7 @@ class _EnquiryFormState extends State<EnquiryForm> {
           label: 'From',
           half: true,
           question: 'Where do they live?',
-          value: _text(_city),
+          value: _tidy(_city),
           ask: (_) => CampusField(label: 'Town or city', controller: _city, capitals: TextCapitalization.words, hint: 'Shillong', maxLength: 30, onChanged: (_) => setState(() {})),
         ),
         SlipStep(

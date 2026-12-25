@@ -78,7 +78,7 @@ class BoomPainter extends CustomPainter {
     // A mirror goes round inside: the beam is wide from the side and narrow
     // from the front.
     final turn = time.value * 4.2;
-    final far = 92.0;
+    const far = 92.0;
     canvas.drawCircle(at, 34, Paint()..shader = ui.Gradient.radial(at, 34, [const Color(0xFFFF5A3C).withValues(alpha: .6 * a), const Color(0x00FF5A3C)]));
     for (final side in const [0.0, math.pi]) {
       final reach = math.cos(turn + side) * far, open = 9 + (math.sin(turn + side).abs()) * 14;

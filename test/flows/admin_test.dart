@@ -3,7 +3,6 @@ import 'package:campus/features/admin/alarm/alarm_page.dart';
 import 'package:campus/features/admin/classes/class_sheet.dart';
 import 'package:campus/features/admin/desk/desk_page.dart';
 import 'package:campus/features/admin/desk/in_tray.dart';
-import 'package:campus/features/admin/desk/notice_page.dart';
 import 'package:campus/features/admin/leave/leave_desk_page.dart';
 import 'package:campus/features/admin/papers/seal_page.dart';
 import 'package:campus/features/admin/people/people_page.dart';
@@ -13,6 +12,7 @@ import 'package:campus/features/admin/pulse/clock/caught_slip.dart';
 import 'package:campus/features/admin/pulse/part_page.dart';
 import 'package:campus/features/admin/pulse/parts.dart';
 import 'package:campus/features/admin/pulse/pulse_page.dart';
+import 'package:campus/features/shared/places/notices/notice_form.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
@@ -265,7 +265,7 @@ void main() {
   });
 
   testWidgets('a notice reaches the chosen roles and no others', (tester) async {
-    final c = await open(tester, const NoticePage());
+    final c = await open(tester, const NoticeForm());
     await tester.enterText(find.byType(EditableText).first, 'Marks are due on Friday');
     await settle(tester);
     await tap(tester, find.text('Next'));

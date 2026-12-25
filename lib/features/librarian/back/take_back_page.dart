@@ -121,13 +121,13 @@ class _TakeBackPageState extends State<TakeBackPage> {
       CampusRow(leading: FaceAvatar.of(who), title: who.name, sub: 'Has had it since ${Fmt.dayMonth(l.issuedAt)}', rule: false, onTap: () => context.showPerson(who)),
       if (l.fine(now) > 0) ...[
         const SizedBox(height: 10),
-        Text('${Fmt.rupees(l.fine(now))} to settle', style: T.title.size(24)),
+        Text('${Fmt.rupees(l.fine(now))} to pay', style: T.title.size(24)),
         const SizedBox(height: 4),
         Text('${fineLine(l, now)}.', style: T.body.size(16.5)),
         const SizedBox(height: 16),
         ChoiceBar<bool>(options: const {true: 'Paid now', false: 'Pays later'}, value: _paid, onChanged: (v) => setState(() => _paid = v)),
         const SizedBox(height: 10),
-        Text(_paid ? 'Cash in the drawer. The slip says it is settled.' : 'It stays open on the slip until they pay.', style: T.small.tint(context.hues.inkSoft)),
+        Text(_paid ? 'Cash in the drawer. The slip says it is paid.' : 'It stays open on the slip until they pay.', style: T.small.tint(context.hues.inkSoft)),
       ] else
         Text('On time, so there is nothing to pay.', style: T.body.size(16.5)),
       const SizedBox(height: 14),
@@ -136,10 +136,10 @@ class _TakeBackPageState extends State<TakeBackPage> {
   }
 
   List<Widget> _after(Campus campus, Loan l, DateTime now) {
-    final next = [for (final h in campus.library.holds) if (h.bookId == l.bookId && holdReady(campus.library, h)) campus.people.byId(h.personId)].firstOrNull;
+    final next = [for (final h in campus.library.holds) if (h.bookId == l.bookId && campus.library.kept(h)) campus.people.byId(h.personId)].firstOrNull;
     return [
       const SizedBox(height: 20),
-      if (l.fine(now) > 0) ...[Text(l.finePaid ? 'The fine of ${Fmt.rupees(l.fine(now))} is settled.' : 'The fine of ${Fmt.rupees(l.fine(now))} is still open.', style: T.body.size(16.5)), const SizedBox(height: 14)],
+      if (l.fine(now) > 0) ...[Text(l.finePaid ? 'The fine of ${Fmt.rupees(l.fine(now))} is paid.' : 'The fine of ${Fmt.rupees(l.fine(now))} is still open.', style: T.body.size(16.5)), const SizedBox(height: 14)],
       if (next != null) ...[
         Appear(
           child: Slip(

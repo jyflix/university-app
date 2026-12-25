@@ -28,8 +28,11 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
     super.dispose();
   }
 
-  void _grant(CoverPlan plan, String? cover) {
-    plan.grant(context.me, cover);
+  void _grant(Leave l, String? cover) {
+    // Taken back in the meantime: the page says so.
+    if (l.status != LeaveStatus.pending) return;
+    if (context.campus.people.byId(l.personId).role == Role.teacher) l.coverId = cover;
+    context.campus.leave.decide(l.id, approve: true);
     _show();
   }
 
@@ -56,7 +59,7 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
     final cover = people.find(coverId);
     final light = IndoorLight.of(context);
     final days = l.days == 1 ? Fmt.date(l.from) : '${Fmt.date(l.from)} to ${Fmt.date(l.to)}';
-    final open = plan.classes.length;
+    final open = plan.classes.length, off = plan.classes.where((s) => s.cancelled).length;
     final next = store.pending.where((x) => x.id != l.id).firstOrNull;
 
     return ScenePage(
@@ -77,9 +80,10 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
         below: switch (l.status) {
           _ when who.role != Role.teacher => '${who.title}, no classes to cover.',
           LeaveStatus.declined => 'The classes stay as they are.',
-          _ when open == 0 && plan.settled.isEmpty => 'No class is touched.',
+          _ when open == 0 => 'No class is touched.',
           LeaveStatus.pending => '${Fmt.plural(open, 'class', 'classes')} would stand open.',
-          LeaveStatus.approved => cover == null ? '${Fmt.plural(plan.settled.length, 'class', 'classes')} ${plan.settled.length == 1 ? 'is' : 'are'} cancelled.' : '${cover.styled} steps in.',
+          LeaveStatus.approved when off == open => '${Fmt.plural(open, 'class', 'classes')} ${open == 1 ? 'is' : 'are'} cancelled.',
+          LeaveStatus.approved => off == 0 ? '${cover!.styled} steps in.' : '${cover!.styled} takes ${open - off} of $open.',
         },
         ink: light.ink,
         size: MediaQuery.sizeOf(context).width < 380 ? 27 : 31,
@@ -98,18 +102,30 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
           for (final p in plan.teachers) _CoverRow(p, line: plan.line(p), on: p.id == coverId, onTap: plan.classes.any((s) => plan.canTake(p, s)) ? () => _choose(p.id) : null),
           _CoverRow(null, line: '${open == 1 ? 'It is' : 'They are'} cancelled and the students are told', on: coverId == null, onTap: () => _choose(null)),
         ],
-        if (l.status == LeaveStatus.approved && plan.settled.isNotEmpty) ...[
-          SectionHead('What happens to the ${plan.settled.length == 1 ? 'class' : 'classes'}'),
-          for (final (i, s) in plan.settled.indexed) _ClassLine(s, now: now, rule: i < plan.settled.length - 1, fate: s.cancelled ? null : people.find(s.teacherId)),
+        ..._whoNext(plan, l, cover),
+        if (l.status == LeaveStatus.approved && open > 0) ...[
+          SectionHead('What happens to the ${open == 1 ? 'class' : 'classes'}'),
+          for (final (i, s) in plan.classes.indexed) _ClassLine(s, now: now, rule: i < open - 1, fate: s.cancelled ? null : people.find(s.teacherId)),
           const SizedBox(height: 14),
-          Text('It is in the students’ Today already.', style: T.body.tint(context.hues.inkSoft)),
-          if (plan.settled.any((s) => s.slot.section == people.byId(Cast.student).section)) ...[
-            const SizedBox(height: 14),
-            const Handoff(to: Role.student, doing: 'to read about it', link: AppLink(LinkKind.inbox)),
-          ],
+          Text('The students know it already.', style: T.body.tint(context.hues.inkSoft)),
         ],
       ],
     );
+  }
+
+  /// Whoever reads it next: the one who asked, the one who steps in, and one
+  /// of the students.
+  List<Widget> _whoNext(CoverPlan plan, Leave l, Person? cover) {
+    if (l.status == LeaveStatus.pending) return const [];
+    final hers = plan.classes.where((s) => s.slot.section == context.campus.people.byId(Cast.student).section).firstOrNull;
+    final taken = plan.classes.where((s) => !s.cancelled).firstOrNull;
+    return [
+      for (final next in [
+        if (l.personId == Cast.teacher) Handoff(to: Role.teacher, doing: l.status == LeaveStatus.approved ? 'to hear about it' : 'to pick other days', link: AppLink(LinkKind.leave, l.id)),
+        if (cover?.id == Cast.teacher && taken != null) Handoff(to: Role.teacher, doing: 'to step in', link: AppLink(LinkKind.register, taken.id)),
+        if (hers != null) Handoff(to: Role.student, doing: 'to read about it', link: AppLink(LinkKind.register, hers.id)),
+      ]) ...[const SizedBox(height: 14), next],
+    ];
   }
 
   void _choose(String? id) {
@@ -120,7 +136,7 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
   static Person? _fate(CoverPlan plan, Person? cover, ClassSession s) => cover != null && plan.canTake(cover, s) ? cover : null;
 
   static (String, String) _board(CoverPlan plan, Person who, DateTime now) {
-    final s = plan.classes.firstOrNull ?? plan.settled.firstOrNull;
+    final s = plan.classes.where((s) => !s.cancelled).firstOrNull ?? plan.classes.firstOrNull;
     if (s == null) {
       final l = plan.leave, away = 'Away ${l.days == 1 ? Fmt.onDay(l.from, now) : 'for ${Fmt.plural(l.days, 'day')}'}';
       return (
@@ -140,7 +156,7 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
         flex: 3,
         child: CampusButton(
           plan.classes.isEmpty ? 'Grant it' : (takes ? 'Grant, ${cover.first} steps in' : 'Grant and cancel'),
-          onTap: () => _grant(plan, takes ? cover.id : null),
+          onTap: () => _grant(l, takes ? cover.id : null),
         ),
       ),
     ]);

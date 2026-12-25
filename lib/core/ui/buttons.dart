@@ -97,7 +97,8 @@ class _CampusButtonState extends State<CampusButton> {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: small ? 42 : 54, minWidth: small ? 42 : 54),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: small ? 14 : 20, vertical: 8),
+            // A wide one has room to spare unless its words need it.
+            padding: EdgeInsets.symmetric(horizontal: wide ? 11 : (small ? 14 : 20), vertical: 8),
             child: Row(
               mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,

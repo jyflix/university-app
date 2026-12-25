@@ -6,9 +6,9 @@ import 'applicants/applicant_page.dart';
 import 'applicants/files_page.dart';
 import 'classes/classes_page.dart';
 import 'desk/desk_page.dart';
-import 'desk/notice_page.dart';
 import 'leave/leave_desk_page.dart';
 import 'leave/leaves_page.dart';
+import 'papers/offer_seal_page.dart';
 import 'papers/papers_page.dart';
 import 'papers/seal_page.dart';
 import 'people/people_page.dart';
@@ -30,7 +30,7 @@ final adminModule = RoleModule(
     AppLink(kind: LinkKind.leave) => const LeavesPage(),
     AppLink(kind: LinkKind.paper, :final id?) => SealPage(id),
     AppLink(kind: LinkKind.paper) => const PapersPage(),
-    AppLink(kind: LinkKind.applicant, :final id?) => ApplicantPage(id),
+    AppLink(kind: LinkKind.applicant, :final id?) => context.campus.admissions.toSeal.any((a) => a.id == id) ? OfferSealPage(id) : ApplicantPage(id),
     AppLink(kind: LinkKind.applicant) => const FilesPage(),
     AppLink(kind: LinkKind.invoice, id: null) => const RollPage(),
     _ => null,
@@ -38,7 +38,6 @@ final adminModule = RoleModule(
   deeds: [
     Deed('Seal papers', icon: Icons.workspace_premium_rounded, words: 'certificate bonafide transcript seal sign stamp document approve refuse', go: (row) => row.openLink(const AppLink(LinkKind.paper))),
     Deed('Decide leave', icon: Icons.event_busy_rounded, words: 'leave absent away holiday substitute cover approve decline teacher staff', go: (row) => row.openLink(const AppLink(LinkKind.leave))),
-    Deed('Pin a notice for some roles', icon: Icons.push_pin_rounded, words: 'announce announcement board tell everyone message circular', go: (row) => unawaited(writeNotice(row))),
     Deed('Ring the alarm', icon: Icons.notifications_active_rounded, words: 'emergency broadcast alert fire evacuate drill danger lockdown', go: (row) => unawaited(row.pushPaper(const AlarmPage(), paper: Paper.pink))),
     Deed('Move or cancel a class', icon: Icons.meeting_room_rounded, words: 'room timetable schedule lecture change section free', go: (row) => unawaited(row.push(const ClassesPage()))),
     Deed('Look at the applicants', icon: Icons.local_florist_rounded, words: 'admissions application files offer enrol', go: (row) => row.openLink(const AppLink(LinkKind.applicant))),

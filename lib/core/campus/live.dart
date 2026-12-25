@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'admissions.dart';
+import 'answers.dart';
+import 'attendance.dart';
 import 'campus.dart';
 import 'canteen.dart';
+import 'errands.dart';
 import 'gate.dart';
-import 'inbox.dart';
 import 'jobs.dart';
 import 'outpass.dart';
 import 'people.dart';
@@ -29,6 +30,7 @@ class LiveCampus {
   final math.Random _dice;
   Timer? _timer;
   int _beat = 0;
+  late final _errands = Errands(campus, _dice);
   final Map<String, int> _replyAt = {};
   final Map<String, int> _restUntil = {};
 
@@ -59,9 +61,7 @@ class LiveCampus {
     _gate();
     _classroom();
     _crew();
-    _clinic();
-    _desk();
-    _accounts();
+    _work();
     _safety();
     _chat();
   }
@@ -86,6 +86,9 @@ class LiveCampus {
         }
       }
     }
+    if (canteen.paused) return;
+    // The ten minutes are over.
+    canteen.reopen();
     if (!_every(cooking ? 7 : 15, 2) || canteen.withStatus(OrderStatus.placed).length >= (cooking ? 5 : 3)) return;
     // Nobody else takes the last portions.
     final dishes = [for (final d in canteen.menu) if (d.stock > 8) d];
@@ -119,26 +122,51 @@ class LiveCampus {
     }
   }
 
-  /// People walk through the gate until ten. Whoever left comes back in.
+  /// People walk through the gate until ten. Whoever left comes back in, though
+  /// nobody turns round at the bar.
   void _gate() {
     // A host nobody can be answers for themselves.
     for (final v in campus.gate.visitorsWith(VisitorStatus.expected)) {
       if (!v.asked || v.welcome != null || Cast.byRole.containsValue(v.hostId)) continue;
       if (campus.clock.now.difference(v.expectedAt).inSeconds > 8) return campus.gate.answer(v.id, welcome: _dice.nextInt(6) > 0);
     }
+    // Whoever missed roll call turns up sooner or later.
+    if (session.role != Role.security && _every(8)) {
+      final back = campus.hostel.missing.where((p) => p.id != Cast.student && campus.outpass.activeOf(p.id)?.status != PassStatus.out).firstOrNull;
+      if (back != null) campus.gate.log(personId: back.id, into: true);
+    }
     if (_night || !_every(session.role == Role.security ? 7 : 15)) return;
-    final p = _pick(_others);
-    if (campus.outpass.activeOf(p.id)?.status == PassStatus.out) return;
+    final p = _pick(campus.people.commuters), last = campus.gate.of(p.id).firstOrNull;
+    if (last != null && campus.clock.now.difference(last.at).inMinutes < 20) return;
     campus.gate.log(
       personId: p.id,
-      into: !(campus.gate.of(p.id).firstOrNull?.into ?? _dice.nextBool()),
+      into: last == null ? campus.clock.hour < 12 : !last.into,
       gate: _dice.nextInt(4) == 0 ? University.sideGate : University.mainGate,
     );
   }
 
+  /// Classmates answer. Teachers nobody can be close their registers a few
+  /// minutes after class, and look again at a mark when somebody asks.
   void _classroom() {
+    final table = campus.timetable, marks = campus.attendance, now = campus.clock.now;
+    if (_every(4, 1)) {
+      for (final teacher in campus.people.ofRole(Role.teacher)) {
+        if (teacher.id == Cast.teacher) continue;
+        for (final s in table.teacherDay(teacher.id, now)) {
+          if (s.teacherId == teacher.id && !s.cancelled && now.difference(s.end).inMinutes >= 4) marks.closeByItself(s);
+        }
+        for (final (s, who) in marks.questioned(teacher.id)) {
+          if (now.difference(marks.registerFor(s).queries[who]!.at).inSeconds < 14) continue;
+          _dice.nextInt(5) > 0 ? marks.correct(s, who, Mark.present) : marks.uphold(s, who, 'I counted twice. Your seat was empty.');
+        }
+      }
+    }
     for (final poll in campus.polls.all) {
       if (!poll.open) continue;
+      if (!Cast.byRole.containsValue(poll.byId) && now.difference(poll.at).inMinutes >= 10) {
+        campus.polls.close(poll.id);
+        continue;
+      }
       final waiting = [
         for (final p in campus.people.section(poll.section))
           if (!poll.votes.containsKey(p.id) && p.id != Cast.student) p,
@@ -169,48 +197,26 @@ class LiveCampus {
     }
   }
 
-  void _clinic() {
-    if (session.role != Role.health || !_every(12, 5) || campus.health.queue.length > 3) return;
-    final p = _pick(_others);
-    final v = campus.health.book(
-      personId: p.id,
-      reason: _pick(const ['Cold and cough', 'Cut on the hand', 'Dizzy after practice', 'Back pain', 'Follow-up visit']),
-      at: campus.clock.now,
-    );
-    campus.health.arrive(v.id);
-  }
-
-  void _desk() {
-    if (session.role != Role.admissions || _night) return;
-    if (_every(16, 9) && campus.admissions.count(Stage.enquiry) < 14) {
-      final a = campus.admissions.enquire(
-        name: '${_pick(const ['Asmi', 'Rudra', 'Heena', 'Kelvin', 'Shreya', 'Imaad', 'Pavitra'])} ${_pick(const ['Rana', 'Thomas', 'Lal', 'Basu', 'Hussain', 'Shinde'])}',
-        programmeId: _pick(AdmissionStore.programmes).id,
-        city: _pick(const ['Pune', 'Leh', 'Imphal', 'Bhopal', 'Vizag', 'Dharwad']),
-        phone: '97${10 + _dice.nextInt(80)}0 555${10 + _dice.nextInt(80)}',
-        source: _pick(const ['Website', 'Phone call', 'Friend']),
-        score: 55 + _dice.nextInt(42),
-      );
-      campus.inbox.sendRole(Role.admissions,
-          glyph: InboxGlyph.admission,
-          title: 'New enquiry from ${a.city}',
-          body: '${a.name}, ${campus.admissions.programme(a.programmeId).name}.');
-    }
-    if (_every(11, 4) && campus.admissions.counter.length < 6) {
+  /// People come to the desk of whoever holds the phone.
+  void _work() {
+    final role = session.role!;
+    if (_every(role == Role.health ? 30 : 45, 10)) _errands.bring(role);
+    if (role == Role.admissions && campus.admissions.hallOpen && _every(11, 4) && campus.admissions.counter.length < 6) {
       campus.admissions.takeToken(_pick(const ['Document check', 'Fee question', 'New enquiry', 'Hostel form']));
     }
+    if (role == Role.accounts) _families();
   }
 
-  /// Families pay now and then, those who were just reminded first.
-  void _accounts() {
-    if (session.role != Role.accounts || !_every(9, 3)) return;
+  /// Families pay now and then, and soon when they have just been reminded.
+  void _families() {
+    if (!_every(30, 14)) return;
     final finance = campus.finance, now = campus.clock.now;
-    if (finance.paid.where((i) => sameDay(i.paidAt!, now)).length >= 12) return;
     final due = [for (final i in finance.outstanding) if (i.studentId != Cast.student) i];
-    if (due.isEmpty) return;
-    final told = [for (final i in due) if (i.remindedAt != null) i]..sort((a, b) => b.remindedAt!.compareTo(a.remindedAt!));
-    final next = told.isEmpty ? _pick(due) : told.first;
-    finance.pay(next.id, method: _pick(const ['UPI', 'UPI', 'Card', 'Net banking']));
+    final told = [for (final i in due) if (i.remindedAt case final at? when now.difference(at).inSeconds > 20) i];
+    final paid = finance.paid.where((i) => sameDay(i.paidAt!, now)).length;
+    // Some never pay by themselves. There is work left for the officer.
+    final next = told.isNotEmpty && paid < 18 ? told.first : (due.isNotEmpty && paid < 10 && _every(60, 14) ? _pick(due) : null);
+    if (next != null) finance.pay(next.id, method: _pick(const ['UPI', 'UPI', 'Card', 'Net banking']));
   }
 
   void _safety() {
@@ -230,20 +236,19 @@ class LiveCampus {
         return;
       }
       if (a.status == AlertStatus.responding && age > 45) {
-        safety.resolve(a.id);
+        safety.resolve(a.id, by: a.responderId ?? Cast.guard);
         return;
       }
     }
   }
 
+  /// They answer after a moment. Whoever has said all there is to say does not.
   void _chat() {
-    final me = session.me.id;
+    final me = session.me.id, now = campus.clock.now;
     for (final t in campus.chat.of(me)) {
-      if (t.lines.isEmpty) continue;
-      final last = t.lines.last;
-      final fresh = campus.clock.now.difference(last.at).inSeconds < 40;
-      final other = t.other(me);
-      if (last.fromId != me || !fresh) {
+      final last = t.lines.last, other = t.other(me);
+      final words = last.fromId == me && now.difference(last.at).inSeconds < 40 ? answer(campus.people.byId(other), last.text, campus.clock) : null;
+      if (words == null) {
         if (_replyAt.remove(t.id) != null) campus.chat.setTyping(t.id, other, on: false);
         continue;
       }
@@ -253,25 +258,8 @@ class LiveCampus {
         campus.chat.setTyping(t.id, other, on: true);
       } else if (_beat >= due) {
         _replyAt.remove(t.id);
-        campus.chat.send(t.id, other, _reply(campus.people.byId(other).role, last.text));
+        campus.chat.send(t.id, other, words);
       }
     }
-  }
-
-  String _reply(Role role, String to) {
-    final question = to.trim().endsWith('?');
-    return switch (role) {
-      Role.security || Role.health when _night => question ? 'Yes. Somebody is always up here.' : 'Noted. Good night.',
-      _ when _night => question ? 'It is late. I will look at it in the morning.' : 'Thank you. Good night.',
-      Role.teacher => question ? 'Come by at four, room 210. We will sort it out.' : 'Good. Show me in the next class.',
-      Role.guardian => question ? 'Yes, that works for us.' : 'Thank you for telling me.',
-      Role.warden => question ? 'Let me check the register and tell you by evening.' : 'Noted. Thank you.',
-      Role.student => question ? 'Yes, I’ll do it today.' : 'Okay, thank you.',
-      Role.security => question ? 'Yes. I am at the gate until ten.' : 'Noted in the book.',
-      Role.cafeteria => question ? 'Give me ten minutes and it is done.' : 'Done. Come early, it goes fast.',
-      Role.admin => question ? 'Please send it to my office and I will sign it.' : 'Thank you. I have made a note.',
-      Role.facilities => question ? 'I can be there within the hour.' : 'On it.',
-      _ => question ? 'Yes, I will confirm in a few minutes.' : 'Thank you, noted.',
-    };
   }
 }

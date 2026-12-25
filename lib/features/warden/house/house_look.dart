@@ -96,6 +96,3 @@ bool roomChecked(HostelStore hostel, List<Person> people) => people.every((p) =>
 
 /// The room of Kaveri House a job card is about, if it is about one.
 String? roomOfJob(Job j) => inHouse(j) ? RegExp(r'\b[1-5]0[1-8]\b').firstMatch(j.place)?.group(0) : null;
-
-/// `Third floor`
-String floorName(int floor) => '${const ['Ground', 'First', 'Second', 'Third', 'Fourth', 'Fifth'][floor]} floor';

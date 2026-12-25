@@ -118,7 +118,7 @@ class _BlueprintState extends State<Blueprint> with TickerProviderStateMixin {
       if (n == null) continue;
       final foot = sheet.roof(Building.of(p), n - 1, n, sheet.whole).dy;
       // The further down a building stands, the less it moves along.
-      most = math.max(most, (widget.clear + 41 - foot) / (1 - ((foot - area.top) / area.height).clamp(0, .6)));
+      most = math.max(most, (widget.clear + 47 - foot) / (1 - ((foot - area.top) / area.height).clamp(0, .6)));
     }
     return math.min(most, area.height * .3);
   }

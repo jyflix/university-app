@@ -1,7 +1,7 @@
 import '../../../core/core.dart';
+import '../../shared/places/notices/bouquet.dart';
 import '../classes/classes_page.dart';
 import '../pulse/parts.dart';
-import 'names.dart';
 import 'person_page.dart';
 import 'pond.dart';
 

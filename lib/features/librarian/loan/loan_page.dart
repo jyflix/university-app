@@ -19,7 +19,7 @@ class LoanPage extends StatelessWidget {
 
   void _renew(BuildContext context) {
     final library = context.campus.library;
-    if (!library.renew(id)) return;
+    if (!library.renew(id, atDesk: true)) return;
     Buzz.thud(context);
     say(context, 'Renewed until ${Fmt.dayMonth(library.loan(id).dueAt)}', icon: Icons.event_repeat_rounded, paper: Paper.mint);
   }
@@ -35,17 +35,15 @@ class LoanPage extends StatelessWidget {
     final h = context.hues;
     final campus = context.campus;
     final library = context.watch<LibraryStore>();
-    final inbox = context.watch<InboxStore>();
     final now = context.watchNow();
     if (!campus.has(AppLink(LinkKind.loan, id))) return const GonePage(title: 'Loan', line: 'This slip is no longer in the drawer.', action: 'Go to the desk', link: AppLink(LinkKind.loan));
     final l = library.loan(id);
     final who = campus.people.byId(l.personId);
     final book = library.book(l.bookId);
     final late = l.daysLate(now) > 0;
-    final told = remindedAt(inbox, l);
-    final today = told != null && sameDay(told, now);
+    final today = l.remindedToday(now);
     final renewable = canRenew(library, l, now);
-    final open = !l.out && l.fine(now) > 0 && !l.finePaid;
+    final open = library.owes(l);
     return CampusPage(
       title: _title(l, now),
       footer: l.out ? CampusButton('Take it back', icon: Icons.move_to_inbox_rounded, onTap: () => unawaited(context.push(TakeBackPage(loan: l)))) : null,
@@ -79,15 +77,15 @@ class LoanPage extends StatelessWidget {
         Trail([
           TrailStep('Lent', sub: Fmt.date(l.issuedAt), done: true, icon: Icons.approval_rounded),
           for (var i = 1; i <= l.renewals; i++) TrailStep(i == 1 ? 'Renewed' : 'Renewed again', sub: 'Until ${Fmt.date(dayPlus(l.dueAt, -LibraryStore.loanDays * (l.renewals - i)))}', done: true, icon: Icons.event_repeat_rounded),
-          if (told != null) TrailStep('Reminded', sub: Fmt.dayTime(told, now), done: true, icon: Icons.notifications_active_rounded),
+          if (l.remindedAt case final at?) TrailStep('Reminded', sub: Fmt.dayTime(at, now), done: true, icon: Icons.notifications_active_rounded),
           TrailStep(l.out ? 'Comes back' : 'Came back', sub: l.out ? (late ? 'Was due ${Fmt.date(l.dueAt)}' : 'Due ${Fmt.date(l.dueAt)}') : Fmt.date(l.returnedAt!), done: !l.out, icon: Icons.move_to_inbox_rounded),
-          if (!l.out && l.fine(now) > 0) TrailStep('Fine', sub: l.finePaid ? '${Fmt.rupees(l.fine(now))}, settled' : '${Fmt.rupees(l.fine(now))}, not paid yet', done: l.finePaid, icon: Icons.payments_rounded),
+          if (!l.out && l.fine(now) > 0) TrailStep('Fine', sub: l.finePaid ? '${Fmt.rupees(l.fine(now))}, paid' : '${Fmt.rupees(l.fine(now))}, not paid yet', done: l.finePaid, icon: Icons.payments_rounded),
         ]),
         const SizedBox(height: 18),
         CampusRow(leading: BookThumb(book, height: 54), title: book.title, sub: '${book.shelf}, ${library.available(book.id)} of ${book.copies} in', onTap: () => unawaited(context.push(BookPage(book.id))), rule: false),
-        if (l.out && Cast.byRole.containsValue(who.id)) ...[
+        if ((l.out || open) && Cast.byRole.containsValue(who.id)) ...[
           const SizedBox(height: 14),
-          Handoff(to: who.role, doing: late ? 'to bring it back' : 'to see it', link: AppLink(LinkKind.loan, id)),
+          Handoff(to: who.role, doing: open ? 'to pay it' : (late ? 'to bring it back' : 'to see it'), link: AppLink(LinkKind.loan, id)),
         ],
         const SizedBox(height: 6),
         if (!l.out && !open) Text('${who.first} had it for ${Fmt.plural(daysBetween(l.issuedAt, l.returnedAt!), 'day')}.', style: T.small.tint(h.inkSoft)),

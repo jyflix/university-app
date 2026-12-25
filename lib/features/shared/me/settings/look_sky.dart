@@ -121,7 +121,7 @@ class _StripPainter extends CustomPainter {
     paintCloud(canvas, Offset(size.width * .74, 46), 70, cloud);
 
     final c = Offset(edge + (size.width - edge * 2) * at.value, size.height * .47);
-    final body = Color.lerp(Color.lerp(const Color(0xFFFFE9A8), const Color(0xFFFFC46B), tone.glow)!, const Color(0xFFF6EFD9), (t * 2 - 1).clamp(0, 1))!;
+    final body = Color.lerp(Color.lerp(const Color(0xFFFFE9A8), const Color(0xFFFFC46B), tone.glow), const Color(0xFFF6EFD9), (t * 2 - 1).clamp(0, 1))!;
     canvas.drawCircle(c, 56, Paint()..shader = ui.Gradient.radial(c, 56, [body.withValues(alpha: .5 - t * .2), body.withValues(alpha: 0)]));
     // Past dusk, the bite of the moon comes in from the right.
     final bite = Offset(62 - 50 * Curves.easeInOut.transform((t * 2 - 1).clamp(0, 1)), -9);

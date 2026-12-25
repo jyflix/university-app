@@ -7,6 +7,7 @@ import '../library_words.dart';
 import '../scene/desk_job.dart';
 import '../scene/issue_desk.dart';
 import '../shelves/book_page.dart';
+import '../wish/wish_page.dart';
 import 'due_soon.dart';
 import 'kept_books.dart';
 import 'late_books.dart';
@@ -53,7 +54,7 @@ class _DeskPageState extends State<DeskPage> {
 
   /// Calls the reader of one reservation up to the desk.
   void _call(Hold h) {
-    if (!holdReady(context.campus.library, h)) return unawaited(context.push(BookPage(h.bookId)));
+    if (!context.campus.library.kept(h)) return unawaited(context.push(BookPage(h.bookId)));
     final all = deskQueue(context.campus, context.campus.clock.now);
     final at = all.indexWhere((j) => j.who?.id == h.personId && j.book?.id == h.bookId);
     if (at < 0) return unawaited(context.push(LendPage(who: context.campus.people.byId(h.personId), book: context.campus.library.book(h.bookId))));
@@ -100,10 +101,12 @@ class _DeskPageState extends State<DeskPage> {
         onBell: queue.length > 1 ? () => setState(() => _turn++) : null,
       ),
       children: [
+        const OutageLine('library'),
         const SizedBox(height: 18),
         _Actions(job: job, busy: _news != null, onAct: () => unawaited(_desk.currentState?.act())),
         KeptBooks(onCall: _call),
         const LateBooks(),
+        const Wishes(),
         DueSoon(library: library),
       ],
     );

@@ -27,7 +27,11 @@ class PaperPage extends StatelessWidget {
         PaperStatus.sealed => 'Drag it sideways and the gold catches the light.',
         PaperStatus.refused => r.declineReason == null ? '${registrar.styled} said no.' : '${registrar.styled} said no, and why.',
       },
-      footer: sealed ? CampusButton('Share', icon: Icons.ios_share_rounded, onTap: () => _share(context, r)) : null,
+      footer: switch (r.kind) {
+        _ when !sealed => null,
+        PaperKind.idCard || PaperKind.nameChange => CampusButton('See your card', icon: Icons.badge_rounded, onTap: () => context.openLink(const AppLink(LinkKind.card))),
+        _ => CampusButton('Share', icon: Icons.ios_share_rounded, onTap: () => _share(context, r)),
+      },
       children: [
         const SizedBox(height: 6),
         Swap(

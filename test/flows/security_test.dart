@@ -206,7 +206,7 @@ void main() {
     await tester.tap(find.text('I am on my way'));
     await settle(tester);
     expect(campus.safety.alerts.first.responderId, Cast.guard);
-    final g = await tester.startGesture(tester.getCenter(find.text('Hold when it is sorted')));
+    final g = await tester.startGesture(tester.getCenter(find.text('Ira is safe now')));
     await settle(tester, const Duration(milliseconds: 1400));
     await g.up();
     await settle(tester);

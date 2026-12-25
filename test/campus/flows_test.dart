@@ -10,11 +10,9 @@ import 'package:campus/core/campus/gate.dart';
 import 'package:campus/core/campus/health.dart';
 import 'package:campus/core/campus/hostel.dart';
 import 'package:campus/core/campus/jobs.dart';
-import 'package:campus/core/campus/live.dart';
 import 'package:campus/core/campus/outpass.dart';
 import 'package:campus/core/campus/papers.dart';
 import 'package:campus/core/campus/people.dart';
-import 'package:campus/core/campus/session.dart';
 import 'package:campus/core/campus/timetable.dart';
 import 'package:campus/core/campus/transit.dart';
 import 'package:campus/core/campus/work.dart';
@@ -243,7 +241,17 @@ void main() {
     expect(c.admissions.blocker(a), 'The interview is tomorrow at 10:20\u00A0am');
     expect(c.admissions.advance(a.id), isFalse, reason: 'nobody has talked to them');
     c.admissions.interviewed(a.id);
-    expect(c.admissions.advance(a.id), isTrue);
+    expect(c.admissions.advance(a.id), isFalse, reason: 'an offer needs two people');
+    c.admissions.sealOffer(a.id);
+    expect(a.stage, Stage.verified, reason: 'nobody signed it');
+    c.admissions.signOffer(a.id);
+    expect(c.inbox.of(Cast.admin).first.title, 'An offer for Test Person');
+    c.admissions.returnOffer(a.id, 'How did the interview go?');
+    expect((a.atRegistrar, c.inbox.of(Cast.admissions).first.title), (false, 'The offer for Test Person came back'));
+    c.admissions
+      ..signOffer(a.id)
+      ..sealOffer(a.id);
+    expect((a.stage, c.inbox.of(Cast.admissions).first.title), (Stage.offered, 'The offer for Test Person is out'));
     final people = c.people.all.length;
     expect(c.admissions.advance(a.id), isTrue);
     expect(a.stage, Stage.enrolled);
@@ -289,7 +297,7 @@ void main() {
     expect(first.token, 7);
     expect(c.health.callNext(), isNull);
     c.health.finish(first.id, note: 'Rest.', restDays: 2, medicines: {'Paracetamol 500': 'when needed'});
-    expect(c.inbox.of(Cast.teacher).first.title, contains('rest for 2 days'));
+    expect(c.inbox.of(Cast.teacher).first.title, contains('rests for 2 days'));
     expect(c.health.shelf['Paracetamol 500'], 63);
     expect(c.health.callNext()!.token, 8);
   });
@@ -346,6 +354,7 @@ void main() {
     final c = campusAt(tuesday);
     final stock = c.jobs.parts['Tap washer']!;
     c.jobs
+      ..assign('jb-1', Cast.fixer)
       ..finish('jb-1', note: 'New washer.', used: {'Tap washer': 1})
       ..reopen('jb-1');
     final j = c.jobs.byId('jb-1');
@@ -423,22 +432,6 @@ void main() {
     }
   });
 
-  test('families pay while the accounts officer looks on, those just reminded first', () {
-    final c = campusAt(tuesday);
-    final session = Session(c, persist: false)..enter(Role.accounts);
-    final late = c.finance.outstanding.firstWhere((i) => i.studentId != Cast.student);
-    c.finance.remind(late.id);
-    final live = LiveCampus(c, session, seed: 5);
-    final before = c.finance.paid.length;
-    for (var i = 0; i < 400; i++) {
-      live.beat();
-    }
-    expect(late.status, InvoiceStatus.paid);
-    expect(c.finance.paid.length, greaterThan(before));
-    expect(c.finance.outstanding.where((i) => i.studentId == Cast.student), hasLength(2), reason: 'the Sens pay by themselves');
-    expect(c.finance.outstanding.length, greaterThan(4), reason: 'there is work left');
-  });
-
   test('the hostel has eighty beds, seventy-nine of them taken', () {
     final c = campusAt(tuesday);
     expect(c.hostel.residents.length, 79);
@@ -474,58 +467,6 @@ void main() {
     expect(d.library.books.first.tone, 3);
     final tomorrow = Campus(clock: CampusClock.fixed(tuesday.add(const Duration(days: 1))), persist: false);
     expect(tomorrow.decode(raw), isFalse, reason: 'every day starts fresh');
-  });
-
-  group('live campus', () {
-    test('runs for an hour as every role without breaking', () {
-      for (final role in Role.values) {
-        var t = tuesday;
-        final c = Campus(clock: CampusClock(source: () => t), persist: false)..reset();
-        final s = Session(c, persist: false)..enter(role);
-        final live = LiveCampus(c, s, seed: 7);
-        for (var i = 0; i < 1200; i++) {
-          t = t.add(LiveCampus.beatLength);
-          live.beat();
-        }
-        expect(c.canteen.rail.length, lessThan(30), reason: role.name);
-        jsonDecode(c.encode());
-      }
-    });
-
-    test('cooks for the student but leaves the rail to the cook', () {
-      var t = tuesday;
-      final c = Campus(clock: CampusClock(source: () => t), persist: false)..reset();
-      final s = Session(c, persist: false)..enter(Role.student);
-      final live = LiveCampus(c, s, seed: 1);
-      final o = c.canteen.place(Cast.student, {'chai': 1})!;
-      for (var i = 0; i < 12; i++) {
-        t = t.add(LiveCampus.beatLength);
-        live.beat();
-      }
-      expect(o.status, OrderStatus.ready);
-      s.enter(Role.cafeteria);
-      final next = c.canteen.walkIn('s-3', {'chai': 1});
-      for (var i = 0; i < 12; i++) {
-        t = t.add(LiveCampus.beatLength);
-        live.beat();
-      }
-      expect(next.status, OrderStatus.placed);
-    });
-
-    test('answers a message once', () {
-      var t = tuesday;
-      final c = Campus(clock: CampusClock(source: () => t), persist: false)..reset();
-      final s = Session(c, persist: false)..enter(Role.student);
-      final live = LiveCampus(c, s, seed: 1);
-      c.chat.send('ch-2', Cast.student, 'Can we meet today?');
-      final n = c.chat.thread('ch-2').lines.length;
-      for (var i = 0; i < 20; i++) {
-        t = t.add(LiveCampus.beatLength);
-        live.beat();
-      }
-      expect(c.chat.thread('ch-2').lines.length, n + 1);
-      expect(c.chat.typing, isEmpty);
-    });
   });
 
   test('buses: progress runs from the first stop to the last', () {

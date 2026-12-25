@@ -1,14 +1,17 @@
 import 'dart:math' as math;
 
-import '../../../../core/core.dart';
-import '../course_look.dart';
+import '../../../core/core.dart';
 
 /// Six days of classes on a loom. Time runs down, and a red thread marks now.
 class Weave extends StatefulWidget {
-  const Weave({super.key, required this.monday, required this.days, required this.now});
+  const Weave({super.key, required this.monday, required this.days, required this.now, required this.words, required this.onTap});
   final DateTime monday;
   final List<List<ClassSession>> days;
   final DateTime now;
+
+  /// What stands on a band, above and below.
+  final (String, String) Function(ClassSession c) words;
+  final ValueChanged<ClassSession> onTap;
 
   @override
   State<Weave> createState() => _WeaveState();
@@ -66,7 +69,7 @@ class _WeaveState extends State<Weave> with SingleTickerProviderStateMixin, InVi
               child: AnimatedBuilder(
                 animation: _c,
                 builder: (context, child) => gone && _c.isCompleted ? const SizedBox() : ClipRect(clipper: clip(), child: child),
-                child: gone ? ExcludeSemantics(child: IgnorePointer(child: _Band(c, now))) : _Band(c, now),
+                child: gone ? ExcludeSemantics(child: IgnorePointer(child: _Band(c, now, words: widget.words(c)))) : _Band(c, now, words: widget.words(c), onTap: () => widget.onTap(c)),
               ),
             );
         return SizedBox(
@@ -138,9 +141,11 @@ class _Shuttle extends CustomClipper<Rect> {
 }
 
 class _Band extends StatelessWidget {
-  const _Band(this.c, this.now);
+  const _Band(this.c, this.now, {required this.words, this.onTap});
   final ClassSession c;
   final DateTime now;
+  final (String, String) words;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -150,9 +155,9 @@ class _Band extends StatelessWidget {
     final ink = c.cancelled ? h.inkSoft : (over && h.dark ? h.ink : Hues.on(color));
     final changed = c.substituted || c.change?.room != null;
     return Press(
-      onTap: () => context.openLink(AppLink(LinkKind.register, c.id)),
+      onTap: onTap,
       give: .94,
-      label: '${c.course.name}, ${Fmt.weekday(c.start)} ${Fmt.time(c.start)}, ${c.cancelled ? 'cancelled' : c.room}',
+      label: '${c.course.name}, ${c.slot.section}, ${Fmt.weekday(c.start)} ${Fmt.time(c.start)}, ${c.cancelled ? 'cancelled' : c.room}',
       child: ExcludeSemantics(
         child: CustomPaint(
           painter: _BandPainter(color, h.dark ? const Color(0xFFCFC5DE) : const Color(0xFFFFFFFF), cancelled: c.cancelled, line: h.inkFaint),
@@ -163,8 +168,8 @@ class _Band extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   if (changed && !c.cancelled) Icon(Icons.edit_calendar_rounded, size: 14, color: ink),
-                  Text(c.course.nick, style: T.tiny.size(13).weight(700).width(86).tint(ink)),
-                  Text(c.cancelled ? 'off' : c.room.split(' ').last, style: T.tiny.weight(560).width(86).tint(ink)),
+                  Text(words.$1, style: T.tiny.size(13).weight(700).width(86).tint(ink)),
+                  Text(c.cancelled ? 'off' : words.$2, style: T.tiny.weight(560).width(86).tint(ink)),
                 ]),
               ),
             ),

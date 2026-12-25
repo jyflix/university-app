@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import '../../../core/core.dart';
+import '../../shared/me/help/alert_strip.dart';
 import '../rooms/residents_page.dart';
 import '../rooms/room_page.dart';
 import '../round/roll_call.dart';
@@ -135,6 +136,8 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
       ),
       children: [
         for (final part in [
+          const AlertStrip(),
+          const OutageLine('kaveri'),
           RollStrip(roll, closed: closed, night: night, onStart: () => _round(layout)),
           const LateSlips(),
           const DeskPile(),

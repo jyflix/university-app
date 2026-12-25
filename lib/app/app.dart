@@ -29,7 +29,7 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
   final _curtain = GlobalKey<CurtainState>();
   final _emergency = GlobalKey<EmergencyHostState>();
   late final _live = LiveCampus(widget.campus, widget.session);
-  late final _homecoming = _Homecoming(_turnDay);
+  late final _over = _OverTheTabs(_turnDay);
 
   /// Kept, because a theme that is made again counts as another one, and then
   /// everything on screen is built again.
@@ -66,21 +66,16 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
   }
 
   void _wake() {
-    final campus = widget.campus, nav = _nav.currentState;
+    final campus = widget.campus;
     campus.clock.start();
     _live.start();
-    _slept = campus.over && _left != null && campus.clock.now.difference(_left!).inMinutes > 60;
-    if (_slept && nav != null && nav.canPop()) {
-      nav.popUntil((r) => r.isFirst);
-    } else {
-      _turnDay();
-    }
+    // Whoever comes back the next morning does not know what they were doing,
+    // so their pages are closed and nothing is waited for. After a few minutes
+    // away over midnight they do.
+    final slept = campus.over && _left != null && campus.clock.now.difference(_left!).inMinutes > 60;
+    if (slept) _over.clear();
+    _turnDay(slept: slept);
   }
-
-  /// Whoever comes back the next morning does not know what they were doing, so
-  /// their pages are closed and nothing is waited for. After a few minutes away
-  /// over midnight they do.
-  bool _slept = false;
 
   /// Whether a new day would take something out of somebody's hands: the word
   /// where to go, a bus on the road, a tree that grows, food that is on its way.
@@ -93,9 +88,8 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
 
   /// Starts the new day once midnight has passed, as soon as no page is open
   /// and nobody is in the middle of something.
-  void _turnDay() {
-    if (!mounted || !widget.campus.over || (_nav.currentState?.canPop() ?? false) || (_busy && !_slept)) return;
-    _slept = false;
+  void _turnDay({bool slept = false}) {
+    if (!mounted || !widget.campus.over || (_nav.currentState?.canPop() ?? false) || (_busy && !slept)) return;
     widget.campus.reset();
     _sayNewDay();
   }
@@ -106,9 +100,10 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
   }
 
   /// The message that covers everything lies above the navigator, so it is
-  /// asked about the back button first.
+  /// asked about the back button first. Behind the curtain there is nothing to
+  /// go back from.
   @override
-  Future<bool> didPopRoute() async => _emergency.currentState?.back() ?? false;
+  Future<bool> didPopRoute() async => (_emergency.currentState?.back() ?? false) || (_curtain.currentState?.travelling ?? false);
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -135,7 +130,10 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
       name = r.settings.name;
       return true;
     });
-    return name == '$link';
+    // A conversation is one page, whether it was opened as such or by naming
+    // the person.
+    final talk = link.kind == LinkKind.thread ? widget.campus.chat.threads.where((t) => t.id == link.id).firstOrNull : null;
+    return name == '$link' || talk != null && name == '${AppLink(LinkKind.write, talk.other(widget.session.me.id))}';
   }
 
   /// Opens the page that shows [link] to the role signed in. The shared pages
@@ -156,13 +154,12 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
 
   void _travel(Role? role, {AppLink? open, Offset? from, double radius = 0}) {
     final session = widget.session;
-    void home() => _nav.currentState!.popUntil((r) => r.isFirst);
     if (role != null) {
       _curtain.currentState!.travel(
         flower: role,
         from: from == null ? null : (from, radius),
         change: () {
-          home();
+          _over.clear();
           session.enter(role, open: open);
         },
       );
@@ -172,7 +169,7 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
         named: false,
         into: Garden.flowerSpot(_nav.currentContext!),
         change: () {
-          home();
+          _over.clear();
           session.leave();
         },
       );
@@ -186,7 +183,7 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
         child: Consumer<Session>(
           builder: (context, session, _) => MaterialApp(
             navigatorKey: _nav,
-            navigatorObservers: [_homecoming],
+            navigatorObservers: [_over],
             title: University.name,
             debugShowCheckedModeBanner: false,
             theme: _theme(session.role, Brightness.light),
@@ -202,23 +199,27 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
                   disableAnimations: media.disableAnimations || session.calm,
                   textScaler: media.textScaler.clamp(minScaleFactor: .9, maxScaleFactor: 1.4),
                 ),
-                child: TouchHost(
-                  child: Dissolve(
-                    look: Theme.brightnessOf(context),
-                    child: WideFrame(
-                      role: session.role,
-                      child: Ambient(
-                        child: LinkScope(
-                          open: _open,
-                          travel: _travel,
-                          deeds: session.role == null ? const [] : moduleFor(session.role!).deeds,
-                          child: Material(
-                            type: MaterialType.transparency,
-                            child: EmergencyHost(
-                              key: _emergency,
-                              child: Curtain(
-                                key: _curtain,
-                                child: ToastHost(person: session.role == null ? null : session.me, onScreen: _onTop, child: page!),
+                // For the lower end of the screen, and for pages that say nothing.
+                child: AnnotatedRegion(
+                  value: overlayFor(onDark: context.hues.dark),
+                  child: TouchHost(
+                    child: Dissolve(
+                      look: Theme.brightnessOf(context),
+                      child: WideFrame(
+                        role: session.role,
+                        child: Ambient(
+                          child: LinkScope(
+                            open: _open,
+                            travel: _travel,
+                            deeds: session.role == null ? const [] : moduleFor(session.role!).deeds,
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: EmergencyHost(
+                                key: _emergency,
+                                child: Curtain(
+                                  key: _curtain,
+                                  child: ToastHost(person: session.role == null ? null : session.me, onScreen: _onTop, child: page!),
+                                ),
                               ),
                             ),
                           ),
@@ -234,15 +235,36 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
       );
 }
 
-/// Calls [onHome] when somebody is back at the tabs and the page they came from
-/// is out of sight.
-class _Homecoming extends NavigatorObserver {
-  _Homecoming(this.onHome);
+/// The pages that lie over the tabs.
+class _OverTheTabs extends NavigatorObserver {
+  _OverTheTabs(this.onHome);
+
+  /// Somebody is back at the tabs, and the page they came from is out of sight.
   final VoidCallback onHome;
+  final _pages = <Route<dynamic>>[];
+
+  /// Takes them all away at once. When somebody else holds the phone from now
+  /// on, a page that slides out slowly would show them what is not theirs.
+  void clear() => _pages.reversed.toList().forEach(navigator!.removeRoute);
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (previousRoute != null) _pages.add(route);
+  }
 
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _pages.remove(route);
     if (route is TransitionRoute && (previousRoute?.isFirst ?? false)) route.completed.then((_) => onHome());
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => _pages.remove(route);
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    final at = oldRoute == null ? -1 : _pages.indexOf(oldRoute);
+    if (at >= 0 && newRoute != null) _pages[at] = newRoute;
   }
 }
 

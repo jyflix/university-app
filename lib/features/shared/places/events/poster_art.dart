@@ -231,7 +231,7 @@ class PosterArt extends CustomPainter {
     final ring = Path.combine(
       PathOperation.difference,
       Path()..addOval(Rect.fromCircle(center: const Offset(0, 62), radius: 25)),
-      Path()..addPolygon([for (var i = 0; i < 6; i++) Offset(0, 62) + Offset.fromDirection(i * math.pi / 3, 12)], true),
+      Path()..addPolygon([for (var i = 0; i < 6; i++) const Offset(0, 62) + Offset.fromDirection(i * math.pi / 3, 12)], true),
     );
     c
       ..drawRRect(RRect.fromLTRBR(-13, -40, 13, 50, const Radius.circular(4)), _fill(const Color(0xFFFFC42E)))

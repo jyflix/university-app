@@ -30,14 +30,18 @@ Future<void> addBookFrom(BuildContext context) async {
 /// The card for a new book. Its last blank is the spine, which is made by
 /// pulling at it.
 class AddBookPage extends StatefulWidget {
-  const AddBookPage({super.key});
+  const AddBookPage({super.key, this.title, this.author});
+
+  /// What is known already, when somebody asked for it.
+  final String? title;
+  final String? author;
 
   @override
   State<AddBookPage> createState() => _AddBookPageState();
 }
 
 class _AddBookPageState extends State<AddBookPage> {
-  final _title = TextEditingController(), _author = TextEditingController();
+  late final _title = TextEditingController(text: widget.title), _author = TextEditingController(text: widget.author);
   String? _section;
   int _copies = 1;
   SpineLook _look = const SpineLook(tone: 4, height: .82, thick: .5);
@@ -73,8 +77,8 @@ class _AddBookPageState extends State<AddBookPage> {
       issuer: University.library,
       send: 'Put it on the shelf',
       steps: [
-        SlipStep(label: 'Title', question: 'What is it called?', value: title, ask: (_) => CampusField(label: 'Title', controller: _title, capitals: TextCapitalization.words, formatters: short, onChanged: (_) => setState(() {}))),
-        SlipStep(label: 'Written by', question: 'Who wrote it?', value: author, ask: (_) => CampusField(label: 'Author', controller: _author, capitals: TextCapitalization.words, formatters: short, onChanged: (_) => setState(() {}))),
+        SlipStep(label: 'Title', question: 'What is it called?', value: title, ask: (_) => CampusField(label: 'Title', controller: _title, hint: 'The Guide', capitals: TextCapitalization.words, formatters: short, onChanged: (_) => setState(() {}))),
+        SlipStep(label: 'Written by', question: 'Who wrote it?', value: author, ask: (_) => CampusField(label: 'Author', controller: _author, hint: 'R. K. Narayan', capitals: TextCapitalization.words, formatters: short, onChanged: (_) => setState(() {}))),
         SlipStep(
           label: 'Shelf',
           question: 'Where does it belong?',

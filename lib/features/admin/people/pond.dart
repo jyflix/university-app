@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
 
 import '../../../core/core.dart';
-import 'names.dart';
+import '../../shared/places/notices/bouquet.dart';
 
 /// Everyone at the university as flowers on a pond, one for each role. The
 /// area of a flower follows the number of people. Tap one to see who they are;

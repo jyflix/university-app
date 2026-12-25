@@ -43,7 +43,7 @@ class _ReportFormState extends State<ReportForm> {
           ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             ChoiceWrap(options: {for (final r in const ['Light out', 'Door left open', 'Noise at night', 'Stray dog', 'Broken fence', 'Argument']) r: r}, isOn: (r) => _what.text == r, onTap: (r) => setState(() => _what.text = r)),
             const SizedBox(height: 14),
-            CampusField(label: 'Or in your own words', controller: _what, maxLength: 40, onChanged: (_) => setState(() {})),
+            CampusField(label: 'Or in your own words', controller: _what, hint: 'A window left open', maxLength: 40, onChanged: (_) => setState(() {})),
           ]),
         ),
         SlipStep(

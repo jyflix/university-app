@@ -24,6 +24,8 @@ class FoundPage extends StatelessWidget {
     final owner = people.find(item.claimedBy);
     final mine = item.claimedBy == me.id;
     final place = placeOf(item.place);
+    // Whoever hands it over reads first what to ask.
+    final asks = me.role == Role.security && owner != null && !item.returned;
     return CampusPage(
       title: item.what,
       footer: switch (item) {
@@ -49,6 +51,7 @@ class FoundPage extends StatelessWidget {
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(Gap.page, 20, Gap.page, 0),
           sliver: SliverList.list(children: [
+            if (asks) ...[Text(_standing(context, item, owner)!, style: T.lead), const SizedBox(height: 12)],
             if (item.note.isNotEmpty) ...[Text(item.note, style: T.body.size(18)), const SizedBox(height: 10)],
             CampusRow(
               leading: SizedBox(width: 34, child: Icon(Icons.place_rounded, size: 25, color: h.bloomText)),
@@ -68,7 +71,7 @@ class FoundPage extends StatelessWidget {
               child: Column(key: ValueKey('${item.claimedBy} ${item.returned}'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 if (item.returned)
                   Text(mine ? 'It is back with you.' : 'It is back with its owner.', style: T.lead)
-                else if (_standing(context, item, owner) case final line?)
+                else if (_standing(context, item, owner) case final line? when !asks)
                   Text(line, style: T.body.tint(h.inkSoft)),
                 if (mine && !item.returned) ...[
                   const SizedBox(height: 16),
@@ -88,9 +91,7 @@ class FoundPage extends StatelessWidget {
     final guard = me.role == Role.security;
     if (owner?.id == me.id) return 'Say at the gate what makes it yours. Security checks, then hands it over.';
     if (owner != null) return guard ? '${owner.name} says it is theirs. Ask what makes it theirs before you hand it over.' : 'Someone has asked for it. If they are wrong, it comes back to the shelf.';
-    // The only news about a thing on the shelf goes to somebody who asked for
-    // it in vain.
-    if (!guard && context.campus.inbox.of(me.id).any((n) => n.link == AppLink(LinkKind.found, id))) return 'Security did not think it is yours. Show the gate something that proves it, then ask again.';
+    if (item.denied.contains(me.id)) return 'Security did not think it is yours. Show the gate something that proves it, then ask again.';
     return item.byId == me.id ? 'Nobody has asked for it yet.' : null;
   }
 }

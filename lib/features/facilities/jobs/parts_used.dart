@@ -29,6 +29,8 @@ class _PartsUsedState extends State<PartsUsed> {
     JobKind.network: ['cable', 'router'],
     JobKind.cleaning: ['broom', 'bag'],
     JobKind.other: ['hinge', 'bolt', 'lock'],
+    JobKind.bus: ['bolt', 'hinge'],
+    JobKind.grounds: ['bolt', 'hinge', 'tube'],
   };
 
   bool _likely(String part) => _words[widget.kind]!.any(part.toLowerCase().contains) || (widget.used[part] ?? 0) > 0;

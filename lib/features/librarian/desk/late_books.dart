@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import '../../../core/core.dart';
-import '../library_words.dart';
 
 /// Every book that should have been back, worst first. A reminder stamps the
 /// slip, so nobody is told twice on one day.
@@ -16,8 +15,6 @@ class _LateBooksState extends State<LateBooks> {
   static const _few = 4;
   bool _all = false;
   bool _sending = false;
-
-  bool _told(Loan l) => switch (remindedAt(context.campus.inbox, l)) { final at? => sameDay(at, context.campus.clock.now), _ => false };
 
   /// One stamp after the other, down the list.
   Future<void> _remindAll(List<Loan> loans) async {
@@ -34,10 +31,10 @@ class _LateBooksState extends State<LateBooks> {
   @override
   Widget build(BuildContext context) {
     final library = context.watch<LibraryStore>();
-    context.watch<InboxStore>();
+    final now = context.watchNow();
     final late = library.overdue;
     if (late.isEmpty) return const SizedBox.shrink();
-    final open = [for (final l in late) if (!_told(l)) l];
+    final open = [for (final l in late) if (!l.remindedToday(now)) l];
     final shown = _all ? late : late.take(_few).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHead(
@@ -52,7 +49,7 @@ class _LateBooksState extends State<LateBooks> {
           child: Press(
             onTap: () => context.openLink(AppLink(LinkKind.loan, l.id)),
             give: .98,
-            child: SlipHero(id: '${LinkKind.loan}-${l.id}', child: _LateSlip(l, told: _told(l))),
+            child: SlipHero(id: '${LinkKind.loan}-${l.id}', child: _LateSlip(l, told: l.remindedToday(now))),
           ),
         ),
       if (late.length > _few) CampusButton(_all ? 'Show the worst $_few' : 'Show all ${late.length}', small: true, tone: Tone.ghost, onTap: () => setState(() => _all = !_all)),

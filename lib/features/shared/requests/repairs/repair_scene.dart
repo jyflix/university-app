@@ -43,9 +43,11 @@ class RepairSceneState extends State<RepairScene> with SingleTickerProviderState
   @override
   Widget build(BuildContext context) {
     final job = widget.job;
-    final light = IndoorLight.of(context);
+    final now = context.watchNow(), hour = now.hour + now.minute / 60, dim = context.hues.dark ? .22 : 0.0;
+    final tone = SkyTone.at(hour, dim: dim), outdoors = job.kind.outdoors;
+    final light = outdoors ? IndoorLight(night: tone.night > .5) : IndoorLight.of(context);
     final clear = widget.clear + 10;
-    final fault = job.open ? Fault.about(job) : null;
+    final was = Fault.about(job), fault = job.open ? was : null;
     final at = job.status == JobStatus.started ? widget.fixer : null;
     return Semantics(
       button: _works,
@@ -54,7 +56,11 @@ class RepairSceneState extends State<RepairScene> with SingleTickerProviderState
         behavior: HitTestBehavior.opaque,
         onTap: _works ? tryIt : null,
         child: Stack(fit: StackFit.expand, children: [
-          CustomPaint(painter: _RoomPainter(light, clear, wet: job.kind == JobKind.water)),
+          if (outdoors) ...[
+            Sky(hour: hour, dim: dim, horizon: .62, peak: .06, seed: 3, clouds: 2),
+            CustomPaint(painter: _GroundPainter(tone, clear, road: job.kind == JobKind.bus)),
+          ] else
+            CustomPaint(painter: _RoomPainter(light, clear, wet: job.kind == JobKind.water)),
           TweenAnimationBuilder<double>(
             tween: Tween(end: at == null ? 0 : 1),
             duration: context.motion(const Duration(milliseconds: 700)),
@@ -66,13 +72,14 @@ class RepairSceneState extends State<RepairScene> with SingleTickerProviderState
                 (canvas, size, time) {
                   final floor = size.height - 22;
                   final u = math.min((floor - clear) / 100, size.width * .72 / job.kind.wide);
-                  // Makes room for whoever repairs it.
-                  final x = size.width * (.52 + .12 * here) - job.kind.wide * u / 2;
+                  // Makes room for whoever repairs it. Beside a bus that takes
+                  // more of it.
+                  final x = size.width * (.52 + (outdoors ? .19 : .12) * here) - job.kind.wide * u / 2;
                   canvas
                     ..save()
                     ..translate(x, floor - 100 * u + (job.kind == JobKind.network ? 12 * u : 0))
                     ..scale(u);
-                  paintThing(canvas, job.kind, light, time, fault: fault, run: _run.value);
+                  paintThing(canvas, job.kind, light, time, fault: fault, was: was, run: _run.value);
                   canvas.restore();
                   if (here > 0 && at != null) _paintFixer(canvas, size, at.face, here, u, time);
                 },
@@ -118,6 +125,32 @@ class RepairSceneState extends State<RepairScene> with SingleTickerProviderState
       ..drawCircle(Offset.zero, 6.4, Paint()..color = skin)
       ..restore();
   }
+}
+
+/// Hills, trees and the ground, for what stands outside.
+class _GroundPainter extends CustomPainter {
+  _GroundPainter(this.tone, this.clear, {required this.road});
+  final SkyTone tone;
+  final double clear;
+  final bool road;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ground = size.height - 62, tall = ground - clear;
+    final p = Paint();
+    paintHills(canvas, size, tone, y: ground - 10, seed: 5, layers: 2);
+    paintTree(canvas, Offset(size.width * .06, ground + 4), tall * .62, tone, far: .12, seed: 4);
+    paintTree(canvas, Offset(size.width * .93, ground + 4), tall * .74, tone, far: .06, seed: 2);
+    canvas.drawRect(Rect.fromLTRB(0, ground, size.width, size.height), p..color = tone.on(const Color(0xFF7DB35E)));
+    if (road) {
+      canvas
+        ..drawRect(Rect.fromLTRB(0, ground + 14, size.width, size.height), p..color = tone.on(const Color(0xFF8D8798)))
+        ..drawRect(Rect.fromLTRB(0, ground + 14, size.width, ground + 18), p..color = tone.on(const Color(0xFFFFF4E2)));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GroundPainter old) => old.tone != tone || old.clear != clear || old.road != road;
 }
 
 class _RoomPainter extends CustomPainter {

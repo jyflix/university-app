@@ -64,7 +64,7 @@ class _PlantBrush {
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round;
 
-  late final Color _tired = Color.lerp(Color.lerp(look.species.leaf, const Color(0xFFFFF3A6), look.tint * .16)!, const Color(0xFFB59A45), droop * .5)!;
+  late final Color _tired = Color.lerp(Color.lerp(look.species.leaf, const Color(0xFFFFF3A6), look.tint * .16), const Color(0xFFB59A45), droop * .5)!;
   late final Color leaf = light(_tired);
   late final Color leafDark = light(Color.lerp(_tired, const Color(0xFF0F4638), .3)!);
   late final Color stem = light(Color.lerp(_tired, const Color(0xFFD9E08A), .22)!);

@@ -82,13 +82,11 @@ class _MailRowState extends State<MailRow> with TickerProviderStateMixin {
     _past = false;
   }
 
+  /// The page opens before the message counts as read: that way it knows that
+  /// there is news on it.
   void _tap() {
+    widget.item.link == null ? setState(() => _whole = !_whole) : widget.onOpen();
     if (!widget.read) widget.onRead();
-    if (widget.item.link == null) {
-      setState(() => _whole = !_whole);
-    } else {
-      widget.onOpen();
-    }
   }
 
   @override
@@ -191,7 +189,7 @@ class _PaperPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     const square = Rect.fromLTWH(13, 13, 44, 44);
     final r = Rect.lerp(square, Offset.zero & size, t)!;
-    final path = slipPath(r.size, corner: 5 + 3 * (1 - t));
+    final sheet = RRect.fromRectAndRadius(Offset.zero & r.size, Radius.circular(5 + 3 * (1 - t)));
     if (t < 1) {
       canvas.drawRect(Rect.fromLTRB(69, size.height - 1, size.width, size.height), Paint()..color = line.withValues(alpha: line.a * (1 - t)));
     }
@@ -199,12 +197,12 @@ class _PaperPainter extends CustomPainter {
       ..save()
       ..translate(r.left, r.top)
       ..rotate(math.sin(t * math.pi) * -.03 - .035 * (1 - t))
-      ..drawPath(
-          path.shift(Offset(0, 1.5 + 4 * t)),
+      ..drawRRect(
+          sheet.shift(Offset(0, 1.5 + 4 * t)),
           Paint()
             ..color = const Color(0xFF1C1030).withValues(alpha: .13)
             ..maskFilter = MaskFilter.blur(BlurStyle.normal, 1.5 + 6 * t))
-      ..drawPath(path, Paint()..color = color)
+      ..drawRRect(sheet, Paint()..color = color)
       ..restore();
   }
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:campus/core/core.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
@@ -164,6 +165,25 @@ void main() {
     expect(find.text('The page'), findsNothing);
   });
 
+  testWidgets('a page made of a sheet and the page under it leave together', (tester) async {
+    final under = Scaffold(
+      body: Center(
+        child: Builder(
+          builder: (sheet) => Press(onTap: () => sheet.pushPaper<void>(const CampusPage(title: 'The page'), paper: Paper.canary), child: const Slip(paper: Paper.canary, child: Text('The sheet'))),
+        ),
+      ),
+    );
+    await open(tester, Scaffold(body: Center(child: Builder(builder: (context) => Press(onTap: () => context.push(under), child: const Text('On'))))));
+    for (final next in ['On', 'The sheet']) {
+      await tester.tap(find.text(next));
+      await settle(tester);
+    }
+    tester.state<NavigatorState>(find.byType(Navigator).first).popUntil((r) => r.isFirst);
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text('On').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('a page made of a sheet is built once, however it comes and goes', (tester) async {
     var built = 0;
     final page = Builder(builder: (context) {
@@ -180,6 +200,26 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await settle(tester);
     expect((built, find.byWidget(page).evaluate().length), (1, 0));
+  });
+
+  testWidgets('going back while a page changes into another flies one slip home', (tester) async {
+    final signed = ValueNotifier(false);
+    Widget slip(String says) => Center(child: SlipHero(id: 'a', child: SizedBox(width: 200, height: 100, child: Text(says))));
+    await open(tester, slip('On the desk'));
+    Navigator.of(tester.element(find.text('On the desk'))).push(MaterialPageRoute<void>(
+      builder: (_) => ValueListenableBuilder(
+        valueListenable: signed,
+        builder: (_, done, _) => PageSwap(child: Scaffold(key: ValueKey(done), body: slip(done ? 'Signed' : 'To sign'))),
+      ),
+    ));
+    await settle(tester);
+    signed.value = true;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(find.text('To sign'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Signed'))).pop();
+    await settle(tester);
+    expect(find.text('On the desk'), findsOneWidget);
   });
 
   testWidgets('a slide that is busy cannot be pulled again', (tester) async {
@@ -305,6 +345,44 @@ void main() {
     await settle(tester);
     expect((built, painted), (b, p));
     expect(turned, greaterThan(t));
+  });
+
+  group('read aloud', () {
+    /// What a screen reader comes past, one after the other.
+    List<String> read(WidgetTester tester) => [
+          for (final node in tester.semantics.simulatedAccessibilityTraversal())
+            if (node.getSemanticsData() case final d) '${d.label}${d.hasAction(SemanticsAction.tap) ? ' >' : ''}'.replaceAll('\n', ', '),
+        ];
+
+    testWidgets('the large line of a scene', (tester) async {
+      await open(tester, const SceneTitle('Data Structures', above: 'Good morning, Ira', below: 'Banyan 204', ink: Colors.black));
+      expect(read(tester), ['Good morning, Ira, Data Structures, Banyan 204']);
+    });
+
+    testWidgets('the slips of a pile, once they are spread out', (tester) async {
+      await open(tester, SlipPile(title: 'On your desk', slips: [for (final s in ['One', 'Two']) Press(key: ValueKey(s), onTap: () {}, child: Text(s))]));
+      expect(read(tester), ['On your desk', 'Spread out all 2 >', '2 slips. Tap to spread them out >']);
+      await tester.tap(find.text('One'), warnIfMissed: false);
+      await settle(tester);
+      expect(read(tester), ['On your desk', 'Stack them >', 'One >', 'Two >']);
+    });
+
+    testWidgets('a question of a slip before its answers', (tester) async {
+      await open(
+        tester,
+        SlipForm(
+          title: 'New slip',
+          paper: Paper.buff,
+          form: 'Slip',
+          issuer: 'Office',
+          send: 'Send',
+          onSend: (_) {},
+          steps: [SlipStep(label: 'Where', question: 'Where is it?', hint: 'A few words', value: null, optional: true, ask: (_) => const CampusField(label: 'Room'))],
+        ),
+      );
+      await settle(tester);
+      expect(read(tester).skipWhile((s) => !s.startsWith('Where is it')).take(3), ['Where is it?, A few words', 'Room >', 'You can leave this blank.']);
+    });
   });
 
   test('times stay in one piece and minutes that have begun count', () {

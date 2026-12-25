@@ -50,7 +50,7 @@ class _GullakSpotState extends State<GullakSpot> {
       builder: (_, pot) => HeroMode(enabled: _on && (scroll?.pixels ?? 0) < widget.reach, child: pot!),
       child: Hero(
         tag: 'gullak',
-        transitionOnUserGestures: true,
+        transitionOnUserGestures: context.heroesFollow,
         placeholderBuilder: (_, _, _) => _Away(widget.onAway),
         flightShuttleBuilder: (_, way, direction, from, to) {
           GullakSpot at(BuildContext c) => ((c.widget as Hero).child as _Stand).spot;

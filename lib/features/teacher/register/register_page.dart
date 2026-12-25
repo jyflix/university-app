@@ -83,7 +83,7 @@ class _RegisterPageState extends State<RegisterPage> {
             anyWay: true,
             low: lesson.stage == LessonStage.quiet,
             open: taking,
-            hint: taking && lesson.marked == 0 && !_swept,
+            hint: taking && lesson.untouched && !_swept,
             label: 'The hall. ${lesson.marked} of ${lesson.total} marked. The list view has every name.',
             tag: lesson.register == null ? null : (i) => hands.tag(context, i),
             onSweep: taking
@@ -134,6 +134,17 @@ class _Foot extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: switch (lesson.stage) {
         LessonStage.taking || LessonStage.taken => [
+            for (final (of, who) in context.campus.attendance.questioned(s.teacherId))
+              if (of.id == s.id)
+                CampusRow(
+                  leading: FaceAvatar.of(context.campus.people.byId(who), size: 44),
+                  title: 'Was ${context.campus.people.byId(who).first} ${lesson.register!.marks[who] == Mark.late ? 'on time' : 'there'}?',
+                  sub: '“${lesson.register!.queries[who]!.why}”',
+                  trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
+                  onTap: () => showMark(context, s, context.campus.people.byId(who)),
+                  rule: false,
+                  pad: 4,
+                ),
             Resize(
               child: lesson.stage == LessonStage.taking
                   ? Text(registerLine(lesson, asList: asList), style: soft)
@@ -146,11 +157,13 @@ class _Foot extends StatelessWidget {
           ],
         _ when s.cancelled => [
             Text('Nobody comes to a cancelled class.', style: soft),
-            const SizedBox(height: 10),
-            CampusButton('Put it back', icon: Icons.undo_rounded, tone: Tone.quiet, onTap: () => putBack(context, s)),
+            if (context.campus.timetable.canRestore(s)) ...[
+              const SizedBox(height: 10),
+              CampusButton('Put it back', icon: Icons.undo_rounded, tone: Tone.quiet, onTap: () => putBack(context, s)),
+            ],
           ],
         _ => [
-            Text('The register opens with the class, ${Fmt.dayTimeIn(s.start, now)}.', style: soft),
+            Text('${standsIn(context, s, after: ' ')}The register opens with the class, ${Fmt.dayTimeIn(s.start, now)}.', style: soft),
             const SizedBox(height: 10),
             CampusButton('Change this class', tone: Tone.quiet, onTap: () => showClassSheet(context, s.id)),
           ],

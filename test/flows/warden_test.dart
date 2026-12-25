@@ -113,6 +113,8 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('Next'));
       await settle(tester);
+      await tester.tap(find.text('The whole house'));
+      await settle(tester);
       await tester.tap(find.text('Students and guardians'));
       await settle(tester, const Duration(seconds: 2));
       await tester.tap(find.text('Tell the house'));

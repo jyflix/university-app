@@ -12,7 +12,9 @@ enum JobKind {
   furniture('Furniture'),
   network('Wi-Fi'),
   cleaning('Cleaning'),
-  other('Something else');
+  other('Something else'),
+  bus('Bus'),
+  grounds('Outdoors');
 
   const JobKind(this.label);
   final String label;
@@ -141,6 +143,7 @@ class JobStore extends CampusStore {
   void assign(String id, String personId, {bool? urgent}) {
     final j = byId(id), before = j.assigneeId;
     if (j.status != JobStatus.raised && j.status != JobStatus.assigned) return;
+    if (before == personId && (urgent ?? j.urgent) == j.urgent) return;
     if (urgent != null) j.urgent = urgent;
     final link = AppLink(LinkKind.job, id);
     if (before != null && before != personId) {
@@ -177,9 +180,10 @@ class JobStore extends CampusStore {
   /// A job that had to be done again keeps what was written the first time.
   void finish(String id, {String note = '', Map<String, int> used = const {}}) {
     final j = byId(id);
-    if (!j.open) return;
+    if (j.status != JobStatus.assigned && j.status != JobStatus.started) return;
     j
       ..status = JobStatus.done
+      ..startedAt ??= now
       ..doneAt = now;
     j.fixNote = [j.fixNote ?? '', note].where((s) => s.isNotEmpty).join(' ');
     used.forEach((part, n) {
@@ -211,6 +215,7 @@ class JobStore extends CampusStore {
           body: '${campus.people.byId(j.raisedBy).first} gave it $rating ${rating == 1 ? 'petal' : 'petals'} out of 5.',
           link: AppLink(LinkKind.job, id));
     }
+    campus.transit.mended(id);
     commit();
   }
 

@@ -72,10 +72,27 @@ class WalletStore extends CampusStore {
     commit();
   }
 
+  /// The student hears what it is now, once for however many turns of the knob.
   void setDailyLimit(String personId, int amount) {
+    if (dailyLimit(personId) == amount) return;
     _limit[personId] = amount;
+    final by = campus.people.find(campus.people.byId(personId).guardianId);
+    if (by != null) {
+      campus.inbox
+        ..forget(limit)
+        ..send(
+          to: personId,
+          glyph: InboxGlyph.money,
+          title: '${by.first} changed your daily limit',
+          body: amount == 0 ? 'There is none any more.' : '${Fmt.rupees(amount)} a day from now on.',
+          link: limit,
+        );
+    }
     commit();
   }
+
+  /// Where the daily limit is shown, and set.
+  static const limit = AppLink(LinkKind.wallet, 'limit');
 
   @override
   void seed() {

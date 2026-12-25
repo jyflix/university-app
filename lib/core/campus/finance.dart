@@ -39,6 +39,7 @@ class Invoice {
       };
   String get receiptNo => 'R-${100000 + stableHash(id) % 900000}';
   bool overdue(DateTime now) => status == InvoiceStatus.due && dateOnly(due).isBefore(dateOnly(now));
+  bool remindedToday(DateTime now) => remindedAt != null && sameDay(remindedAt!, now);
 }
 
 /// Fees: raised by the accounts office, paid by guardians, stamped PAID.
@@ -124,9 +125,10 @@ class FinanceStore extends CampusStore {
     commit();
   }
 
+  /// One reminder a day is enough.
   void remind(String id) {
     final i = byId(id);
-    if (i.status != InvoiceStatus.due) return;
+    if (i.status != InvoiceStatus.due || i.remindedToday(now)) return;
     i.remindedAt = now;
     final s = campus.people.byId(i.studentId);
     campus.inbox.send(
@@ -138,10 +140,11 @@ class FinanceStore extends CampusStore {
     commit();
   }
 
-  void concede(String id, int amount, String reason) {
-    final i = byId(id);
+  /// Takes [off] from what is to pay, all of it at most.
+  void concede(String id, int off, String reason) {
+    final i = byId(id), amount = off.clamp(0, i.gross);
     // It may have been paid meanwhile.
-    if (i.status != InvoiceStatus.due) return;
+    if (i.status != InvoiceStatus.due || i.concession == amount && i.concessionReason == reason) return;
     i
       ..concession = amount
       ..concessionReason = reason;

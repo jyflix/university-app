@@ -1,4 +1,5 @@
 import '../../../core/core.dart';
+import '../bus/bus_page.dart';
 import 'events/event_page.dart';
 import 'events/events_page.dart';
 import 'found/found_page.dart';
@@ -10,9 +11,10 @@ import 'people/people_page.dart';
 
 export 'campus_tab.dart';
 
-/// Pages about places, events, notices and lost things.
+/// Pages about places, buses, events, notices and lost things.
 Widget? placesPage(BuildContext context, AppLink link) => switch (link) {
       AppLink(kind: LinkKind.map, :final id) => MapPage(open: id),
+      AppLink(kind: LinkKind.trip, :final id) => BusPage(routeId: TransitStore.routes.any((r) => r.id == id) ? id : null),
       AppLink(kind: LinkKind.event, id: null) => const EventsPage(),
       AppLink(kind: LinkKind.event, :final id?) => EventPage(id),
       AppLink(kind: LinkKind.notice, id: null) => const BoardPage(),

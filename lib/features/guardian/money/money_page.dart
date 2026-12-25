@@ -91,7 +91,10 @@ class _Balance extends StatelessWidget {
 
 /// The pot again with everything that ever went in or out of it.
 class WalletPage extends StatefulWidget {
-  const WalletPage({super.key});
+  const WalletPage({super.key, this.limit = false});
+
+  /// Opened because of the daily limit, so the knob comes first.
+  final bool limit;
 
   @override
   State<WalletPage> createState() => _WalletPageState();
@@ -99,6 +102,9 @@ class WalletPage extends StatefulWidget {
 
 class _WalletPageState extends State<WalletPage> {
   final _fill = PotFill();
+
+  /// The daily limit when the page was opened.
+  late final int _was = context.campus.wallet.dailyLimit(context.ward.id);
 
   @override
   void dispose() {
@@ -116,13 +122,25 @@ class _WalletPageState extends State<WalletPage> {
     for (final e in entries) {
       (days[dateOnly(e.at)] ??= []).add(e);
     }
+    final knob = LimitDial(ward.id), changed = wallet.dailyLimit(ward.id) != _was;
     return CampusPage(
-      title: '${ward.first}’s pot',
-      lead: '${Fmt.rupees(wallet.balance(ward.id))} in it${switch (lasts(wallet, ward.id, now)) { final l? => '. $l', null => '' }}.',
+      title: widget.limit ? 'Daily limit' : '${ward.first}’s pot',
+      lead: '${Fmt.rupees(wallet.balance(ward.id))} in ${widget.limit ? 'the pot' : 'it'}${switch (lasts(wallet, ward.id, now)) { final l? => '. $l', null => '' }}.',
       children: [
+        if (widget.limit) ...[
+          const SizedBox(height: 14),
+          knob,
+          Resize(
+            child: changed
+                ? const Padding(padding: EdgeInsets.only(top: 18), child: Handoff(to: Role.student, doing: 'to order now', link: AppLink(LinkKind.order)))
+                : const SizedBox(width: double.infinity),
+          ),
+          const SizedBox(height: 28),
+        ],
         const SizedBox(height: 6),
         ClipRSuperellipse(borderRadius: BorderRadius.circular(26), child: SizedBox(height: 330, child: PotScene(fill: _fill, hour: now.hour + now.minute / 60, top: 26))),
         SendLine(fill: _fill, ward: ward),
+        if (!widget.limit) ...[const SectionHead('Daily limit'), knob],
         const SectionHead('This week'),
         SpentWeek(ward.id),
         if (entries.isEmpty) const EmptyState(title: 'Nothing yet', line: 'What goes in and out shows here.', compact: true),

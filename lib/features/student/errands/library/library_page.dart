@@ -2,6 +2,7 @@ import '../../../../core/core.dart';
 import 'book_page.dart';
 import 'reading_room.dart';
 import 'shelf.dart';
+import 'wish_form.dart';
 
 /// Peepal Library: the shelf, the books you have, and a seat to read them in.
 class LibraryPage extends StatefulWidget {
@@ -30,6 +31,12 @@ class _LibraryPageState extends State<LibraryPage> {
     if (_scroll.hasClients && _scroll.offset > 0) _scroll.animateTo(0, duration: context.motion(Moves.brisk) + const Duration(milliseconds: 1), curve: Moves.ease);
   }
 
+  /// Asks for the book that was not found. The slip then lies with the others.
+  Future<void> _miss(BuildContext button) async {
+    final sent = await button.pushPaper<bool>(WishForm(title: _query.text.trim()), paper: Paper.mint);
+    if (sent == true && mounted && _searching) _toggle();
+  }
+
   @override
   Widget build(BuildContext context) {
     final library = context.watch<LibraryStore>();
@@ -51,7 +58,7 @@ class _LibraryPageState extends State<LibraryPage> {
         headline: Swap(
           child: _searching ? SearchField(key: const ValueKey('search'), hint: 'Title, author or shelf', controller: _query, autofocus: true, onChanged: (_) => setState(() {})) : const IgnorePointer(key: ValueKey('line'), child: _Headline()),
         ),
-        children: _searching ? [_Found(found, all: library.books)] : const [_Loans(), _Room(), _Before()],
+        children: _searching ? [_Found(found, all: library.books, onMiss: _miss)] : const [_Holds(), _Loans(), _Room(), _Before()],
       ),
     );
   }
@@ -79,15 +86,57 @@ class _Headline extends StatelessWidget {
   static (String, String) _say(LibraryStore library, List<Loan> mine, String me, DateTime now) {
     final late = [for (final l in mine) if (l.daysLate(now) > 0) l];
     if (late.isNotEmpty) return (late.length == 1 ? 'A book is late' : '${late.length} books are late', '${Fmt.rupees(late.fold(0, (s, l) => s + l.fine(now)))} so far, and ${Fmt.rupees(LibraryStore.finePerDay * late.length)} more tomorrow');
-    for (final h in library.holds) {
-      if (h.personId != me) continue;
-      final before = library.holds.where((o) => o.bookId == h.bookId && o.at.isBefore(h.at)).length;
-      if (library.available(h.bookId) > before) return ('A book is kept for you', _short(library.book(h.bookId).title));
-    }
+    final kept = library.holds.where((h) => h.personId == me && library.kept(h)).firstOrNull;
+    if (kept != null) return ('A book is kept for you', _short(library.book(kept.bookId).title));
     final soon = [for (final l in mine) if (daysBetween(now, l.dueAt) <= 2) l];
     if (soon.isNotEmpty) return ('${soon.length == 1 ? 'A book is' : '${soon.length} books'} due ${Fmt.dayIn(soon.first.dueAt, now)}', _short(library.book(soon.first.bookId).title));
     final free = library.seatsTotal - library.seatsTaken;
     return (free == 0 ? 'No seat left' : '$free seats free', 'in the reading room');
+  }
+}
+
+/// What was asked for: books that lie at the desk, and queues.
+class _Holds extends StatelessWidget {
+  const _Holds();
+
+  @override
+  Widget build(BuildContext context) {
+    final library = context.watch<LibraryStore>();
+    final mine = [for (final h in library.holds) if (h.personId == context.me.id) h];
+    final wishes = [for (final w in library.wishes) if (w.personId == context.me.id) w];
+    if (mine.isEmpty && wishes.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SectionHead('Asked for', top: 22),
+      for (final h in mine)
+        Padding(
+          key: ValueKey(h.bookId),
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Builder(
+            builder: (row) => Press(
+              onTap: () => Navigator.of(row).push(BookRoute.over(row, library.book(h.bookId))),
+              give: .98,
+              child: SlipNote(
+                paper: Paper.mint,
+                icon: library.kept(h) ? Icons.bookmark_rounded : Icons.hourglass_empty_rounded,
+                title: library.book(h.bookId).title,
+                line: library.kept(h) ? 'Kept for you at the desk until tomorrow' : 'You are number ${library.queueFor(h.bookId).indexOf(h) + 1} in the queue',
+              ),
+            ),
+          ),
+        ),
+      for (final w in wishes)
+        Padding(
+          key: ValueKey(w.id),
+          padding: const EdgeInsets.only(bottom: 12),
+          child: SlipNote(
+            paper: Paper.mint,
+            icon: w.refused == null ? Icons.search_rounded : Icons.block_rounded,
+            title: w.title,
+            line: w.refused ?? '${context.campus.people.persona(Role.librarian).first} looks for it. You hear when it is here.',
+          ),
+        ),
+      if (wishes.any((w) => w.refused == null)) Handoff(to: Role.librarian, doing: 'to get it', link: wishes.firstWhere((w) => w.refused == null).link),
+    ]);
   }
 }
 
@@ -155,19 +204,32 @@ class _Before extends StatelessWidget {
 
 /// What a search came up with. Before anything is typed, the whole catalogue.
 class _Found extends StatelessWidget {
-  const _Found(this.found, {required this.all});
+  const _Found(this.found, {required this.all, required this.onMiss});
   final List<Book>? found;
   final List<Book> all;
+
+  /// The book is not here, and somebody wants it.
+  final ValueChanged<BuildContext> onMiss;
 
   @override
   Widget build(BuildContext context) {
     final library = context.watch<LibraryStore>();
     final list = found ?? ([...all]..sort((a, b) => a.title.compareTo(b.title)));
-    if (list.isEmpty) return const Padding(padding: EdgeInsets.only(top: 20), child: EmptyState(compact: true, title: 'Not on this shelf', line: 'Try one word of the title, or the author’s last name.'));
+    final ask = Builder(builder: (button) => CampusButton('Ask the library to get it', icon: Icons.library_add_rounded, tone: Tone.quiet, onTap: () => onMiss(button)));
+    if (list.isEmpty) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const SizedBox(height: 20),
+        const EmptyState(compact: true, title: 'Not on these shelves', line: 'Try one word of the title, or the author’s last name.'),
+        const SizedBox(height: 16),
+        ask,
+      ]);
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHead(found == null ? 'Every book' : '${Fmt.plural(list.length, 'book')} found', top: 22),
       for (final (i, b) in list.indexed)
         _FoundRow(b, free: library.available(b.id), rule: i < list.length - 1, key: ValueKey(b.id)),
+      const SectionHead('Not the one you want?'),
+      ask,
     ]);
   }
 }

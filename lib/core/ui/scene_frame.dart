@@ -112,7 +112,7 @@ class _SceneFrameState extends State<SceneFrame> {
                 padding: const EdgeInsets.symmetric(horizontal: Gap.page),
                 sliver: SliverList.list(children: widget.children),
               ),
-              SliverToBoxAdapter(child: SizedBox(height: widget.padBottom ? MediaQuery.paddingOf(context).bottom + 40 : 24)),
+              _Foot(widget.padBottom ? MediaQuery.paddingOf(context).bottom + 40 : 24, gone: _gone(context)),
             ],
           ),
         ),
@@ -193,6 +193,22 @@ class _SceneFrameState extends State<SceneFrame> {
       },
     );
   }
+}
+
+/// The room under the page. When the picture is all but gone at the end of it,
+/// there is so much more that it goes, or the bar would lie on what is left.
+class _Foot extends StatelessWidget {
+  const _Foot(this.height, {required this.gone});
+  final double height;
+  final double gone;
+
+  static const _nearly = 90.0;
+
+  @override
+  Widget build(BuildContext context) => SliverLayoutBuilder(builder: (context, c) {
+        final end = c.precedingScrollExtent + height - c.viewportMainAxisExtent;
+        return SliverToBoxAdapter(child: SizedBox(height: end < gone && end > gone - _nearly ? height + gone - end : height));
+      });
 }
 
 /// The bar of a [SceneFrame]. It comes as a whole, once hardly anything is left

@@ -37,10 +37,4 @@ enum Check {
 
   /// Every name on the checklist of the store has a place on the bus.
   static List<Check> get all => [for (final c in values) if (TransitStore.checklist.contains(c.name)) c];
-
-  /// The repair card for [fault].
-  String card(String fault) => '$name: ${fault.toLowerCase()}';
-
-  /// The newest repair somebody asked for about this part of [bus].
-  Job? jobIn(JobStore jobs, String bus) => jobs.all.where((j) => j.title.startsWith('$name:') && j.place.startsWith(bus)).firstOrNull;
 }

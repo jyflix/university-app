@@ -22,7 +22,7 @@ class CheckCard extends StatelessWidget {
     if (state == false && job != null) {
       final link = AppLink(LinkKind.job, job.id);
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(job.open ? 'The bus waits for this' : 'Repaired. Look again.', style: T.title.size(26)),
+        Text(job.open ? 'The bus waits for this' : 'Repaired. See if it works.', style: T.title.size(26)),
         const SizedBox(height: 14),
         Press(onTap: () => context.openLink(link), give: .98, child: JobSlip(job, compact: true)),
         const SizedBox(height: 14),
@@ -30,7 +30,7 @@ class CheckCard extends StatelessWidget {
           JobStatus.raised => Handoff(to: Role.warden, doing: 'to give it to someone', link: link),
           JobStatus.assigned || JobStatus.started when job.assigneeId == Cast.fixer => Handoff(to: Role.facilities, doing: 'to fix it', link: link),
           JobStatus.assigned || JobStatus.started => Text(jobLine(job, context.campus.people), style: T.body.size(17).tint(h.inkSoft)),
-          _ => BigButton('It is fine now', icon: Icons.check_rounded, onTap: onFine),
+          _ => BigButton('Try it', icon: Icons.touch_app_rounded, onTap: () => context.openLink(link)),
         },
       ]);
     }

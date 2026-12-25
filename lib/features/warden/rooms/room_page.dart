@@ -59,7 +59,7 @@ class _RoomPageState extends State<RoomPage> {
       picture: 236,
       ink: ink,
       edge: SceneEdge.flat,
-      headline: SceneTitle('Room ${room.no}', above: floorName(room.floor), below: room.people.isEmpty ? 'Empty this year' : room.people.map((p) => p.first).join(' and '), ink: ink, size: 30),
+      headline: SceneTitle('Room ${room.no}', above: HostelStore.floorName(room.floor), below: room.people.isEmpty ? 'Empty this year' : room.people.map((p) => p.first).join(' and '), ink: ink, size: 30),
       actions: [
         if (_at > 0) SceneAction(Icons.chevron_left_rounded, 'Room before', () => _go(-1)),
         if (_at < rooms.length - 1) SceneAction(Icons.chevron_right_rounded, 'Next room', () => _go(1)),

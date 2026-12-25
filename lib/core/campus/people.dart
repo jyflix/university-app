@@ -54,7 +54,7 @@ class Face {
     );
   }
 
-  factory Face.fromJson(List j) => Face(
+  factory Face.fromJson(List<Object?> j) => Face(
         skin: j[0] as int,
         hair: enumOf(Hair.values, j[1], Hair.crop),
         hairTone: j[2] as int,
@@ -96,10 +96,10 @@ class Person {
   });
 
   final String id;
-  final String name;
+  String name;
   final String? honorific;
   final Role role;
-  final String title;
+  String title;
   final Face face;
 
   /// Class section for students, for example `CS-2A`.
@@ -120,12 +120,15 @@ class Person {
   /// Access can be paused by an admin.
   bool active;
 
+  /// How often the campus card was replaced.
+  int cardsLost = 0;
+
   String get first => name.split(' ').first;
   String get styled => honorific == null ? name : '$honorific $name';
   String get initials => name.split(' ').map((w) => w[0]).take(2).join();
 
-  /// Number printed on the ID card.
-  String get cardNo => 'GU${stableHash(id) % 900000 + 100000}';
+  /// Number printed on the ID card. Every new card has one of its own.
+  String get cardNo => 'GU${stableHash(cardsLost == 0 ? id : '$id/$cardsLost') % 900000 + 100000}';
 }
 
 /// Ids of the thirteen people you can sign in as.
@@ -181,6 +184,10 @@ class PeopleStore extends CampusStore {
           if (p.section == section) p,
       ]..sort((a, b) => a.roll!.compareTo(b.roll!));
 
+  /// Whoever goes home in the evening and walks through the gate as they like.
+  /// Those who live in the hostel need an outpass.
+  List<Person> get commuters => [for (final p in all) if (p.room == null && !const {Role.guardian, Role.security, Role.transport}.contains(p.role) && !Cast.byRole.containsValue(p.id)) p];
+
   List<Person> inRoom(String room) => [for (final p in all) if (p.room == room) p];
 
   List<Person> ofRole(Role role) => [for (final p in all) if (p.role == role) p];
@@ -202,6 +209,28 @@ class PeopleStore extends CampusStore {
     byId(id).active = active;
     commit();
   }
+
+  /// Gives out a new campus card. The number of the old one means nothing from
+  /// then on.
+  void newCard(String id) {
+    byId(id).cardsLost++;
+    commit();
+  }
+
+  /// Puts a name right, wherever it is written.
+  void rename(String id, String name) {
+    _names[id] = name;
+    _write(id, name);
+    commit();
+  }
+
+  void _write(String id, String name) {
+    byId(id).name = name;
+    all.where((p) => p.wardId == id).firstOrNull?.title = 'Guardian of $name';
+  }
+
+  /// Names that were corrected.
+  final Map<String, String> _names = {};
 
   /// Adds a newly enrolled student to the directory.
   Person enrol({required String name, required String title, Face? face, String? phone}) {
@@ -228,6 +257,7 @@ class PeopleStore extends CampusStore {
   void seed() {
     _byId.clear();
     _enrolled.clear();
+    _names.clear();
     void add(Person p) => _byId[p.id] = p;
 
     add(Person(
@@ -464,6 +494,8 @@ class PeopleStore extends CampusStore {
   @override
   Json toJson() => {
         'off': [for (final p in all) if (!p.active) p.id],
+        'cards': {for (final p in all) if (p.cardsLost > 0) p.id: p.cardsLost},
+        'names': _names,
         'new': [for (final p in _enrolled) {'name': p.name, 'title': p.title, 'face': p.face.toJson(), 'phone': p.phone}],
       };
 
@@ -476,5 +508,9 @@ class PeopleStore extends CampusStore {
     for (final e in (json['new'] as List? ?? const [])) {
       enrol(name: e['name'] as String, title: e['title'] as String, face: Face.fromJson(e['face'] as List), phone: e['phone'] as String);
     }
+    (json['cards'] as Map? ?? const {}).forEach((id, n) => _byId[id]?.cardsLost = n as int);
+    (json['names'] as Map? ?? const {}).forEach((id, name) {
+      if (_byId.containsKey(id)) _write(id as String, _names[id] = name as String);
+    });
   }
 }

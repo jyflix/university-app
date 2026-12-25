@@ -45,18 +45,20 @@ void main() {
     await pull(tester, 'Wasim');
     expect(store.byId('ap-s17').stage, Stage.verified);
     expect(find.text('Needs an interview time'), findsWidgets);
+    // Pulling up a sapling that is ready opens the letter.
     await pull(tester, 'Varun');
-    expect(store.byId('ap-s16').stage, Stage.offered);
+    expect(find.byType(OfferPage), findsOneWidget);
+    expect(store.byId('ap-s16').stage, Stage.verified);
   });
 
   testWidgets('nobody gets an offer before the interview', (tester) async {
     final campus = await open(tester, const FilePage('ap-s18'));
     final a = campus.admissions.byId('ap-s18');
     expect(a.interviewAt!.isAfter(campus.clock.now), isTrue);
-    expect(find.text('Send the offer'), findsNothing);
+    expect(find.text('Write the offer'), findsNothing);
     await tester.tap(find.text('We have talked'));
     await settle(tester, const Duration(seconds: 1));
-    expect(find.text('Send the offer'), findsOneWidget);
+    expect(find.text('Write the offer'), findsOneWidget);
   });
 
   testWidgets('papers come in, the file is verified, an interview is set', (tester) async {
@@ -80,15 +82,19 @@ void main() {
     expect(a.stage, Stage.applied);
   });
 
-  testWidgets('the offer is signed, sealed, folded and sent', (tester) async {
+  testWidgets('the offer is signed, folded and flies up to the registrar', (tester) async {
     final campus = await open(tester, const FilePage('ap-s16'), size: const Size(390, 844));
-    await tap(tester, find.text('Send the offer'));
+    await tap(tester, find.text('Write the offer'));
     expect(find.text('You have a place.'), findsOneWidget);
     await tap(tester, find.text('Sign it'), const Duration(seconds: 3));
-    expect(campus.admissions.byId('ap-s16').stage, Stage.verified);
-    await tap(tester, find.text('Fold and send'), const Duration(seconds: 5));
-    expect(campus.admissions.byId('ap-s16').stage, Stage.offered);
+    expect(campus.admissions.byId('ap-s16').atRegistrar, isFalse);
+    await tap(tester, find.text('Send it to Farhan'), const Duration(seconds: 5));
+    expect(campus.admissions.byId('ap-s16').atRegistrar, isTrue);
     expect(find.byType(OfferPage), findsNothing);
+    expect(find.byType(Handoff), findsOneWidget);
+    campus.admissions.sealOffer('ap-s16');
+    await settle(tester);
+    expect(find.text('Enrol Varun'), findsOneWidget);
   });
 
   testWidgets('enrolling prints a number and brings a student to campus', (tester) async {

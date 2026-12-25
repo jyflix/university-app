@@ -51,13 +51,17 @@ class PollPage extends StatelessWidget {
       const SizedBox(height: 2),
       Text(
         !poll.open
-            ? 'The poll is closed.'
+            ? 'The poll is closed.${poll.leader == null ? '' : ' Most said “${poll.options[poll.leader!]}”.'}'
             : mine == null
                 ? 'Once you answer, you see what the others said.'
                 : 'You can change your mind until it closes.',
         style: T.body.tint(h.inkSoft),
       ),
       if (poll.open) Text('This phone makes up the other answers.', style: T.body.tint(h.inkSoft)),
+      if (poll.open && mine != null && poll.byId == Cast.teacher) ...[
+        const SizedBox(height: 20),
+        Handoff(to: Role.teacher, doing: 'to show the result', link: AppLink(LinkKind.poll, poll.id)),
+      ],
     ]);
   }
 }

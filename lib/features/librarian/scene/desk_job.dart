@@ -42,7 +42,7 @@ List<DeskJob> deskQueue(Campus campus, DateTime now) {
   final seen = <String>{};
   return [
     for (final h in library.holds)
-      if (holdReady(library, h) && seen.add(h.personId)) LendJob(campus.people.byId(h.personId), library.book(h.bookId)),
+      if (library.kept(h) && seen.add(h.personId)) LendJob(campus.people.byId(h.personId), library.book(h.bookId)),
     for (final l in library.openLoans)
       if (daysLeft(l, now) case 0 || 1 when seen.add(l.personId)) BackJob(l, campus.people.byId(l.personId), library.book(l.bookId)),
   ];
@@ -50,12 +50,6 @@ List<DeskJob> deskQueue(Campus campus, DateTime now) {
 
 /// Whole days until [l] is due. Negative once it is late.
 int daysLeft(Loan l, DateTime now) => daysBetween(now, l.dueAt);
-
-/// Whether a copy is in for this hold, counting the people before them.
-bool holdReady(LibraryStore library, Hold hold) {
-  final before = library.holds.takeWhile((h) => h != hold).where((h) => h.bookId == hold.bookId).length;
-  return library.available(hold.bookId) > before;
-}
 
 /// Why [book] cannot go to [who] now, and what to do instead. Null when it can.
 String? whyNot(Campus campus, Person? who, Book book) {

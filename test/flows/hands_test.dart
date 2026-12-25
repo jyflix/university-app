@@ -201,6 +201,8 @@ void main() {
         await j.mail(title);
         receipt.forEach(j.sees);
         j.misses('Remind Sunil');
+        // The stamp falls when the page is opened, not before.
+        j.sees(find.byType(Fresh));
       }
     });
 
@@ -242,6 +244,93 @@ void main() {
       await j.mail('The day is closed');
       j.sees('Priya signed the roll at 10:20 am.');
       j.sees('10:20  Ira Sen');
+    });
+  });
+
+  group('a paper from the registrar', () {
+    testWidgets('is sealed by Farhan, kept by Ira and shared with Sunil', (tester) async {
+      final j = await Journey.begin(tester, Role.student);
+      await j.lookUp('Ask for a certificate');
+      await j.tap('Bonafide certificate', then: 1500);
+      await j.tap('Education loan', then: 400);
+      await j.tap('Done', then: 900);
+      await j.tap('Tear off and send', then: 2600);
+      final serial = j.campus.papers.all.first.serial;
+      await j.handOver(Role.admin);
+      j.sees('Bonafide certificate for Ira');
+      j.sees('Education loan');
+      j.sees(serial);
+      await j.home();
+      final waiting = j.badge('Desk');
+      await j.mail('Ira Sen needs a bonafide certificate');
+      await j.hold('Hold to seal', ms: 2000, then: 1600);
+      j.sees('Sealed');
+      await j.home();
+      expect(j.badge('Desk'), waiting - 1);
+
+      await j.become(Role.student);
+      await j.tap(RegExp('^Spread out'), then: 1200);
+      await j.tap('Sealed. It is yours to pick up', then: 1600);
+      expect(j.unread, isNot(contains('Bonafide certificate is ready')));
+      j.sees(find.byType(GoldSeal));
+      await j.tap('Share');
+      await j.tap('Sunil Sen');
+      await j.home();
+      j.misses('Sealed. It is yours to pick up');
+      await j.become(Role.guardian);
+      await j.mail('Ira shares a bonafide certificate');
+      j.sees(serial);
+    });
+
+    testWidgets('that is declined comes back with the reason, and can be asked for again', (tester) async {
+      final j = await Journey.begin(tester, Role.admin, before: (c) => c.papers.ask(Cast.student, PaperKind.transcript, 'An internship'));
+      await j.mail('Ira Sen needs a transcript');
+      await j.tap('Not this time');
+      await j.tap('A bill is still open', then: 400);
+      await j.tap('Send it back', then: 1600);
+      j.sees('Not this time');
+      await j.handOver(Role.student);
+      j.sees('“A bill is still open”');
+      await j.tap('Ask again', then: 1500);
+      j.sees('An internship');
+      await j.tap('Done', then: 900);
+      await j.tap('Tear off and send', then: 2600);
+
+      // Farhan has the new one in front of him when she takes it back.
+      await j.handOver(Role.admin);
+      await j.tap('Not this time');
+      j.campus.papers.withdraw(j.campus.papers.all.first.id);
+      await j.wait();
+      await j.tap('Say what it is for', then: 400);
+      await j.tap('Send it back', then: 1600);
+      j.sees('This request was taken back.');
+      j.misses('Ira knows why');
+      await j.home();
+      expect(j.unread, isNot(contains('Ira Sen needs a transcript')));
+    });
+
+    testWidgets('does what it says: a new card has a new number, a right name is right everywhere', (tester) async {
+      final j = await Journey.begin(tester, Role.admin, before: (c) {
+        c.papers
+          ..ask(Cast.student, PaperKind.idCard, 'It is lost')
+          ..ask(Cast.student, PaperKind.nameChange, PaperRequest.correction('Ira Senn', 'passport'));
+      });
+      final old = j.campus.people.byId(Cast.student).cardNo;
+      await j.mail('Ira Sen needs a new ID card');
+      j.sees(RegExp('The old card $old stops working when this is sealed'));
+      await j.hold('Hold to seal', ms: 2000, then: 1600);
+      await j.home();
+      await j.mail('Ira Sen needs a name correction');
+      await j.hold('Hold to seal', ms: 2000, then: 1600);
+
+      await j.become(Role.student);
+      await j.mail('Your new card is ready');
+      await j.tap('See your card', then: 1200);
+      j.sees('Ira Senn');
+      j.sees(j.me.cardNo);
+      j.misses(old);
+      await j.become(Role.guardian);
+      expect(j.me.title, 'Guardian of Ira Senn');
     });
   });
 }

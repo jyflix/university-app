@@ -129,7 +129,7 @@ class _CaughtSlipState extends State<CaughtSlip> with TickerProviderStateMixin {
     final paper = widget.decision.paper.of(context);
     return Semantics(
       button: true,
-      label: '${widget.decision.who.styled}, ${widget.decision.what}. Caught in the works.',
+      label: '${widget.decision.name}, ${widget.decision.what}. Caught in the works.',
       hint: 'Pull it out to decide',
       onTap: () => _away ? null : _open(),
       excludeSemantics: true,
@@ -143,7 +143,7 @@ class _CaughtSlipState extends State<CaughtSlip> with TickerProviderStateMixin {
           slide: (_) => _at,
           turn: (t) => widget.lean * (1 - math.min(1, _at.distance / 90)) + (_out ? 0 : widget.works.travel(t) - widget.works.travel(t.floorToDouble() + .9)) * .16,
           scale: (_) => 1 + math.min(.12, _at.distance / 500),
-          child: CustomPaint(key: _sheet, size: CaughtSlip.size, painter: _SheetPainter(paper), child: Align(alignment: const Alignment(0, -.62), child: FaceAvatar.of(widget.decision.who, size: 26))),
+          child: CustomPaint(key: _sheet, size: CaughtSlip.size, painter: _SheetPainter(paper), child: Align(alignment: const Alignment(0, -.62), child: FaceAvatar(widget.decision.face, size: 26))),
         ),
       ),
     );

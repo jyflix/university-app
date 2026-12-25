@@ -2,6 +2,7 @@ import '../../core/core.dart';
 import 'jobs/job_page.dart';
 import 'jobs/jobs_page.dart';
 import 'jobs/order.dart';
+import 'mains/mains_page.dart';
 import 'store/store_page.dart';
 
 /// The technician: repairs all over campus, and the store of spare parts.
@@ -23,8 +24,9 @@ final facilitiesModule = RoleModule(
     _ => null,
   },
   deeds: [
-    Deed('Go on with my next job', icon: Icons.handyman_rounded, words: 'repair fix work start bolt list round today', go: _nextJob),
+    const Deed('Go on with my next job', icon: Icons.handyman_rounded, words: 'repair fix work start bolt list round today', go: _nextJob),
     Deed('Pick up a free job', icon: Icons.front_hand_rounded, words: 'take new repair waiting open request', go: (row) => row.openLink(const AppLink(LinkKind.job))),
+    Deed('Switch water or power off', icon: Icons.power_settings_new_rounded, words: 'outage cut wifi internet electricity current supply mains valve tank cleaning turn on again', go: (row) => row.push(const MainsPage())),
     Deed('Look for a spare part', icon: Icons.inventory_2_rounded, words: 'store drawer stock washer tube hinge bolt cable count restock', go: (row) => row.push(const StorePage())),
   ],
 );

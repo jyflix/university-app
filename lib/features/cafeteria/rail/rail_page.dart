@@ -7,6 +7,7 @@ import 'kitchen_say.dart';
 import 'open_dishes.dart';
 import 'order_care.dart';
 import 'order_row.dart';
+import 'pause_sign.dart';
 import 'walk_in_page.dart';
 
 /// The kitchen, and under it the same orders as large rows.
@@ -65,6 +66,7 @@ class _RailPageState extends State<RailPage> {
         },
       ),
       children: [
+        const OutageLine('canteen'),
         const SizedBox(height: 18),
         if (next == null)
           const Padding(
@@ -75,6 +77,7 @@ class _RailPageState extends State<RailPage> {
           CampusButton(next.status.stepFor(next.token), icon: next.status.stepIcon, onTap: () => _step(next)),
         const SizedBox(height: 8),
         CampusButton('Someone at the counter', icon: Icons.point_of_sale_rounded, tone: Tone.quiet, onTap: () => context.push(const WalkInPage())),
+        const PauseSign(),
         const OpenDishes(),
         for (final s in const [OrderStatus.placed, OrderStatus.cooking, OrderStatus.ready])
           if (canteen.withStatus(s) case final orders when orders.isNotEmpty) ...[

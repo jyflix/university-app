@@ -35,7 +35,7 @@ class _PickPageState extends State<PickPage> {
             title: p.styled,
             sub: p.title,
             rule: i < found.length - 1,
-            onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => ThreadPage(withId: p.id))),
+            onTap: () => context.goOn(AppLink(LinkKind.write, p.id), ThreadPage(withId: p.id)),
           ),
         if (found.length > 40)
           Padding(

@@ -162,9 +162,9 @@ class _IncidentRow extends StatelessWidget {
     );
     if (on != true || !context.mounted) return;
     if (job != null) return context.openLink(AppLink(LinkKind.job, job.id));
-    context.pushPaper(
+    await context.pushPaper<void>(
       JobForm(
-        kind: incident.title.toLowerCase().contains('light') ? JobKind.power : JobKind.other,
+        kind: const ['light', 'fence'].any(incident.title.toLowerCase().contains) ? JobKind.grounds : JobKind.other,
         title: incident.title,
         place: incident.place,
         after: (id) {

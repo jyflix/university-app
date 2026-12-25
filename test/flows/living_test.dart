@@ -1,7 +1,7 @@
 import 'package:campus/core/core.dart';
+import 'package:campus/features/student/living/canteen/dish_rating.dart';
 import 'package:campus/features/student/living/canteen/menu_page.dart';
 import 'package:campus/features/student/living/canteen/order_page.dart';
-import 'package:campus/features/student/living/canteen/dish_rating.dart';
 import 'package:campus/features/student/living/living.dart';
 import 'package:campus/features/student/living/mess/mess_page.dart';
 import 'package:campus/features/student/living/money/bills_page.dart';

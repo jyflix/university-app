@@ -116,7 +116,7 @@ class _ClassRow extends StatelessWidget {
               ? const Pill('On now', tone: PillTone.good, icon: Icons.play_arrow_rounded)
               : s.substituted
                   ? const Pill('Covered', icon: Icons.swap_horiz_rounded)
-                  : s.room != s.slot.room
+                  : s.moved
                       ? const Pill('Moved', icon: Icons.meeting_room_rounded)
                       : null,
     );

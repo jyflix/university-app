@@ -91,8 +91,8 @@ class WindowPainter extends CustomPainter {
     // By day you look into an apricot room. At night the lamp makes it gold.
     final day = Color.lerp(const Color(0xFFFFDDAE), HouseColor.shade, .14)!;
     final dim = Color.lerp(tone.on(const Color(0xFF7FA6B8)), const Color(0xFF2E3F78), dusk * .55)!;
-    final wall = Color.lerp(dim, Color.lerp(day, const Color(0xFFFFD489), dusk)!, lit)!;
-    final low = Color.lerp(Color.lerp(dim, HouseColor.shade, .2)!, Color.lerp(const Color(0xFFDD9A68), const Color(0xFFF3A95C), dusk)!, lit)!;
+    final wall = Color.lerp(dim, Color.lerp(day, const Color(0xFFFFD489), dusk), lit)!;
+    final low = Color.lerp(Color.lerp(dim, HouseColor.shade, .2), Color.lerp(const Color(0xFFDD9A68), const Color(0xFFF3A95C), dusk), lit)!;
     canvas
       ..drawRect(w, _p..color = wall)
       ..drawRect(Rect.fromLTRB(w.left, w.top + w.height * .62, w.right, w.bottom), _p..color = low);
@@ -101,7 +101,7 @@ class WindowPainter extends CustomPainter {
       canvas.drawCircle(bulb, w.width * .34, _p..color = const Color(0xFFFFF6D8).withValues(alpha: lit * (.25 + .4 * dusk)));
     }
     // The end of the bunk, as in every room here.
-    final post = Color.lerp(Color.lerp(dim, HouseColor.shade, .34)!, const Color(0xFF23857E), lit)!;
+    final post = Color.lerp(Color.lerp(dim, HouseColor.shade, .34), const Color(0xFF23857E), lit)!;
     final bed = w.width * .3;
     canvas
       ..drawRect(Rect.fromLTRB(w.left, w.top + w.height * .4, w.left + bed, w.top + w.height * .46), _p..color = post)
@@ -132,7 +132,7 @@ class WindowPainter extends CustomPainter {
       }
     }
     // Red curtains, drawn back.
-    final cloth = Color.lerp(Color.lerp(dim, HouseColor.shade, .45)!, const Color(0xFFD6402A), lit)!;
+    final cloth = Color.lerp(Color.lerp(dim, HouseColor.shade, .45), const Color(0xFFD6402A), lit)!;
     final fold = w.width * .13;
     canvas
       ..drawPath(

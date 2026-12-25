@@ -3,6 +3,7 @@ import 'inbox.dart';
 import 'link.dart';
 import 'people.dart';
 import 'store.dart';
+import 'university.dart';
 
 class Book {
   Book(this.id, this.title, this.author, this.shelf, this.copies, {required this.tone, required this.height, required this.thick, this.about = ''});
@@ -26,7 +27,7 @@ class Book {
 
 /// The mint due slip.
 class Loan {
-  Loan({required this.id, required this.bookId, required this.personId, required this.issuedAt, required this.dueAt, this.returnedAt, this.renewals = 0, this.finePaid = false});
+  Loan({required this.id, required this.bookId, required this.personId, required this.issuedAt, required this.dueAt, this.returnedAt, this.renewals = 0, this.finePaid = false, this.remindedAt});
   final String id;
   final String bookId;
   final String personId;
@@ -36,7 +37,11 @@ class Loan {
   int renewals;
   bool finePaid;
 
+  /// When the reader was last told that it is late.
+  DateTime? remindedAt;
+
   bool get out => returnedAt == null;
+  bool remindedToday(DateTime now) => remindedAt != null && sameDay(remindedAt!, now);
 
   int daysLate(DateTime now) {
     final late = daysBetween(dueAt, returnedAt ?? now);
@@ -51,6 +56,31 @@ class Hold {
   final String bookId;
   final String personId;
   final DateTime at;
+
+  /// For links. Loans and reservations share one kind.
+  String get id => '$mark$bookId-$personId';
+  static const mark = 'hold-';
+  AppLink get link => AppLink(LinkKind.loan, id);
+}
+
+/// A book somebody misses on the shelves.
+class BookWish {
+  BookWish({required this.id, required this.title, required this.author, required this.personId, required this.at, this.why = '', this.refused});
+  final String id;
+  final String title;
+  final String author;
+  final String personId;
+  final DateTime at;
+
+  /// What they want it for.
+  final String why;
+
+  /// Why the library does not get it.
+  String? refused;
+
+  /// For links, which it shares with loans and reservations.
+  static const mark = 'wish-';
+  AppLink get link => AppLink(LinkKind.loan, id);
 }
 
 class LibraryStore extends CampusStore {
@@ -80,6 +110,9 @@ class LibraryStore extends CampusStore {
   final List<Loan> loans = [];
   final List<Hold> holds = [];
 
+  /// Newest first. One that came true is a book and a reservation.
+  final List<BookWish> wishes = [];
+
   /// Seat number to person id. An empty string is a guest.
   final Map<int, String> seats = {};
 
@@ -91,6 +124,17 @@ class LibraryStore extends CampusStore {
   List<Loan> get overdue => [for (final l in openLoans) if (l.daysLate(now) > 0) l];
   int available(String bookId) => book(bookId).copies - loans.where((l) => l.bookId == bookId && l.out).length;
   bool held(String bookId, String personId) => holds.any((h) => h.bookId == bookId && h.personId == personId);
+
+  bool has(String bookId, String personId) => openLoansOf(personId).any((l) => l.bookId == bookId);
+
+  Hold? hold(String id) => holds.where((h) => h.id == id).firstOrNull;
+
+  /// Everyone who waits for a book, first come first served.
+  List<Hold> queueFor(String bookId) => [for (final h in holds) if (h.bookId == bookId) h];
+
+  /// Whether a copy lies at the desk for this reservation, counting the people
+  /// before it.
+  bool kept(Hold h) => queueFor(h.bookId).indexOf(h) < available(h.bookId);
   int get seatsTaken => seats.length;
   int get seatsTotal => seatRows * seatsPerRow;
   int? seatOf(String personId) {
@@ -106,11 +150,12 @@ class LibraryStore extends CampusStore {
     return [for (final b in books) if (b.title.toLowerCase().contains(s) || b.author.toLowerCase().contains(s) || b.shelf.toLowerCase().contains(s)) b];
   }
 
+  /// Nobody takes a second copy of the same book home.
   Loan? issue(String bookId, String personId) {
-    if (available(bookId) <= 0) return null;
+    if (available(bookId) <= 0 || has(bookId, personId)) return null;
     final l = Loan(id: campus.nextId('ln'), bookId: bookId, personId: personId, issuedAt: now, dueAt: dayPlus(now, loanDays));
     loans.insert(0, l);
-    holds.removeWhere((h) => h.bookId == bookId && h.personId == personId);
+    _drop(bookId, personId);
     campus.inbox.send(
         to: personId,
         glyph: InboxGlyph.book,
@@ -121,42 +166,62 @@ class LibraryStore extends CampusStore {
     return l;
   }
 
-  /// Takes a book back and tells the next person waiting for it. [finePaid]
-  /// when a late reader settled up at the desk.
-  void giveBack(String loanId, {bool finePaid = false}) {
-    final l = loan(loanId)
-      ..returnedAt = now
-      ..finePaid = finePaid;
-    Hold? next;
-    for (final h in holds) {
-      if (h.bookId == l.bookId) {
-        next = h;
-        break;
+  void _tell(Loan l, String title, String body) => campus.inbox.send(to: l.personId, glyph: InboxGlyph.book, title: title, body: body, link: AppLink(LinkKind.loan, l.id));
+
+  /// Makes a [change] and tells whoever has a copy kept for them because of it.
+  void _serve(String bookId, void Function() change) {
+    final before = {for (final h in queueFor(bookId)) if (kept(h)) h};
+    change();
+    for (final h in queueFor(bookId)) {
+      if (kept(h) && !before.contains(h)) {
+        campus.inbox.send(to: h.personId, glyph: InboxGlyph.book, title: '${book(bookId).title} is kept for you', body: 'At the desk until tomorrow. Bring your card.', link: h.link);
       }
     }
-    if (next != null) {
-      campus.inbox.send(
-          to: next.personId,
-          glyph: InboxGlyph.book,
-          title: '${book(l.bookId).title} is back',
-          body: 'It is kept for you at the desk until tomorrow.',
-          link: const AppLink(LinkKind.loan));
-    }
+  }
+
+  /// Takes a book back. [finePaid] when a late reader settled up at the desk.
+  void giveBack(String loanId, {bool finePaid = false}) {
+    final l = loan(loanId);
+    if (!l.out) return;
+    _serve(l.bookId, () => l.returnedAt = now);
+    final fine = l.fine(now);
+    l.finePaid = finePaid && fine > 0;
+    _tell(l, 'You gave back ${book(l.bookId).title}', fine == 0 ? 'On time, so there is nothing to pay.' : 'The fine of ${Fmt.rupees(fine)} is ${l.finePaid ? 'paid' : 'still open'}.');
     commit();
   }
 
-  /// A fine that was left open when the book came back.
+  /// Whether a book came back late and nobody has paid for it.
+  bool owes(Loan l) => !l.out && !l.finePaid && l.fine(now) > 0;
+
+  /// A fine that was left open when the book came back, paid at the desk.
   void settleFine(String loanId) {
-    loan(loanId).finePaid = true;
+    final l = loan(loanId);
+    if (!owes(l)) return;
+    l.finePaid = true;
+    _tell(l, 'The fine of ${Fmt.rupees(l.fine(now))} is paid', 'For ${book(l.bookId).title}.');
     commit();
   }
 
-  bool renew(String loanId) {
+  /// The same, paid by the reader out of their wallet. False when the wallet
+  /// does not have it.
+  bool payFine(String loanId) {
+    final l = loan(loanId), fine = l.fine(now);
+    if (!owes(l) || !campus.wallet.pay(l.personId, fine, 'Late book, ${University.library}')) return false;
+    l.finePaid = true;
+    campus.inbox.sendRole(Role.librarian,
+        glyph: InboxGlyph.book, title: '${campus.people.byId(l.personId).name} paid the fine of ${Fmt.rupees(fine)}', body: 'For ${book(l.bookId).title}.', link: AppLink(LinkKind.loan, l.id));
+    commit();
+    return true;
+  }
+
+  /// Two more weeks. The reader hears about it when it was done [atDesk].
+  bool renew(String loanId, {bool atDesk = false}) {
     final l = loan(loanId);
     if (l.renewals >= maxRenewals || l.daysLate(now) > 0 || holds.any((h) => h.bookId == l.bookId)) return false;
     l
       ..renewals += 1
       ..dueAt = dayPlus(l.dueAt, loanDays);
+    if (atDesk) _tell(l, '${book(l.bookId).title} is renewed', 'It is due ${Fmt.onDay(l.dueAt, now)} now.');
     commit();
     return true;
   }
@@ -164,29 +229,43 @@ class LibraryStore extends CampusStore {
   /// Puts [personId] on the list for a book. The librarian hears about it,
   /// unless they wrote it down themselves at the desk.
   void reserve(String bookId, String personId, {bool atDesk = false}) {
-    if (held(bookId, personId)) return;
-    holds.add(Hold(bookId, personId, now));
+    if (held(bookId, personId) || has(bookId, personId)) return;
+    final hold = Hold(bookId, personId, now);
+    holds.add(hold);
     if (!atDesk) {
       campus.inbox.sendRole(Role.librarian,
           glyph: InboxGlyph.book,
           title: '${campus.people.byId(personId).name} reserved a book',
           body: book(bookId).title,
-          link: const AppLink(LinkKind.loan));
+          link: hold.link);
     }
     commit();
   }
 
+  /// A reservation is over. Whoever has not read about it need not any more.
+  void _drop(String bookId, String personId) {
+    for (final h in queueFor(bookId).where((h) => h.personId == personId)) {
+      holds.remove(h);
+      campus.inbox.forget(h.link);
+    }
+  }
+
+  /// Leaves the queue. A copy that was kept goes to the next one in it.
   void unreserve(String bookId, String personId) {
-    holds.removeWhere((h) => h.bookId == bookId && h.personId == personId);
+    if (!held(bookId, personId)) return;
+    _serve(bookId, () => _drop(bookId, personId));
     commit();
   }
 
+  /// One reminder a day is enough, and none after the book came back.
   void remind(String loanId) {
     final l = loan(loanId);
+    if (!l.out || l.remindedToday(now)) return;
+    l.remindedAt = now;
     campus.inbox.send(
         to: l.personId,
         glyph: InboxGlyph.book,
-        title: '${book(l.bookId).title} is ${l.daysLate(now)} days late',
+        title: '${book(l.bookId).title} is ${Fmt.plural(l.daysLate(now), 'day')} late',
         body: 'The fine is ${Fmt.rupees(l.fine(now))} so far.',
         link: AppLink(LinkKind.loan, l.id));
     commit();
@@ -200,7 +279,40 @@ class LibraryStore extends CampusStore {
     return b;
   }
 
+  BookWish? wish(String id) => wishes.where((w) => w.id == id).firstOrNull;
+
+  /// Asks for a book that is not on the shelves.
+  BookWish miss({required String title, required String author, required String personId, String why = ''}) {
+    final w = BookWish(id: campus.nextId('wish'), title: title, author: author, personId: personId, at: now, why: why);
+    wishes.insert(0, w);
+    campus.inbox.sendRole(Role.librarian, glyph: InboxGlyph.book, title: '${campus.people.byId(personId).first} misses a book', body: '$title by $author.', link: w.link);
+    commit();
+    return w;
+  }
+
+  /// The book is here. The first copy is kept for whoever missed it.
+  void fulfil(String wishId, Book book) {
+    final w = wish(wishId);
+    if (w == null || w.refused != null) return;
+    wishes.remove(w);
+    campus.inbox.forget(w.link);
+    final hold = Hold(book.id, w.personId, now);
+    holds.add(hold);
+    campus.inbox.send(to: w.personId, glyph: InboxGlyph.book, title: '${book.title} is here', body: 'You missed it, so the first copy is kept for you at the desk until tomorrow.', link: hold.link);
+    commit();
+  }
+
+  void turnDown(String wishId, String why) {
+    final w = wish(wishId);
+    if (w == null || w.refused != null) return;
+    w.refused = why;
+    campus.inbox.forget(w.link);
+    campus.inbox.send(to: w.personId, glyph: InboxGlyph.book, title: 'The library does not get ${w.title}', body: why, link: const AppLink(LinkKind.loan));
+    commit();
+  }
+
   void sit(int seat, String personId) {
+    if (seats.containsKey(seat)) return;
     seats
       ..removeWhere((_, who) => who == personId)
       ..[seat] = personId;
@@ -263,6 +375,9 @@ class LibraryStore extends CampusStore {
     holds
       ..clear()
       ..addAll([Hold('b4', 's-51', day(-1)), Hold('b16', 's-28', day(-2))]);
+    wishes
+      ..clear()
+      ..add(BookWish(id: 'wish-1', title: 'The Palace of Illusions', author: 'Chitra Banerjee Divakaruni', personId: 's-19', at: ago(300), why: 'Our book club reads it in August'));
     seats.clear();
     final d = Dice(67);
     final people = campus.people.students.where((p) => p.id != Cast.student).toList();
@@ -281,10 +396,13 @@ class LibraryStore extends CampusStore {
         ],
         'loans': [
           for (final l in loans)
-            {'id': l.id, 'b': l.bookId, 'who': l.personId, 'i': toMs(l.issuedAt), 'd': toMs(l.dueAt), 'r': toMs(l.returnedAt), 'n': l.renewals, 'f': l.finePaid},
+            {'id': l.id, 'b': l.bookId, 'who': l.personId, 'i': toMs(l.issuedAt), 'd': toMs(l.dueAt), 'r': toMs(l.returnedAt), 'n': l.renewals, 'f': l.finePaid, 'rm': toMs(l.remindedAt)},
         ],
         'holds': [
           for (final h in holds) {'b': h.bookId, 'who': h.personId, 'at': toMs(h.at)},
+        ],
+        'wishes': [
+          for (final w in wishes) {'id': w.id, 't': w.title, 'a': w.author, 'who': w.personId, 'at': toMs(w.at), 'w': w.why, 'no': w.refused},
         ],
         'seats': {for (final e in seats.entries) '${e.key}': e.value},
       };
@@ -310,10 +428,14 @@ class LibraryStore extends CampusStore {
               dueAt: fromMs(j['d'])!,
               returnedAt: fromMs(j['r']),
               renewals: j['n'] as int,
-              finePaid: j['f'] as bool)));
+              finePaid: j['f'] as bool,
+              remindedAt: fromMs(j['rm']))));
     holds
       ..clear()
       ..addAll(listOf(json['holds'], (j) => Hold(j['b'] as String, j['who'] as String, fromMs(j['at'])!)));
+    wishes
+      ..clear()
+      ..addAll(listOf(json['wishes'], (j) => BookWish(id: j['id'] as String, title: j['t'] as String, author: j['a'] as String, personId: j['who'] as String, at: fromMs(j['at'])!, why: j['w'] as String, refused: j['no'] as String?)));
     seats
       ..clear()
       ..addAll({for (final e in (json['seats'] as Map).entries) int.parse(e.key as String): e.value as String});

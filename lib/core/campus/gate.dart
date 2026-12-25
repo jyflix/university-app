@@ -141,7 +141,8 @@ class GateStore extends CampusStore {
       note: note,
     );
     book.insert(0, e);
-    if (book.length > 160) book.removeLast();
+    if (book.length > 400) book.removeLast();
+    if (into && personId != null) campus.hostel.found(personId);
     commit();
     return e;
   }
@@ -275,14 +276,12 @@ class GateStore extends CampusStore {
   void seed() {
     final t = campus.clock.today;
     book.clear();
-    final people = campus.people.students;
+    final people = campus.people.commuters;
     final d = Dice(73);
     var m = 2;
     // Written from the last line up. Nobody comes in twice without having left.
     for (var i = 0; i < 34; i++) {
       final p = people[d.next(people.length)];
-      final pass = campus.outpass.activeOf(p.id);
-      if (p.id == Cast.student || pass?.status == PassStatus.out) continue;
       final into = d.chance(.56), after = of(p.id).lastOrNull;
       book.add(GateEntry(id: 'ge-s$i', personId: p.id, name: p.name, into: after == null ? into : !after.into, at: ago(m), gate: d.chance(.3) ? University.sideGate : University.mainGate));
       m += 2 + d.next(11);

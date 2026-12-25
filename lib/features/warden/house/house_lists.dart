@@ -165,14 +165,14 @@ class HousePads extends StatelessWidget {
   final ValueChanged<BuildContext> onWord;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: Gap.section),
-        child: PadTray([
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const SectionHead('Write something'),
+        PadTray([
           Pad('A word to the house', icon: Icons.campaign_rounded, paper: Paper.white, onTap: onWord),
           Pad('A repair', icon: Icons.handyman_rounded, paper: Paper.buff, onTap: (sheet) => sheet.pushPaper(const JobForm(after: GivePage.new), paper: Paper.buff)),
           Pad('Expect a visitor', icon: Icons.person_add_rounded, paper: Paper.lilac, onTap: (sheet) => sheet.openLink(const AppLink(LinkKind.visitor))),
         ]),
-      );
+      ]);
 }
 
 /// Opens the sheet for a word to the whole house. True once it has gone out.
@@ -192,7 +192,7 @@ class HouseWords extends StatelessWidget {
       const SectionHead('The last word to the house'),
       CampusRow(
         title: last.title,
-        sub: '${Fmt.ago(last.at, now)}, ${readers == 0 ? 'not read yet' : 'read by ${Fmt.plural(readers, 'person', 'people')}'}',
+        sub: '${last.floor == null ? '' : '${HostelStore.floorName(last.floor!)}, '}${Fmt.ago(last.at, now)}, ${readers == 0 ? 'not read yet' : 'read by ${Fmt.plural(readers, 'person', 'people')}'}',
         trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
         onTap: () => context.openLink(AppLink(LinkKind.notice, last.id)),
         rule: false,

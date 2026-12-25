@@ -1,4 +1,5 @@
 import '../../../core/core.dart';
+import '../../shared/me/help/alert_strip.dart';
 import '../living/mess/mess_time.dart';
 import '../study/work/work_list.dart' show WorkRow;
 import 'day_scene.dart';
@@ -134,13 +135,14 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
     final me = context.me;
     final classes = context.watch<TimetableStore>().sectionDay(me.section!, now);
     final pass = context.watch<OutpassStore>().activeOf(me.id);
+    final note = context.watch<HealthStore>().restNote(me.id, now);
     final dim = context.hues.dark ? .22 : 0.0;
     return ValueListenableBuilder<double?>(
       valueListenable: _looking,
       builder: (context, looking, _) {
         final hour = looking ?? _of(now), spoken = _spoken;
         final at = spoken == null ? now : dayPlus(now, 0, (spoken * 60).round());
-        final usual = pass?.outAt == null ? _say(context, classes, now, now, true) : _away(context, pass!, now);
+        final usual = pass?.outAt != null ? _away(context, pass!, now) : (note != null ? _resting(context, note, now) : _say(context, classes, now, now, true));
         final say = spoken == null ? usual : _say(context, classes, at, now, false);
         final sky = SkyTone.at(hour, dim: dim), ink = sky.ink;
         final headline = SceneHeadline(
@@ -182,6 +184,7 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
 
   /// Kept as one list, so moving the sun does not rebuild the page under it.
   late final _below = <Widget>[
+    const AlertStrip(),
     const Desk(),
     const SectionHead('Ask for something'),
     const DeskPads(),
@@ -202,6 +205,14 @@ _Say _away(BuildContext context, Outpass pass, DateTime now) => (
       open: AppLink(LinkKind.outpass, pass.id),
     );
 
+/// What to say to somebody the doctor sent to bed.
+_Say _resting(BuildContext context, Visit note, DateTime now) => (
+      above: '${Fmt.greeting(now.hour + now.minute / 60)}, ${context.me.first}',
+      line: 'Rest until ${Fmt.dayIn(note.restUntil, now)}',
+      below: 'You are excused from class',
+      open: AppLink(LinkKind.visit, note.id),
+    );
+
 /// What to say about the day at [at].
 _Say _say(BuildContext context, List<ClassSession> classes, DateTime at, DateTime now, bool live) {
   final above = live ? '${Fmt.greeting(at.hour + at.minute / 60)}, ${context.me.first}' : 'At ${Fmt.time(at)}';
@@ -211,7 +222,7 @@ _Say _say(BuildContext context, List<ClassSession> classes, DateTime at, DateTim
   final next = on.where((c) => c.start.isAfter(at)).firstOrNull;
   if (next != null) {
     final wait = Fmt.minutesTo(next.start, at);
-    if (live && wait <= 45) return (above: above, line: '${next.course.name} in ${wait <= 1 ? 'a moment' : '$wait\u00A0min'}', below: '${next.room}, at ${Fmt.time(next.start)}', open: AppLink(LinkKind.register, next.id));
+    if (live && wait <= 45) return (above: above, line: '${next.course.name} in ${wait <= 1 ? 'a moment' : '$wait\u00A0min'}', below: '${next.room}${next.moved ? ', not ${next.slot.room}' : ''}, at ${Fmt.time(next.start)}', open: AppLink(LinkKind.register, next.id));
     final early = next == on.first;
     return (above: above, line: early ? 'First class at ${Fmt.timeShort(next.start)}' : 'Free until ${Fmt.timeShort(next.start)}', below: '${next.course.name}, ${next.room}', open: AppLink(LinkKind.register, next.id));
   }
@@ -282,7 +293,7 @@ class _ClassRow extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(c.course.name, style: T.lead.tint(over ? h.inkSoft : h.ink)),
                     const SizedBox(height: 2),
-                    Text(live ? '${c.room}. ${(c.end.difference(now).inSeconds / 60).ceil()} min left' : '${c.room}, ${who.styled}', maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.tint(h.inkSoft)),
+                    Text(live ? '${c.room}. ${(c.end.difference(now).inSeconds / 60).ceil()} min left' : '${c.room}, ${c.moved ? 'not ${c.slot.room}' : who.styled}', maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.tint(h.inkSoft)),
                   ]),
                 ),
                 const SizedBox(width: 10),
@@ -297,6 +308,8 @@ class _ClassRow extends StatelessWidget {
                   }
                 else if (live)
                   const Pill('Now', tone: PillTone.bloom)
+                else if (c.moved)
+                  const Pill('Moved', tone: PillTone.warn)
                 else if (c.substituted)
                   const Pill('Stand-in', tone: PillTone.warn)
                 else if (c.slot.kind == SlotKind.lab)
@@ -348,8 +361,7 @@ class _Due extends StatelessWidget {
     final me = context.me;
     final work = context.watch<WorkStore>();
     final due = [
-      for (final a in work.forSection(me.section!))
-        if (work.stateOf(a, me.id) == WorkState.open && a.due.difference(now).inDays < 8) a
+      for (final a in work.toHandIn(me)) if (a.due.difference(now).inDays < 8) a,
     ];
     if (due.isEmpty) return const SizedBox.shrink();
     return Column(children: [

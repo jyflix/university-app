@@ -50,7 +50,7 @@ class DayScene extends StatelessWidget {
           ),
         ),
         RepaintBoundary(child: CustomPaint(painter: _GroundsPainter(hour, classes, dim, time, room: room))),
-        PetalDrift(flower: Flowers.gulmohar, count: 6, size: 11),
+        const PetalDrift(flower: Flowers.gulmohar, count: 6, size: 11),
       ]);
     });
   }

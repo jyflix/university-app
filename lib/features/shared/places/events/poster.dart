@@ -121,7 +121,7 @@ class PosterHero extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Hero(tag: 'poster-$id', transitionOnUserGestures: true, child: Material(type: MaterialType.transparency, child: child));
+  Widget build(BuildContext context) => Hero(tag: 'poster-$id', transitionOnUserGestures: context.heroesFollow, child: Material(type: MaterialType.transparency, child: child));
 }
 
 /// Tilts a poster as it is swiped past, like a card turned in the hand. [away]

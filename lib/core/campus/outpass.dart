@@ -352,9 +352,9 @@ class OutpassStore extends CampusStore {
 
 double _tenth(double v) => (v * 10).roundToDouble() / 10;
 
-Handwriting? _inkOf(List? strokes) => strokes == null || strokes.isEmpty
+Handwriting? _inkOf(List<Object?>? strokes) => strokes == null || strokes.isEmpty
     ? null
     : [
-        for (final s in strokes.cast<List>())
+        for (final s in strokes.cast<List<Object?>>())
           [for (var i = 0; i + 2 < s.length; i += 3) ((s[i] as num).toDouble(), (s[i + 1] as num).toDouble(), (s[i + 2] as num).toDouble())],
       ];

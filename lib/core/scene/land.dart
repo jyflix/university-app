@@ -102,7 +102,7 @@ void paintGulmohar(Canvas canvas, Offset base, double h, SkyTone tone, {double t
   puffs(const Color(0xFF2C6B43), 0, .46, 9, .1);
   puffs(const Color(0xFF3F8A52), .8, .43, 9, .095);
   if (bloom > 0) {
-    puffs(Color.lerp(const Color(0xFF3F8A52), Color.lerp(flower, const Color(0xFF8E1410), .32)!, bloom)!, 1.4, .43, 10, .082);
+    puffs(Color.lerp(const Color(0xFF3F8A52), Color.lerp(flower, const Color(0xFF8E1410), .32), bloom)!, 1.4, .43, 10, .082);
     puffs(Color.lerp(const Color(0xFF4F9A5C), flower, bloom)!, 2.2, .37, 9, .078);
     // Loose blossoms on the sunny side.
     final dot = Paint()..color = tone.on(Color.lerp(flower, const Color(0xFFFFB35C), .55)!);

@@ -33,18 +33,17 @@ extension ApplicantWords on Applicant {
   String get moveOn => switch (stage) {
         Stage.enquiry => 'Take the application',
         Stage.applied => 'Verify the papers',
-        Stage.verified => 'Send the offer',
+        Stage.verified => 'Write the offer',
         Stage.offered => 'Enrol $first',
         Stage.enrolled => 'Enrolled',
       };
 
   /// Said when it is done.
   String get movedOn => switch (stage) {
-        Stage.enquiry => '',
         Stage.applied => '$first has applied',
         Stage.verified => '$first’s papers are in order',
-        Stage.offered => 'The offer is on its way to $first',
         Stage.enrolled => '$first is one of us',
+        _ => '',
       };
 
   /// What the desk has to get before the file can move on, short enough for a
@@ -58,13 +57,14 @@ extension ApplicantWords on Applicant {
 
   /// Why the file cannot move on right now, or null when it can. Something is
   /// missing, or the interview is still to come.
-  String? holds(DateTime now) => need ?? (talksLater(now) ? 'Interview ${Fmt.dayTimeIn(interviewAt!, now)}' : null);
+  String? holds(DateTime now) => need ?? (atRegistrar ? 'Waits for the seal' : (talksLater(now) ? 'Interview ${Fmt.dayTimeIn(interviewAt!, now)}' : null));
 
   /// Nothing is missing, the applicant only has to come.
   bool talksLater(DateTime now) => stage == Stage.verified && (interviewAt?.isAfter(now) ?? false);
 
   /// One line on where the file stands.
   String line(DateTime now) => switch (stage) {
+        Stage.offered when withdrawn => 'Declined the offer.',
         _ when withdrawn => 'Withdrew the application.',
         Stage.enquiry => 'Asked ${Fmt.ago(since, now)}, from $city.',
         Stage.applied when missing.isEmpty => 'All five papers are in.',
@@ -72,10 +72,16 @@ extension ApplicantWords on Applicant {
         Stage.applied => '$papersIn of 5 papers are in.',
         Stage.verified when interviewAt == null => 'Papers in order. No interview yet.',
         Stage.verified when interviewAt!.isAfter(now) => 'Interview ${Fmt.dayTimeIn(interviewAt!, now)}.',
+        Stage.verified when atRegistrar => 'The offer is with the registrar.',
+        Stage.verified when cameBack => notes.first.text,
         Stage.verified => 'Interviewed ${Fmt.dayIn(interviewAt!, now)}.',
         Stage.offered => 'The offer is out. No answer yet.',
         Stage.enrolled => admissionNo ?? 'Enrolled.',
       };
+
+  /// The registrar has asked something about the offer, and nobody has written
+  /// an answer into the file yet.
+  bool get cameBack => stage == Stage.verified && signedAt == null && (notes.firstOrNull?.text.contains('sent the offer back') ?? false);
 
   /// Somebody wrote or called about the missing things today.
   bool remindedToday(DateTime now) => notes.any((n) => n.text.startsWith('Reminded') && sameDay(n.at, now));

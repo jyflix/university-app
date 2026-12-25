@@ -21,20 +21,22 @@ List<String> keywords(String typed) {
   return strong.isEmpty ? all : strong;
 }
 
-/// The deeds that answer [asked], best first.
+/// The deeds that answer [asked], best first. Among equals the one that says
+/// nothing else comes first: `see` is all there is to `See what is on`.
 List<Deed> answers(List<Deed> deeds, List<String> asked) {
-  final out = <(int, int, Deed)>[];
+  final out = <(int, int, int, Deed)>[];
+  bool hits(String x, String w) => x.startsWith(w) || x.length > 3 && w.startsWith(x);
   for (final (i, d) in deeds.indexed) {
     final title = keywords(d.title), words = d.words.split(' ');
     var score = 0;
     for (final w in asked) {
-      bool hits(String x) => x.startsWith(w) || x.length > 3 && w.startsWith(x);
-      score += title.any(hits) ? 3 : words.any(hits) ? 2 : 0;
+      score += title.any((x) => hits(x, w)) ? 3 : (words.any((x) => hits(x, w)) ? 2 : 0);
     }
-    if (score > 0) out.add((-score, i, d));
+    final more = title.where((x) => !asked.any((w) => hits(x, w))).length;
+    if (score > 0) out.add((-score, more, i, d));
   }
-  out.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
-  return [for (final (_, _, d) in out) d];
+  out.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : (a.$2 != b.$2 ? a.$2.compareTo(b.$2) : a.$3.compareTo(b.$3)));
+  return [for (final (_, _, _, d) in out) d];
 }
 
 /// Looks like a search field on the Campus tab, and opens the search page.
@@ -151,7 +153,7 @@ class _SearchPageState extends State<SearchPage> {
       (
         'Notices',
         [
-          for (final n in _best(c.board.noticesFor(context.me.role), asked, (n) => n.title, (n) => n.body))
+          for (final n in _best(c.board.noticesFor(context.me), asked, (n) => n.title, (n) => n.body))
             (icon: Icons.push_pin_rounded, title: n.title, sub: '${c.people.byId(n.byId).first}, ${Fmt.ago(n.at, now)}', link: AppLink(LinkKind.notice, n.id))
         ]
       ),
@@ -245,7 +247,7 @@ class _Ideas extends StatelessWidget {
     final event = c.board.upcoming.firstOrNull;
     final teacher = c.people.all.where((p) => p.role == Role.teacher && p.id != me.id && mayFind(me, p)).firstOrNull;
     final lost = c.board.found.where((f) => !f.returned).firstOrNull;
-    final exams = c.board.noticesFor(me.role).any((n) => n.title.toLowerCase().contains('exams'));
+    final exams = c.board.noticesFor(me).any((n) => n.title.toLowerCase().contains('exams'));
     final dish = c.canteen.bestSellers.where((s) => !s.$1.soldOut).firstOrNull?.$1 ?? c.canteen.menu.where((d) => !d.soldOut).firstOrNull;
     final book = c.library.books.where((b) => c.library.available(b.id) > 0).firstOrNull;
     final near = [for (final id in const ['canteen', 'library', 'clinic', 'bus']) University.place(id)];

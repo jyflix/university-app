@@ -78,7 +78,7 @@ class _NoteFormState extends State<NoteForm> {
           ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             ChoiceWrap<String>(options: {for (final f in _findings) f: f}, isOn: _found.contains, onTap: (f) => setState(() => _found.contains(f) ? _found.remove(f) : _found.add(f))),
             const SizedBox(height: 16),
-            CampusField(label: 'In your own words', controller: _words, lines: 2, maxLength: 140, onChanged: (_) => setState(() {})),
+            CampusField(label: 'In your own words', controller: _words, hint: 'What it is, and what helps', lines: 2, maxLength: 140, onChanged: (_) => setState(() {})),
           ]),
         ),
         SlipStep(

@@ -207,7 +207,7 @@ class _CorridorBrush {
             ..save()
             ..translate(o.dx, o.dy)
             ..rotate(s * 1.0 - .35 + sway * .02)
-            ..drawOval(Rect.fromCenter(center: Offset(0, 9), width: 6.5, height: 18), Paint()..color = light.on(i.isEven ? const Color(0xFF3F9A5B) : const Color(0xFF62B36B)))
+            ..drawOval(Rect.fromCenter(center: const Offset(0, 9), width: 6.5, height: 18), Paint()..color = light.on(i.isEven ? const Color(0xFF3F9A5B) : const Color(0xFF62B36B)))
             ..restore();
         }
       }

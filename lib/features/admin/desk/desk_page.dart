@@ -1,9 +1,9 @@
 import '../../../core/core.dart';
+import '../../shared/places/notices/notice_form.dart';
 import '../alarm/alarm_page.dart';
 import '../classes/classes_page.dart';
 import '../pulse/parts.dart';
 import 'in_tray.dart';
-import 'notice_page.dart';
 
 /// Farhan's desk: what waits for a decision, the pads for writing something
 /// new, and what was decided lately.
@@ -24,7 +24,7 @@ class DeskPage extends StatelessWidget {
       ],
       const SectionHead('Write something'),
       PadTray([
-        Pad('A notice', icon: Icons.push_pin_rounded, paper: Paper.white, onTap: writeNotice),
+        const Pad('A notice', icon: Icons.push_pin_rounded, paper: Paper.white, onTap: pinNotice),
         Pad('The alarm', icon: Icons.notifications_active_rounded, paper: Paper.pink, onTap: (sheet) => sheet.pushPaper(const AlarmPage(), paper: Paper.pink)),
         Pad('A class change', icon: Icons.meeting_room_rounded, paper: Paper.buff, onTap: (sheet) => sheet.pushPaper(const ClassesPage(), paper: Paper.buff)),
       ]),
@@ -69,9 +69,11 @@ class _Lately extends StatelessWidget {
     final now = context.watchNow(), people = context.campus.people;
     final done = [
       for (final l in context.watch<LeaveStore>().all)
-        if (l.decidedAt case final at?) (at: at, who: people.byId(l.personId), what: 'Leave, ${Fmt.plural(l.days, 'day')}', good: l.status == LeaveStatus.approved, link: AppLink(LinkKind.leave, l.id)),
+        if (l.decidedAt case final at?) (at: at, face: FaceAvatar.of(people.byId(l.personId)), name: people.byId(l.personId).styled, what: 'Leave, ${Fmt.plural(l.days, 'day')}', good: l.status == LeaveStatus.approved, link: AppLink(LinkKind.leave, l.id)),
       for (final p in context.watch<PaperStore>().all)
-        if (p.decidedAt case final at?) (at: at, who: people.byId(p.studentId), what: p.kind.label, good: p.status == PaperStatus.sealed, link: AppLink(LinkKind.paper, p.id)),
+        if (p.decidedAt case final at?) (at: at, face: FaceAvatar.of(people.byId(p.studentId)), name: people.byId(p.studentId).styled, what: p.kind.label, good: p.status == PaperStatus.sealed, link: AppLink(LinkKind.paper, p.id)),
+      for (final a in context.watch<AdmissionStore>().all)
+        if (a.sealedAt case final at?) (at: at, face: FaceAvatar(a.face, seed: stableHash(a.id)), name: a.name, what: 'Offer', good: true, link: AppLink(LinkKind.applicant, a.id)),
     ]..sort((a, b) => b.at.compareTo(a.at));
     if (done.isEmpty) return const SizedBox.shrink();
     final few = done.take(5).toList();
@@ -79,12 +81,12 @@ class _Lately extends StatelessWidget {
       const SectionHead('Decided lately'),
       for (final (i, d) in few.indexed)
         CampusRow(
-          leading: FaceAvatar.of(d.who),
-          title: d.who.styled,
+          leading: d.face,
+          title: d.name,
           sub: '${d.what}, ${Fmt.ago(d.at, now)}',
           rule: i < few.length - 1,
           onTap: () => context.openLink(d.link),
-          trailing: d.link.kind == LinkKind.paper && d.good ? const GoldSeal(size: 38, ribbons: false) : Pill(d.good ? 'Granted' : 'Declined', tone: d.good ? PillTone.good : PillTone.bad, icon: d.good ? Icons.check_rounded : Icons.close_rounded),
+          trailing: d.link.kind != LinkKind.leave && d.good ? const GoldSeal(size: 38, ribbons: false) : Pill(d.good ? 'Granted' : 'Declined', tone: d.good ? PillTone.good : PillTone.bad, icon: d.good ? Icons.check_rounded : Icons.close_rounded),
         ),
       const SizedBox(height: 14),
       Row(children: [

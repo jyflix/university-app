@@ -4,10 +4,13 @@ import 'people.dart';
 import 'store.dart';
 
 class ChatLine {
-  ChatLine(this.fromId, this.text, this.at);
+  ChatLine(this.fromId, this.text, this.at, {this.about});
   final String fromId;
   final String text;
   final DateTime at;
+
+  /// What the line is about. It hangs under the words as a slip.
+  final AppLink? about;
 }
 
 class ChatThread {
@@ -51,9 +54,9 @@ class ChatStore extends CampusStore {
     return t;
   }
 
-  void send(String threadId, String fromId, String text) {
+  void send(String threadId, String fromId, String text, {AppLink? about}) {
     final t = thread(threadId);
-    t.lines.add(ChatLine(fromId, text, now));
+    t.lines.add(ChatLine(fromId, text, now, about: about));
     t.seen[fromId] = now;
     typing.remove('$threadId:$fromId');
     final to = t.other(fromId);
@@ -150,7 +153,7 @@ class ChatStore extends CampusStore {
             {
               'id': t.id,
               'm': t.members,
-              'l': [for (final l in t.lines) [l.fromId, l.text, toMs(l.at)]],
+              'l': [for (final l in t.lines) [l.fromId, l.text, toMs(l.at), if (l.about != null) '${l.about}']],
               's': {for (final e in t.seen.entries) e.key: toMs(e.value)},
             },
         ],
@@ -166,7 +169,7 @@ class ChatStore extends CampusStore {
           (j) => ChatThread(
                 id: j['id'] as String,
                 members: (j['m'] as List).cast<String>(),
-                lines: [for (final l in j['l'] as List) ChatLine(l[0] as String, l[1] as String, fromMs(l[2])!)],
+                lines: [for (final l in j['l'] as List) ChatLine(l[0] as String, l[1] as String, fromMs(l[2])!, about: (l as List).length > 3 ? AppLink.parse(l[3] as String) : null)],
                 seen: {for (final e in (j['s'] as Map).entries) e.key as String: fromMs(e.value)!},
               )));
     notifyListeners();

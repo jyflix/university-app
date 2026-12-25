@@ -97,7 +97,7 @@ class _BubbleState extends State<Bubble> with SingleTickerProviderStateMixin {
             bubble = Opacity(opacity: 0, child: bubble);
           } else {
             // Pops out of the side of whoever wrote it.
-            bubble = Transform.scale(alignment: mine ? Alignment.bottomRight : Alignment.bottomLeft, scale: lerpDouble(.4, 1, t)!, child: Opacity(opacity: (v * 4).clamp(0, 1), child: bubble));
+            bubble = Transform.scale(alignment: mine ? Alignment.bottomRight : Alignment.bottomLeft, scale: lerpDouble(.4, 1, t), child: Opacity(opacity: (v * 4).clamp(0, 1), child: bubble));
           }
         }
         return Align(

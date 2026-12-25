@@ -1,5 +1,5 @@
 import '../../../core/core.dart';
-import '../alerts/alert_strip.dart';
+import '../../shared/me/help/alert_strip.dart';
 import 'book_page.dart';
 import 'callers.dart';
 import 'gate_ticket.dart';
@@ -102,11 +102,13 @@ class _GatePageState extends State<GatePage> {
       ),
       children: [
         const AlertStrip(),
+        const OutageLine('gate'),
         const SizedBox(height: 10),
         Swap(
           alignment: Alignment.topCenter,
           child: KeyedSubtree(key: ValueKey(at?.key), child: at == null ? const _Quiet() : _Next(at, busy: _passing != null, stuck: stuck, onPass: () => _pass(at))),
         ),
+        const _Missing(),
         const SizedBox(height: 14),
         const _Codes(),
         const _OutNow(),
@@ -193,6 +195,40 @@ class _Codes extends StatelessWidget {
     // Large letters need a line for each.
     if (MediaQuery.textScalerOf(context).scale(10) > 11.5) return Column(children: [type, const SizedBox(height: 10), scan]);
     return Row(children: [Expanded(child: type), const SizedBox(width: 10), Expanded(child: scan)]);
+  }
+}
+
+/// The names the warden found no one for at roll call.
+class _Missing extends StatelessWidget {
+  const _Missing();
+
+  @override
+  Widget build(BuildContext context) {
+    final campus = context.campus, gone = context.watch<HostelStore>().missing;
+    void isIn(Person p) {
+      Buzz.tap(context);
+      final pass = campus.outpass.activeOf(p.id);
+      pass != null && pass.status == PassStatus.out ? campus.outpass.punchIn(pass.id) : campus.gate.log(personId: p.id, into: true);
+      say(context, '${campus.people.persona(Role.warden).first} knows that ${p.first} is back', icon: Icons.how_to_reg_rounded, paper: Paper.canary);
+    }
+
+    return Resize(
+      child: gone.isEmpty
+          ? const SizedBox(width: double.infinity)
+          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const SectionHead('Not in at roll call'),
+              for (final (i, p) in gone.indexed)
+                CampusRow(
+                  key: ValueKey(p.id),
+                  leading: FaceAvatar.of(p, ring: context.hues.warn),
+                  title: p.name,
+                  sub: 'Room ${p.room}',
+                  trailing: CampusButton('Came in', small: true, wide: false, tone: Tone.quiet, onTap: () => isIn(p)),
+                  onTap: () => context.showPerson(p),
+                  rule: i < gone.length - 1,
+                ),
+            ]),
+    );
   }
 }
 

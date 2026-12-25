@@ -1,3 +1,6 @@
+import 'inbox.dart';
+import 'link.dart';
+import 'people.dart';
 import 'store.dart';
 
 class CourseGrade {
@@ -81,8 +84,19 @@ class ExamStore extends CampusStore {
     return seen.fold(0, (s, g) => s + g.credits * g.points) / seen.fold(0, (s, g) => s + g.credits);
   }
 
+  /// The student breaks the seal. From then on their family can read it too.
   void open(String termId) {
-    _opened.add(termId);
+    if (!_opened.add(termId)) return;
+    final t = term(termId), link = AppLink(LinkKind.result, termId), me = campus.people.byId(Cast.student);
+    campus.inbox
+      ..markSeen(me.id, link)
+      ..send(
+        to: me.guardianId!,
+        glyph: InboxGlyph.work,
+        title: '${me.first} opened the ${t.name} result',
+        body: '${t.sgpa.toStringAsFixed(2)} out of 10, over ${t.grades.length} courses.',
+        link: link,
+      );
     commit();
   }
 

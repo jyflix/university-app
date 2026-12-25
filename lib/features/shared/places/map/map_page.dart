@@ -160,7 +160,9 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   }
 
   void _setOff() {
-    final to = _chosen!;
+    final to = _chosen;
+    // The panel is on its way down already.
+    if (to == null) return;
     final track = Track(Layout.way(_here, to));
     setState(() => _track = track);
     // Step back far enough to see the whole way.

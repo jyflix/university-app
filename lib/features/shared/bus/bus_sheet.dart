@@ -1,4 +1,4 @@
-import '../../../../core/core.dart';
+import '../../../core/core.dart';
 import 'bus_page.dart';
 import 'bus_seats.dart';
 
@@ -23,31 +23,34 @@ class BusSheet extends StatelessWidget {
       maxChildSize: .86,
       snap: true,
       snapSizes: [share],
-      builder: (context, scroll) => Material(
-        color: h.ground,
-        shape: const RoundedSuperellipseBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Corners.sheet))),
-        clipBehavior: Clip.antiAlias,
-        child: ListView(
-          controller: scroll,
-          padding: EdgeInsets.fromLTRB(Gap.page, 10, Gap.page, MediaQuery.paddingOf(context).bottom + 28),
-          children: [
-            Center(child: Container(width: 38, height: 4.5, decoration: BoxDecoration(color: h.inkFaint.withValues(alpha: .5), borderRadius: BorderRadius.circular(3)))),
-            const SizedBox(height: 14),
-            ChoiceBar(options: {for (final r in TransitStore.routes) r.id: r.name}, value: route.id, onChanged: onRoute),
-            const SizedBox(height: 16),
-            _Wait(route, stop),
-            _Boarding(route),
-            const SectionHead('Your stop'),
-            Text('Pick it here or tap a sign on the road.', style: T.small.tint(h.inkSoft)),
-            const SizedBox(height: 10),
-            ChoiceWrap<int>(options: {for (final (i, s) in route.stops.indexed) i: s.name}, isOn: (i) => i == stop, onTap: onStop),
-            const SectionHead('On board'),
-            BusSeats(route),
-            const SizedBox(height: 14),
-            _Driver(route),
-            SectionHead('Leaves the ${route.stops.first.name}'),
-            _Departures(route, stop),
-          ],
+      builder: (context, scroll) => AnnotatedRegion(
+        value: overlayFor(onDark: h.dark),
+        child: Material(
+          color: h.ground,
+          shape: const RoundedSuperellipseBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Corners.sheet))),
+          clipBehavior: Clip.antiAlias,
+          child: ListView(
+            controller: scroll,
+            padding: EdgeInsets.fromLTRB(Gap.page, 10, Gap.page, MediaQuery.paddingOf(context).bottom + 28),
+            children: [
+              Center(child: Container(width: 38, height: 4.5, decoration: BoxDecoration(color: h.inkFaint.withValues(alpha: .5), borderRadius: BorderRadius.circular(3)))),
+              const SizedBox(height: 14),
+              ChoiceBar(options: {for (final r in TransitStore.routes) r.id: r.name}, value: route.id, onChanged: onRoute),
+              const SizedBox(height: 16),
+              _Wait(route, stop),
+              _Boarding(route),
+              SectionHead(context.me.wardId == null ? 'Your stop' : '${riderOf(context).first}’s stop'),
+              Text('Pick it here or tap a sign on the road.', style: T.small.tint(h.inkSoft)),
+              const SizedBox(height: 10),
+              ChoiceWrap<int>(options: {for (final (i, s) in route.stops.indexed) i: s.name}, isOn: (i) => i == stop, onTap: onStop),
+              const SectionHead('On board'),
+              BusSeats(route),
+              const SizedBox(height: 14),
+              _Driver(route),
+              SectionHead('Leaves the ${route.stops.first.name}'),
+              _Departures(route, stop),
+            ],
+          ),
         ),
       ),
     );
@@ -67,18 +70,21 @@ class _Wait extends StatelessWidget {
     final now = context.watchNow();
     var stop = this.stop;
     var reach = reachOf(transit, route.id, stop);
-    // On board and past your stop, what counts is where you can get off.
-    if (reach == Reach.passed && transit.trip(route.id).onBoard.contains(context.me.id)) {
-      stop = transit.trip(route.id).leg + 1;
+    final trip = transit.trip(route.id);
+    // On board and past the stop, what counts is where they can get off.
+    if (reach == Reach.passed && trip.onBoard.contains(riderOf(context).id)) {
+      stop = trip.leg + 1;
       reach = Reach.coming;
     }
     final name = route.stops[stop].name;
-    final delay = transit.trip(route.id).delay, why = transit.trip(route.id).delayWhy;
+    final delay = trip.delay, why = trip.delayWhy;
+    final held = transit.faults(route.id).isNotEmpty;
     final next = transit.nextDeparture(route.id);
     final there = next.add(Duration(minutes: route.stops[stop].minute));
     final min = reach == Reach.coming ? transit.minutesToStop(route.id, stop) : Fmt.minutesTo(next, now);
     final long = reach != Reach.coming && min >= 100;
     final (String title, String sub) = switch (reach) {
+      _ when held => ('It stays at the ${route.stops.first.name}', 'You hear it when the bus is repaired'),
       Reach.coming => ('min to $name', 'There at ${Fmt.time(now.add(Duration(minutes: min)))}'),
       Reach.near => ('Almost at $name', 'Stand where the driver sees you'),
       Reach.here => ('At $name now', 'It leaves in a moment'),
@@ -86,7 +92,9 @@ class _Wait extends StatelessWidget {
     };
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        if (reach == Reach.here || reach == Reach.near)
+        if (held)
+          Icon(Icons.build_rounded, size: 36, color: h.warn)
+        else if (reach == Reach.here || reach == Reach.near)
           Icon(Icons.directions_bus_rounded, size: 40, color: h.bloomText)
         else if (long)
           Text(Fmt.timeShort(next), style: T.figureLarge.size(40))
@@ -101,7 +109,7 @@ class _Wait extends StatelessWidget {
           ]),
         ),
       ]),
-      if (delay > 0 && const {Reach.coming, Reach.near, Reach.here}.contains(reach)) ...[
+      if (delay > 0 && !held && const {Reach.coming, Reach.near, Reach.here, Reach.parked}.contains(reach)) ...[
         const SizedBox(height: 12),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Pill('$delay min late', tone: PillTone.warn, icon: Icons.schedule_rounded),
@@ -113,6 +121,7 @@ class _Wait extends StatelessWidget {
   }
 }
 
+/// A student says themselves that they are on it, at the Bus Bay or later.
 class _Boarding extends StatelessWidget {
   const _Boarding(this.route);
   final BusRoute route;
@@ -124,7 +133,8 @@ class _Boarding extends StatelessWidget {
     final trip = transit.trip(route.id);
     final on = trip.onBoard.contains(me.id);
     final guardian = context.campus.people.find(me.guardianId);
-    if (trip.status != TripStatus.running) return const SizedBox.shrink();
+    final waits = trip.status == TripStatus.parked && transit.faults(route.id).isEmpty && Fmt.minutesTo(transit.nextDeparture(route.id), context.watchNow()) <= 15;
+    if (me.role != Role.student || !(on || waits || trip.status == TripStatus.running)) return const SizedBox.shrink();
     return Resize(
       child: Padding(
         padding: const EdgeInsets.only(top: 16),

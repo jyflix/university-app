@@ -15,6 +15,7 @@ import 'package:campus/features/cafeteria/rail/order_page.dart';
 import 'package:campus/features/cafeteria/rail/rail_page.dart';
 import 'package:campus/features/cafeteria/rail/token_page.dart';
 import 'package:campus/features/cafeteria/rail/walk_in_page.dart';
+import 'package:campus/features/student/living/canteen/menu_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
@@ -232,6 +233,43 @@ void main() {
       expect(_ticket(tester, o.token).dx, greaterThan(_ticket(tester, 47).dx));
     });
   }
+
+  testWidgets('the sign keeps phones waiting, and turns back', (tester) async {
+    final c = await _open(tester, const RailPage());
+    await _press(tester, 'Open');
+    expect(c.canteen.paused, isTrue);
+    expect(find.text('Back at 12:20\u00A0pm'), findsOneWidget);
+    expect(c.canteen.place(Cast.student, {'chai': 1}), isNull);
+    // Whoever stands at the counter still gets a token.
+    expect(c.canteen.walkIn(Cast.student, {'chai': 1}).token, greaterThan(0));
+    await _press(tester, '10 min more');
+    expect(find.text('Back at 12:30\u00A0pm'), findsOneWidget);
+
+    c.canteen.trays[Cast.student] = {'chai': 2};
+    await _press(tester, 'Back at 12:30\u00A0pm');
+    expect(c.canteen.paused, isFalse);
+    expect(c.inbox.of(Cast.student).first.title, 'The kitchen takes orders again');
+    expect(c.canteen.place(Cast.student, {'chai': 1}), isNotNull);
+  });
+
+  testWidgets('who is hungry sees the same sign, and can order again when the time is over', (tester) async {
+    usePhone(tester);
+    final t = testCampus(role: Role.student, at: _now);
+    final c = t.campus..canteen.pause(10);
+    c.canteen.trays[Cast.student] = {'chai': 2};
+    await tester.pumpWidget(stage(campus: c, session: t.session, child: const MenuPage()));
+    await settle(tester);
+    expect(find.text('Back at 12:20\u00A0pm'), findsOneWidget);
+    expect(find.text('Pay and send it in'), findsNothing);
+    // Turned by hand the clock takes the pause along. Here it just runs on.
+    final live = LiveCampus(c, t.session, seed: 1)..beat();
+    expect(c.canteen.pausedUntil, isNotNull);
+    c.canteen.pausedUntil = c.clock.now;
+    live.beat();
+    expect(c.canteen.pausedUntil, isNull);
+    await settle(tester);
+    expect(find.text('Pay and send it in'), findsOneWidget);
+  });
 
   testWidgets('a line through a dish sells it out, and rubbing it brings back what was left', (tester) async {
     final c = await _open(tester, const MenuBoard());

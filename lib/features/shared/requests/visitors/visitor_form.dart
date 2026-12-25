@@ -106,7 +106,7 @@ class _VisitorFormState extends State<VisitorForm> {
           ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             ChoiceWrap(options: {for (final r in reasons) r: r}, isOn: (r) => _why.text == r, onTap: (r) => setState(() => _why.text = r)),
             const SizedBox(height: 14),
-            CampusField(label: 'Or in your own words', controller: _why, maxLength: 40, onChanged: (_) => setState(() {})),
+            CampusField(label: 'Or in your own words', controller: _why, hint: 'A birthday lunch', maxLength: 40, onChanged: (_) => setState(() {})),
           ]),
         ),
         SlipStep(

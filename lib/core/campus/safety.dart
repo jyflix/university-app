@@ -1,3 +1,4 @@
+import '../fmt.dart';
 import 'inbox.dart';
 import 'link.dart';
 import 'people.dart';
@@ -64,35 +65,50 @@ class SafetyStore extends CampusStore {
   List<SosAlert> get openAlerts => [for (final a in alerts) if (a.status != AlertStatus.resolved) a];
   int get patrolDone => patrol.where((c) => c.taggedAt != null).length;
 
+  /// Whoever hears a call for help from [personId]: the gate, the warden and
+  /// the doctor, but nobody hears their own.
+  List<Person> helpersOf(String personId) => [for (final r in const [Role.security, Role.warden, Role.health]) if (campus.people.persona(r) case final p when p.id != personId) p];
+
+  void _tell(SosAlert a, Iterable<String> all, String title, String body) {
+    for (final id in all) {
+      campus.inbox.send(to: id, glyph: InboxGlyph.alert, title: title, body: body, link: AppLink(LinkKind.alert, a.id));
+    }
+  }
+
   SosAlert raise({required String personId, required String place, String what = 'Needs help'}) {
     final a = SosAlert(id: campus.nextId('so'), personId: personId, place: place, what: what, at: now);
     alerts.insert(0, a);
-    final who = campus.people.byId(personId);
-    for (final role in [Role.security, Role.warden]) {
-      campus.inbox.sendRole(role,
-          glyph: InboxGlyph.alert, title: 'SOS from ${who.name}', body: '$place. $what.', link: AppLink(LinkKind.alert, a.id));
-    }
+    _tell(a, helpersOf(personId).map((p) => p.id), 'SOS from ${campus.people.byId(personId).name}', '$place. $what.');
     commit();
     return a;
   }
 
+  /// The first who sets out is on the way. The others hear that they need not
+  /// go too.
   void respond(String id, String guardId) {
-    final a = alert(id)
+    final a = alert(id);
+    if (a.status != AlertStatus.open) return;
+    a
       ..status = AlertStatus.responding
       ..responderId = guardId;
-    campus.inbox.send(
-        to: a.personId,
-        glyph: InboxGlyph.alert,
-        title: '${campus.people.byId(guardId).name} is on the way',
-        body: 'Stay where you are if you can.',
-        link: AppLink(LinkKind.alert, id));
+    final helper = campus.people.byId(guardId), who = campus.people.byId(a.personId);
+    _tell(a, [a.personId], '${helper.name} is on the way', 'Stay where you are if you can.');
+    _tell(a, [for (final p in helpersOf(a.personId)) if (p.id != guardId) p.id], '${helper.first} is on the way to ${who.first}', '${a.place}. You need not go too.');
     commit();
   }
 
-  void resolve(String id) {
-    alert(id)
+  /// It is over, says whoever closes it. All who were worried hear it, and the
+  /// family hears of it for the first time.
+  void resolve(String id, {required String by}) {
+    final a = alert(id);
+    if (a.status == AlertStatus.resolved) return;
+    a
       ..status = AlertStatus.resolved
       ..resolvedAt = now;
+    final who = campus.people.byId(a.personId), closer = campus.people.byId(by), helper = campus.people.find(a.responderId);
+    _tell(a, [for (final p in helpersOf(who.id)) if (p.id != by) p.id], '${who.first} is safe', '${by == who.id ? 'They closed the call themselves' : '${closer.first} closed the call'}. ${a.place}.');
+    if (by != who.id) _tell(a, [who.id], '${closer.first} closed your call for help', 'Hold the button again when you need someone.');
+    if (who.guardianId case final family?) _tell(a, [family], '${who.first} is safe', 'They called for help ${Fmt.at(a.at, now)}, at ${a.place}.${helper == null ? '' : ' ${helper.first} went there.'}');
     commit();
   }
 
@@ -120,8 +136,11 @@ class SafetyStore extends CampusStore {
     commit();
   }
 
+  /// Once in a round is enough.
   void tag(String checkpointId) {
-    patrol.firstWhere((c) => c.id == checkpointId).taggedAt = now;
+    final c = patrol.firstWhere((c) => c.id == checkpointId);
+    if (c.taggedAt != null) return;
+    c.taggedAt = now;
     commit();
   }
 

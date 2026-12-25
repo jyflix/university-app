@@ -1,4 +1,6 @@
 import '../../../../core/core.dart';
+import '../../../shared/blackboard/drawing.dart';
+import '../class/blackboards_page.dart';
 import '../results/envelope.dart';
 import '../results/grades_page.dart';
 import '../results/result_page.dart';
@@ -31,7 +33,7 @@ class ResultWaiting extends StatelessWidget {
   }
 }
 
-/// The way to the week and to the grades.
+/// The way to the week, to the blackboards and to the grades.
 class StudyLinks extends StatelessWidget {
   const StudyLinks({super.key});
 
@@ -49,6 +51,18 @@ class StudyLinks extends StatelessWidget {
         trailing: Icon(Icons.chevron_right_rounded, color: h.inkFaint),
         onTap: () => context.openLink(const AppLink(LinkKind.register)),
       ),
+      if (context.watch<BlackboardStore>().forSection(context.me.section!).firstOrNull case (final board, final c)?)
+        CampusRow(
+          leading: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(border: Border.all(color: BoardLook.of(context).wood, width: 3), borderRadius: BorderRadius.circular(4)),
+            child: ClipRRect(borderRadius: BorderRadius.circular(4), child: CustomPaint(size: const Size(52, 43), painter: SlatePainter(BoardLook.of(context)), foregroundPainter: SmallDrawing(board))),
+          ),
+          title: 'Blackboards',
+          sub: '${board.title}, from ${c.course.name}',
+          trailing: Icon(Icons.chevron_right_rounded, color: h.inkFaint),
+          onTap: () => context.push(const BlackboardsPage()),
+        ),
       CampusRow(
         leading: SizedBox(width: 52, child: FittedBox(fit: BoxFit.scaleDown, child: Text(exams.cgpa.toStringAsFixed(2), style: T.figure.size(27).tint(h.bloomText)))),
         title: 'Grades',

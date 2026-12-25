@@ -29,13 +29,13 @@ class DoctorPage extends StatelessWidget {
         if (done) ...[
           Unfold(child: RestSlip(v)),
           const SizedBox(height: 22),
-          Text(v.restDays > 0 ? 'Resting until ${Fmt.dayIn(DateTime(v.seenAt!.year, v.seenAt!.month, v.seenAt!.day + v.restDays), now)}' : 'No rest needed', style: T.heading),
+          Text(v.restDays > 0 ? 'Resting until ${Fmt.dayIn(v.restUntil, now)}' : 'No rest needed', style: T.heading),
           const SizedBox(height: 4),
           Text(
             [
               if (v.temperature case final t?) 'Temperature ${t.toStringAsFixed(1)} °C.',
               if (v.medicines.isEmpty) 'No medicine given.',
-              if (v.restDays > 0) 'The teachers and ${warden.first} can see this note.',
+              if (v.restDays > 0) '${warden.first} knows, and the registers say excused until then.',
             ].join(' '),
             style: T.body.tint(context.hues.inkSoft),
           ),
@@ -53,27 +53,61 @@ class DoctorPage extends StatelessWidget {
   }
 }
 
-/// Every visit to the clinic, newest first.
+/// How the student is, as far as the health centre knows, in one sentence.
+String healthLine(HealthStore health, Person ward, DateTime now) {
+  final visits = health.of(ward.id)..sort((a, b) => b.at.compareTo(a.at));
+  final ahead = visits.where((v) => v.status != VisitStatus.done && v.status != VisitStatus.cancelled).lastOrNull;
+  final last = visits.where((v) => v.status == VisitStatus.done).firstOrNull;
+  final rest = health.restNote(ward.id, now);
+  return switch (ahead?.status) {
+    VisitStatus.inRoom => '${ward.first} is with the doctor now.',
+    VisitStatus.waiting => '${ward.first} is waiting for the doctor, token ${ahead!.token}.',
+    VisitStatus.booked => '${ward.first} sees the doctor ${Fmt.dayTimeIn(ahead!.at, now)}.',
+    _ when rest != null => 'Resting until ${Fmt.dayIn(rest.restUntil, now)}.',
+    _ => last == null ? 'Never been to the doctor here.' : 'Well, as far as ${University.clinic} knows. The last visit was ${Fmt.dayIn(last.at, now)}.',
+  };
+}
+
+/// What every doctor has to know about the student, and every visit, newest
+/// first.
 class DoctorList extends StatelessWidget {
   const DoctorList({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final h = context.hues;
     final now = context.watchNow();
-    final visits = context.watch<HealthStore>().of(context.ward.id)..sort((a, b) => b.at.compareTo(a.at));
-    return CampusPage(title: 'Visits to the doctor', children: [
-      if (visits.isEmpty)
-        EmptyState(title: 'No visits', line: 'If ${context.ward.first} sees the doctor, the note opens here.')
-      else
-        for (final v in visits)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Press(
-              onTap: () => context.openLink(AppLink(LinkKind.visit, v.id)),
-              give: .98,
-              child: SlipNote(paper: Paper.mint, icon: Icons.medical_services_rounded, title: v.reason, line: v.note ?? Fmt.dayTime(v.at, now), figure: Fmt.dayMonth(v.at)),
+    final ward = context.ward, name = ward.first;
+    final health = context.watch<HealthStore>();
+    final visits = health.of(ward.id)..sort((a, b) => b.at.compareTo(a.at));
+    final doctor = context.campus.people.persona(Role.health);
+    return CampusPage(
+      title: '$name’s health',
+      lead: healthLine(health, ward, now),
+      footer: CampusButton('Write to ${doctor.styled}', icon: Icons.chat_bubble_rounded, onTap: () => context.writeTo(doctor)),
+      children: [
+        if (ward.blood case final blood?)
+          CampusRow(leading: SizedBox(width: 46, child: Center(child: Text(blood, style: T.figure.size(28).tint(h.bad)))), title: 'Blood group', sub: 'It is on the card too, for emergencies'),
+        CampusRow(
+          leading: SizedBox(width: 46, child: Icon(ward.allergies.isEmpty ? Icons.check_circle_rounded : Icons.warning_amber_rounded, size: 28, color: ward.allergies.isEmpty ? h.good : h.warn)),
+          title: ward.allergies.isEmpty ? 'No allergies on file' : 'Allergic to ${Fmt.list([for (final a in ward.allergies) a.toLowerCase()])}',
+          sub: ward.allergies.isEmpty ? 'If you know of one, tell the doctor' : 'The doctor sees it first, and the canteen warns $name',
+          rule: false,
+        ),
+        const SectionHead('Visits to the doctor'),
+        if (visits.isEmpty)
+          Text('If $name sees the doctor, the note opens here.', style: T.body.tint(h.inkSoft))
+        else
+          for (final v in visits)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Press(
+                onTap: () => context.openLink(AppLink(LinkKind.visit, v.id)),
+                give: .98,
+                child: SlipNote(paper: Paper.mint, icon: Icons.medical_services_rounded, title: v.reason, line: v.note ?? Fmt.dayTime(v.at, now), figure: Fmt.dayMonth(v.at)),
+              ),
             ),
-          ),
-    ]);
+      ],
+    );
   }
 }

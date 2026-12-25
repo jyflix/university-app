@@ -64,7 +64,8 @@ class InboxStore extends CampusStore {
       link: link,
     );
     _all.insert(0, item);
-    if (_all.length > 240) _all.removeLast();
+    // Everybody keeps their last forty.
+    if (of(to).skip(40).firstOrNull case final old?) _all.remove(old);
     _arrivals.add(item);
     commit();
   }
@@ -73,10 +74,11 @@ class InboxStore extends CampusStore {
   void sendRole(Role role, {required String title, required String body, required InboxGlyph glyph, AppLink? link}) =>
       send(to: Cast.byRole[role]!, title: title, body: body, glyph: glyph, link: link);
 
-  /// [link] was taken back. Whoever has not read about it yet need not.
-  void forget(AppLink link) {
+  /// [link] was taken back. Whoever has not read about it yet need not. With a
+  /// [title], only that news about it was.
+  void forget(AppLink link, {String? title}) {
     final had = _all.length;
-    _all.removeWhere((i) => i.link == link && !i.read);
+    _all.removeWhere((i) => i.link == link && !i.read && (title == null || i.title == title));
     if (_all.length < had) commit();
   }
 
@@ -91,6 +93,9 @@ class InboxStore extends CampusStore {
     if (news) commit();
     return news;
   }
+
+  /// Whether [personId] was told something about [link] and has not looked yet.
+  bool hasNews(String personId, AppLink link) => _all.any((i) => !i.read && i.to == personId && i.link == link);
 
   void markAllRead(String personId) {
     if (_read((i) => i.to == personId)) commit();
@@ -160,10 +165,12 @@ class InboxStore extends CampusStore {
     notifyListeners();
   }
 
+  /// Nobody can hold the phone of the others, so what they were told is not
+  /// kept for another time.
   @override
   Json toJson() => {
         'all': [
-          for (final i in _all)
+          for (final i in _all) if (Cast.byRole.containsValue(i.to))
             {
               'id': i.id,
               'to': i.to,

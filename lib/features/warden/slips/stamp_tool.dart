@@ -207,7 +207,7 @@ class StampToolState extends State<StampTool> with SingleTickerProviderStateMixi
           child: LayoutBuilder(builder: (context, box) {
             final pad = _pad(box.biggest);
             return EagerDrag(
-              catches: (at) => !widget.used && Rect.fromLTRB(-52, -118, 58, 34).contains((at - pad) / _small),
+              catches: (at) => !widget.used && const Rect.fromLTRB(-52, -118, 58, 34).contains((at - pad) / _small),
               onStart: _take,
               onMove: _move,
               onEnd: _drop,

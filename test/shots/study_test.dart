@@ -1,6 +1,6 @@
 import 'package:campus/core/core.dart';
 import 'package:campus/features/student/study/class/class_page.dart';
-import 'package:campus/features/student/study/class/week_page.dart';
+import 'package:campus/features/student/study/class/my_week.dart';
 import 'package:campus/features/student/study/focus/focus_page.dart';
 import 'package:campus/features/student/study/focus/grove_page.dart';
 import 'package:campus/features/student/study/home/exams.dart';
@@ -136,13 +136,13 @@ void main() {
   });
 
   testWidgets('week', (tester) async {
-    await open(tester, const WeekPage(), at: DateTime(2026, 7, 14, 13, 20), before: (c) {
+    await open(tester, const StudentWeek(), at: DateTime(2026, 7, 14, 13, 20), before: (c) {
       final day = c.timetable.sectionDay('CS-2A', DateTime(2026, 7, 16));
       c.timetable.cancel(day[0]);
       c.timetable.moveRoom(day[1], 'Seminar 1');
     });
     await shoot(tester, 'week');
-    await open(tester, const WeekPage(), size: const Size(360, 780), scale: 1.3, b: Brightness.dark);
+    await open(tester, const StudentWeek(), size: const Size(360, 780), scale: 1.3, b: Brightness.dark);
     await shoot(tester, 'week_small');
     await tester.tap(find.text('Next week'));
     await frames(tester, 'week_change', [300, 600]);

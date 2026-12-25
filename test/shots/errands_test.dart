@@ -1,4 +1,5 @@
 import 'package:campus/core/core.dart';
+import 'package:campus/features/shared/places/places.dart';
 import 'package:campus/features/student/errands/errands.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,7 +12,7 @@ class Opens extends StatelessWidget {
   final AppLink link;
 
   @override
-  Widget build(BuildContext context) => errandsPage(context, link)!;
+  Widget build(BuildContext context) => (errandsPage(context, link) ?? placesPage(context, link))!;
 }
 
 typedef Look = (String name, DateTime at, Brightness brightness, Size size, double scale);
@@ -197,7 +198,7 @@ void main() {
       });
       await shoot(tester, 'papers_$n', dpr: 1.4);
       await tester.pumpWidget(const SizedBox());
-      final t = await open(tester, AppLink(LinkKind.paper, 'pp-3'), look);
+      final t = await open(tester, const AppLink(LinkKind.paper, 'pp-3'), look);
       await settle(tester);
       await shoot(tester, 'paper_sealed_$n', dpr: 1.4);
       final g = await tester.startGesture(tester.getCenter(find.byType(PaperSlip)));

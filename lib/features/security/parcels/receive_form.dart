@@ -50,7 +50,7 @@ class _ReceiveFormState extends State<ReceiveForm> {
           ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             ChoiceWrap(options: {for (final c in _carriers) c: c}, isOn: (c) => c == carrier, onTap: (c) => setState(() => _carrier.text = c)),
             const SizedBox(height: 14),
-            CampusField(label: 'Someone else', controller: _carrier, maxLength: 24, onChanged: (_) => setState(() {})),
+            CampusField(label: 'Someone else', controller: _carrier, hint: 'Name on the label', maxLength: 24, onChanged: (_) => setState(() {})),
           ]),
         ),
         SlipStep(

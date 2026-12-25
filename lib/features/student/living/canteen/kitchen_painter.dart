@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../steam.dart';
 import '../room/room_tag.dart';
+import '../steam.dart';
 
 /// A token on the kitchen's rail.
 typedef RailToken = ({int number, bool mine});

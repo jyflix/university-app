@@ -38,16 +38,19 @@ class _GardenPageState extends State<GardenPage> {
 
   static Iterable<Applicant> _ready(AdmissionStore store, DateTime now) => store.at(Stage.verified).where((a) => a.holds(now) == null);
 
+  /// A plant that was pulled up. For an offer there is a letter to sign first.
   bool _moveOn(String id) {
-    final store = context.campus.admissions;
+    final store = context.campus.admissions, a = store.byId(id);
+    if (a.stage == Stage.verified && store.blocker(a) == null) {
+      context.push(OfferPage(id));
+      return true;
+    }
     if (!store.advance(id)) return false;
-    final a = store.byId(id);
-    say(context, a.movedOn, icon: a.stage == Stage.enrolled ? Icons.local_florist_rounded : Icons.arrow_upward_rounded, paper: a.stage == Stage.offered ? Paper.white : Paper.buff);
+    say(context, a.movedOn, icon: a.stage == Stage.enrolled ? Icons.local_florist_rounded : Icons.arrow_upward_rounded, paper: Paper.buff);
     return true;
   }
 
-  /// The button does what a pull on the plant does, except for an offer: there
-  /// is time to read and sign the letter.
+  /// The button does what a pull on the plant does.
   void _grow(String id) {
     if (context.campus.admissions.byId(id).stage == Stage.verified) {
       context.push(OfferPage(id));
@@ -114,6 +117,7 @@ class _GardenPageState extends State<GardenPage> {
       ),
       headline: headline,
       children: [
+        const OutageLine('admin'),
         const SizedBox(height: 4),
         if (low && inHand != null) ...[inHand, const SizedBox(height: 22), rail] else ...[rail, const SizedBox(height: 22), ?inHand],
         ..._waiting(store, now),
@@ -126,15 +130,14 @@ class _GardenPageState extends State<GardenPage> {
 
   (String, String) _say(AdmissionStore store, DateTime now) {
     final offers = store.count(Stage.offered), ready = _ready(store, now).length;
-    int left(Programme p) => p.seats - store.filled(p.id);
-    final tight = AdmissionStore.programmes.reduce((a, b) => left(b) < left(a) ? b : a);
+    final tight = AdmissionStore.programmes.reduce((a, b) => store.left(b.id) < store.left(a.id) ? b : a), left = store.left(tight.id);
     return (
       offers > 0 ? '${Fmt.plural(offers, 'offer')} out' : switch (store.count(Stage.enquiry)) {
         _ when ready > 0 => '$ready ready for an offer',
         0 => 'Nothing to grow yet',
         final seeds => '${Fmt.plural(seeds, 'seed')} in the soil',
       },
-      left(tight) == 0 ? '${tight.short} is full' : '${Fmt.plural(left(tight), 'seat')} left in ${tight.short}',
+      left == 0 ? '${tight.short} is full' : '${Fmt.plural(left, 'seat')} left in ${tight.short}',
     );
   }
 
@@ -144,7 +147,18 @@ class _GardenPageState extends State<GardenPage> {
     final stuck = [for (final a in store.at(Stage.applied)) if (a.need != null) a, for (final a in store.at(Stage.verified)) if (a.need != null) a];
     final dry = [for (final a in stuck) if (!a.remindedToday(now)) a];
     final shown = stuck.length > 5 ? 4 : stuck.length;
+    final upstairs = store.toSeal, registrar = context.campus.people.persona(Role.admin).first;
     return [
+      if (upstairs.isNotEmpty) SectionHead('With $registrar for the seal'),
+      for (final (i, a) in upstairs.indexed)
+        CampusRow(
+          leading: PlantThumb(a),
+          title: a.name,
+          sub: 'Signed ${Fmt.dayTimeIn(a.signedAt!, now)}',
+          trailing: Icon(Icons.chevron_right_rounded, size: 21, color: context.hues.inkFaint),
+          rule: i < upstairs.length - 1,
+          onTap: () => _open(a.id),
+        ),
       if (soon.isNotEmpty) SectionHead('Interviews', action: 'All files', onAction: () => context.push(const FilesPage())),
       for (final (i, a) in soon.indexed)
         CampusRow(
@@ -188,7 +202,7 @@ class _GardenPageState extends State<GardenPage> {
     if (most.isEmpty) return const [];
     final names = from.keys.toList()..sort();
     return [
-      SectionHead('How they found us'),
+      const SectionHead('How they found us'),
       Text('${most.first.key == 'Friend' ? 'A friend told them' : most.first.key}, for ${most.first.value} of ${store.all.length}.', style: T.body.tint(context.hues.inkSoft)),
       const SizedBox(height: 12),
       SplitBar(parts: [for (final e in most) (e.key, e.value, context.hues.tone(names.indexOf(e.key)))]),

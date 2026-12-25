@@ -128,9 +128,9 @@ class Item {
       LinkKind.visit => _in(context.watch<HealthStore>().visits, (v) => v.id == id, (v) => Item(
             what: 'visit to the doctor',
             whose: people.byId(v.personId),
-            slip: SlipNote(paper: Paper.mint, icon: Icons.lock_rounded, title: 'Token ${v.token}', line: '${University.clinic}, ${Fmt.dayTimeIn(v.at, now)}'),
+            slip: SlipNote(paper: Paper.mint, icon: Icons.lock_rounded, title: v.restDays > 0 ? 'Rest for ${Fmt.plural(v.restDays, 'day')}' : 'Token ${v.token}', line: '${University.clinic}, ${Fmt.dayTimeIn(v.seenAt ?? v.at, now)}'),
             sealed: true,
-            line: 'What it is about stays between ${people.byId(v.personId).first} and ${people.persona(Role.health).styled}.',
+            line: '${v.restDays > 0 ? 'Rest until ${Fmt.dayIn(v.restUntil, now)}. ' : ''}What it is about stays between ${people.byId(v.personId).first} and ${people.persona(Role.health).styled}.',
             next: v.status == VisitStatus.waiting || v.status == VisitStatus.inRoom ? Role.health : null,
             doing: 'to see them',
             owner: _persona(v.personId),
@@ -176,20 +176,6 @@ class Item {
             line: 'Grades are between ${people.byId(Cast.student).first} and their guardian.',
             owner: Role.student,
           )),
-      LinkKind.trip => _in(TransitStore.routes, (r) => r.id == id, (r) {
-          final transit = context.watch<TransitStore>();
-          final trip = transit.trip(r.id);
-          final running = trip.status == TripStatus.running;
-          return Item(
-            what: 'bus',
-            whose: people.byId(r.driverId),
-            slip: BusSheet(r, running ? (transit.nextStop(r.id)?.name ?? r.stops.last.name) : null, transit.nextDeparture(r.id), late: trip.delay),
-            line: running ? 'It is on the road${trip.delay > 0 ? ', ${trip.delay} min late' : ' and on time'}.' : 'It stands in the Bus Bay.',
-            next: r.driverId == Cast.driver ? Role.transport : null,
-            doing: running ? 'to bring it home' : 'to start',
-            owner: Role.student,
-          );
-        }),
       _ => null,
     };
   }

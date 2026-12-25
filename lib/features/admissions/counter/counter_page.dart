@@ -74,7 +74,7 @@ class _CounterPageState extends State<CounterPage> {
     final headline = SceneTitle(
       queue.isEmpty ? 'Nobody is waiting' : '${Fmt.plural(queue.length, 'person', 'people')} waiting',
       above: short ? null : 'The counter',
-      below: short ? null : (queue.isNotEmpty ? 'Ring the bell for number ${queue.first.$1}.' : (context.watchNow().hour < 9 ? 'The hall fills up at nine.' : 'New people come in on their own.')),
+      below: short ? null : (queue.isNotEmpty ? 'Ring the bell for number ${queue.first.$1}.' : (store.hallOpen ? 'New people come in on their own.' : 'The hall fills up at nine.')),
       ink: light.ink,
     );
     return SceneHome(

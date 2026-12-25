@@ -652,7 +652,7 @@ class _RoadPainter extends CustomPainter {
       ..save()
       ..translate(o.at.dx - s * .7, o.at.dy)
       ..drawRect(Rect.fromLTWH(s * .58, -s * .5, s * .8, s * .5), p..color = tone.on(Color.lerp(wall, const Color(0xFF5B4468), .26)!))
-      ..drawPath(Path()..addPolygon([Offset(0, 0), Offset(0, -s * .5), Offset(s * .29, -s * .9), Offset(s * .58, -s * .5), Offset(s * .58, 0)], true), p..color = tone.on(wall))
+      ..drawPath(Path()..addPolygon([const Offset(0, 0), Offset(0, -s * .5), Offset(s * .29, -s * .9), Offset(s * .58, -s * .5), Offset(s * .58, 0)], true), p..color = tone.on(wall))
       ..drawPath(Path()..addPolygon([Offset(s * .27, -s * .97), Offset(s * 1.12, -s * .97), Offset(s * 1.44, -s * .46), Offset(s * .6, -s * .46)], true), p..color = tone.on(roof))
       ..drawPath(Path()..addPolygon([Offset(-s * .06, -s * .44), Offset(s * .27, -s * .97), Offset(s * .33, -s * .88), Offset(s * .03, -s * .4)], true), p..color = tone.on(Color.lerp(roof, const Color(0xFF241C30), .25)!));
     final lit = tone.night > .35 && o.seed % 4 != 0;

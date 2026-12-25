@@ -40,7 +40,7 @@ class _LeaveFormState extends State<LeaveForm> {
     final range = _range;
     final days = range?.days ?? 0;
     final over = days > balance;
-    final classes = range == null ? const <ClassSession>[] : classesDuring(campus.timetable, me.id, range);
+    final classes = range == null ? const <ClassSession>[] : campus.leave.classesBetween(me.id, range.from, range.to);
     // On a short screen the branch is lower, so that the question stays in sight.
     final short = MediaQuery.sizeOf(context).height < 700;
     final colleagues = [for (final p in campus.people.ofRole(me.role)) if (p.id != me.id) p];
@@ -78,7 +78,7 @@ class _LeaveFormState extends State<LeaveForm> {
             RangeCalendar(
               today: today,
               value: range,
-              marks: {for (var i = 0; i < 35; i++) if (DateTime(today.year, today.month, today.day + i) case final d when classesDuring(campus.timetable, me.id, (from: d, to: d)).isNotEmpty) d},
+              marks: {for (var i = 0; i < 35; i++) if (dayPlus(today, i) case final d when campus.leave.classesBetween(me.id, d, d).isNotEmpty) d},
               onChanged: (r) => setState(() => _range = r),
             ),
             const SizedBox(height: 8),
@@ -104,7 +104,7 @@ class _LeaveFormState extends State<LeaveForm> {
             auto: true,
             ask: (_) => Column(children: [
               for (final p in colleagues)
-                _Colleague(p, busy: clashes(campus.timetable, p.id, classes), on: p.id == _coverId, onTap: () => setState(() => (_coverId = p.id, _nobody = false))),
+                _Colleague(p, free: classes.where((s) => campus.leave.free(p.id, s)).length, of: classes.length, on: p.id == _coverId, onTap: () => setState(() => (_coverId = p.id, _nobody = false))),
               CampusRow(
                 leading: const GlyphDisc(Icons.person_off_rounded),
                 title: 'Nobody',
@@ -121,11 +121,12 @@ class _LeaveFormState extends State<LeaveForm> {
 }
 
 class _Colleague extends StatelessWidget {
-  const _Colleague(this.person, {required this.busy, required this.on, required this.onTap});
+  const _Colleague(this.person, {required this.free, required this.of, required this.on, required this.onTap});
   final Person person;
 
-  /// Teaches at the same time as one of the classes.
-  final bool busy;
+  /// How many of the classes they could take, and how many there are.
+  final int free;
+  final int of;
   final bool on;
   final VoidCallback onTap;
 
@@ -134,7 +135,7 @@ class _Colleague extends StatelessWidget {
         leading: FaceAvatar.of(person),
         title: person.styled,
         sub: person.title,
-        trailing: on ? Icon(Icons.check_rounded, color: context.hues.bloomText) : (busy ? const Pill('Has a class', tone: PillTone.warn) : null),
+        trailing: on ? Icon(Icons.check_rounded, color: context.hues.bloomText) : (free == of ? null : Pill(free == 0 ? 'Not free' : 'Free for $free of $of', tone: PillTone.warn)),
         onTap: onTap,
       );
 }

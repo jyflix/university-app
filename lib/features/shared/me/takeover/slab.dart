@@ -76,12 +76,18 @@ class SafeFace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final all = context.campus.people.all.length;
+    final people = context.campus.people, all = people.all.length;
+    final ward = people.find(context.me.wardId);
+    final own = switch (ward) {
+      _ when onStandDown != null => '',
+      final w? => emergency.safe.contains(w.id) ? '. ${w.first} is one of them' : '. ${w.first} has not answered yet',
+      _ => ', and you are one of them',
+    };
     final short = MediaQuery.sizeOf(context).height < 740;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Semantics(
         liveRegion: true,
-        label: '$count of $all people are safe',
+        label: '$count of $all people are safe$own',
         child: ExcludeSemantics(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             MediaQuery.withClampedTextScaling(
@@ -89,7 +95,7 @@ class SafeFace extends StatelessWidget {
               child: RollingNumber(count, fromZero: true, style: T.style(short ? 96 : 132, 780, width: 84, height: .9, track: -3, tabular: true).tint(Colors.white)),
             ),
             const SizedBox(height: 4),
-            Text('of $all people are safe${onStandDown == null ? ', and you are one of them' : ''}', style: T.title.tint(Colors.white)),
+            Text('of $all people are safe$own', style: T.title.tint(Colors.white)),
           ]),
         ),
       ),

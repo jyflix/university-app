@@ -78,7 +78,7 @@ class _ConcessionState extends State<_Concession> {
       const SizedBox(height: 18),
       ChoiceWrap<String>(options: {for (final r in _reasons) r: r}, isOn: (r) => why == r, onTap: (r) => setState(() => _write(_why, r))),
       const SizedBox(height: 14),
-      CampusField(label: 'Reason, as it goes on the bill', controller: _why, maxLength: 40, onChanged: (_) => setState(() {})),
+      CampusField(label: 'Reason, as it goes on the bill', controller: _why, hint: 'Sports scholarship', maxLength: 40, onChanged: (_) => setState(() {})),
       const SizedBox(height: 16),
       CampusButton(_amount >= _bill.gross && !_tooMuch ? 'Waive the bill' : 'Write it on the bill', icon: Icons.edit_rounded, onTap: _amount > 0 && !_tooMuch && why.isNotEmpty ? _save : null),
       const SizedBox(height: 8),

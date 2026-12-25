@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 
 import '../core.dart';
+import 'outdoor_things.dart';
+import 'thing_brush.dart';
+import 'water_things.dart';
 
 const _cream = Color(0xFFFFF4E2);
 const _steel = Color(0xFFB9C3D0);
@@ -9,14 +12,19 @@ const _wood = Color(0xFFC07F4C);
 const _woodDark = Color(0xFF8F5833);
 const _iron = Color(0xFF3B3350);
 
-/// Paints one thing from the room in a box 100 units tall and [JobKindThing.wide]
+/// Paints one thing that can break in a box 100 units tall and [JobKindThing.wide]
 /// units wide, standing on its bottom edge.
 ///
-/// [fault] breaks one part of it. [run] from 0 to 1 is somebody trying it: the
-/// water runs, the fan speeds up, the door swings.
-void paintThing(Canvas canvas, JobKind kind, IndoorLight light, double time, {Fault? fault, double run = 0}) {
+/// [fault] breaks one part of it. Once it is mended, [was] tells which thing it
+/// is. [run] from 0 to 1 is somebody trying it: the water runs, the fan speeds
+/// up, the door swings.
+void paintThing(Canvas canvas, JobKind kind, IndoorLight light, double time, {Fault? fault, Fault? was, double run = 0}) {
   final brush = _Brush(canvas, light, time, fault, run);
   switch (kind) {
+    case JobKind.water when (fault ?? was) == Fault.chill:
+      WaterBrush(canvas, light, time, fault, run).cooler();
+    case JobKind.water when (fault ?? was) == Fault.heat:
+      WaterBrush(canvas, light, time, fault, run).geyser();
     case JobKind.water:
       brush.basin();
     case JobKind.power:
@@ -29,40 +37,15 @@ void paintThing(Canvas canvas, JobKind kind, IndoorLight light, double time, {Fa
       brush.broom();
     case JobKind.other:
       brush.door();
+    case JobKind.bus:
+      OutdoorBrush(canvas, light, time, fault, run).bus();
+    case JobKind.grounds:
+      OutdoorBrush(canvas, light, time, fault, run).grounds();
   }
 }
 
-class _Brush {
-  _Brush(this.c, this.light, this.t, this.fault, this.run);
-  final Canvas c;
-  final IndoorLight light;
-  final double t;
-  final Fault? fault;
-  final double run;
-
-  Paint fill(Color color) => Paint()..color = light.on(color);
-  Paint glow(Color color) => Paint()..color = color;
-  Paint line(Color color, double width) => Paint()
-    ..color = light.on(color)
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = width
-    ..strokeCap = StrokeCap.round
-    ..strokeJoin = StrokeJoin.round;
-
-  void box(double l, double t, double r, double b, double radius, Color color) => c.drawRRect(RRect.fromLTRBR(l, t, r, b, Radius.circular(radius)), fill(color));
-
-  /// A slow beat from 0 to 1 for things that come and go.
-  double beat(double seconds, [double shift = 0]) => ((t + shift) % seconds) / seconds;
-
-  void about(Offset pivot, double angle, void Function() draw) {
-    c
-      ..save()
-      ..translate(pivot.dx, pivot.dy)
-      ..rotate(angle)
-      ..translate(-pivot.dx, -pivot.dy);
-    draw();
-    c.restore();
-  }
+class _Brush extends ThingBrush {
+  _Brush(super.c, super.light, super.t, super.fault, super.run);
 
   // Water ---------------------------------------------------------------
 
@@ -292,7 +275,7 @@ class _Brush {
     }
     if (!down) {
       for (var i = 0; i < (fault == Fault.signal ? 1 : 3); i++) {
-        final k = (math.sin((t * (2.2 + run * 5)) - i * .9) * .5 + .5);
+        final k = math.sin((t * (2.2 + run * 5)) - i * .9) * .5 + .5;
         c.drawArc(Rect.fromCircle(center: const Offset(22, 20), radius: 5.0 + i * 5), -math.pi * .78, math.pi * .56, false, line(const Color(0xFF2F8FD0), 2)..color = light.on(const Color(0xFF2F8FD0)).withValues(alpha: .35 + .65 * k));
       }
     }

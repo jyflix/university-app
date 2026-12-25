@@ -154,7 +154,7 @@ class _Line extends StatelessWidget {
     final state = switch (bill.status) {
       InvoiceStatus.paid => '${bill.method}, ${Fmt.dayMonth(bill.paidAt!)}',
       InvoiceStatus.waived => 'Waived',
-      InvoiceStatus.due => remindedToday(bill, now) ? '${dueLine(bill, now)}, reminded today' : dueLine(bill, now),
+      InvoiceStatus.due => bill.remindedToday(now) ? '${dueLine(bill, now)}, reminded today' : dueLine(bill, now),
     };
     return Press(
       onTap: () => context.openLink(AppLink(LinkKind.invoice, bill.id)),

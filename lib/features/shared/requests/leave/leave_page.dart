@@ -80,7 +80,8 @@ class LeavePage extends StatelessWidget {
   List<Widget> _one(BuildContext context, Leave leave, Person registrar) {
     final people = context.campus.people;
     final who = people.byId(leave.personId);
-    final classes = who.role == Role.teacher ? classesDuring(context.watch<TimetableStore>(), who.id, (from: leave.from, to: leave.to)) : const <ClassSession>[];
+    context.watch<TimetableStore>();
+    final classes = context.campus.leave.classesOf(leave);
     final declined = leave.status == LeaveStatus.declined;
     return [
       const SizedBox(height: 18),
@@ -98,10 +99,21 @@ class LeavePage extends StatelessWidget {
         const SizedBox(height: 18),
         CampusButton('Ask for other days', icon: Icons.edit_calendar_rounded, onTap: () => context.push(const LeaveForm())),
       ],
-      if (classes.isNotEmpty && !declined) ...[
+      if (classes.isNotEmpty) ...[
         SectionHead('${Fmt.plural(classes.length, 'class', 'classes')} in that time'),
         ClassesHit(classes, cover: people.find(leave.coverId), settled: leave.status == LeaveStatus.approved),
       ],
+      if (leave.status == LeaveStatus.pending && leave.personId == context.me.id) ...[
+        const SizedBox(height: 18),
+        CampusButton('Take it back', tone: Tone.ghost, onTap: () => _takeBack(context, leave)),
+      ],
     ];
+  }
+
+  void _takeBack(BuildContext context, Leave leave) {
+    Buzz.tap(context);
+    say(context, 'Request taken back', icon: Icons.undo_rounded, paper: Paper.buff);
+    Navigator.of(context).pop();
+    context.campus.leave.withdraw(leave.id);
   }
 }

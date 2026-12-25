@@ -2,6 +2,7 @@ import '../../../core/core.dart';
 import '../hall/hall_rows.dart';
 import '../people/student_page.dart';
 import '../today/lesson.dart';
+import 'register_hands.dart';
 
 /// The register as names and four boxes, the way it looks on paper.
 class RegisterList extends StatelessWidget {
@@ -51,7 +52,7 @@ class _Line extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(person.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.lead.size(15.5)),
-                    Text('Roll ${person.roll}', style: T.tiny.tint(h.inkSoft)),
+                    Text(absence(context, person, lesson.session!) ?? 'Roll ${person.roll}', style: T.tiny.tint(h.inkSoft)),
                   ]),
                 ),
               ]),

@@ -57,7 +57,7 @@ class _LateBillsState extends State<LateBills> {
         EmptyState(title: 'Nobody is late', line: 'Bills land here the day after they were due.', compact: true),
       ]);
     }
-    final rest = [for (final b in late) if (!remindedToday(b, now)) b];
+    final rest = [for (final b in late) if (!b.remindedToday(now)) b];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHead('Late', top: 20, action: late.length > _shown ? 'All ${late.length}' : null, onAction: widget.onAll),
       for (final b in late.take(_shown))
@@ -73,7 +73,7 @@ class _LateBillsState extends State<LateBills> {
               ),
             ),
             const SizedBox(width: 12),
-            _Payer(key: _key(_faces, b.id), who: payerOf(context.campus, b), sent: remindedToday(b, now) && !_air.contains(b.id), onTap: remindedToday(b, now) ? null : () => _remind(b)),
+            _Payer(key: _key(_faces, b.id), who: payerOf(context.campus, b), sent: b.remindedToday(now) && !_air.contains(b.id), onTap: b.remindedToday(now) ? null : () => _remind(b)),
           ]),
         ),
       const SizedBox(height: 6),

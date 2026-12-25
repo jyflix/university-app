@@ -49,6 +49,10 @@ class Lesson {
   int get marked => register?.marks.length ?? 0;
   int get left => total - marked;
 
+  /// Nobody was marked by hand yet. Whoever has a doctor's note is in the
+  /// register without it.
+  bool get untouched => marked == count(Mark.excused);
+
   /// Came, on time or not.
   int get came => count(Mark.present) + count(Mark.late);
 

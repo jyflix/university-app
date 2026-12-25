@@ -30,7 +30,8 @@ class LessonBoard extends StatelessWidget {
       LessonStage.gathering => (name, '${s!.slot.section} is coming in', '${s.room}, starts in ${_minutes(Fmt.minutesTo(s.start, now))}'),
       LessonStage.quiet when s == null => (null, 'No classes ahead', 'Nothing for a whole week'),
       LessonStage.quiet when s!.cancelled => (name, 'Cancelled', '${Fmt.day(s.start, now)}, ${Fmt.time(s.start)}'),
-      LessonStage.quiet when !sameDay(s!.start, now) => (null, wide ? name : (context.campus.timetable.teacherDay(context.me.id, now).isEmpty ? 'No classes today' : 'No more classes'), '${s.slot.section} ${Fmt.dayTimeIn(s.start, now)}, ${s.room}'),
+      LessonStage.quiet when wide => (Fmt.dayTime(s!.start, now), name, s.room),
+      LessonStage.quiet when !sameDay(s!.start, now) => (null, (context.campus.timetable.teacherDay(context.me.id, now).isEmpty ? 'No classes today' : 'No more classes'), '${s.slot.section} ${Fmt.dayTimeIn(s.start, now)}, ${s.room}'),
       LessonStage.quiet => (null, 'Free until ${Fmt.timeShort(s!.start)}', 'Then ${s.slot.section} in ${s.room}'),
     };
     return MediaQuery.withClampedTextScaling(

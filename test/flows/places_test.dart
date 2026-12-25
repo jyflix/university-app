@@ -107,6 +107,18 @@ void main() {
     expect(find.text('Your walk ended here'), findsOneWidget);
   });
 
+  testWidgets('a panel on its way down sends nobody off', (tester) async {
+    usePhone(tester);
+    final t = testCampus(role: Role.student);
+    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: const MapPage(open: 'canteen')));
+    await settle(tester);
+    await tester.fling(find.text('Walk there'), const Offset(0, 60), 1400);
+    await tester.pump(const Duration(milliseconds: 40));
+    await tester.tap(find.text('Walk there'));
+    await settle(tester);
+    expect(find.text('Walk there'), findsNothing);
+  });
+
   testWidgets('no flag flies under a button, even on a small phone', (tester) async {
     usePhone(tester, size: const Size(360, 640), inset: const EdgeInsets.only(top: 24));
     final t = testCampus(role: Role.student);
@@ -125,10 +137,12 @@ void main() {
   test('what a place says fits the hour and the day', () {
     PlaceNow at(String place, int day, int hour, [int minute = 0]) => placeNow(testCampus(at: DateTime(2026, 7, day, hour, minute)).campus, University.place(place));
     // The 14th is a Tuesday, the 18th a Saturday.
-    expect(at('admin', 14, 10).line, endsWith('in line'));
-    expect(at('admin', 14, 7).below, 'They open today at 9:00\u00A0am');
+    expect((at('admin', 14, 10).line, at('admin', 14, 10).below), ('4 in line', 'At the admissions counter'));
+    expect((at('admin', 14, 7).line, at('admin', 14, 7).below), ('Counters are closed', 'They open today at 9:00\u00A0am'));
+    expect((at('admin', 14, 8).line, at('admin', 14, 8).below), ('4 in line', 'The counter opens at 9:00\u00A0am'));
     expect((at('admin', 14, 23).line, at('admin', 14, 23).below), ('Counters are closed', 'They open tomorrow at 9:00\u00A0am'));
-    expect(at('admin', 18, 18).below, 'They open Monday at 9:00\u00A0am');
+    final saturday = testCampus(at: DateTime(2026, 7, 18, 18)).campus..admissions.counter.clear();
+    expect(placeNow(saturday, University.place('admin')).below, 'They open Monday at 9:00\u00A0am');
     expect(at('banyan', 14, 18).line, 'Classes are over');
     expect(at('banyan', 19, 18).line, 'No classes today');
     expect(at('bus', 14, 10, 20).line, 'Old Town bus at 11:50\u00A0am');
@@ -337,7 +351,7 @@ void main() {
     expect(find.text('Not read yet'), findsOneWidget);
     await _tap(tester, board.notices.firstWhere((n) => n.id == 'nt-2').title);
     expect(find.text('Not read yet'), findsNothing);
-    expect(board.noticesFor(Role.student).where((n) => !n.readBy.contains(me)), isEmpty);
+    expect(board.noticesFor(t.session.me).where((n) => !n.readBy.contains(me)), isEmpty);
     Navigator.of(tester.element(find.byType(NoticePage))).pop();
     await settle(tester, const Duration(seconds: 1));
     expect(find.byType(BoardPage), findsOneWidget);

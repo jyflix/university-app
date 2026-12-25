@@ -29,6 +29,9 @@ class ItemPage extends StatelessWidget {
           Handoff(to: next, doing: item.doing, link: link)
         else if (owner != null)
           OpenAs(owner, link: link),
+        // Whoever hears that somebody is ill may want to ask how they are.
+        if (kind == LinkKind.visit && !mine)
+          if (item.whose case final who?) ...[const SizedBox(height: 10), CampusButton('Write to ${who.first}', icon: Icons.chat_bubble_rounded, tone: Tone.quiet, onTap: () => context.writeTo(who))],
       ],
     );
   }
@@ -50,10 +53,9 @@ class DeskPage extends StatelessWidget {
         LinkKind.result => (title: 'Results', line: 'They come in a sealed envelope that the student opens.', icon: Icons.mail_rounded, paper: Paper.white, desk: Role.student, from: Role.guardian),
         LinkKind.applicant => (title: 'Applicants', line: 'Everyone who wants to study here has a file, from the first question to the first day.', icon: Icons.folder_shared_rounded, paper: Paper.buff, desk: Role.admissions, from: Role.admin),
         LinkKind.loan => (title: 'Library slips', line: 'Every book that is out has one, with the day it is due.', icon: Icons.menu_book_rounded, paper: Paper.mint, desk: Role.librarian, from: Role.student),
-        LinkKind.trip => (title: 'Buses', line: 'They all start at the Bus Bay, and riders see them move on the map.', icon: Icons.directions_bus_rounded, paper: Paper.canary, desk: Role.transport, from: Role.student),
         LinkKind.paper => (title: 'Certificates', line: 'Students ask for them, and the registrar puts a seal on each one.', icon: Icons.workspace_premium_rounded, paper: Paper.white, desk: Role.admin, from: Role.student),
         LinkKind.poll => (title: 'Questions to a class', line: 'A teacher asks, the class answers on their phones, and everyone sees the bars grow.', icon: Icons.poll_rounded, paper: Paper.pink, desk: Role.teacher, from: Role.student),
-        LinkKind.leave => (title: 'Leave', line: 'Staff have twelve days a year and ask the registrar. Students need an outpass instead.', icon: Icons.event_available_rounded, paper: Paper.buff, desk: Role.admin, from: Role.teacher),
+        LinkKind.leave => (title: 'Leave', line: 'Staff have twelve days a year and ask the registrar. Students need an outpass to go out, and a note from ${University.clinic} when they are ill.', icon: Icons.event_available_rounded, paper: Paper.buff, desk: Role.admin, from: Role.teacher),
         _ => null,
       };
 
@@ -160,7 +162,7 @@ class OpenAs extends StatelessWidget {
 
 /// The wall behind whoever holds the slip, never the colour of the slip.
 Color _wallOf(String kind) => switch (kind) {
-      LinkKind.outpass || LinkKind.trip => const Color(0xFFBFE3F2),
+      LinkKind.outpass => const Color(0xFFBFE3F2),
       LinkKind.order || LinkKind.poll => const Color(0xFFD3EBCB),
       LinkKind.invoice || LinkKind.wallet || LinkKind.result => const Color(0xFFFFD9B8),
       LinkKind.loan || LinkKind.visit => const Color(0xFFF6D6E4),

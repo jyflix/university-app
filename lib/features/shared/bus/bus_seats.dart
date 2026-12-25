@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import '../../../../core/core.dart';
+import '../../../core/core.dart';
 
 /// The bus from above with every seat in it. Heads are people on board; one of
 /// them can be you.

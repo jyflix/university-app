@@ -89,14 +89,18 @@ void main() {
       expect(c.transit.trip(_r).checks['Doors'], isFalse);
       expect(c.transit.checksDone(_r), isFalse);
       // Once it is fixed the driver looks again.
+      c.transit.start(_r);
+      expect(c.transit.trip(_r).status, TripStatus.parked, reason: 'not with a broken door');
       c.jobs
         ..assign(job.id, Cast.fixer)
         ..start(job.id)
         ..finish(job.id);
       await settle(tester);
-      await tester.tap(find.text('It is fine now'));
+      expect(find.text('Try it'), findsOneWidget);
+      c.jobs.confirm(job.id, 5);
       await settle(tester);
       expect(c.transit.trip(_r).checks['Doors'], isTrue);
+      expect(find.text('First-aid box'), findsOneWidget, reason: 'the walk goes on by itself');
     });
 
     testWidgets('the key turns only after the walk round', (tester) async {
@@ -306,6 +310,7 @@ void main() {
       final links = <AppLink>[];
       final campus = await _open(tester, Role.facilities, const StorePage(), links: links, before: (c) {
         c.jobs
+          ..take('jb-1', Cast.fixer)
           ..finish('jb-1', note: 'New washer.', used: {'Tap washer': 2, 'Bolts, box': 1, 'Door hinge': 0})
           ..finish('jb-4', note: 'Thermostat reset.');
       });

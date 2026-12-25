@@ -1,4 +1,4 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransition, CupertinoPageTransitionsBuilder;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -118,9 +118,7 @@ ThemeData campusTheme(Role? role, Brightness brightness) {
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      // Pages stay alive on their way. As still pictures they would hide what
-      // begins on them, and leave ghosts of the slips that fly out of them.
-      TargetPlatform.android: _Passage(PredictiveBackPageTransitionsBuilder(allowSnapshotting: false)),
+      TargetPlatform.android: _Passage(_Sheets()),
       TargetPlatform.iOS: _Passage(CupertinoPageTransitionsBuilder()),
     }),
   );
@@ -149,9 +147,56 @@ class _Passage extends PageTransitionsBuilder {
   }
 }
 
-/// Status bar icons that read on a dark or a light top edge.
-SystemUiOverlayStyle overlayFor({required bool onDark}) => (onDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
-    .copyWith(statusBarColor: Colors.transparent, systemNavigationBarColor: Colors.transparent);
+/// On Android, too, pages slide over each other like sheets, as on an iPhone.
+/// The phone's own change fades both of them, and for a quarter of a second
+/// there is nothing to see. Only the way back under a finger is the phone's own.
+class _Sheets extends PageTransitionsBuilder {
+  const _Sheets();
+
+  /// Pages stay alive on their way. As still pictures they would hide what
+  /// begins on them, and leave ghosts of the slips that fly out of them.
+  static const _pull = PredictiveBackPageTransitionsBuilder(allowSnapshotting: false);
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 440);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 380);
+
+  @override
+  Widget buildTransitions<R>(PageRoute<R> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+    // Both are there all the while, one of them at rest, so a page keeps its
+    // place among the widgets.
+    const open = kAlwaysCompleteAnimation, uncovered = kAlwaysDismissedAnimation;
+    final pulled = route.popGestureInProgress;
+    return _pull.buildTransitions(
+      route,
+      context,
+      pulled ? animation : open,
+      pulled ? secondaryAnimation : uncovered,
+      CupertinoPageTransition(
+        primaryRouteAnimation: pulled ? open : animation,
+        secondaryRouteAnimation: pulled ? uncovered : secondaryAnimation,
+        linearTransition: false,
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Makes the icons of the status bar, and the buttons at the bottom of an
+/// Android phone, read on a dark or a light ground. Around the top of a page it
+/// speaks for the status bar only, and the look of the app for the rest.
+SystemUiOverlayStyle overlayFor({required bool onDark}) {
+  final ground = onDark ? Brightness.dark : Brightness.light, icons = onDark ? Brightness.light : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarBrightness: ground,
+    statusBarIconBrightness: icons,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: icons,
+  );
+}
 
 extension CampusContext on BuildContext {
   Hues get hues => Theme.of(this).extension<Hues>()!;

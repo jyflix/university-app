@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
+
 import '../core/core.dart';
 import '../features/shared/shared_module.dart';
 import 'registry.dart';
@@ -18,8 +21,12 @@ class _RoleShellState extends State<RoleShell> {
   final _seen = {0};
   int _index = 0;
 
-  /// The tab just left. It stays where it is until the new one covers it.
-  int? _under;
+  /// The tabs on the screen, the one on top last. There is more than one while
+  /// the last of them opens over the others, or closes again.
+  List<int> _stack = [0];
+
+  /// Those that are open all the way.
+  final _whole = {0};
 
   @override
   void initState() {
@@ -31,18 +38,28 @@ class _RoleShellState extends State<RoleShell> {
     });
   }
 
+  /// A tab that is still on the screen comes back when those above it close.
+  /// Any other one opens on top.
   void _go(int i) {
     if (i == _index) return;
     setState(() {
-      _under = context.calm ? null : _index;
       _index = i;
       _seen.add(i);
+      if (context.calm) {
+        _stack = [i];
+        _whole.add(i);
+      } else if (!_stack.contains(i)) {
+        _stack.add(i);
+        _whole.remove(i);
+      }
     });
   }
 
-  void _shown() {
-    if (_under != null) setState(() => _under = null);
-  }
+  /// Tab [i] is open all the way, or closed again.
+  void _settled(int i, bool open) => setState(() {
+        open ? _whole.add(i) : _stack.remove(i);
+        if (_whole.contains(_stack.last)) _stack = [_stack.last];
+      });
 
   @override
   Widget build(BuildContext context) => PopScope(
@@ -51,37 +68,58 @@ class _RoleShellState extends State<RoleShell> {
           if (!popped) _go(0);
         },
         child: Scaffold(
-          body: Stack(fit: StackFit.expand, children: [
-            for (final i in [..._seen.where((i) => i != _under && i != _index), ?_under, _index])
-              _TabStage(
-                key: ValueKey(i),
-                on: i == _index,
-                under: i == _under,
-                onShown: _shown,
-                child: CampusScope(campus: context.campus, session: context.session, child: Builder(builder: _tabs[i].builder)),
+          body: FocusTraversalGroup(
+            child: Stack(fit: StackFit.expand, children: [
+              for (final i in [..._seen.where((i) => !_stack.contains(i)), ..._stack])
+                _TabStage(
+                  key: ValueKey(i),
+                  on: i == _index,
+                  shown: _stack.contains(i),
+                  alone: _stack.length == 1,
+                  open: _stack.indexOf(i) <= _stack.indexOf(_index),
+                  flower: RoleLook.of(widget.role).flower,
+                  from: (i + .5) / _tabs.length,
+                  onSettled: (open) => _settled(i, open),
+                  child: CampusScope(campus: context.campus, session: context.session, child: Builder(builder: _tabs[i].builder)),
+                ),
+            ]),
+          ),
+          bottomNavigationBar: FocusTraversalGroup(
+            child: Builder(
+              builder: (context) => BloomNavBar(
+                index: _index,
+                onTap: _go,
+                flower: RoleLook.of(widget.role).flower,
+                items: [for (final t in _tabs) NavItem(t.label, t.icon, t.activeIcon, badge: t.badge?.call(context) ?? 0)],
               ),
-          ]),
-          bottomNavigationBar: Builder(
-            builder: (context) => BloomNavBar(
-              index: _index,
-              onTap: _go,
-              flower: RoleLook.of(widget.role).flower,
-              items: [for (final t in _tabs) NavItem(t.label, t.icon, t.activeIcon, badge: t.badge?.call(context) ?? 0)],
             ),
           ),
         ),
       );
 }
 
-/// Shows or hides a tab. The one arriving rises a little; hidden ones stop
-/// their animations and keep their slips out of the way of the others.
+/// Shows or hides a tab. The one arriving opens out of the flower on its
+/// button. All others stand still, take neither touches nor keys, and keep
+/// their slips out of the way.
 class _TabStage extends StatefulWidget {
-  const _TabStage({super.key, required this.on, required this.under, required this.onShown, required this.child});
+  const _TabStage({super.key, required this.on, required this.shown, required this.alone, required this.open, required this.flower, required this.from, required this.onSettled, required this.child});
   final bool on;
 
-  /// On its way out, beneath the one arriving.
-  final bool under;
-  final VoidCallback onShown;
+  /// On the screen, if only until another one covers it.
+  final bool shown;
+
+  /// No other tab is on the screen, so there is nothing to open over.
+  final bool alone;
+
+  /// It opens or is open. Otherwise it closes.
+  final bool open;
+  final BlossomSpec flower;
+
+  /// Where its button is, from the left edge of the bar to the right.
+  final double from;
+
+  /// Called when it has opened all the way, or closed.
+  final ValueChanged<bool> onSettled;
   final Widget child;
 
   @override
@@ -89,21 +127,27 @@ class _TabStage extends StatefulWidget {
 }
 
 class _TabStageState extends State<_TabStage> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 420))..addStatusListener((s) => s.isCompleted && widget.on ? widget.onShown() : null);
-  bool _begun = false;
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 440), reverseDuration: const Duration(milliseconds: 280))..addStatusListener(_heard);
+
+  void _heard(AnimationStatus s) {
+    if (!widget.alone && (widget.open ? s.isCompleted : s.isDismissed)) widget.onSettled(widget.open);
+  }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_begun) return;
-    _begun = true;
-    context.calm ? _c.value = 1 : _c.forward();
+  void initState() {
+    super.initState();
+    widget.alone ? _c.value = 1 : _c.forward();
   }
 
   @override
   void didUpdateWidget(_TabStage old) {
     super.didUpdateWidget(old);
-    if (widget.on && !old.on) context.calm ? _c.value = 1 : _c.forward(from: 0);
+    if (!widget.shown) return;
+    if (!old.shown) {
+      widget.alone ? _c.value = 1 : _c.forward(from: 0);
+    } else if (widget.open != old.open) {
+      widget.open ? _c.forward() : _c.reverse();
+    }
   }
 
   @override
@@ -114,20 +158,50 @@ class _TabStageState extends State<_TabStage> with SingleTickerProviderStateMixi
 
   @override
   Widget build(BuildContext context) => Offstage(
-        offstage: !widget.on && !widget.under,
+        offstage: !widget.shown,
         child: TickerMode(
           enabled: widget.on,
           child: HeroMode(
             enabled: widget.on,
-            child: AnimatedBuilder(
-              animation: _c,
-              child: RepaintBoundary(child: widget.child),
-              builder: (context, child) {
-                final t = Moves.calm.transform(_c.value);
-                return Opacity(opacity: Curves.easeOut.transform((_c.value * 2).clamp(0, 1)), child: Transform.translate(offset: Offset(0, 16 * (1 - t)), child: child));
-              },
+            child: ExcludeFocus(
+              excluding: !widget.on,
+              child: IgnorePointer(
+                ignoring: !widget.on,
+                child: AnimatedBuilder(
+                  animation: _c,
+                  child: RepaintBoundary(child: widget.child),
+                  builder: (context, child) => ClipPath(
+                    clipper: _c.isCompleted ? null : _Opening(widget.flower, widget.from, _c.value),
+                    clipBehavior: _c.isCompleted ? Clip.none : Clip.antiAlias,
+                    child: child,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
       );
+}
+
+/// A flower that grows from a button in the tab bar until it fills the page
+/// above. So only one page is ever seen in any place.
+class _Opening extends CustomClipper<Path> {
+  const _Opening(this.flower, this.from, this.t);
+  final BlossomSpec flower;
+  final double from;
+  final double t;
+
+  /// How much of the flower is without gaps.
+  static const _heart = .66;
+
+  @override
+  Path getClip(Size size) {
+    final button = Offset(size.width * from, size.height + 32);
+    final far = math.max(button.distance, (button - Offset(size.width, 0)).distance);
+    final open = Curves.easeOutQuad.transform(t);
+    return blossomOutline(flower, lerpDouble(24, far / _heart, open)!, spin: (open - 1) * .1, heart: _heart).shift(button);
+  }
+
+  @override
+  bool shouldReclip(_Opening old) => old.t != t || old.from != from || old.flower != flower;
 }

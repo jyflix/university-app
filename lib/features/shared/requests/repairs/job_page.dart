@@ -50,7 +50,8 @@ class _JobPageState extends State<JobPage> {
     final mine = job.raisedBy == context.me.id;
     final fixer = people.find(job.assigneeId);
     final name = fixer?.first ?? 'Someone';
-    final ink = IndoorLight.of(context).ink;
+    final tone = SkyTone.at(now.hour + now.minute / 60, dim: context.hues.dark ? .22 : 0), room = IndoorLight.of(context).ink;
+    final (ink, bar) = job.kind.outdoors ? (tone.ink, tone.barInk) : (room, room);
     final trying = mine && job.status == JobStatus.done;
     final (line, below) = switch (job.status) {
       JobStatus.raised => (job.title, 'Asked ${Fmt.ago(job.raisedAt, now)}. ${people.persona(Role.warden).first} finds someone.'),
@@ -62,7 +63,7 @@ class _JobPageState extends State<JobPage> {
     return ScenePage(
       title: job.title,
       edge: SceneEdge.flat,
-      ink: ink,
+      ink: bar,
       controller: _scroll,
       headline: SceneTitle(line, above: 'Repair in ${job.place}', below: below, ink: ink),
       scene: (context, clear) => RepairScene(key: _scene, clear: clear, job: job, fixer: fixer),

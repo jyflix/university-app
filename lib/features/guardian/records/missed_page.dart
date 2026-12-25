@@ -60,8 +60,20 @@ class MissedPage extends StatelessWidget {
             Text(ink, style: T.lead.size(18).tint(mark == Mark.absent ? Hues.stampRed : Hues.slipInk)),
           ]),
         ),
+        if (attendance.registerFor(s).queries[ward.id] case final query?)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Text(
+              switch (query.changed) {
+                null => '$name says they were there. ${teacher.styled} looks at the register again.',
+                true => '$name said they were there, and ${teacher.styled} changed the mark.',
+                false => '$name says they were there. ${teacher.styled} looked again, and it stays.',
+              },
+              style: T.body.size(16.5),
+            ),
+          ),
         if (tally != null) ...[
-          SectionHead('What it means'),
+          const SectionHead('What it means'),
           MeterBar(tally.rate, color: tally.rate < University.attendanceBar ? h.bad : h.bloom, goal: University.attendanceBar, goalLabel: '${Fmt.percent(University.attendanceBar)} needed', label: '${s.course.name} attendance'),
           const SizedBox(height: 12),
           Text('${Fmt.percent(tally.rate)} in ${s.course.name}. ${standing(tally, name)}', style: T.body.size(16.5)),

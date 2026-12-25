@@ -119,32 +119,6 @@ class RegisterSheet extends StatelessWidget {
   }
 }
 
-/// The board in the window of a bus.
-class BusSheet extends StatelessWidget {
-  const BusSheet(this.route, this.next, this.departs, {super.key, required this.late});
-  final BusRoute route;
-
-  /// The stop it is driving to. Null while it is parked.
-  final String? next;
-  final DateTime departs;
-  final int late;
-
-  @override
-  Widget build(BuildContext context) => Slip(
-        paper: Paper.canary,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SlipHead(title: route.name, issuer: 'Campus bus', number: route.bus),
-          const SizedBox(height: 14),
-          SlipField('Goes from', '${route.stops.first.name} to ${route.stops.last.name}'),
-          const SizedBox(height: 8),
-          _Pair(
-            next == null ? SlipField('Leaves', Fmt.time(departs)) : SlipField('Next stop', next!),
-            SlipField(next == null ? 'Takes' : 'Late by', next == null ? '${route.minutes} min' : (late == 0 ? 'Nothing' : '$late min')),
-          ),
-        ]),
-      );
-}
-
 class _Pair extends StatelessWidget {
   const _Pair(this.left, this.right);
   final Widget left;

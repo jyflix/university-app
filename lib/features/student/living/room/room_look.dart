@@ -13,6 +13,7 @@ class RoomLook {
     required this.hour,
     required this.dark,
     required this.fanAiling,
+    this.power = true,
     required this.fill,
     required this.order,
     required this.books,
@@ -28,6 +29,9 @@ class RoomLook {
 
   /// A repair for the fan is open.
   final bool fanAiling;
+
+  /// Without it the fan stands still and no lamp comes on.
+  final bool power;
 
   /// How full the gullak is, 0 to 1.
   final double fill;
@@ -56,6 +60,7 @@ class RoomLook {
       other is RoomLook &&
       other.still == still &&
       other.fanAiling == fanAiling &&
+      other.power == power &&
       other.fill == fill &&
       other.order == order &&
       other.roommate == roommate &&
@@ -63,7 +68,7 @@ class RoomLook {
       other.tags.entries.every((e) => tags[e.key] == e.value);
 
   @override
-  int get hashCode => Object.hash(still, fanAiling, fill, order, roommate, tags.length);
+  int get hashCode => Object.hash(still, fanAiling, power, fill, order, roommate, tags.length);
 }
 
 /// How light falls in the room: daylight through the window, and the desk lamp

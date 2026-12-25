@@ -31,7 +31,7 @@ class _BoardPageState extends State<BoardPage> {
   Widget build(BuildContext context) {
     final board = context.watch<BoardStore>();
     final me = context.me;
-    final all = board.noticesFor(me.role);
+    final all = board.noticesFor(me);
     final shown = [for (final n in all) if (_kind == null || n.kind == _kind) n];
     final kinds = {for (final n in all) n.kind};
     final waiting = board.unreadNotices(me);

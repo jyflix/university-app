@@ -10,6 +10,7 @@ import 'package:campus/features/teacher/people/pick_page.dart';
 import 'package:campus/features/teacher/register/register_page.dart';
 import 'package:campus/features/teacher/teacher_module.dart';
 import 'package:campus/features/teacher/today/today_page.dart';
+import 'package:campus/features/teacher/word/word_form.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
@@ -47,6 +48,9 @@ Future<void> _press(WidgetTester tester, String text) async {
   await settle(tester);
 }
 
+/// Meher has a doctor's note for today, so the register has her excused.
+const _ill = 's-17';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadFonts);
@@ -61,7 +65,8 @@ void main() {
     }
     await g.up();
     await tester.pump(const Duration(milliseconds: 400));
-    final marks = c.attendance.registerFor(s).marks;
+    final marks = {...c.attendance.registerFor(s).marks};
+    expect(marks.remove(_ill), Mark.excused);
     expect(marks.length, inInclusiveRange(7, 9));
     expect(marks.values, everyElement(Mark.present));
 
@@ -74,14 +79,14 @@ void main() {
     expect(c.attendance.registerFor(s).submitted, isFalse);
     await _press(tester, 'Close the register');
     expect(c.attendance.registerFor(s).submitted, isTrue);
-    expect(find.text('36 of 36 came'), findsOneWidget);
+    expect(find.text('35 of 36 came'), findsOneWidget);
   });
 
   for (final calm in [false, true]) {
     testWidgets('a second tap on Close the register hits nothing${calm ? ', calm' : ''}', (tester) async {
       final c = await _open(tester, const TeacherToday(), calm: calm);
       final s = c.timetable.sessionById(_now)!;
-      await _press(tester, 'Everyone is here');
+      await _press(tester, 'Everyone else is here');
       final at = tester.getCenter(find.text('Close the register'));
       for (var i = 0; i < 4; i++) {
         await tester.tapAt(at);
@@ -91,16 +96,16 @@ void main() {
       expect(c.attendance.registerFor(s).submitted, isTrue);
       // The pile that came up under the finger still lies as it was, and can be
       // used from now on.
-      expect(find.text('Spread out all 5'), findsOneWidget);
+      expect(find.text('Spread out all 6'), findsOneWidget);
       await tester.tap(find.text('Register, CS-4A'), warnIfMissed: false);
       await settle(tester);
-      expect(find.text('Spread out all 5'), findsNothing);
+      expect(find.text('Spread out all 6'), findsNothing);
     });
   }
 
   testWidgets('a second tap in the larger hall does not leave it', (tester) async {
     final c = await _open(tester, const RegisterPage(_now));
-    await _press(tester, 'Everyone is here');
+    await _press(tester, 'Everyone else is here');
     final at = tester.getCenter(find.text('Close the register'));
     await tester.tapAt(at);
     await tester.pump(const Duration(milliseconds: 90));
@@ -117,7 +122,7 @@ void main() {
     await tester.longPressAt(const Offset(35, 600));
     await settle(tester);
     await _press(tester, 'Excused');
-    expect(c.attendance.registerFor(c.timetable.sessionById(_now)!).marks.values, [Mark.excused]);
+    expect(c.attendance.registerFor(c.timetable.sessionById(_now)!).marks.values, [Mark.excused, Mark.excused]);
   });
 
   testWidgets('the list and the hall share one register', (tester) async {
@@ -127,7 +132,7 @@ void main() {
     expect(c.attendance.registerFor(c.timetable.sessionById(_now)!).count(Mark.absent), 1);
     await tester.tap(find.bySemanticsLabel('Show the hall'));
     await settle(tester);
-    expect(find.text('1 away'), findsOneWidget);
+    expect(find.text('2 away'), findsOneWidget);
   });
 
   testWidgets('a class moves, comes back, and is cancelled', (tester) async {
@@ -151,9 +156,60 @@ void main() {
     expect(s().cancelled, isTrue);
   });
 
+  testWidgets('the week shows who stands in, and lets a class be cancelled', (tester) async {
+    final c = await _open(tester, const TeacherToday());
+    final thursday = c.timetable.sessionById('a17@2026-7-16')!;
+    c.timetable.substitute(thursday, 'p-arvind');
+    await _press(tester, 'Week');
+    expect(find.textContaining('17 classes.'), findsOneWidget);
+    expect(find.text(c.people.byId('p-arvind').first), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(RegExp('Algorithm Design, CS-4A, Friday')));
+    await settle(tester);
+    await _press(tester, 'Cancel this class');
+    await _press(tester, 'Cancel the class');
+    expect(c.timetable.sessionById('c5@2026-7-17')!.cancelled, isTrue);
+    expect(find.text('off'), findsOneWidget);
+    expect(find.textContaining('16 classes, 1 cancelled.'), findsOneWidget);
+    // The word from the desk goes before the test does.
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('a word to one class reaches that class and nobody else', (tester) async {
+    final c = await _open(tester, const ClassWordForm('CS-2B'));
+    final student = c.people.byId(Cast.student), guardian = c.people.byId(Cast.guardian);
+    int news(Person p) => c.inbox.of(p.id).where((m) => m.link?.kind == LinkKind.notice).length;
+    final before = (news(student), news(guardian));
+    Future<void> write(String title, String section, String to) async {
+      await tester.tap(find.text(title));
+      await settle(tester);
+      await tester.tap(find.text('Next'));
+      await settle(tester);
+      await tester.tap(find.descendant(of: find.byType(ChoiceBar<String>), matching: find.text(section)));
+      await settle(tester);
+      await tester.tap(find.text(to));
+      await settle(tester);
+      await tester.tap(find.text('Tell $section'));
+      await settle(tester, const Duration(seconds: 4));
+    }
+
+    await write('I am ten minutes late', 'CS-2B', 'The class');
+    expect(c.board.notices.first.section, 'CS-2B');
+    expect((news(student), news(guardian)), before);
+    expect(c.board.noticesFor(student).any((n) => n.section == 'CS-2B'), isFalse);
+
+    await tester.pumpWidget(const SizedBox());
+    final d = await _open(tester, const ClassWordForm('CS-2B'));
+    await write('Bring your laptops tomorrow', 'CS-2A', 'The class and their guardians');
+    for (final p in [student, guardian]) {
+      expect(d.inbox.of(p.id).first.title, 'Bring your laptops tomorrow');
+      expect(d.board.noticesFor(p).any((n) => n.section == 'CS-2A'), isTrue);
+    }
+  });
+
   testWidgets('everyone gets one turn before anyone gets two', (tester) async {
     await _open(tester, const PickPage('CS-2A', seed: 2), calm: true);
-    for (var i = 1; i <= 36; i++) {
+    // Everyone but Meher, who is ill.
+    for (var i = 1; i <= 35; i++) {
       await tester.tap(find.textContaining('Pick someone'));
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 700));

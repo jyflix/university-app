@@ -153,8 +153,9 @@ class _TitleBar extends SliverPersistentHeaderDelegate {
           bottom: _root ? null : lerpDouble(8, (_bar - 19 * 1.12 * scale) / 2, t),
           child: AnimatedSwitcher(
             duration: context.motion(Moves.brisk),
-            switchInCurve: const Interval(.4, 1),
-            switchOutCurve: const Interval(.4, 1),
+            // The old title is gone before the new one comes.
+            switchInCurve: const Interval(.5, 1),
+            switchOutCurve: const Interval(.5, 1),
             layoutBuilder: (now, was) => Stack(alignment: align, children: [...was, ?now]),
             child: FittedBox(
               key: ValueKey(title),

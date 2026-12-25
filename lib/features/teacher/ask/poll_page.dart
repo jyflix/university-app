@@ -36,7 +36,7 @@ class _PollPageState extends State<PollPage> {
     final people = context.campus.people.section(poll.section);
     final media = MediaQuery.of(context);
     final now = context.watchNow();
-    final best = poll.open ? null : leader(poll);
+    final best = poll.open ? null : poll.leader;
     final ira = poll.open && poll.section == context.campus.people.persona(Role.student).section && !poll.votes.containsKey(Cast.student);
     final chip = HallPalette.chalk.withValues(alpha: .16);
     final small = media.size.height < 720;

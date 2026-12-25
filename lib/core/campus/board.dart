@@ -6,6 +6,7 @@ import 'store.dart';
 
 enum NoticeKind {
   general('General'),
+  classes('Classes'),
   exam('Exams'),
   hostel('Hostel'),
   event('Events'),
@@ -16,7 +17,7 @@ enum NoticeKind {
 }
 
 class Notice {
-  Notice({required this.id, required this.title, required this.body, required this.byId, required this.at, required this.kind, required this.audience, this.pinned = false, this.deed, Set<String>? readBy})
+  Notice({required this.id, required this.title, required this.body, required this.byId, required this.at, required this.kind, required this.audience, this.floor, this.section, this.pinned = false, this.deed, Set<String>? readBy})
       : readBy = readBy ?? {};
   final String id;
   final String title;
@@ -27,19 +28,25 @@ class Notice {
 
   /// Empty means everyone.
   final Set<Role> audience;
+
+  /// Of the students and their guardians, only those of this floor of the
+  /// hostel. Null means all of them.
+  final int? floor;
+
+  /// Of the students and their guardians, only those of this section.
+  final String? section;
   bool pinned;
 
   /// What to do about it, by the name it has in the search: `Order food`.
   /// Whoever can do that gets a button.
   final String? deed;
   final Set<String> readBy;
-
-  bool reaches(Role role) => audience.isEmpty || audience.contains(role);
 }
 
 class CampusEvent {
-  CampusEvent({required this.id, required this.title, required this.host, required this.about, required this.place, required this.start, required this.hours, required this.seats, required this.tone, Set<String>? going, this.others = 0})
-      : going = going ?? {};
+  CampusEvent({required this.id, required this.title, required this.host, required this.about, required this.place, required this.start, required this.hours, required this.seats, required this.tone, this.byId, Set<String>? going, Set<String>? inside, this.others = 0})
+      : going = going ?? {},
+        inside = inside ?? {};
   final String id;
   final String title;
   final String host;
@@ -51,17 +58,24 @@ class CampusEvent {
 
   /// Poster colour index.
   final int tone;
+
+  /// Whoever put the poster up and may take it down.
+  final String? byId;
   final Set<String> going;
+
+  /// Those of them whose ticket was torn at the door.
+  final Set<String> inside;
 
   /// People going who are not in the directory.
   final int others;
 
+  DateTime get end => start.add(Duration(minutes: (hours * 60).round()));
   int get count => going.length + others;
   bool get full => count >= seats;
 }
 
 class FoundItem {
-  FoundItem({required this.id, required this.what, required this.place, required this.at, required this.byId, required this.tone, this.note = '', this.claimedBy, this.returned = false});
+  FoundItem({required this.id, required this.what, required this.place, required this.at, required this.byId, required this.tone, this.note = '', this.claimedBy, Set<String>? denied, this.returned = false}) : denied = denied ?? {};
   final String id;
   final String what;
   final String place;
@@ -70,7 +84,25 @@ class FoundItem {
   final int tone;
   final String note;
   String? claimedBy;
+
+  /// Who asked for it and could not prove that it is theirs.
+  final Set<String> denied;
   bool returned;
+}
+
+/// Something somebody misses. They hear it as soon as one is handed in.
+class LostNote {
+  LostNote({required this.what, required this.words, required this.byId, required this.at});
+
+  /// `Umbrella`
+  final String what;
+
+  /// What a finder may call it, in small letters.
+  final List<String> words;
+  final String byId;
+  final DateTime at;
+
+  bool fits(FoundItem f) => words.any(f.what.toLowerCase().contains);
 }
 
 /// The notice board, the events wall and the lost-and-found shelf.
@@ -81,24 +113,33 @@ class BoardStore extends CampusStore {
   final List<Notice> notices = [];
   final List<CampusEvent> events = [];
   final List<FoundItem> found = [];
+  final List<LostNote> lost = [];
 
   Notice notice(String id) => notices.firstWhere((n) => n.id == id);
   CampusEvent event(String id) => events.firstWhere((e) => e.id == id);
   FoundItem foundItem(String id) => found.firstWhere((f) => f.id == id);
 
-  /// Notices for [role], pinned first, then newest.
-  List<Notice> noticesFor(Role role) => [for (final n in notices) if (n.reaches(role)) n]
-    ..sort((a, b) => a.pinned != b.pinned ? (a.pinned ? -1 : 1) : b.at.compareTo(a.at));
-  int unreadNotices(Person who) => noticesFor(who.role).where((n) => !n.readBy.contains(who.id)).length;
-  List<CampusEvent> get upcoming =>
-      [for (final e in events) if (e.start.add(Duration(minutes: (e.hours * 60).round())).isAfter(now)) e]..sort((a, b) => a.start.compareTo(b.start));
+  bool reaches(Notice n, Person who) {
+    if (n.audience.isNotEmpty && !n.audience.contains(who.role)) return false;
+    if (who.role != Role.student && who.role != Role.guardian) return true;
+    final student = who.role == Role.student ? who : campus.people.find(who.wardId);
+    if (n.section != null && student?.section != n.section) return false;
+    return n.floor == null || (student?.room?.startsWith('${n.floor}') ?? false);
+  }
 
-  Notice post({required String title, required String body, required String byId, required NoticeKind kind, Set<Role> audience = const {}, bool pinned = false, String? deed}) {
-    final n = Notice(id: campus.nextId('nt'), title: title, body: body, byId: byId, at: now, kind: kind, audience: audience, pinned: pinned, deed: deed, readBy: {byId});
+  /// Notices for [who], pinned first, then newest.
+  List<Notice> noticesFor(Person who) => [for (final n in notices) if (reaches(n, who)) n]
+    ..sort((a, b) => a.pinned != b.pinned ? (a.pinned ? -1 : 1) : b.at.compareTo(a.at));
+  int unreadNotices(Person who) => noticesFor(who).where((n) => !n.readBy.contains(who.id)).length;
+  List<CampusEvent> get upcoming =>
+      [for (final e in events) if (e.end.isAfter(now)) e]..sort((a, b) => a.start.compareTo(b.start));
+
+  Notice post({required String title, required String body, required String byId, required NoticeKind kind, Set<Role> audience = const {}, int? floor, String? section, bool pinned = false, String? deed}) {
+    final n = Notice(id: campus.nextId('nt'), title: title, body: body, byId: byId, at: now, kind: kind, audience: audience, floor: floor, section: section, pinned: pinned, deed: deed, readBy: {byId});
     notices.insert(0, n);
     for (final role in audience.isEmpty ? Role.values : audience) {
       final to = Cast.byRole[role]!;
-      if (to == byId) continue;
+      if (to == byId || !reaches(n, campus.people.byId(to))) continue;
       campus.inbox.send(to: to, glyph: InboxGlyph.notice, title: title, body: body, link: AppLink(LinkKind.notice, n.id));
     }
     commit();
@@ -114,34 +155,82 @@ class BoardStore extends CampusStore {
     commit();
   }
 
+  /// Takes a notice down. Whoever has not read about it yet need not.
   void removeNotice(String id) {
     notices.removeWhere((n) => n.id == id);
+    campus.inbox.forget(AppLink(LinkKind.notice, id));
     commit();
   }
 
-  CampusEvent announce({required String title, required String host, required String about, required String place, required DateTime start, double hours = 2, int seats = 100}) {
-    final e = CampusEvent(id: campus.nextId('ev'), title: title, host: host, about: about, place: place, start: start, hours: hours, seats: seats, tone: events.length % 6);
+  CampusEvent announce({required String title, required String host, required String about, required String place, required DateTime start, required String by, double hours = 2, int seats = 100}) {
+    final e = CampusEvent(id: campus.nextId('ev'), title: title, host: host, about: about, place: place, start: start, hours: hours, seats: seats, tone: events.length % 6, byId: by);
     events.add(e);
-    campus.inbox.send(to: Cast.student, glyph: InboxGlyph.event, title: title, body: '$place. Seats are open.', link: AppLink(LinkKind.event, e.id));
+    if (by != Cast.student) campus.inbox.send(to: Cast.student, glyph: InboxGlyph.event, title: title, body: '${Fmt.dayTime(start, now)}, $place. Seats are open.', link: AppLink(LinkKind.event, e.id));
     commit();
     return e;
   }
 
+  /// The poster comes down, and whoever has a ticket hears why nobody opens.
+  void callOff(String eventId) {
+    final e = events.where((e) => e.id == eventId).firstOrNull;
+    if (e == null) return;
+    events.remove(e);
+    for (final id in e.going) {
+      if (id == e.byId) continue;
+      campus.inbox.markSeen(id, AppLink(LinkKind.event, e.id));
+      campus.inbox.send(to: id, glyph: InboxGlyph.event, title: '${e.title} is called off', body: 'It was planned for ${Fmt.dayTimeIn(e.start, now)}. Your ticket is not needed any more.', link: const AppLink(LinkKind.event));
+    }
+    commit();
+  }
+
+  /// A ticket that was torn at the door cannot be given back.
   void toggleGoing(String eventId, String personId) {
     final e = event(eventId);
+    if (e.inside.contains(personId)) return;
     if (!e.going.remove(personId) && !e.full) e.going.add(personId);
+    commit();
+  }
+
+  /// Tears a ticket at the door. Only one that was not torn before lets
+  /// somebody in.
+  void admit(String eventId, String personId) {
+    final e = event(eventId);
+    if (!e.going.contains(personId) || !e.inside.add(personId)) return;
+    campus.inbox.send(to: personId, glyph: InboxGlyph.event, title: 'You are in', body: '${e.title}, ${e.place}. ${e.start.isAfter(now) ? 'It starts at ${Fmt.time(e.start)}.' : 'It has begun.'}', link: AppLink(LinkKind.event, eventId));
     commit();
   }
 
   FoundItem reportFound({required String what, required String place, required String byId, String note = ''}) {
     final f = FoundItem(id: campus.nextId('fd'), what: what, place: place, at: now, byId: byId, tone: found.length % 6, note: note);
     found.insert(0, f);
+    if (byId != Cast.guard) _tellAbout(f, Cast.guard, '${campus.people.byId(byId).first} found: ${Fmt.inside(what)}', 'At $place. They bring it to the gate.');
+    for (final n in lost) {
+      if (n.byId != byId && n.fits(f)) _tellAbout(f, n.byId, 'Is this what you miss?', '$what, found at $place. Take a look.');
+    }
     commit();
     return f;
   }
 
+  void _tellAbout(FoundItem f, String to, String title, String body) => campus.inbox.send(to: to, glyph: InboxGlyph.parcel, title: title, body: body, link: AppLink(LinkKind.found, f.id));
+
+  /// Somebody misses something that is not on the shelf.
+  void miss(String personId, {required String what, required List<String> words}) {
+    if (lost.any((n) => n.byId == personId && n.what == what)) return;
+    lost.insert(0, LostNote(what: what, words: words, byId: personId, at: now));
+    commit();
+  }
+
+  /// It turned up, or they gave up on it.
+  void stopLooking(String personId, String what) {
+    lost.removeWhere((n) => n.byId == personId && n.what == what);
+    commit();
+  }
+
+  /// Whoever asks first is asked for a proof first.
   void claim(String id, String personId) {
-    final f = foundItem(id)..claimedBy = personId;
+    final f = foundItem(id);
+    if (f.claimedBy != null || f.returned) return;
+    f.claimedBy = personId;
     campus.inbox.sendRole(Role.security,
         glyph: InboxGlyph.parcel,
         title: '${campus.people.byId(personId).name} asks for the ${Fmt.inside(f.what)}',
@@ -155,35 +244,46 @@ class BoardStore extends CampusStore {
     final f = foundItem(id);
     final who = f.claimedBy;
     if (who == null || f.returned) return;
-    f.claimedBy = null;
-    campus.inbox.send(
-        to: who,
-        glyph: InboxGlyph.parcel,
-        title: 'Not your ${Fmt.inside(f.what)}',
-        body: 'It is back on the shelf. Show the gate something that proves it if you are sure.',
-        link: AppLink(LinkKind.found, id));
+    f
+      ..claimedBy = null
+      ..denied.add(who);
+    _tellAbout(f, who, 'Not your ${Fmt.inside(f.what)}', 'It is back on the shelf. Show the gate something that proves it if you are sure.');
     commit();
   }
 
+  /// It goes home. Its owner stops looking for it, and whoever handed it in
+  /// hears that it was worth the way.
   void handBack(String id) {
-    foundItem(id).returned = true;
+    final f = foundItem(id), owner = f.claimedBy;
+    if (owner == null || f.returned) return;
+    f.returned = true;
+    lost.removeWhere((n) => n.byId == owner && n.fits(f));
+    _tellAbout(f, owner, 'It is back with you', '${f.what}, handed over at the gate.');
+    if (f.byId != owner && f.byId != Cast.guard) _tellAbout(f, f.byId, 'What you found went home', '${f.what} is back with its owner. Thank you for handing it in.');
     commit();
   }
+
+  /// The day of the example week on which the tank of the hostel is cleaned.
+  DateTime get waterOff => dayPlus(now, now.hour < 9 ? 0 : 1);
 
   @override
   void seed() {
     final t = campus.clock.today;
     DateTime at(int day, int hour, [int minute = 0]) => DateTime(t.year, t.month, t.day + day, hour, minute);
-    final dry = at(now.hour < 9 ? 0 : 1, 11);
+    final dry = waterOff;
     notices
       ..clear()
       ..addAll([
-        Notice(id: 'nt-1', title: 'Mid-semester exams start on ${Fmt.date(campus.exams.exams.first.start)}', body: 'The timetable is final. Hall tickets open in the app once attendance in every course is above 75 percent. If you are short in one course, talk to the teacher this week, not on the day of the exam.', byId: Cast.admin, at: ago(260, from: 8, to: 18), kind: NoticeKind.exam, audience: const {}, pinned: true),
+        Notice(id: 'nt-1', title: 'Mid-semester exams start on ${Fmt.date(campus.exams.exams.first.start)}', body: 'The timetable is final. It takes 75 percent attendance in a course to sit its exam, and your hall ticket keeps count. If you are short in one, talk to the teacher this week, not on the day of the exam.', byId: Cast.admin, at: ago(260, from: 8, to: 18), kind: NoticeKind.exam, audience: const {}, pinned: true),
         Notice(id: 'nt-2', title: 'No water in Kaveri House on ${Fmt.weekday(dry)}', body: 'From 11 to 1 the tank on the east side is being cleaned. Fill a bucket before eleven. The ground-floor taps will keep running.', byId: Cast.warden, at: ago(95), kind: NoticeKind.hostel, audience: const {Role.student, Role.warden, Role.facilities, Role.security}),
         Notice(id: 'nt-3', title: 'The gulmohars are out', body: 'Two hundred and eleven trees are in flower this week. Botany is running a walk at 6:30 every morning from the Clock Tower. Come before the crows do.', byId: Cast.admin, at: ago(1500), kind: NoticeKind.general, audience: const {}),
         Notice(id: 'nt-4', title: 'Library stays open all night', body: 'From tonight until the last exam. Bring your card, the side door is locked after ten.', byId: Cast.librarian, at: ago(2900), kind: NoticeKind.general, audience: const {}),
         Notice(id: 'nt-5', title: 'Staff meeting moved to Thursday', body: 'Four o’clock, Clock Tower, second floor. The agenda is the winter timetable.', byId: Cast.admin, at: ago(3300), kind: NoticeKind.general, audience: const {Role.teacher, Role.warden, Role.librarian, Role.accounts, Role.admissions, Role.health}),
       ]);
+    // Whoever wrote one knows what it says.
+    for (final n in notices) {
+      n.readBy.add(n.byId);
+    }
     events
       ..clear()
       ..addAll([
@@ -194,6 +294,7 @@ class BoardStore extends CampusStore {
         CampusEvent(id: 'ev-5', title: 'Guest lecture: how compilers think', host: 'CS Department', about: 'Dr. Radhika Menon on forty years of making code faster.', place: 'Seminar 1', start: at(0, 17), hours: 1.5, seats: 120, tone: 4, others: 73),
         CampusEvent(id: 'ev-6', title: 'Open mic', host: 'Literary Society', about: 'Poems, stories, stand-up. Three minutes each, no phones.', place: 'Annapurna Canteen terrace', start: at(6, 20), hours: 2, seats: 90, tone: 5, others: 39),
       ]);
+    lost.clear();
     found
       ..clear()
       ..addAll([
@@ -210,15 +311,18 @@ class BoardStore extends CampusStore {
   Json toJson() => {
         'notices': [
           for (final n in notices)
-            {'id': n.id, 't': n.title, 'b': n.body, 'by': n.byId, 'at': toMs(n.at), 'k': n.kind.name, 'a': [for (final r in n.audience) r.name], 'p': n.pinned, 'd': n.deed, 'r': n.readBy.toList()},
+            {'id': n.id, 't': n.title, 'b': n.body, 'by': n.byId, 'at': toMs(n.at), 'k': n.kind.name, 'a': [for (final r in n.audience) r.name], 'f': n.floor, 's': n.section, 'p': n.pinned, 'd': n.deed, 'r': n.readBy.toList()},
         ],
         'events': [
           for (final e in events)
-            {'id': e.id, 't': e.title, 'h': e.host, 'a': e.about, 'p': e.place, 's': toMs(e.start), 'hr': e.hours, 'n': e.seats, 'c': e.tone, 'g': e.going.toList(), 'o': e.others},
+            {'id': e.id, 't': e.title, 'h': e.host, 'a': e.about, 'p': e.place, 's': toMs(e.start), 'hr': e.hours, 'n': e.seats, 'c': e.tone, 'by': e.byId, 'g': e.going.toList(), 'i': e.inside.toList(), 'o': e.others},
         ],
         'found': [
           for (final f in found)
-            {'id': f.id, 'w': f.what, 'p': f.place, 'at': toMs(f.at), 'by': f.byId, 'c': f.tone, 'n': f.note, 'cl': f.claimedBy, 'r': f.returned},
+            {'id': f.id, 'w': f.what, 'p': f.place, 'at': toMs(f.at), 'by': f.byId, 'c': f.tone, 'n': f.note, 'cl': f.claimedBy, 'dn': f.denied.toList(), 'r': f.returned},
+        ],
+        'lost': [
+          for (final n in lost) {'w': n.what, 'ws': n.words, 'by': n.byId, 'at': toMs(n.at)},
         ],
       };
 
@@ -236,6 +340,8 @@ class BoardStore extends CampusStore {
               at: fromMs(j['at'])!,
               kind: enumOf(NoticeKind.values, j['k'], NoticeKind.general),
               audience: {for (final r in j['a'] as List) enumOf(Role.values, r, Role.student)},
+              floor: j['f'] as int?,
+              section: j['s'] as String?,
               pinned: j['p'] as bool,
               deed: j['d'] as String?,
               readBy: (j['r'] as List).cast<String>().toSet())));
@@ -253,7 +359,9 @@ class BoardStore extends CampusStore {
               hours: (j['hr'] as num).toDouble(),
               seats: j['n'] as int,
               tone: j['c'] as int,
+              byId: j['by'] as String?,
               going: (j['g'] as List).cast<String>().toSet(),
+              inside: (j['i'] as List).cast<String>().toSet(),
               others: j['o'] as int)));
     found
       ..clear()
@@ -268,7 +376,11 @@ class BoardStore extends CampusStore {
               tone: j['c'] as int,
               note: j['n'] as String,
               claimedBy: j['cl'] as String?,
+              denied: (j['dn'] as List).cast<String>().toSet(),
               returned: j['r'] as bool)));
+    lost
+      ..clear()
+      ..addAll(listOf(json['lost'], (j) => LostNote(what: j['w'] as String, words: (j['ws'] as List).cast<String>(), byId: j['by'] as String, at: fromMs(j['at'])!)));
     notifyListeners();
   }
 }

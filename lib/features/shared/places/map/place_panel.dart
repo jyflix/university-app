@@ -43,7 +43,7 @@ class _PlacePanelState extends State<PlacePanel> with SingleTickerProviderStateM
     super.dispose();
   }
 
-  double get _height => (_box.currentContext?.size?.height ?? 300);
+  double get _height => _box.currentContext?.size?.height ?? 300;
 
   void _spring(double to, double velocity) {
     if (context.calm) {
@@ -116,7 +116,7 @@ class _Now extends StatelessWidget {
       'canteen' when role == Role.cafeteria => ('Open the rail', const AppLink(LinkKind.order)),
       'library' when role == Role.student || role == Role.librarian => ('Find a book', const AppLink(LinkKind.loan)),
       'clinic' when role != Role.guardian => (role == Role.health ? 'Open the queue' : 'See the doctor', const AppLink(LinkKind.visit)),
-      'bus' when role == Role.student || role == Role.transport => ('Follow a bus', const AppLink(LinkKind.trip)),
+      'bus' => ('Follow a bus', const AppLink(LinkKind.trip)),
       _ when event != null => ('See the poster', AppLink(LinkKind.event, event.id)),
       _ => null,
     };
@@ -127,6 +127,7 @@ class _Now extends StatelessWidget {
     CampusLife.of(context);
     context.watch<AdmissionStore>();
     context.watch<JobStore>();
+    context.watch<OutageStore>();
     final h = context.hues;
     final now = placeNow(context.campus, place);
     final here = from.id == place.id;

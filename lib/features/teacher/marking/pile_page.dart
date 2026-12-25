@@ -52,6 +52,29 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
     _fly.addListener(() => _at.value = Offset.lerp(_let, _toss, Curves.easeOut.transform(_fly.value))!);
   }
 
+  /// While the pen is at work, sheets are taken back and new ones come in.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_busy) return;
+    final top = _queue.firstOrNull;
+    _queue.removeWhere((s) => _work.submission(_a.id, s.studentId) != s);
+    if (widget.only == null) _queue.addAll([for (final s in _work.unmarked(_a.id)) if (!_queue.contains(s)) s]);
+    if (top == null || _queue.firstOrNull == top) return;
+    _wipe();
+    afterFrame(this, () {
+      _at.value = Offset.zero;
+      say(context, '${context.campus.people.byId(top.studentId).first} took the sheet back', icon: Icons.undo_rounded);
+    });
+  }
+
+  /// Nothing is written on the top sheet yet.
+  void _wipe() {
+    _score = null;
+    _own = '';
+    _said.clear();
+  }
+
   @override
   void dispose() {
     _back.dispose();
@@ -156,9 +179,7 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
     setState(() {
       change();
       _busy = false;
-      _score = null;
-      _own = '';
-      _said.clear();
+      _wipe();
     });
   }
 
@@ -277,7 +298,7 @@ class _OwnWordsState extends State<_OwnWords> {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        CampusField(label: 'Feedback', controller: _text, lines: 3, maxLength: 140, autofocus: true),
+        CampusField(label: 'Feedback', controller: _text, hint: 'What was good, and what comes next', lines: 3, maxLength: 140, autofocus: true),
         const SizedBox(height: 14),
         CampusButton('Write it on the sheet', onTap: () => Navigator.pop(context, _text.text)),
       ]);

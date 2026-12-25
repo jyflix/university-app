@@ -1,7 +1,18 @@
+import 'package:flutter/foundation.dart';
+
 import '../../../../core/core.dart';
+import 'bouquet.dart';
 import 'notice_sheet.dart';
 
-/// Writes a notice and pins it up. Closes with the id of the new notice.
+/// Opens the notice pad, and the notice once it is up.
+Future<void> pinNotice(BuildContext sheet) async {
+  final page = Navigator.of(sheet).context;
+  final id = await sheet.pushPaper<String>(const NoticeForm(), paper: Paper.white);
+  if (id != null && page.mounted) page.openLink(AppLink(LinkKind.notice, id));
+}
+
+/// Writes a notice and pins it up. The registrar picks its readers role by
+/// role, by their flowers. Closes with the id of the new notice.
 class NoticeForm extends StatefulWidget {
   const NoticeForm({super.key});
 
@@ -26,7 +37,9 @@ class _NoticeFormState extends State<NoticeForm> {
   final _title = TextEditingController();
   final _body = TextEditingController();
   NoticeKind? _kind;
-  _For? _to;
+
+  /// Empty for everyone, null while nobody is picked.
+  Set<Role>? _to;
 
   @override
   void dispose() {
@@ -37,26 +50,34 @@ class _NoticeFormState extends State<NoticeForm> {
 
   static String? _text(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
 
+  String? get _for => switch (_to) {
+        null => null,
+        final to when _For.values.any((f) => setEquals(f.roles, to)) => _For.values.firstWhere((f) => setEquals(f.roles, to)).label,
+        final to when to.length < 3 => Fmt.list([for (final (i, r) in to.indexed) i == 0 ? groupOf(r) : Fmt.inside(groupOf(r))]),
+        final to => '${to.length} roles',
+      };
+
   @override
   Widget build(BuildContext context) {
-    final me = context.me;
+    final me = context.me, office = me.role == Role.admin;
+    final readers = context.campus.people.all.where((p) => p.active && p.id != me.id && ((_to?.isEmpty ?? false) || (_to?.contains(p.role) ?? false))).length;
     return SlipForm(
       title: 'Pin a notice',
       paper: Paper.white,
       form: 'Notice',
-      issuer: me.styled,
+      issuer: office ? 'Office of the Registrar' : me.styled,
       send: 'Pin it up',
       onSend: (context) {
         final campus = context.campus;
         // The writer always sees their own notice.
-        final roles = _to!.roles.isEmpty ? const <Role>{} : {..._to!.roles, me.role};
-        final n = campus.board.post(title: _title.text.trim(), body: _body.text.trim(), byId: me.id, kind: _kind!, audience: roles);
+        final roles = _to!.isEmpty ? const <Role>{} : {..._to!, me.role};
+        final n = campus.board.post(title: _title.text.trim(), body: _body.text.trim(), byId: me.id, kind: _kind!, audience: roles, pinned: office && _kind == NoticeKind.urgent);
         Navigator.of(context).pop(n.id);
       },
       ready: (context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Read it once more', style: T.title.size(23)),
         const SizedBox(height: 5),
-        Text('It goes to the inbox of ${_to == _For.everyone ? 'everyone' : _to?.label.toLowerCase()} the moment it is up.', style: T.body.tint(context.hues.inkSoft)),
+        Text('${Fmt.plural(readers, 'person', 'people')} can read it the moment it is up.', style: T.body.tint(context.hues.inkSoft)),
       ]),
       steps: [
         SlipStep(
@@ -76,6 +97,7 @@ class _NoticeFormState extends State<NoticeForm> {
           label: 'Kind',
           half: true,
           question: 'What kind of notice is it?',
+          hint: office ? 'An urgent one stays pinned to the top.' : null,
           value: _kind?.label,
           auto: true,
           ask: (_) => ChoiceWrap(
@@ -87,10 +109,14 @@ class _NoticeFormState extends State<NoticeForm> {
         ),
         SlipStep(
           label: 'For',
+          half: true,
           question: 'Who is it for?',
-          value: _to?.label,
-          auto: true,
-          ask: (_) => ChoiceWrap(options: {for (final f in _For.values) f: f.label}, isOn: (f) => f == _to, onTap: (f) => setState(() => _to = f)),
+          hint: office ? 'Pick as many flowers as you like.' : null,
+          value: _for,
+          auto: !office,
+          ask: (_) => office
+              ? Bouquet(picked: _to, onPick: (to) => setState(() => _to = to))
+              : ChoiceWrap(options: {for (final f in _For.values) f: f.label}, isOn: (f) => _to != null && setEquals(f.roles, _to), onTap: (f) => setState(() => _to = f.roles)),
         ),
       ],
     );

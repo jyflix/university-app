@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 
 import '../../../core/core.dart';
+import '../me/help/alert_strip.dart';
 import 'events/poster_strip.dart';
 import 'map/campus_life.dart';
 import 'map/campus_view.dart';
@@ -70,7 +71,7 @@ class _CampusTabState extends State<CampusTab> with TickerProviderStateMixin {
   }
 
   void _tap(Offset at, Size size) {
-    if (flagHit(at, size, _camera.value, _springs)) return _open(_chosen!);
+    if (flagHit(at, size, _camera.value, _springs)) return _open(_chosen);
     _choose(CampusView.placeAt(at, _camera.value), again: true);
   }
 
@@ -143,7 +144,7 @@ class _CampusTabState extends State<CampusTab> with TickerProviderStateMixin {
         ink: tone.inkOver(.8, 1),
         oneLine: true,
       ),
-      children: const [SizedBox(height: 6), SearchDoor(), NoticeStrip(), PosterStrip(), _Doors()],
+      children: const [AlertStrip(), SizedBox(height: 6), SearchDoor(), NoticeStrip(), PosterStrip(), _Doors()],
     );
   }
 }
@@ -174,7 +175,7 @@ class _Doors extends StatelessWidget {
       const SectionHead('Around campus'),
       door(Icons.people_alt_rounded, 'People', '${c.people.all.where((p) => mayFind(context.me, p)).length} faces and where to find them', () => context.push(const PeoplePage())),
       door(Icons.umbrella_rounded, 'Lost and found', shelf == 0 ? 'The shelf is empty' : '${Fmt.plural(shelf, 'thing')} on the shelf', () => context.openLink(const AppLink(LinkKind.found))),
-      door(Icons.directions_bus_rounded, 'Buses', bus.line, () => context.openLink(desk(LinkKind.trip, 'bus', const {Role.student, Role.transport}))),
+      door(Icons.directions_bus_rounded, 'Buses', bus.line, () => context.openLink(const AppLink(LinkKind.trip))),
       door(Icons.local_library_rounded, University.library, '${Fmt.plural(free, 'seat')} free', () => context.openLink(desk(LinkKind.loan, 'library', const {Role.student, Role.librarian}))),
       door(Icons.sos_rounded, 'Get help', 'Security comes to where you are', () => context.openLink(const AppLink(LinkKind.sos))),
       door(Icons.tune_rounded, 'Settings', 'Theme, motion and time of day', () => context.openLink(const AppLink(LinkKind.settings)), last: true),

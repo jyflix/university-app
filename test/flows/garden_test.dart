@@ -2,6 +2,7 @@ import 'package:campus/app/app.dart';
 import 'package:campus/core/core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/journey.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
@@ -79,6 +80,28 @@ void main() {
     expect(session.signedIn, isTrue);
     expect(hint, findsNothing);
   });
+
+  for (final calm in [false, true]) {
+    testWidgets('whoever takes the phone finds nothing of the one before${calm ? ', also without motion' : ''}', (tester) async {
+      final j = await Journey.begin(tester, Role.guardian, before: (c) => c.outpass.consent('op-2'));
+      j.session.calm = calm;
+      await j.wait();
+      tester.element(find.byType(BloomNavBar)).openLink(const AppLink(LinkKind.outpass, 'op-2'));
+      await j.wait();
+      j.sees('Open as warden');
+      final page = find.byType(OutpassSlip).evaluate().first;
+      await j.tap('Open as warden', then: 0);
+      while (j.session.role == Role.guardian) {
+        // Somebody impatient presses the back button on the way.
+        await tester.binding.handlePopRoute();
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      await tester.pump();
+      expect(page.mounted, isFalse, reason: 'a page that slides out slowly would speak to the wrong person');
+      await j.wait(2000);
+      j.sees('Ira asks to go out');
+    });
+  }
 
   testWidgets('without motion everything is there at once', (tester) async {
     final session = await _open(tester, calm: true);

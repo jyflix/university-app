@@ -1,24 +1,96 @@
 import 'dart:math' as math;
 
 import '../../../core/core.dart';
+import '../../shared/blackboard/drawing.dart';
 import '../ask/ask_page.dart';
+import '../blackboard/blackboard_page.dart';
 import '../hall/hall_palette.dart';
+import '../word/word_form.dart';
 import 'pick_page.dart';
 
-/// Two things to do with a class in the room: put someone in the spotlight,
-/// or ask everybody at once.
+/// What to do with a class in the room: put someone in the spotlight, ask
+/// everybody at once, draw on the board and keep it for them, or tell them
+/// something.
 class ToolTiles extends StatelessWidget {
   const ToolTiles({super.key, required this.section});
   final String section;
 
   @override
-  Widget build(BuildContext context) => IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(child: _Tile('Pick someone', painter: (look, time) => _SpotPainter(look, time), onTap: () => context.push(PickPage(section)))),
-        const SizedBox(width: 12),
-        Expanded(child: _Tile('Ask the class', painter: (look, time) => _BarsPainter(look, time), onTap: () => context.push(AskPage(section: section)))),
-        ]),
-      );
+  Widget build(BuildContext context) => Column(children: [
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: _Tile('Pick someone', painter: _SpotPainter.new, onTap: () => context.push(PickPage(section)))),
+            const SizedBox(width: 12),
+            Expanded(child: _Tile('Ask the class', painter: _BarsPainter.new, onTap: () => context.push(AskPage(section: section)))),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        _BoardTile(section),
+        const SizedBox(height: 4),
+        Builder(
+          builder: (row) => CampusRow(
+            leading: const GlyphDisc(Icons.campaign_rounded),
+            title: 'A word to $section',
+            sub: 'It lands in every inbox of the class',
+            trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
+            onTap: () => openClassWord(row, section),
+            rule: false,
+          ),
+        ),
+      ]);
+}
+
+/// The board of the class that is on or was the last, with what was kept of it.
+class _BoardTile extends StatelessWidget {
+  const _BoardTile(this.section);
+  final String section;
+
+  /// Least height of the tile, and the height of the drawing on it.
+  static const _high = 126.0, _picture = 112.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = context.watchNow();
+    final s = context.watch<TimetableStore>().teacherLast(context.me.id, section, now);
+    if (s == null) return const SizedBox.shrink();
+    final boards = context.watch<BlackboardStore>();
+    final kept = boards.forSession(s.id);
+    final shown = kept ?? boards.forSection(section).where((b) => b.$2.course == s.course).firstOrNull?.$1;
+    final look = BoardLook.of(context);
+    return Press(
+      onTap: () => context.push(BlackboardPage(s.id)),
+      give: .98,
+      child: ClipPath(
+        clipper: ShapeBorderClipper(shape: Corners.soft(22)),
+        child: CustomPaint(
+          painter: SlatePainter(look),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _high, minWidth: double.infinity),
+            child: Stack(alignment: Alignment.bottomLeft, children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(15, 13, shown == null ? 15 : _picture * Blackboard.wide / Blackboard.high + 24, 13),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  FittedBox(fit: BoxFit.scaleDown, child: Text('Blackboard', style: T.lead.weight(680).tint(HallPalette.chalk))),
+                  const SizedBox(height: 2),
+                  Text(kept == null ? 'Draw once, all of $section have it' : 'Kept from ${Fmt.dayIn(s.start, now)}', style: T.small.tint(HallPalette.chalk.withValues(alpha: .86))),
+                ]),
+              ),
+              if (shown != null)
+                Positioned(
+                  right: 14,
+                  bottom: (_high - _picture) / 2,
+                  height: _picture,
+                  child: AspectRatio(
+                    aspectRatio: Blackboard.wide / Blackboard.high,
+                    child: Opacity(opacity: kept == null ? .5 : 1, child: RepaintBoundary(child: CustomPaint(painter: SmallDrawing(shown)))),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Tile extends StatelessWidget {

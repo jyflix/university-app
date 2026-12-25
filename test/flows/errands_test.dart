@@ -1,10 +1,14 @@
 import 'package:campus/core/core.dart';
+import 'package:campus/features/shared/places/places.dart';
 import 'package:campus/features/student/errands/errands.dart';
 import 'package:campus/features/student/errands/papers/held_paper.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+
+/// The library, the bus and the registrar, as the app opens them for Ira.
+Widget? _page(BuildContext context, AppLink link) => errandsPage(context, link) ?? placesPage(context, link);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -22,9 +26,9 @@ void main() {
       calm: calm,
       onLink: (context, to) {
         followed.add(to);
-        if (errandsPage(context, to) case final page?) Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+        if (_page(context, to) case final page?) Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
       },
-      child: Builder(builder: (context) => errandsPage(context, link)!),
+      child: Builder(builder: (context) => _page(context, link)!),
     ));
     await settle(tester);
     return (campus: t.campus, followed: followed);
@@ -172,7 +176,7 @@ void main() {
       expect(tester.takeException(), isNull);
     }
     expect(stops, greaterThan(2));
-    expect(find.textContaining('has finished'), findsWidgets);
+    expect(find.textContaining('is at the last stop'), findsWidgets);
     expect(find.text('I am on this bus'), findsNothing);
   });
 

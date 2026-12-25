@@ -1,5 +1,4 @@
 import '../../../core/core.dart';
-import '../house/house_look.dart';
 import 'roll_call.dart';
 
 /// Roll call as a list, for those who would rather not sweep over windows.
@@ -23,7 +22,7 @@ class RoundList extends StatelessWidget {
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: Gap.page),
               sliver: SliverList.list(children: [
-                SectionHead(floorName(f), top: f == 1 ? 6 : Gap.section),
+                SectionHead(HostelStore.floorName(f), top: f == 1 ? 6 : Gap.section),
                 for (final p in people) if (p.room!.startsWith('$f')) _Name(p),
               ]),
             ),

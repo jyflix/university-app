@@ -1,7 +1,7 @@
 import '../../../core/core.dart';
 
-/// A word to everyone in the house. Students, their guardians, the gate and
-/// the warden read it. Closes with true once it is out.
+/// A word to everyone in the house, or to one floor of it. Students, their
+/// guardians, the gate and the warden read it. Closes with true once it is out.
 class WordForm extends StatefulWidget {
   const WordForm({super.key});
 
@@ -21,6 +21,9 @@ class _WordFormState extends State<WordForm> {
   final _title = TextEditingController();
   final _body = TextEditingController();
   Set<Role>? _to;
+
+  /// 0 is the whole house.
+  int? _floor;
 
   static const _both = {Role.student, Role.guardian}, _house = {Role.student};
 
@@ -44,12 +47,12 @@ class _WordFormState extends State<WordForm> {
         paper: Paper.white,
         form: 'Notice',
         issuer: '${University.hostel}, ${context.me.styled}',
-        send: 'Tell the house',
+        send: (_floor ?? 0) == 0 ? 'Tell the house' : 'Tell the ${Fmt.inside(HostelStore.floorName(_floor!))}',
         onSend: (context) {
-          context.campus.board.post(title: _title.text.trim(), body: _body.text.trim(), byId: context.me.id, kind: NoticeKind.hostel, audience: {..._to!, Role.warden, Role.security});
+          context.campus.board.post(title: _title.text.trim(), body: _body.text.trim(), byId: context.me.id, kind: NoticeKind.hostel, floor: _floor == 0 ? null : _floor, audience: {..._to!, Role.warden, Role.security});
           Navigator.of(context).pop(true);
         },
-        ready: (context) => Text('It lands in every inbox at once and on the board by the door.', style: T.body.size(16.5).tint(context.hues.inkSoft)),
+        ready: (context) => Text(_floor == 0 ? 'It lands in every inbox at once and on the board by the door.' : 'It lands in the inboxes of that floor. The others do not see it.', style: T.body.size(16.5).tint(context.hues.inkSoft)),
         steps: [
           SlipStep(
             label: 'In one line',
@@ -67,6 +70,13 @@ class _WordFormState extends State<WordForm> {
             question: 'What should they do about it?',
             value: _text(_body),
             ask: (_) => CampusField(label: 'Text', controller: _body, hint: 'When, where, and for how long', lines: 3, maxLength: 320, onChanged: (_) => setState(() {})),
+          ),
+          SlipStep(
+            label: 'Where',
+            question: 'Whom does it concern?',
+            auto: true,
+            value: switch (_floor) { null => null, 0 => 'The whole house', final f => HostelStore.floorName(f) },
+            ask: (_) => ChoiceWrap(options: {0: 'The whole house', for (var f = 1; f <= HostelStore.floors; f++) f: HostelStore.floorName(f)}, isOn: (f) => f == _floor, onTap: (f) => setState(() => _floor = f)),
           ),
           SlipStep(
             label: 'For',

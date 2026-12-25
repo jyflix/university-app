@@ -11,6 +11,7 @@ List<String> quickReplies({required Person me, required Person other, required C
   if (question && about(['class', 'slot'])) return const ['Yes, send me the slot', 'Which section is it?', 'Not this week, sorry'];
   if (question && about(['call'])) return const ['Yes, call now', 'I will call myself', 'Wait ten minutes'];
   if (about(['book', 'renew', 'due soon'])) return const ['I will bring it back today', 'Can I renew it once?', 'It is in my bag'];
+  if (about(['my daily limit', 'my canteen wallet'])) return const ['I will do it now', 'What is it for?', 'Let us talk tonight'];
   if (about(['fee', 'payment', 'pay it'])) return const ['I will pay it today', 'Two parts would help', 'Send me the bill again'];
   if (about(['by two', 'within the hour', 'on it'])) return const ['Good, thank you', 'Knock first', 'Tell me when it is done'];
   if (about(['come by', 'at four'])) return const ['I will be there', 'Can it be tomorrow?', 'Thank you'];
@@ -27,8 +28,8 @@ List<String> quickReplies({required Person me, required Person other, required C
   }
   return switch (me.role) {
     Role.student => const ['Thank you', 'Okay, I will', 'One more question'],
-    Role.guardian => const ['Thank you for telling me', 'How is the attendance?', 'I will talk to them'],
-    Role.teacher => const ['Good', 'Show me in the next class', 'Send it in writing'],
+    Role.guardian when other.role == Role.teacher => const ['Thank you for telling me', 'How is the attendance?', 'I will talk to them'],
+    Role.teacher when other.role == Role.student => const ['Good', 'Show me in the next class', 'Send it in writing'],
     _ => const ['Noted', 'Thank you', 'I will let you know'],
   };
 }

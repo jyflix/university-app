@@ -137,62 +137,93 @@ class _SlipPainter extends CustomPainter {
   final double lift;
   final bool lines;
 
+  static const _shade = Color(0xFF1C1030);
+
   @override
   void paint(Canvas canvas, Size size) {
     final path = slipPath(size, top: top, bottom: bottom);
-    if (lift > 0) {
-      canvas
-        ..drawPath(
-            path.shift(Offset(0, 7 * lift)),
-            Paint()
-              ..color = const Color(0xFF1C1030).withValues(alpha: .11)
-              ..maskFilter = MaskFilter.blur(BlurStyle.normal, 9 * lift))
-        ..drawPath(
-            path.shift(const Offset(0, 1)),
-            Paint()
-              ..color = const Color(0xFF1C1030).withValues(alpha: .13)
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2));
-    }
+    if (lift > 0) _shadows(canvas, size);
     canvas
       ..drawPath(path, Paint()..color = color)
       ..save()
       ..clipPath(path);
 
-    // Paper is never perfectly even: a few fibres and a warmer lower half.
+    // Paper is never perfectly even: a few fibres, some dark and some light.
+    final dark = Path(), light = Path();
+    final d = Dice(size.width.round() * 3 + size.height.round());
+    final n = (size.width * size.height / 2600).clamp(8, 70).round();
+    for (var i = 0; i < n; i++) {
+      final x = d.unit() * size.width, y = d.unit() * size.height;
+      final a = d.unit() * math.pi;
+      final len = 3 + d.unit() * 7;
+      (i.isEven ? dark : light)
+        ..moveTo(x, y)
+        ..relativeLineTo(math.cos(a) * len, math.sin(a) * len);
+    }
     final fibre = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = .7
       ..strokeCap = StrokeCap.round;
-    final d = Dice(size.width.round() * 3 + size.height.round());
-    final n = (size.width * size.height / 2600).clamp(8, 70).round();
-    for (var i = 0; i < n; i++) {
-      final o = Offset(d.unit() * size.width, d.unit() * size.height);
-      final a = d.unit() * math.pi;
-      final len = 3 + d.unit() * 7;
-      fibre.color = (i.isEven ? const Color(0xFF3A2416) : const Color(0xFFFFFFFF)).withValues(alpha: i.isEven ? .05 : .28);
-      canvas.drawLine(o, o + Offset(math.cos(a), math.sin(a)) * len, fibre);
-    }
+    canvas
+      ..drawPath(dark, fibre..color = const Color(0xFF3A2416).withValues(alpha: .05))
+      ..drawPath(light, fibre..color = const Color(0xFFFFFFFF).withValues(alpha: .28));
     if (lines) {
-      final rule = Paint()
-        ..color = const Color(0xFF3B2B6B).withValues(alpha: .1)
-        ..strokeWidth = 1;
+      final rules = Path();
       for (var y = 34.0; y < size.height; y += 24) {
-        canvas.drawLine(Offset(0, y), Offset(size.width, y), rule);
+        rules
+          ..moveTo(0, y)
+          ..relativeLineTo(size.width, 0);
       }
+      canvas.drawPath(
+          rules,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..color = const Color(0xFF3B2B6B).withValues(alpha: .1)
+            ..strokeWidth = 1);
     }
     if (bottom == SlipEdge.cut) _perforation(canvas, size.width, size.height);
     if (top == SlipEdge.cut) _perforation(canvas, size.width, 0);
     canvas.restore();
   }
 
+  /// A wide soft one, and a close one where the paper touches the desk. Both
+  /// are those of plain sheets: to blur one takes no time at all, while the
+  /// real outline would be blurred anew on every frame of whatever moves on the
+  /// same screen.
+  void _shadows(Canvas canvas, Size size) {
+    const corner = 5.0, notch = 8.0;
+    final w = size.width, h = size.height;
+    final first = top == SlipEdge.cut, last = bottom == SlipEdge.cut;
+    final close = Paint()
+      ..color = _shade.withValues(alpha: .13)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2);
+    // Between the teeth of a torn edge there is nothing to cast one.
+    double less(SlipEdge edge, {double cut = 0, double teeth = 2.5}) => switch (edge) { SlipEdge.plain => 0, SlipEdge.cut => cut, SlipEdge.zigzag => teeth };
+    canvas
+      ..drawRRect(
+          RRect.fromLTRBR(0, 7 * lift + less(top), w, h + 7 * lift - less(bottom), Radius.circular(first || last ? notch * 1.4 : corner)),
+          Paint()
+            ..color = _shade.withValues(alpha: .11)
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, 9 * lift))
+      ..drawRRect(RRect.fromLTRBR(0, 1 + less(top, cut: notch, teeth: 3.5), w, 1 + h - less(bottom, cut: notch, teeth: 3.5), Radius.circular(first && last ? 0 : corner)), close);
+    // The corners that are cut out stay free.
+    if (first || last) canvas.drawRect(Rect.fromLTRB(notch, first ? 1 : h / 2, w - notch, last ? 1 + h : h / 2), close);
+  }
+
   void _perforation(Canvas canvas, double w, double y) {
-    final dash = Paint()
-      ..color = const Color(0xFF241C30).withValues(alpha: .34)
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round;
+    final dashes = Path();
     for (var x = 14.0; x < w - 12; x += 8) {
-      canvas.drawLine(Offset(x, y), Offset(x + 3.4, y), dash);
+      dashes
+        ..moveTo(x, y)
+        ..relativeLineTo(3.4, 0);
     }
+    canvas.drawPath(
+        dashes,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = const Color(0xFF241C30).withValues(alpha: .34)
+          ..strokeWidth = 1.6
+          ..strokeCap = StrokeCap.round);
   }
 
   @override

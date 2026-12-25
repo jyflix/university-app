@@ -93,6 +93,10 @@ class CanteenStore extends CampusStore {
   final List<Order> orders = [];
   int _token = 0;
 
+  /// What somebody has put on a tray and not ordered yet. It waits there while
+  /// they look at something else.
+  final Map<String, Map<String, int>> trays = {};
+
   /// Who said whether they eat in the hostel mess, per meal.
   final Map<Meal, Map<String, bool>> _coming = {for (final m in Meal.values) m: {}};
   final Map<Meal, int> _baseCount = {};
@@ -129,15 +133,37 @@ class CanteenStore extends CampusStore {
     return [for (final e in sold.entries) (dish(e.key), e.value)]..sort((a, b) => b.$2.compareTo(a.$2));
   }
 
+  /// Until then nobody orders from a phone, so that the kitchen can catch up.
+  DateTime? pausedUntil;
+  bool get paused => pausedUntil?.isAfter(now) ?? false;
+
+  /// Turns the sign for [minutes], or for as many more.
+  void pause(int minutes) {
+    pausedUntil = (paused ? pausedUntil! : now).add(Duration(minutes: minutes));
+    commit();
+  }
+
+  /// Turns it back. Whoever still has something on their tray hears it.
+  void reopen() {
+    if (pausedUntil == null) return;
+    pausedUntil = null;
+    for (final e in trays.entries) {
+      if (e.value.isEmpty) continue;
+      campus.inbox.send(to: e.key, glyph: InboxGlyph.food, title: 'The kitchen takes orders again', body: 'Your tray is as you left it.', link: const AppLink(LinkKind.order));
+    }
+    commit();
+  }
+
   /// Minutes until a new order would be ready.
   int get waitMinutes => 4 + withStatus(OrderStatus.placed).length * 2 + withStatus(OrderStatus.cooking).length;
 
   int priceOf(Map<String, int> lines) => lines.entries.fold(0, (s, e) => s + dish(e.key).price * e.value);
 
-  /// Places an order and pays from the wallet. Returns null when a dish has run
-  /// out, or when the wallet refuses: too little money, or over the daily limit.
+  /// Places an order and pays from the wallet. Returns null while orders are
+  /// paused, when a dish has run out, or when the wallet refuses: too little
+  /// money, or over the daily limit.
   Order? place(String personId, Map<String, int> lines, {String note = ''}) {
-    if (lines.isEmpty || lines.entries.any((e) => e.value > dish(e.key).stock)) return null;
+    if (paused || lines.isEmpty || lines.entries.any((e) => e.value > dish(e.key).stock)) return null;
     return campus.wallet.pay(personId, priceOf(lines), 'Annapurna Canteen') ? _add(personId, lines, note, cash: false) : null;
   }
 
@@ -154,6 +180,7 @@ class CanteenStore extends CampusStore {
 
   @override
   void turned(Duration by) {
+    pausedUntil = pausedUntil?.add(by);
     for (final o in rail) {
       o
         ..placedAt = o.placedAt.add(by)
@@ -315,6 +342,8 @@ class CanteenStore extends CampusStore {
       ..clear()
       ..addAll(_menu());
     orders.clear();
+    trays.clear();
+    pausedUntil = null;
     _token = 0;
     final people = campus.people.students.where((p) => p.id != Cast.student).toList();
     final d = Dice(29);
@@ -357,6 +386,7 @@ class CanteenStore extends CampusStore {
   @override
   Json toJson() => {
         'token': _token,
+        'rests': toMs(pausedUntil),
         'menu': {for (final d in menu) d.id: [d.price, d.stock]},
         'coming': {for (final e in _coming.entries) e.key.name: e.value},
         'base': {for (final e in _baseCount.entries) e.key.name: e.value},
@@ -385,6 +415,7 @@ class CanteenStore extends CampusStore {
   @override
   void fromJson(Json json) {
     _token = json['token'] as int;
+    pausedUntil = fromMs(json['rests']);
     menu
       ..clear()
       ..addAll(_menu());

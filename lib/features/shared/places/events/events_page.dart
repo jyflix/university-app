@@ -1,7 +1,16 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
+import '../notices/notice_sheet.dart';
+import 'event_form.dart';
 import 'poster.dart';
+
+/// Opens the form for a poster, and the poster once it hangs.
+Future<void> putUpPoster(BuildContext sheet) async {
+  final page = Navigator.of(sheet).context;
+  final id = await sheet.pushPaper<String>(const EventForm(), paper: Paper.lilac);
+  if (id != null && page.mounted) page.openLink(AppLink(LinkKind.event, id));
+}
 
 /// Everything that is on, as posters to flick through.
 class EventsPage extends StatefulWidget {
@@ -37,8 +46,9 @@ class _EventsPageState extends State<EventsPage> {
     final events = context.watch<BoardStore>().upcoming;
     final now = context.watchNow();
     final h = context.hues;
+    final footer = mayPin.contains(context.me.role) ? Builder(builder: (button) => CampusButton('Put up a poster', icon: Icons.local_activity_rounded, onTap: () => putUpPoster(button))) : null;
     if (events.isEmpty) {
-      return const CampusPage(title: 'What is on', children: [EmptyState(title: 'No posters up', line: 'Clubs and departments put theirs here. Check again tomorrow.')]);
+      return CampusPage(title: 'What is on', footer: footer, children: const [EmptyState(title: 'No posters up', line: 'Clubs and departments put theirs here. Check again tomorrow.')]);
     }
     final size = MediaQuery.sizeOf(context);
     final wide = math.min(size.width * .74, (size.height * .56) * .75);
@@ -46,6 +56,7 @@ class _EventsPageState extends State<EventsPage> {
     final e = events[_at.clamp(0, events.length - 1)];
     return CampusPage(
       title: 'What is on',
+      footer: footer,
       slivers: [
         SliverToBoxAdapter(
           child: Padding(

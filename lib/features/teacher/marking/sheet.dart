@@ -22,7 +22,7 @@ class WorkSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = context.watchNow();
-    final late = submission.at.isAfter(assignment.due);
+    final late = assignment.lateAt(submission.at);
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
       child: Slip(
@@ -37,7 +37,7 @@ class WorkSheet extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(person.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.lead.size(18).weight(720).tint(Hues.slipInk)),
                 const SizedBox(height: 1),
-                Text(late ? 'Late, ${Fmt.ago(submission.at, now)}' : 'In ${Fmt.ago(submission.at, now)}', style: T.small.weight(540).tint(late ? redPen : Hues.slipInkSoft)),
+                Text('In ${Fmt.ago(submission.at, now)}${late == null ? '' : ', $late'}', style: T.small.weight(540).tint(late == null ? Hues.slipInkSoft : redPen)),
               ]),
             ),
             const SizedBox(width: 8),

@@ -45,7 +45,7 @@ class _LivingHomeState extends State<LivingHome> {
     final now = context.watchNow();
     final look = lookAtRoom(context, now);
     final news = newsOf(context, now);
-    final ink = RoomLight(look.hour, dark: look.dark, lamp: _lamp ? 1 : 0).ink;
+    final ink = RoomLight(look.hour, dark: look.dark, lamp: _lamp && look.power ? 1 : 0).ink;
     final headline = SceneTitle(news.line, above: 'Room ${context.me.room}', below: news.below, ink: ink, oneLine: true);
     final plan = RoomPlan(Size(MediaQuery.sizeOf(context).width, SceneHome.heightOf(context, height: _height, headline: headline)), MediaQuery.paddingOf(context).top);
     return Stack(children: [
@@ -60,7 +60,7 @@ class _LivingHomeState extends State<LivingHome> {
           tween: Tween(end: SceneTitle.clearOf(context, headline)),
           duration: context.motion(Moves.brisk),
           curve: Moves.ease,
-          builder: (context, clear, _) => RoomScene(key: _room, look: look, clear: clear, lamp: _lamp, onLamp: (on) => setState(() => _lamp = on), onOpen: _open),
+          builder: (context, clear, _) => RoomScene(key: _room, look: look, clear: clear, lamp: _lamp && look.power, onLamp: (on) => setState(() => _lamp = on), onOpen: _open),
         ),
         headline: headline,
         children: _below,

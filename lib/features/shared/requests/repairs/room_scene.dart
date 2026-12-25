@@ -28,7 +28,7 @@ class RepairRoom extends StatelessWidget {
       JobKind.network => (size.width * .5 + 34 * u, floor - 26 * u, .8),
       JobKind.furniture => (size.width * .5 - 34 * u, floor + 11, .7),
       JobKind.cleaning => (size.width - 110 * u, floor, .8),
-      JobKind.other => (size.width - 58 * u, floor - 2, 1.02),
+      _ => (size.width - 58 * u, floor - 2, 1.02),
     };
     final k = u * scale;
     return Rect.fromLTWH(left, base - 100 * k, kind.wide * k, 100 * k);

@@ -1,3 +1,5 @@
+import 'dart:ui' show PictureRecorder;
+
 import 'package:campus/core/core.dart';
 import 'package:campus/features/accounts/accounts_module.dart';
 import 'package:campus/features/accounts/bills/bill_form.dart';
@@ -13,6 +15,7 @@ import 'package:campus/features/health/medicines/medicines_page.dart';
 import 'package:campus/features/health/medicines/restock_page.dart';
 import 'package:campus/features/health/queue/queue_page.dart';
 import 'package:campus/features/health/room/room_scene.dart';
+import 'package:campus/features/health/room/token_paper.dart';
 import 'package:campus/features/health/visit/note_form.dart';
 import 'package:campus/features/health/visit/rest_moons.dart';
 import 'package:campus/features/health/visit/thermometer.dart';
@@ -216,6 +219,14 @@ void main() {
       expect(find.text('Token 8'), findsOneWidget);
       await say(tester, 'Call Neel in', ms: 6000);
       expect(find.text('Neel is in'), findsWidgets);
+    });
+
+    test('a token paper can be painted by the one who sits and by the one who comes in', () {
+      final box = TokenBox(), canvas = Canvas(PictureRecorder());
+      final waits = box.of(7, next: false);
+      box.of(7, next: true)(canvas);
+      waits(canvas);
+      box.dispose();
     });
 
     testWidgets('a note with rest reaches everyone it says', (tester) async {

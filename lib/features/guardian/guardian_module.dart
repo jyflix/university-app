@@ -6,6 +6,7 @@ import 'money/bill_page.dart';
 import 'money/money_page.dart';
 import 'passes/pass_page.dart';
 import 'records/doctor_page.dart';
+import 'records/marked_page.dart';
 import 'records/missed_page.dart';
 import 'records/results_page.dart';
 
@@ -33,12 +34,13 @@ final guardianModule = RoleModule(
     AppLink(kind: LinkKind.outpass) => const PassList(),
     AppLink(kind: LinkKind.invoice, :final id?) => BillPage(id),
     AppLink(kind: LinkKind.invoice) => const BillList(),
-    AppLink(kind: LinkKind.wallet) => const WalletPage(),
+    AppLink(kind: LinkKind.wallet) => WalletPage(limit: link == WalletStore.limit),
     AppLink(kind: LinkKind.register, :final id?) => MissedPage(id),
     AppLink(kind: LinkKind.register) => const AttendancePage(),
     AppLink(kind: LinkKind.visit, :final id?) => DoctorPage(id),
     AppLink(kind: LinkKind.visit) => const DoctorList(),
     AppLink(kind: LinkKind.result, :final id) => ResultsPage(termId: id),
+    AppLink(kind: LinkKind.work, :final id?) => MarkedPage(id),
     _ => null,
   },
   deeds: [

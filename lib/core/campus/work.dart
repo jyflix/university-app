@@ -1,3 +1,4 @@
+import '../fmt.dart';
 import 'inbox.dart';
 import 'link.dart';
 import 'people.dart';
@@ -22,6 +23,16 @@ class Assignment {
   final DateTime due;
   final int points;
   final DateTime postedAt;
+
+  /// Late work is taken for another week.
+  DateTime get shut => dayPlus(due, 7, due.hour * 60 + due.minute);
+
+  /// `2 days late`, `3 h late`. Null for anything that is in time.
+  String? lateAt(DateTime at) {
+    if (!at.isAfter(due)) return null;
+    final by = at.difference(due);
+    return '${by.inHours < 24 ? Fmt.span(by.inMinutes < 1 ? const Duration(minutes: 1) : by) : Fmt.plural(by.inDays, 'day')} late';
+  }
 }
 
 class Submission {
@@ -45,7 +56,8 @@ class Submission {
   bool get marked => score != null;
 }
 
-enum WorkState { open, submitted, marked, missed }
+/// Late work can still be handed in, missed work cannot.
+enum WorkState { open, late, submitted, marked, missed }
 
 class WorkStore extends CampusStore {
   @override
@@ -63,6 +75,12 @@ class WorkStore extends CampusStore {
       [for (final a in all) if (campus.timetable.course(a.code).teacherId == teacherId) a]
         ..sort((a, b) => b.due.compareTo(a.due));
 
+  /// What somebody still has to hand in, by the day it is due. Late work comes
+  /// first.
+  List<Assignment> toHandIn(Person p) => [
+        for (final a in forSection(p.section!)) if (stateOf(a, p.id) case WorkState.open || WorkState.late) a,
+      ];
+
   Submission? submission(String assignmentId, String studentId) {
     for (final s in _subs) {
       if (s.assignmentId == assignmentId && s.studentId == studentId) return s;
@@ -79,7 +97,7 @@ class WorkStore extends CampusStore {
   WorkState stateOf(Assignment a, String studentId) {
     final s = submission(a.id, studentId);
     if (s != null) return s.marked ? WorkState.marked : WorkState.submitted;
-    return a.due.isBefore(now) ? WorkState.missed : WorkState.open;
+    return a.shut.isBefore(now) ? WorkState.missed : (a.due.isBefore(now) ? WorkState.late : WorkState.open);
   }
 
   Assignment post({
@@ -106,7 +124,7 @@ class WorkStore extends CampusStore {
         to: Cast.student,
         glyph: InboxGlyph.work,
         title: 'New work in ${campus.timetable.course(code).name}',
-        body: title,
+        body: '$title. Due ${Fmt.dayTimeIn(due, now)}.',
         link: AppLink(LinkKind.work, a.id),
       );
     }
@@ -115,28 +133,32 @@ class WorkStore extends CampusStore {
   }
 
   void submit(String assignmentId, String studentId, {required String fileName, String note = ''}) {
-    if (submission(assignmentId, studentId) != null) return;
     final a = byId(assignmentId);
+    if (submission(assignmentId, studentId) != null || a.shut.isBefore(now)) return;
     _subs.add(Submission(assignmentId: assignmentId, studentId: studentId, at: now, fileName: fileName, note: note));
+    final late = a.lateAt(now);
     campus.inbox.send(
       to: campus.timetable.course(a.code).teacherId,
       glyph: InboxGlyph.work,
-      title: '${campus.people.byId(studentId).name} handed in ${a.title}',
-      body: fileName,
+      title: _handedIn(a, studentId),
+      body: late == null ? fileName : '${late[0].toUpperCase()}${late.substring(1)}. $fileName',
       link: AppLink(LinkKind.work, a.id),
     );
     commit();
   }
 
+  String _handedIn(Assignment a, String studentId) => '${campus.people.byId(studentId).name} handed in ${a.title}';
+
   /// Takes work back while it is unmarked and before the deadline.
   void withdraw(String assignmentId, String studentId) {
     _subs.removeWhere((s) => s.assignmentId == assignmentId && s.studentId == studentId && !s.marked);
+    campus.inbox.forget(AppLink(LinkKind.work, assignmentId), title: _handedIn(byId(assignmentId), studentId));
     commit();
   }
 
   void grade(String assignmentId, String studentId, {required int score, String? feedback}) {
     final s = submission(assignmentId, studentId);
-    if (s == null) return;
+    if (s == null || s.score == score && s.feedback == feedback) return;
     s
       ..score = score
       ..feedback = feedback;

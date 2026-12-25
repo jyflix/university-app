@@ -59,13 +59,22 @@ class _FilePageState extends State<FilePage> {
 
   void _moveOn(Applicant a) {
     setState(() => _learned = true);
+    if (a.atRegistrar) {
+      context.push(OfferPage(a.id));
+      return;
+    }
     if (a.holds(context.campus.clock.now) != null) return _goTo(a.stage == Stage.verified ? FileSpot.interview : FileSpot.papers);
     if (a.stage == Stage.verified) {
       context.push(OfferPage(a.id));
       return;
     }
     _top();
-    if (context.campus.admissions.advance(a.id)) say(context, a.movedOn, icon: a.stage == Stage.enrolled ? Icons.local_florist_rounded : Icons.arrow_upward_rounded, paper: Paper.buff);
+    final store = context.campus.admissions;
+    if (store.advance(a.id)) {
+      say(context, a.movedOn, icon: a.stage == Stage.enrolled ? Icons.local_florist_rounded : Icons.arrow_upward_rounded, paper: Paper.buff);
+    } else if (store.blocker(a) case final why?) {
+      say(context, why, icon: Icons.priority_high_rounded, paper: Paper.buff);
+    }
   }
 
   void _set(Applicant a, String paper, bool received) {
@@ -89,7 +98,16 @@ class _FilePageState extends State<FilePage> {
   }
 
   Future<void> _withdraw(Applicant a) async {
-    if (!await confirm(context, title: 'Close ${a.first}’s file?', line: 'Do this when they no longer want a place. The plant leaves the greenhouse. The file stays in the drawer, but this cannot be undone.', yes: 'Withdraw it', no: 'Keep it')) return;
+    final offered = a.stage == Stage.offered;
+    if (!await confirm(
+      context,
+      title: offered ? 'Did ${a.first} decline?' : 'Close ${a.first}’s file?',
+      line: '${offered ? 'Their seat is free for someone else.' : 'Do this when they no longer want a place.'} The plant leaves the greenhouse. The file stays in the drawer, but this cannot be undone.',
+      yes: offered ? 'Close the file' : 'Withdraw it',
+      no: 'Keep it',
+    )) {
+      return;
+    }
     if (!mounted) return;
     context.campus.admissions.withdraw(a.id);
     Buzz.thud(context);
@@ -111,7 +129,7 @@ class _FilePageState extends State<FilePage> {
       picture: 214,
       edge: SceneEdge.flat,
       controller: _scroll,
-      headline: SceneTitle(a.name, above: programme.name, below: flower ? 'Enrolled. ${programme.seats - store.filled(programme.id)} seats left after them.' : a.line(now), ink: light.sky.ink),
+      headline: SceneTitle(a.name, above: programme.name, below: flower ? 'Enrolled. ${Fmt.plural(store.left(programme.id), 'seat')} left after them.' : a.line(now), ink: light.sky.ink),
       scene: (context, clear) => PottingScene(
         key: _scene,
         a: a,
@@ -133,12 +151,12 @@ class _FilePageState extends State<FilePage> {
         ]),
         const SizedBox(height: 26),
         KeyedSubtree(key: _papers, child: ApplicantFolder(a, onSet: (paper, received) => _set(a, paper, received))),
-        if (a.stage.index >= Stage.offered.index) ...[
+        if (a.stage.index >= Stage.offered.index || a.atRegistrar) ...[
           const SizedBox(height: 14),
           CampusRow(
-            leading: const GoldSeal(size: 40, ribbons: false),
+            leading: a.atRegistrar ? FaceAvatar.of(context.campus.people.persona(Role.admin), size: 40) : const GoldSeal(size: 40, ribbons: false),
             title: 'The offer letter',
-            sub: 'Signed, sealed and sent. Read it again.',
+            sub: a.atRegistrar ? 'Signed. ${context.campus.people.persona(Role.admin).first} puts the seal on it.' : 'Signed, sealed and sent. Read it again.',
             trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
             rule: false,
             onTap: () => context.push(OfferPage(a.id)),
@@ -149,7 +167,7 @@ class _FilePageState extends State<FilePage> {
         if (!a.withdrawn && !flower) ...[
           const SizedBox(height: 30),
           if (a.stage.index > 0) CampusButton('Step back to ${Stage.values[a.stage.index - 1].growth.toLowerCase()}', tone: Tone.ghost, icon: Icons.undo_rounded, onTap: () => _back(a)),
-          CampusButton('Withdraw the application', tone: Tone.ghost, icon: Icons.folder_off_rounded, onTap: () => _withdraw(a)),
+          CampusButton(a.stage == Stage.offered ? '${a.first} declined the offer' : 'Withdraw the application', tone: Tone.ghost, icon: Icons.folder_off_rounded, onTap: () => _withdraw(a)),
         ],
       ],
     );
@@ -159,6 +177,7 @@ class _FilePageState extends State<FilePage> {
         child: KeyedSubtree(
           key: ValueKey((a.stage, a.holds(now) == null, a.remindedToday(now))),
           child: switch (a) {
+            _ when a.atRegistrar => Handoff(to: Role.admin, doing: 'to seal the offer', link: AppLink(LinkKind.applicant, a.id)),
             _ when a.holds(now) == null => CampusButton(a.moveOn, icon: a.stage == Stage.verified ? Icons.mail_rounded : Icons.arrow_upward_rounded, onTap: () => _moveOn(a)),
             _ when a.talksLater(now) => CampusButton('We have talked', icon: Icons.forum_rounded, onTap: () => talked(context, a)),
             Applicant(stage: Stage.verified) => CampusButton('Find a time for the interview', icon: Icons.event_rounded, onTap: () => _goTo(FileSpot.interview)),

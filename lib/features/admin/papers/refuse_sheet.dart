@@ -35,10 +35,12 @@ class _ReasonsState extends State<_Reasons> {
   }
 
   void _refuse() {
-    final r = widget.request;
+    final r = widget.request, papers = context.campus.papers;
     final who = context.campus.people.byId(r.studentId);
-    context.campus.papers.decide(r.id, seal: false, reason: _why);
     Navigator.pop(context);
+    // Taken back in the meantime: the page below says so.
+    if (!papers.pending.contains(r)) return;
+    papers.decide(r.id, seal: false, reason: _why);
     say(widget.page, '${who.first} knows why', icon: Icons.reply_rounded);
   }
 

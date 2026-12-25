@@ -1,5 +1,4 @@
 import '../../../core/core.dart';
-import '../classes/rooms.dart';
 
 /// What a leave would do to the timetable, and who could step in.
 class CoverPlan {
@@ -7,29 +6,17 @@ class CoverPlan {
   final Campus campus;
   final Leave leave;
 
-  /// The classes that fall on the days away and have not begun, except those
-  /// that are cancelled already.
-  late final List<ClassSession> classes = [
-    for (final s in _all) if (!s.cancelled && s.start.isAfter(campus.clock.now)) s,
-  ];
-
-  /// The same, whatever became of them.
-  late final List<ClassSession> settled = [for (final s in _all) if (s.change != null) s];
-
-  late final List<ClassSession> _all = [
-    for (var d = leave.from; !d.isAfter(leave.to); d = DateTime(d.year, d.month, d.day + 1))
-      for (final s in campus.timetable.teacherDay(leave.personId, d))
-        if (s.course.teacherId == leave.personId) s,
-  ];
+  /// The classes that would stand open. Once it is granted, those it changed.
+  late final List<ClassSession> classes = campus.leave.classesOf(leave);
 
   /// Why [who] cannot take [s], or null when they can.
   String? conflict(Person who, ClassSession s) {
-    if (onLeave(campus.leave, who, s.date)) return 'on leave';
-    final busy = busyWith(campus.timetable, who.id, s);
+    if (campus.leave.away(who.id, s.date)) return 'on leave';
+    final busy = campus.timetable.clash(who.id, s);
     return busy == null ? null : 'teaches ${busy.slot.section} at ${Fmt.timeShort(busy.start)}';
   }
 
-  bool canTake(Person who, ClassSession s) => conflict(who, s) == null;
+  bool canTake(Person who, ClassSession s) => campus.leave.free(who.id, s);
 
   /// Every teacher, whoever can take most first.
   late final List<Person> teachers = [
@@ -47,24 +34,5 @@ class CoverPlan {
     if (n == classes.length) return classes.length == 1 ? 'Free at that hour' : 'Free for all ${classes.length}';
     final why = [for (final s in classes) ?conflict(p, s)].first;
     return n == 0 ? why[0].toUpperCase() + why.substring(1) : 'Free for $n of ${classes.length}, $why';
-  }
-
-  /// Grants the leave. [coverId] takes what they can; the rest is cancelled.
-  void grant(Person me, String? coverId) {
-    final cover = campus.people.find(coverId);
-    final taken = [for (final s in classes) if (cover != null && canTake(cover, s)) s];
-    for (final s in classes) {
-      if (!taken.contains(s)) campus.timetable.cancel(s);
-    }
-    leave.coverId = taken.isEmpty ? null : coverId;
-    campus.leave.decide(leave.id, approve: true);
-    if (cover != null && taken.isNotEmpty) {
-      final s = taken.first, away = campus.people.byId(leave.personId).styled;
-      campus.chat.send(
-        campus.chat.between(me.id, cover.id).id,
-        me.id,
-        'You stand in for $away: ${s.course.name}, ${s.slot.section}, ${Fmt.date(s.date)} at ${Fmt.time(s.start)} in ${s.room}${taken.length == 1 ? '.' : ', and ${taken.length - 1} more.'}',
-      );
-    }
   }
 }

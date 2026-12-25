@@ -161,6 +161,8 @@ class _Notes extends StatelessWidget {
     JobKind.network: ['New cable.', 'Router restarted.', 'Moved the router.'],
     JobKind.cleaning: ['Swept and washed.', 'Bin emptied.', 'Cobwebs gone.'],
     JobKind.other: ['Oiled.', 'New hinge.', 'Tightened.'],
+    JobKind.bus: ['New one fitted.', 'Filled up.', 'Tightened.'],
+    JobKind.grounds: ['New board.', 'New bulb.', 'Set in cement.'],
   };
 
   @override

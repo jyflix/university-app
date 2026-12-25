@@ -44,13 +44,26 @@ class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMi
     super.dispose();
   }
 
+  bool get _covers => _shown != null && !_small && !_over;
+
   /// Takes a press of the back button while the message covers the screen. It
   /// steps aside for those who answered it and stays for the others.
   bool back() {
-    final e = _shown;
-    if (e == null || _small || _over) return false;
-    if (e.safe.contains(_who) || e.byId == _who) _putAside(true);
+    if (!_covers) return false;
+    if (_shown!.safe.contains(_who) || _shown!.byId == _who) _putAside(true);
     return true;
+  }
+
+  /// Whether there is a way back on the pages below, and whether they are
+  /// covered.
+  bool _wayBack = false, _covered = false;
+
+  /// Android wants to know ahead of time who takes the next press of the back
+  /// button, and leaves the app without asking when nobody does.
+  void _claimBack() {
+    if (_covered == _covers) return;
+    _covered = _covers;
+    afterFrame(this, () => NavigationNotification(canHandlePop: _covered || _wayBack).dispatch(context));
   }
 
   /// Brings what is on the screen in line with the campus.
@@ -115,6 +128,7 @@ class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMi
     final count = context.select<SafetyStore, int>((s) => s.emergency?.safe.length ?? 0);
     final who = context.select<Session, String?>((s) => s.role == null ? null : s.me.id);
     _follow(live, who);
+    _claimBack();
     final media = MediaQuery.of(context);
     final shown = _shown;
     final bar = media.padding.top + (shown == null ? 0 : SlabBar.heightOf(context, shown.message));
@@ -126,7 +140,13 @@ class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMi
         curve: Moves.ease,
         child: MediaQuery(
           data: pushed ? media.copyWith(padding: media.padding.copyWith(top: 0), viewPadding: media.viewPadding.copyWith(top: 0), size: Size(media.size.width, media.size.height - bar)) : media,
-          child: widget.child,
+          child: NotificationListener<NavigationNotification>(
+            onNotification: (n) {
+              _wayBack = n.canHandlePop;
+              return _covered;
+            },
+            child: widget.child,
+          ),
         ),
       ),
       if (shown != null && who != null) _slab(context, shown, count, who, bar),

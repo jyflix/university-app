@@ -56,7 +56,11 @@ class _RegisterButtonState extends State<RegisterButton> {
 String registerLine(Lesson l, {bool asList = false}) {
   final late = l.count(Mark.late), absent = l.count(Mark.absent), excused = l.count(Mark.excused);
   final odd = [if (late > 0) '$late late', if (absent > 0) '$absent absent', if (excused > 0) '$excused excused'];
-  if (l.marked == 0) return asList ? '${l.total} to go.' : 'Sweep the benches. Everyone you pass is here.';
+  if (l.untouched) {
+    final ill = Fmt.list([for (final p in l.people) if (l.register!.marks[p.id] == Mark.excused) p.first]);
+    final note = excused == 0 ? '' : ' $ill ${excused == 1 ? 'has' : 'have'} a doctor’s note.';
+    return '${asList ? '${l.left} to go.' : 'Sweep the benches. Everyone you pass is here.'}$note';
+  }
   if (l.left > 0) return odd.isEmpty ? '${l.left} to go.${asList ? '' : ' Tap a face for late, absent or excused.'}' : '${odd.join(', ')}. ${l.left} to go.';
   if (odd.isEmpty) return 'Everyone is here. It happens.';
   return '${odd.join(', ')}. ${absent > 0 ? 'Guardians hear about it when you close.' : 'Close it when you are ready.'}';

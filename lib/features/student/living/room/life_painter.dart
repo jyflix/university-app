@@ -58,8 +58,8 @@ class RoomLifePainter extends CustomPainter {
     final c = p.fan, reach = p.fanReach;
     final ailing = look.fanAiling;
     // Dragging, catching, dragging again. A healthy one just turns.
-    final spin = ailing ? t * 3.1 + .5 * math.sin(t * 2.1) + .27 * math.sin(t * 5.3) : t * 6.2;
-    final tilt = (ailing ? .05 * math.sin(t * 4.7) + .018 * math.sin(t * 11) : .004 * math.sin(t * 3)) + motion.wobble(RoomThing.fan) * .1;
+    final spin = !look.power ? .7 : ailing ? t * 3.1 + .5 * math.sin(t * 2.1) + .27 * math.sin(t * 5.3) : t * 6.2;
+    final tilt = (!look.power ? 0 : ailing ? .05 * math.sin(t * 4.7) + .018 * math.sin(t * 11) : .004 * math.sin(t * 3)) + motion.wobble(RoomThing.fan) * .1;
     final rod = Paint()
       ..strokeWidth = 4
       ..color = light.on(const Color(0xFF8D5A43));
@@ -75,7 +75,7 @@ class RoomLifePainter extends CustomPainter {
     Offset at(double a, double r, double off) => Offset(math.cos(a) * r - math.sin(a) * off, (math.sin(a) * r + math.cos(a) * off) * squash);
     // Far blades first.
     final angles = [for (var i = 0; i < 3; i++) (spin + i * math.pi * 2 / 3) % (math.pi * 2)]..sort((a, b) => math.sin(a).compareTo(math.sin(b)));
-    canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: reach * 2, height: reach * 2 * squash), Paint()..color = blade.color.withValues(alpha: ailing ? .05 : .1));
+    canvas.drawOval(Rect.fromCenter(center: Offset.zero, width: reach * 2, height: reach * 2 * squash), Paint()..color = blade.color.withValues(alpha: !look.power ? 0 : ailing ? .05 : .1));
     for (final a in angles) {
       Path piece(double from, double to, double wide) => Path()
         ..moveTo(at(a, from, -5).dx, at(a, from, -5).dy)
@@ -108,7 +108,7 @@ class RoomLifePainter extends CustomPainter {
     final cloth = Paint()..color = light.on(const Color(0xFFE0452A), .25);
     final fold = Paint()..color = light.on(const Color(0xFFB02E1A), .25);
     final dot = Paint()..color = light.on(const Color(0xFFFFD9A0), .25);
-    final breeze = look.fanAiling ? 1.0 : 2.0;
+    final breeze = look.fanAiling || !look.power ? 1.0 : 2.0;
     for (final s in const [-1.0, 1.0]) {
       final edge = s < 0 ? r.left - 9 * u : r.right + 9 * u;
       final sway = (math.sin(t * 1.1 + s) * 1.6 + math.sin(t * 2.3) * .7) * breeze * u;
@@ -156,7 +156,7 @@ class RoomLifePainter extends CustomPainter {
       ..color = light.on(const Color(0xFF6B4A3E)).withValues(alpha: .7));
     const colors = [Color(0xFFFFC94D), Color(0xFFFF7A5C), Color(0xFF7FD6FF), Color(0xFFFFE9A8)];
     final glow = Paint();
-    final on = ((light.night - .2) / .5).clamp(0.0, 1.0);
+    final on = look.power ? ((light.night - .2) / .5).clamp(0.0, 1.0) : 0.0;
     for (var i = 0; i < 11; i++) {
       final o = p.wire((i + .5) / 11) + Offset(0, 3 * u);
       final beat = .65 + .35 * math.sin(t * 1.7 + i * 2.1);
@@ -327,7 +327,7 @@ class RoomLifePainter extends CustomPainter {
       ..translate(foot.dx, foot.dy)
       ..rotate(motion.wobble(RoomThing.gullak) * .2 + jolt * .05)
       ..scale(1 + jolt * .05, 1 - jolt * .06);
-    canvas.drawOval(Rect.fromCenter(center: Offset(0, 0), width: h * .9, height: 3.4 * u), Paint()..color = const Color(0xFF2A1A3E).withValues(alpha: .25));
+    canvas.drawOval(Rect.fromCenter(center: const Offset(0, 0), width: h * .9, height: 3.4 * u), Paint()..color = const Color(0xFF2A1A3E).withValues(alpha: .25));
     paintGullak(canvas, Offset.zero, h, (c) => light.on(c, .8));
     canvas.restore();
   }

@@ -22,14 +22,11 @@ class _TokenPaper {
 /// All papers that are out. Everybody keeps theirs, so that nothing is laid out
 /// twice.
 class TokenBox {
-  final _out = <int, _TokenPaper>{};
+  final _out = <(int, bool), _TokenPaper>{};
 
-  /// Paints the paper with this number.
-  void Function(Canvas canvas) of(int number, {required bool next}) {
-    if (_out[number] case final paper? when paper.next == next) return paper.paint;
-    _out[number]?._text.dispose();
-    return (_out[number] = _TokenPaper(number, next: next)).paint;
-  }
+  /// Paints the paper with this number. Whoever has got this may go on painting
+  /// with it for as long as the box is there.
+  void Function(Canvas canvas) of(int number, {required bool next}) => (_out[(number, next)] ??= _TokenPaper(number, next: next)).paint;
 
   void dispose() {
     for (final paper in _out.values) {

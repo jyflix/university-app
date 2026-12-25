@@ -23,6 +23,7 @@ class FilesPage extends StatefulWidget {
 enum _Part {
   stuck('Something is missing'),
   talks('An interview is planned'),
+  seal('The offer waits for its seal'),
   ready('Ready for the next step'),
   done('In flower'),
   gone('Withdrawn');
@@ -35,6 +36,7 @@ enum _Part {
         Applicant(stage: Stage.enrolled) => done,
         _ when a.need != null => stuck,
         _ when a.talksLater(now) => talks,
+        _ when a.atRegistrar => seal,
         _ => ready,
       };
 }

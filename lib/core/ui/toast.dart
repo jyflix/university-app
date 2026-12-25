@@ -45,12 +45,15 @@ void say(BuildContext context, String text, {IconData icon = Icons.check_rounded
     context.findAncestorStateOfType<_ToastHostState>()?._show(_Note(title: text, icon: icon, tone: paper));
 
 class _ToastHostState extends State<ToastHost> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 640), reverseDuration: const Duration(milliseconds: 260));
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 640), reverseDuration: const Duration(milliseconds: 200));
   final _waiting = <_Note>[];
   StreamSubscription<InboxItem>? _sub;
   _Note? _now;
   Timer? _timer;
+
+  /// How far a finger has moved it, and whether the finger is still there.
   double _drag = 0;
+  bool _held = false;
 
   @override
   void initState() {
@@ -92,6 +95,7 @@ class _ToastHostState extends State<ToastHost> with SingleTickerProviderStateMix
     setState(() {
       _now = note;
       _drag = 0;
+      _held = false;
     });
     Buzz.tap(context);
     context.calm ? _c.value = 1 : _c.forward(from: 0);
@@ -116,29 +120,49 @@ class _ToastHostState extends State<ToastHost> with SingleTickerProviderStateMix
     super.dispose();
   }
 
+  void _letGo(double speed) {
+    if (_drag < -18 || speed < -300) {
+      _hide();
+    } else {
+      setState(() => (_drag = 0, _held = false));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final note = _now;
+    final top = MediaQuery.paddingOf(context).top + 8;
     return Stack(children: [
       widget.child,
       if (note != null)
         Positioned(
-          top: MediaQuery.paddingOf(context).top + 8,
+          top: top,
           left: 14,
           right: 14,
           child: AnimatedBuilder(
             animation: _c,
             builder: (context, child) {
-              final t = _c.status == AnimationStatus.reverse ? Curves.easeIn.transform(_c.value) : const SpringCurve(bounce: .3).transform(_c.value);
+              final t = _c.status == AnimationStatus.reverse ? Curves.easeIn.flipped.transform(_c.value) : const SpringCurve(bounce: .3).transform(_c.value);
+              // It starts just above the edge of the screen, however tall it is.
               return Transform.translate(
-                offset: Offset(0, -150 * (1 - t) + _drag),
-                child: Transform.rotate(angle: math.sin((1 - _c.value) * 9) * .03 * (1 - _c.value), alignment: Alignment.topCenter, child: child),
+                offset: Offset(0, -(top + 10) * (1 - t)),
+                child: FractionalTranslation(
+                  translation: Offset(0, t - 1),
+                  child: Transform.rotate(angle: math.sin((1 - _c.value) * 9) * .03 * (1 - _c.value), alignment: Alignment.topCenter, child: child),
+                ),
               );
             },
-            child: GestureDetector(
-              onVerticalDragUpdate: (d) => setState(() => _drag = math.min(6, _drag + d.delta.dy)),
-              onVerticalDragEnd: (_) => _drag < -18 ? _hide() : setState(() => _drag = 0),
-              child: Semantics(liveRegion: true, child: _slip(context, note)),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: _drag),
+              duration: _held ? Duration.zero : context.motion(Moves.quick),
+              curve: Moves.ease,
+              builder: (_, by, child) => Transform.translate(offset: Offset(0, by), child: child),
+              child: GestureDetector(
+                onVerticalDragUpdate: (d) => setState(() => (_drag = math.min(6, _drag + d.delta.dy), _held = true)),
+                onVerticalDragEnd: (d) => _letGo(d.primaryVelocity ?? 0),
+                onVerticalDragCancel: () => _letGo(0),
+                child: Semantics(liveRegion: true, child: _slip(context, note)),
+              ),
             ),
           ),
         ),

@@ -7,7 +7,6 @@ import 'package:campus/features/admin/applicants/files_page.dart';
 import 'package:campus/features/admin/classes/class_sheet.dart';
 import 'package:campus/features/admin/classes/classes_page.dart';
 import 'package:campus/features/admin/desk/desk_page.dart';
-import 'package:campus/features/admin/desk/notice_page.dart';
 import 'package:campus/features/admin/leave/leave_desk_page.dart';
 import 'package:campus/features/admin/leave/leaves_page.dart';
 import 'package:campus/features/admin/papers/papers_page.dart';
@@ -18,6 +17,7 @@ import 'package:campus/features/admin/pulse/clock/caught_slip.dart';
 import 'package:campus/features/admin/pulse/part_page.dart';
 import 'package:campus/features/admin/pulse/parts.dart';
 import 'package:campus/features/admin/pulse/pulse_page.dart';
+import 'package:campus/features/shared/places/notices/notice_form.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
@@ -129,7 +129,7 @@ void main() {
   pages('alarm_on', (_) => const AlarmPage(), set: (c) => c.safety
     ..broadcast('This is a drill. Walk to Palash Grounds and say that you are safe.', Cast.admin)
     ..markSafe(Cast.guard));
-  pages('notice', (_) => const NoticePage());
+  pages('notice', (_) => const NoticeForm());
   pages('people', (_) => const PeoplePage(), tall: 1100);
   pages('people_role', (_) => const PeoplePage(), then: (tester) async {
     await tester.tap(find.textContaining('Teachers').first);
@@ -147,7 +147,7 @@ void main() {
     await tester.tap(find.text('Move it to another room'));
     await settle(tester);
   });
-  pages('notice_for', (_) => const NoticePage(), then: (tester) async {
+  pages('notice_for', (_) => const NoticeForm(), then: (tester) async {
     for (final text in ['Marks are due on Friday', 'Hand them in before 5 at the Clock Tower.']) {
       await tester.enterText(find.byType(EditableText).first, text);
       await settle(tester);

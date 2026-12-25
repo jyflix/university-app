@@ -46,10 +46,12 @@ class InHand extends StatelessWidget {
           flex: 3,
           child: Swap(
             child: KeyedSubtree(
-              key: ValueKey((a.stage, waits, reminded, talks)),
+              key: ValueKey((a.stage, waits, reminded, talks, a.atRegistrar)),
               child: flower
                   ? CampusButton('Open the file', tone: Tone.quiet, onTap: onOpen)
-                  : waits
+                  : a.atRegistrar
+                      ? CampusButton('Read the letter', tone: Tone.quiet, icon: Icons.mail_rounded, onTap: onMoveOn)
+                      : waits
                       ? CampusButton(reminded ? 'Reminded today' : 'Remind ${a.first}', icon: reminded ? Icons.check_rounded : Icons.water_drop_rounded, onTap: reminded ? null : onRemind)
                       : talks
                           ? CampusButton('We have talked', icon: Icons.forum_rounded, onTap: onTalked)

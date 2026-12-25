@@ -30,6 +30,6 @@ final healthModule = RoleModule(
   deeds: [
     Deed('Call the next person in', icon: Icons.meeting_room_rounded, words: 'queue patient token door waiting', go: (row) => row.openLink(const AppLink(LinkKind.visit))),
     Deed('Fill up the medicine shelf', icon: Icons.medication_rounded, words: 'stock restock low strips tablets jar count', go: (row) => row.push(const MedicinesPage())),
-    Deed('Put a new medicine on the shelf', icon: Icons.add_rounded, words: 'add stock tablets syrup drops', go: addMedicine),
+    const Deed('Put a new medicine on the shelf', icon: Icons.add_rounded, words: 'add stock tablets syrup drops', go: addMedicine),
   ],
 );

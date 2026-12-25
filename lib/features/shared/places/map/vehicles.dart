@@ -38,7 +38,7 @@ void paintIsoBus(IsoBrush b, Offset at, Offset toward, Color color) {
     }
   }
 
-  final top = high + 1.8;
+  const top = high + 1.8;
   if (along) {
     b
       ..south(body, top, (w) => flank(w, false))

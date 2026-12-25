@@ -2,6 +2,7 @@ import 'inbox.dart';
 import 'link.dart';
 import 'people.dart';
 import 'store.dart';
+import 'timetable.dart';
 
 enum LeaveStatus { pending, approved, declined }
 
@@ -18,6 +19,7 @@ class Leave {
     this.decidedAt,
     this.declineReason,
     this.coverId,
+    this.classIds = const [],
   });
   final String id;
   final String personId;
@@ -31,6 +33,9 @@ class Leave {
 
   /// Colleague who takes the classes, if one was named.
   String? coverId;
+
+  /// The classes it changed when it was granted.
+  List<String> classIds;
 
   int get days => daysBetween(from, to) + 1;
 }
@@ -51,6 +56,27 @@ class LeaveStore extends CampusStore {
       all
           .where((l) => l.personId == personId && l.status == LeaveStatus.approved)
           .fold(0, (sum, l) => sum + l.days);
+
+  /// Whether somebody is away on [day] with the registrar's leave.
+  bool away(String personId, DateTime day) => all.any((l) => l.personId == personId && l.status == LeaveStatus.approved && !day.isBefore(l.from) && !day.isAfter(l.to));
+
+  /// Whether [personId] could take [s] for somebody else.
+  bool free(String personId, ClassSession s) => !away(personId, s.date) && campus.timetable.clash(personId, s) == null;
+
+  /// What somebody would teach between two days, for themselves or for a
+  /// colleague, as far as it has not begun.
+  List<ClassSession> classesBetween(String personId, DateTime from, DateTime to) => [
+        for (var d = from; !d.isAfter(to); d = DateTime(d.year, d.month, d.day + 1))
+          for (final s in campus.timetable.teacherDay(personId, d))
+            if (!s.cancelled && s.teacherId == personId && s.start.isAfter(now)) s,
+      ];
+
+  /// The classes a leave is about: those it would touch, or those it changed.
+  List<ClassSession> classesOf(Leave l) => switch (l.status) {
+        LeaveStatus.pending => classesBetween(l.personId, l.from, l.to),
+        LeaveStatus.approved => [for (final id in l.classIds) ?campus.timetable.sessionById(id)],
+        LeaveStatus.declined => const [],
+      };
 
   Leave ask({
     required String personId,
@@ -80,26 +106,36 @@ class LeaveStore extends CampusStore {
     return leave;
   }
 
-  /// Grants the leave, or says no and why.
+  /// Takes back a request the registrar has not answered.
+  void withdraw(String id) {
+    all.removeWhere((l) => l.id == id && l.status == LeaveStatus.pending);
+    campus.inbox.forget(AppLink(LinkKind.leave, id));
+    commit();
+  }
+
+  /// Grants the leave, or says no and why. The one who stands in takes every
+  /// class they are free for. The others do not take place.
   void decide(String id, {required bool approve, String? reason}) {
-    final leave = byId(id)
+    final leave = pending.where((l) => l.id == id).firstOrNull;
+    if (leave == null) return;
+    final classes = classesOf(leave);
+    leave
       ..status = approve ? LeaveStatus.approved : LeaveStatus.declined
       ..declineReason = approve ? null : reason
       ..decidedAt = now;
     if (approve) {
-      for (var d = leave.from; !d.isAfter(leave.to); d = DateTime(d.year, d.month, d.day + 1)) {
-        for (final s in campus.timetable.teacherDay(leave.personId, d)) {
-          if (s.cancelled || s.start.isBefore(now)) continue;
-          leave.coverId == null
-              ? campus.timetable.cancel(s)
-              : campus.timetable.substitute(s, leave.coverId!);
-        }
-      }
+      final cover = leave.coverId;
+      final taken = [for (final s in classes) if (cover != null && free(cover, s)) s];
+      leave.classIds = [for (final s in classes) s.id];
+      if (classes.isNotEmpty && taken.isEmpty) leave.coverId = null;
+      campus.timetable
+        ..handOver([for (final s in classes) if (!taken.contains(s)) s], null)
+        ..handOver(taken, cover);
     }
     campus.inbox.send(
       to: leave.personId,
       glyph: InboxGlyph.leave,
-      title: approve ? 'Your leave is approved' : 'Your leave was declined',
+      title: approve ? 'Your leave is granted' : 'Your leave was declined',
       body: leave.declineReason ?? leave.reason,
       link: AppLink(LinkKind.leave, leave.id),
     );
@@ -166,6 +202,7 @@ class LeaveStore extends CampusStore {
               'dec': toMs(l.decidedAt),
               'no': l.declineReason,
               'cover': l.coverId,
+              'cls': l.classIds,
             },
         ],
       };
@@ -187,6 +224,7 @@ class LeaveStore extends CampusStore {
                 decidedAt: fromMs(j['dec']),
                 declineReason: j['no'] as String?,
                 coverId: j['cover'] as String?,
+                classIds: [for (final id in j['cls'] as List? ?? const []) id as String],
               )));
     notifyListeners();
   }

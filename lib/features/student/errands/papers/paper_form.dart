@@ -16,11 +16,8 @@ class PaperForm extends StatefulWidget {
 }
 
 class _PaperFormState extends State<PaperForm> {
-  late final _text = TextEditingController(text: widget.kind == PaperKind.nameChange ? _name?.group(1) : widget.like?.why);
-  late String? _proof = _proofs.where((p) => p.toLowerCase() == _name?.group(2)?.toLowerCase()).firstOrNull;
-
-  /// What a name correction asked for, read back out of its sentence.
-  late final _name = RegExp(r'^It should read (.+), as on the (.+)\.$').firstMatch(widget.like?.why ?? '');
+  late final _text = TextEditingController(text: widget.kind == PaperKind.nameChange ? widget.like?.corrected?.$1 : widget.like?.why);
+  late String? _proof = _proofs.where((p) => p.toLowerCase() == widget.like?.corrected?.$2.toLowerCase()).firstOrNull;
 
   static const _uses = ['Education loan', 'Student rail pass', 'Passport', 'Scholarship', 'Renting a room'];
   static const _goals = ['Applying for a job', 'An internship', 'Studying abroad', 'Scholarship'];
@@ -51,7 +48,7 @@ class _PaperFormState extends State<PaperForm> {
       toDoes: 'seals it',
       send: 'Tear off and send',
       onSend: (context) {
-        final why = kind == PaperKind.nameChange ? 'It should read $_written, as on the ${_proof!.toLowerCase().replaceFirst('aadhaar', 'Aadhaar')}.' : _written;
+        final why = kind == PaperKind.nameChange ? PaperRequest.correction(_written, _proof!.toLowerCase().replaceFirst('aadhaar', 'Aadhaar')) : _written;
         final paper = campus.papers.ask(me.id, kind, why);
         context.goOn(AppLink(LinkKind.paper, paper.id), PaperPage(id: paper.id));
       },

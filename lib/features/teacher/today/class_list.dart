@@ -1,5 +1,6 @@
 import '../../../core/core.dart';
 import 'class_sheet.dart';
+import 'my_week.dart';
 
 /// Today's classes along one thread, or the next day that has any.
 class TeacherClasses extends StatelessWidget {
@@ -19,7 +20,7 @@ class TeacherClasses extends StatelessWidget {
     }
     if (list.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHead(sameDay(day, now) ? 'Your classes' : '${Fmt.day(day, now)}’s classes'),
+      SectionHead(sameDay(day, now) ? 'Your classes' : '${Fmt.day(day, now)}’s classes', action: 'Week', onAction: () => context.push(const TeacherWeek())),
       for (final (i, s) in list.indexed) Appear(index: i, child: _ClassRow(s, now, last: i == list.length - 1)),
     ]);
   }
@@ -38,8 +39,8 @@ class _ClassRow extends StatelessWidget {
     final live = phase == SessionPhase.live;
     final over = phase == SessionPhase.after || s.cancelled;
     final tone = s.cancelled ? h.inkFaint : h.tone(s.course.tone);
-    final moved = s.room != s.slot.room;
     final away = s.teacherId != context.me.id;
+    final inFor = away || s.course.teacherId == s.teacherId ? '' : ', in for ${context.campus.people.byId(s.course.teacherId).styled}';
     final register = s.start.isAfter(now) || s.cancelled || away ? null : context.campus.attendance.registerFor(s);
     return Press(
       onTap: () => showClassSheet(context, s.id),
@@ -62,10 +63,8 @@ class _ClassRow extends StatelessWidget {
                       away
                           ? '${context.campus.people.byId(s.teacherId).styled} takes it'
                           : live
-                              ? '${s.room}. ${Fmt.minutesTo(s.end, now)} min left'
-                              : moved
-                                  ? '${s.room}, not ${s.slot.room}'
-                                  : s.room,
+                              ? '${s.room}$inFor. ${Fmt.minutesTo(s.end, now)} min left'
+                              : '${s.room}${s.moved ? ', not ${s.slot.room}' : ''}$inFor',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: T.small.tint(h.inkSoft),
@@ -79,7 +78,7 @@ class _ClassRow extends StatelessWidget {
                   Pill('${register.count(Mark.present) + register.count(Mark.late)} came', tone: PillTone.good, icon: Icons.check_rounded)
                 else if (register != null)
                   Pill(live ? 'Now' : 'Register open', tone: live ? PillTone.bloom : PillTone.warn)
-                else if (moved)
+                else if (s.moved)
                   const Pill('Moved', tone: PillTone.warn)
                 else
                   Icon(Icons.more_horiz_rounded, color: h.inkFaint),

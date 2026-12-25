@@ -274,7 +274,7 @@ void main() {
           c.safety.alerts.add(SosAlert(id: 'so-1', personId: Cast.student, place: place, what: 'I feel unsafe', at: c.clock.now));
         });
         await shoot(tester, 'alert_${name}_0', dpr: 1.5);
-        await tester.tap(find.text('I am going there'));
+        await tester.tap(find.text('I am on my way'));
         await _run(tester, 9000);
         await shoot(tester, 'alert_${name}_1', dpr: 1.5);
         expect(t.campus.safety.alert('so-1').responderId, Cast.warden);

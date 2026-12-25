@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-import '../../../../core/core.dart';
+import '../../../core/core.dart';
 import 'bus_sheet.dart';
 
 /// Where a bus is in relation to the stop you wait at.
@@ -18,11 +18,14 @@ Reach reachOf(TransitStore transit, String routeId, int stop) {
   };
 }
 
+/// Whose way home it is: your own, or that of the student you look after.
+Person riderOf(BuildContext context) => context.campus.people.find(context.me.wardId) ?? context.me;
+
 /// The road and the bus on it. A sheet over the lower part has the rest.
 class BusPage extends StatefulWidget {
   const BusPage({super.key, this.routeId});
 
-  /// Null opens your own route.
+  /// Null opens the bus you are on, or the one you usually take.
   final String? routeId;
 
   @override
@@ -30,7 +33,12 @@ class BusPage extends StatefulWidget {
 }
 
 class _BusPageState extends State<BusPage> {
-  late String _route = widget.routeId ?? context.campus.transit.routeOf(context.me.id)?.id ?? TransitStore.routes.first.id;
+  late String _route = widget.routeId ?? _usual;
+
+  String get _usual {
+    final transit = context.campus.transit, id = riderOf(context).id;
+    return transit.rideOf(id)?.routeId ?? transit.routeOf(id)?.id ?? TransitStore.routes.first.id;
+  }
 
   /// The stop you picked on each route, kept while the app runs.
   static final _picked = <String, int>{};
@@ -47,7 +55,7 @@ class _BusPageState extends State<BusPage> {
     final stop = _picked[_route] ?? route.stops.length ~/ 2;
     final hour = now.hour + now.minute / 60;
     final tone = SkyTone.at(hour, dim: context.hues.dark ? .22 : 0);
-    final me = context.me;
+    final rider = riderOf(context);
     final share = MediaQuery.textScalerOf(context).scale(1) > 1.15 ? .46 : .4;
     final (line, below) = _say(context, transit, route, stop, now);
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -63,7 +71,7 @@ class _BusPageState extends State<BusPage> {
                 hour: hour,
                 stop: stop,
                 onStop: _pickStop,
-                rider: transit.trip(_route).onBoard.contains(me.id) ? me : null,
+                rider: transit.trip(_route).onBoard.contains(rider.id) ? rider : null,
                 inset: EdgeInsets.only(top: SceneTitle.topOf(context) + 118, bottom: box.maxHeight * share - 24),
               ),
             ),
@@ -86,21 +94,26 @@ class _BusPageState extends State<BusPage> {
   }
 
   static (String, String?) _say(BuildContext context, TransitStore transit, BusRoute route, int stop, DateTime now) {
-    final bus = transit.routeOf(context.me.id)?.id == route.id ? 'Your bus' : route.bus;
+    final rider = riderOf(context), own = rider.id == context.me.id;
+    final bus = transit.routeOf(rider.id)?.id == route.id ? (own ? 'Your bus' : '${rider.first}’s bus') : route.bus;
     final name = route.stops[stop].name;
-    final next = transit.nextDeparture(route.id);
-    final when = sameDay(next, now) ? 'at ${Fmt.time(next)}' : Fmt.dayTimeIn(next, now);
+    final when = Fmt.at(transit.nextDeparture(route.id), now);
     final leaves = 'The next one leaves $when';
     final to = transit.nextStop(route.id)?.name;
-    if (transit.trip(route.id).onBoard.contains(context.me.id)) return ('You are on ${route.bus}', to == null ? null : 'Next stop: $to');
+    final trip = transit.trip(route.id);
+    if (transit.faults(route.id).firstOrNull case final fault?) {
+      final job = context.campus.jobs.all.where((j) => j.id == trip.repairs[fault]).firstOrNull;
+      return ('$bus waits for a repair', job?.title ?? fault);
+    }
+    if (trip.onBoard.contains(rider.id)) return ('${own ? 'You are' : '${rider.first} is'} on ${route.bus}', trip.status == TripStatus.parked ? 'It leaves $when' : 'Next stop: $to');
     final min = transit.minutesToStop(route.id, stop);
     return switch (reachOf(transit, route.id, stop)) {
       Reach.coming => ('$bus reaches $name in $min min', 'Next stop: $to'),
       Reach.near => ('$bus is almost at $name', 'Next stop: $to'),
       Reach.here => ('$bus is at $name now', 'Next stop: $to'),
       Reach.passed => ('$bus has passed $name', leaves),
-      Reach.over => ('$bus has finished this run', leaves),
-      Reach.parked => ('$bus leaves $when', 'It waits at the Bus Bay'),
+      Reach.over => ('$bus is at the last stop', leaves),
+      Reach.parked => (transit.leaves(route.id) ? '$bus leaves now' : '$bus leaves $when', 'It waits at the Bus Bay'),
     };
   }
 }

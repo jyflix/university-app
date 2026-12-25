@@ -69,6 +69,7 @@ class WardDay {
       ..watch<HealthStore>()
       ..watch<LibraryStore>()
       ..watch<CanteenStore>()
+      ..watch<TransitStore>()
       ..watch<GateStore>();
     return WardDay.read(context.campus, context.ward, context.watchNow());
   }
@@ -99,6 +100,12 @@ String _at(DateTime d, DateTime now) => sameDay(d, now) ? 'at ${Fmt.time(d)}' : 
   final home = '${University.hostel}, room ${ward.room}';
 
   final pass = c.outpass.activeOf(ward.id);
+  final ride = c.transit.rideOf(ward.id);
+  if (ride != null && !(pass != null && pass.lateAt(now))) {
+    final bus = c.transit.route(ride.routeId), next = c.transit.nextStop(bus.id);
+    final running = ride.status == TripStatus.running && next != null;
+    return (running ? Spot.out : Spot.campus, '$name is on the bus', '${bus.name}, ${bus.bus}. ${running ? 'Next stop: ${next.name}' : 'It leaves ${_at(c.transit.nextDeparture(bus.id), now)}'}');
+  }
   if (pass != null && pass.status == PassStatus.out) {
     final place = pass.destination.split(',').first;
     if (pass.lateAt(now)) return (Spot.late, '$name is ${Fmt.span(now.difference(pass.backBy))} late', 'Due back from $place ${_at(pass.backBy, now)}');
@@ -109,11 +116,13 @@ String _at(DateTime d, DateTime now) => sameDay(d, now) ? 'at ${Fmt.time(d)}' : 
   final visit = c.health.of(ward.id).where((v) => v.status == VisitStatus.waiting || v.status == VisitStatus.inRoom).firstOrNull;
   if (visit != null) return (Spot.clinic, '$name is at ${University.clinic}', visit.status == VisitStatus.inRoom ? 'With ${c.people.persona(Role.health).styled} now' : 'Waiting with token ${visit.token}. ${visit.reason}');
 
+  if (c.hostel.missing.any((p) => p.id == ward.id)) return (Spot.night, '$name was not at roll call', '${c.people.persona(Role.warden).name} is looking into it');
   if (hour >= 21.5 || hour < 6) {
-    if (c.hostel.rollOf(ward.id) == false) return (Spot.night, '$name was not at roll call', '${c.people.persona(Role.warden).name} is looking into it');
     if (presence == Presence.room || c.hostel.rollOf(ward.id) == true) return (Spot.night, '$name is in for the night', home);
     return (Spot.night, '$name is on campus', 'No one has seen them leave. Roll call is still open');
   }
+
+  if (c.health.restNote(ward.id, now) case final note?) return (Spot.room, '$name is resting', 'Until ${Fmt.dayIn(note.restUntil, now)}, says ${c.people.persona(Role.health).styled}');
 
   final on = [for (final s in classes) if (!s.cancelled) s];
   final live = on.where((s) => s.phase(now) == SessionPhase.live).firstOrNull;

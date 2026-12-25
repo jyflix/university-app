@@ -31,6 +31,7 @@ RoomLook lookAtRoom(BuildContext context, DateTime now) {
     hour: (hour * 4).floor() / 4,
     dark: context.hues.dark,
     fanAiling: repair != null,
+    power: context.watch<OutageStore>().off(Supply.power, 'kaveri') == null,
     fill: (balance / 1200).clamp(0.0, 1.0),
     order: order?.status,
     books: [
@@ -72,6 +73,7 @@ String _dueTag(Invoice bill, DateTime now) => switch (daysBetween(now, bill.due)
 /// above the window.
 ({String line, String below}) newsOf(BuildContext context, DateTime now) {
   final me = context.me;
+  if (context.watch<OutageStore>().offAt('kaveri').firstOrNull case final o?) return (line: '${o.supply.gone} until ${Fmt.timeShort(o.until)}', below: '${o.why}.');
   final canteen = context.watch<CanteenStore>(), wallet = context.watch<WalletStore>();
   final order = canteen.liveOrderOf(me.id);
   if (order != null) {

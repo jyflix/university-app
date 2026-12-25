@@ -63,7 +63,7 @@ class _TeacherTodayState extends State<TeacherToday> {
         hour: context.campus.clock.hour,
         low: lesson.stage == LessonStage.quiet,
         open: taking,
-        hint: taking && lesson.marked == 0 && !_swept,
+        hint: taking && lesson.untouched && !_swept,
         label: _spoken(lesson),
         tag: lesson.stage == LessonStage.quiet || hands == null ? null : (i) => on ? hands.tag(context, i) : lesson.people[i].first,
         onSweep: taking
@@ -85,6 +85,7 @@ class _TeacherTodayState extends State<TeacherToday> {
       children: [
         Fold(open: taking, child: on ? _TakeRegister(lesson, onClosed: _closed) : const SizedBox(width: double.infinity)),
         Fold(open: lesson.stage == LessonStage.taken, child: on ? _After(lesson) : const SizedBox(width: double.infinity)),
+        const OutageLine('banyan'),
         for (final part in [
           const TeacherDesk(),
           const RunningPolls(),

@@ -40,13 +40,15 @@ void main() {
   testWidgets('what somebody writes stays, can be sent, and only then the day begins', (tester) async {
     final j = await Journey.begin(tester, Role.student, at: _late);
     await j.lookUp('Ask for a repair');
-    await j.tap('Something else');
+    await j.tap('Door, other');
     await j.type('It hums all night', into: 'In your own words');
     await j.later(const Duration(minutes: 10));
     j
       ..misses(_line)
       ..sees('It hums all night');
     expect(j.campus.over, isTrue);
+    await j.back();
+    j.misses(_line);
     await j.back();
     j.sees(_line);
     expect(j.campus.over, isFalse);
@@ -189,7 +191,7 @@ List<AppLink> _made(Campus c) {
     AppLink(LinkKind.loan, c.library.issue(c.library.books.firstWhere((b) => c.library.available(b.id) > 0).id, me)!.id),
     AppLink(LinkKind.visit, c.health.book(personId: me, reason: 'Cough', at: now).id),
     AppLink(LinkKind.notice, c.board.post(title: 'Kite day', body: 'Bring string.', byId: Cast.admin, kind: NoticeKind.general).id),
-    AppLink(LinkKind.event, c.board.announce(title: 'Kite day', host: 'Sports Council', about: 'Bring string.', place: 'Palash Grounds', start: now).id),
+    AppLink(LinkKind.event, c.board.announce(title: 'Kite day', host: 'Sports Council', about: 'Bring string.', place: 'Palash Grounds', start: now, by: Cast.admin).id),
     AppLink(LinkKind.leave, c.leave.ask(personId: Cast.teacher, from: now, to: now, reason: 'A wedding').id),
     AppLink(LinkKind.paper, c.papers.ask(me, PaperKind.values.first, 'For the bank').id),
     AppLink(LinkKind.found, c.board.reportFound(what: 'Umbrella', place: 'Bus Bay', byId: me).id),

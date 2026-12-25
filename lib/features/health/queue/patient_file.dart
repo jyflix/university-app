@@ -16,7 +16,7 @@ class PatientFile extends StatelessWidget {
     return CustomPaint(
       painter: _FolderPainter(light),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 34, 18, 20),
+        padding: const EdgeInsets.fromLTRB(18, 40, 18, 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Press(
             onTap: () => context.showPerson(who),
@@ -28,7 +28,7 @@ class PatientFile extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(who.name, style: T.heading.tint(Hues.slipInk)),
-                  Text(who.room == null ? who.title : '${who.title}, room ${who.room}', style: T.small.tint(Hues.slipInkSoft)),
+                  Text(who.room == null ? who.title : '${who.title}, room\u00A0${who.room}', style: T.small.tint(Hues.slipInkSoft)),
                 ]),
               ),
               if (who.blood case final blood?) ...[
@@ -124,12 +124,12 @@ class _FolderPainter extends CustomPainter {
       ..color = light.on(const Color(0xFF8A93A8));
     canvas.drawPath(
       Path()
-        ..moveTo(w * .62 - 10, 30)
-        ..lineTo(w * .62 - 10, 14)
-        ..arcToPoint(Offset(w * .62, 14), radius: const Radius.circular(5))
-        ..lineTo(w * .62, 34)
-        ..arcToPoint(Offset(w * .62 - 7, 34), radius: const Radius.circular(3.5))
-        ..lineTo(w * .62 - 7, 18),
+        ..moveTo(w * .62 - 10, 27)
+        ..lineTo(w * .62 - 10, 11)
+        ..arcToPoint(Offset(w * .62, 11), radius: const Radius.circular(5))
+        ..lineTo(w * .62, 31)
+        ..arcToPoint(Offset(w * .62 - 7, 31), radius: const Radius.circular(3.5))
+        ..lineTo(w * .62 - 7, 15),
       wire,
     );
   }

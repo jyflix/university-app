@@ -34,8 +34,8 @@ class MenuPage extends StatefulWidget {
 
 class _MenuPageState extends State<MenuPage> {
   /// What was asked for, and the part of it that has landed on the tray.
-  late final Map<String, int> _tray = Map.of(widget.start);
-  late final Map<String, int> _landed = Map.of(widget.start);
+  late final Map<String, int> _tray;
+  late final Map<String, int> _landed = Map.of(_tray);
   final _trayBar = GlobalKey<TrayBarState>();
   String _note = '';
   _Sift? _sift;
@@ -46,6 +46,17 @@ class _MenuPageState extends State<MenuPage> {
 
   /// What had to come off the tray, in words.
   List<String> _gone = const [];
+
+  /// The guardian was asked to make it possible.
+  bool _asked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final trays = context.campus.canteen.trays, me = context.read<Session>().me.id;
+    if (widget.start.isNotEmpty) trays[me] = Map.of(widget.start);
+    _tray = trays.putIfAbsent(me, () => {});
+  }
 
   /// Runs whenever the kitchen changes something. What has run out since comes
   /// off the tray.
@@ -99,9 +110,19 @@ class _MenuPageState extends State<MenuPage> {
   void _pay() {
     final order = context.campus.canteen.place(context.me.id, _tray, note: _note.trim());
     if (order == null) return;
+    context.campus.canteen.trays.remove(order.personId);
     Buzz.tap(context);
     setState(() => _paying = true);
     Navigator.of(context).pushReplacement(SendRoute(order, tray: _trayBar.currentContext!.size!));
+  }
+
+  Future<void> _ask({required bool short}) async {
+    if (short) {
+      if (!await askForMoney(context) || !mounted) return;
+    } else {
+      askForLimit(context);
+    }
+    setState(() => _asked = true);
   }
 
   bool _keeps(Dish d, Set<String> popular) => switch (_sift) {
@@ -115,6 +136,7 @@ class _MenuPageState extends State<MenuPage> {
   @override
   Widget build(BuildContext context) {
     final canteen = context.watch<CanteenStore>();
+    context.watchNow();
     final me = context.me;
     final popular = {for (final (d, _) in canteen.bestSellers.take(6)) d.id};
     final last = canteen.of(me.id).where((o) => o.status == OrderStatus.collected && o.lines.keys.every((id) => !canteen.dish(id).soldOut)).firstOrNull;
@@ -123,6 +145,10 @@ class _MenuPageState extends State<MenuPage> {
       lead: _queue(canteen),
       footer: _footer(context, canteen),
       children: [
+        Fold(
+          open: canteen.paused,
+          child: Padding(padding: const EdgeInsets.only(bottom: 14), child: ShopSign(open: !canteen.paused, back: 'Back at ${Fmt.time(canteen.pausedUntil ?? context.campus.clock.now)}')),
+        ),
         ChoiceWrap<_Sift>(
           scroll: true,
           options: {for (final s in _Sift.values) if (s != _Sift.safe || me.allergies.isNotEmpty) s: s.label},
@@ -148,6 +174,7 @@ class _MenuPageState extends State<MenuPage> {
   }
 
   static String _queue(CanteenStore canteen) {
+    if (canteen.paused) return 'Too many tokens at once. Fill your tray and send it in ${Fmt.at(canteen.pausedUntil!, canteen.now)}.';
     final ahead = canteen.withStatus(OrderStatus.placed).length;
     return switch (ahead) {
       0 => 'Nobody is waiting. Anything quick takes ${canteen.waitMinutes} minutes.',
@@ -178,6 +205,11 @@ class _MenuPageState extends State<MenuPage> {
         open: _tray.isNotEmpty,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (refusal != null) _Red(Icons.account_balance_wallet_rounded, refusal),
+          if (refusal != null && _asked)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Handoff(to: Role.guardian, doing: short ? 'to add money' : 'to raise it', link: short ? const AppLink(LinkKind.wallet) : WalletStore.limit),
+            ),
           const SizedBox(height: 14),
           Row(children: [
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -187,9 +219,11 @@ class _MenuPageState extends State<MenuPage> {
             ]),
             const SizedBox(width: 18),
             Expanded(
-              child: refusal == null
+              child: canteen.paused
+                  ? CampusButton('Open again ${Fmt.at(canteen.pausedUntil!, canteen.now)}', onTap: null)
+                  : refusal == null
                   ? CampusButton('Pay and send it in', busy: _paying, onTap: _tray.isEmpty ? null : _pay)
-                  : CampusButton('Ask ${guardianOf(context).first}', tone: Tone.quiet, icon: Icons.chat_bubble_rounded, onTap: () => short ? askForMoney(context) : askForLimit(context)),
+                  : CampusButton(_asked ? 'Asked just now' : 'Ask ${guardianOf(context).first}', tone: Tone.quiet, icon: _asked ? Icons.check_rounded : Icons.chat_bubble_rounded, onTap: _asked ? null : () => _ask(short: short)),
             ),
           ]),
         ]),

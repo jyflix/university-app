@@ -1,4 +1,5 @@
 import '../../../core/core.dart';
+import '../mains/mains_page.dart';
 import '../plan/blueprint.dart';
 import '../plan/glyphs.dart';
 import '../plan/plan_ink.dart';
@@ -109,6 +110,7 @@ class _JobsPageState extends State<JobsPage> {
           const SectionHead('With someone else'),
           for (final (i, j) in others.indexed) _JobRow(j, now: now, rule: i < others.length - 1, onTap: () => _open(j), onPin: () => _pick(j)),
         ],
+        const _Mains(),
         if (done.isNotEmpty) ...[
           SectionHead(today.isEmpty ? 'Done lately' : 'Done today'),
           for (final (i, j) in (today.isEmpty ? done.take(4).toList() : today).indexed) _DoneRow(j, now: now, rule: i < (today.isEmpty ? done.take(4) : today).length - 1, onTap: () => _open(j)),
@@ -202,4 +204,29 @@ class _DoneRow extends StatelessWidget {
         onTap: onTap,
         rule: rule,
       );
+}
+
+/// What is off, or will be, and the way to the switches.
+class _Mains extends StatelessWidget {
+  const _Mains();
+
+  @override
+  Widget build(BuildContext context) {
+    final now = context.watchNow();
+    final open = context.watch<OutageStore>().open;
+    void go(String? place) => context.push(MainsPage(place: place ?? 'kaveri'));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionHead('Water, power and Wi-Fi', action: 'Switches', onAction: () => go(null)),
+      if (open.isEmpty) Text('Everything runs, in every building.', style: T.body.tint(context.hues.inkSoft)),
+      for (final (i, o) in open.indexed)
+        CampusRow(
+          leading: GlyphDisc(o.supply.icon, fill: o.isOff(now) ? context.hues.warnWash : null, ink: o.isOff(now) ? context.hues.warn : null),
+          title: '${o.supply.gone} in ${University.place(o.placeId).name}',
+          sub: o.isOff(now) ? 'Until ${Fmt.time(o.until)}. ${o.why}' : '${Fmt.day(o.from, now)}, ${Fmt.timeShort(o.from)} to ${Fmt.time(o.until)}. ${o.why}',
+          trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
+          onTap: () => go(o.placeId),
+          rule: i < open.length - 1,
+        ),
+    ]);
+  }
 }

@@ -44,6 +44,7 @@ class AccountsToday extends StatelessWidget {
         headline: headline,
         scene: JarScene(clear: SceneTitle.clearOf(context, headline), onSpike: () => bills(BillFilter.paid), onCalculator: write, onTill: close),
         children: [
+          const OutageLine('admin'),
           LateBills(onAll: () => bills(BillFilter.late)),
           TodaysMoney(onAll: () => bills(BillFilter.paid)),
           const Fortnight(),

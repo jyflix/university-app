@@ -98,15 +98,15 @@ class BenchState extends State<Bench> with SingleTickerProviderStateMixin {
     canvas
       ..save()
       ..clipRect(inner)
-      ..drawRect(inner, p..color = light.wall(const Color(0xFFFBDDB6)))
-      ..drawRect(Rect.fromLTRB(inner.left, inner.bottom - inner.height * .13, inner.right, inner.bottom), p..color = light.wall(const Color(0xFFC96F55)))
-      ..drawRect(Rect.fromLTRB(inner.left, inner.bottom - inner.height * .13 - 3, inner.right, inner.bottom - inner.height * .13), p..color = light.wall(const Color(0xFFFFF4E2)));
+      ..drawRect(inner, p..color = light.wall(job.kind.outdoors ? const Color(0xFFBFE3F2) : const Color(0xFFFBDDB6)))
+      ..drawRect(Rect.fromLTRB(inner.left, inner.bottom - inner.height * .13, inner.right, inner.bottom), p..color = light.wall(switch (job.kind) { JobKind.bus => const Color(0xFF8D8798), JobKind.grounds => const Color(0xFF7DB35E), _ => const Color(0xFFC96F55) }));
+    if (!job.kind.outdoors) canvas.drawRect(Rect.fromLTRB(inner.left, inner.bottom - inner.height * .13 - 3, inner.right, inner.bottom - inner.height * .13), p..color = light.wall(const Color(0xFFFFF4E2)));
     final u = math.min(inner.height * .9 / 100, inner.width * .9 / job.kind.wide);
     final at = Offset(inner.center.dx - job.kind.wide * u / 2, inner.bottom - 100 * u - inner.height * .035);
     canvas
       ..translate(at.dx, at.dy)
       ..scale(u);
-    paintThing(canvas, job.kind, light, time, fault: fault, run: _run.value);
+    paintThing(canvas, job.kind, light, time, fault: fault, was: Fault.about(job), run: _run.value);
     canvas.restore();
     if (fault != null) {
       // Circled by hand.

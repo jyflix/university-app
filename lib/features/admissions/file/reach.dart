@@ -116,7 +116,7 @@ class _Write extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = context.campus.clock.now;
     final campus = context.campus.admissions;
-    final left = campus.programme(a.programmeId).seats - campus.filled(a.programmeId);
+    final left = campus.left(a.programmeId);
     final messages = [
       ('How to find us', 'We are in the Clock Tower, five minutes on foot from Banyan Gate. Ask for Tashi.'),
       if (a.stage == Stage.offered) ('Your seat is waiting', 'You have a place, and we are holding it for you. ${Fmt.plural(left, 'seat')} are left in the programme.'),

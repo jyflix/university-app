@@ -30,9 +30,10 @@ class _PulsePageState extends State<PulsePage> {
     final alert = safety.openAlerts.firstOrNull;
     final say = _say(context, readings, waiting, alert, safety.emergency, hour);
     const ink = Color(0xFFFFF4E2);
-    // Small phones keep the headline on one line, so the works have room.
+    // It keeps to one line, so the works have room. A wheel in front is moved
+    // out of its way instead.
     final size = MediaQuery.sizeOf(context).width < 380 ? 29.0 : 34.0;
-    final headline = SceneTitle(say.line, above: say.above, below: say.below, ink: ink, size: size);
+    final headline = SceneTitle(say.line, above: say.above, below: say.below, ink: ink, size: size, oneLine: _front == null);
     final usual = SceneTitle('The works', above: say.above, below: 'Turn', ink: ink, size: size);
     return SceneHome(
       title: 'Pulse',
@@ -55,6 +56,7 @@ class _PulsePageState extends State<PulsePage> {
         onTurned: () => _learned ? null : setState(() => _learned = true),
       ),
       children: const [
+        OutageLine('admin'),
         SizedBox(height: 10),
         MorningBrief(),
         FeesChart(),

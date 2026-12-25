@@ -38,7 +38,7 @@ class _GlyphPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (state == WorkState.submitted) return _plane(canvas, size);
-    final sheet = RRect.fromRectAndRadius(Rect.fromLTWH(3, 1, 38, 48), const Radius.circular(3));
+    final sheet = RRect.fromRectAndRadius(const Rect.fromLTWH(3, 1, 38, 48), const Radius.circular(3));
     final paper = dark ? const Color(0xFFE6E1EC) : Colors.white;
     canvas
       ..drawRRect(

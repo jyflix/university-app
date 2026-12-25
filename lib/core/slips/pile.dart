@@ -55,15 +55,22 @@ class _SlipPileState extends State<SlipPile> with SingleTickerProviderStateMixin
       SectionHead(widget.title, top: widget.top, action: n < 2 ? null : (_open ? 'Stack them' : 'Spread out all $n'), onAction: _toggle),
       GestureDetector(
         behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
         onTap: piled ? _toggle : null,
         child: Semantics(
+          container: true,
           button: piled,
           label: piled ? '$n slips. Tap to spread them out' : null,
-          child: IgnorePointer(
-            ignoring: piled,
-            child: AnimatedBuilder(
-              animation: _c,
-              builder: (context, _) => _PileLayout(t: n == 1 ? 1 : _c.value, back: _c.status == AnimationStatus.reverse, gap: widget.gap, children: RepaintBoundary.wrapAll(widget.slips)),
+          onTap: piled ? _toggle : null,
+          excludeSemantics: piled,
+          child: ExcludeFocus(
+            excluding: piled,
+            child: IgnorePointer(
+              ignoring: piled,
+              child: AnimatedBuilder(
+                animation: _c,
+                builder: (context, _) => _PileLayout(t: n == 1 ? 1 : _c.value, back: _c.status == AnimationStatus.reverse, gap: widget.gap, children: RepaintBoundary.wrapAll(widget.slips)),
+              ),
             ),
           ),
         ),

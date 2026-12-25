@@ -4,7 +4,6 @@ import '../../../core/core.dart';
 import '../lend/find_reader.dart';
 import '../lend/lend_page.dart';
 import '../library_words.dart';
-import '../scene/desk_job.dart';
 import 'book_stand.dart';
 
 /// One book, taken off the shelf: turn it in your hand, and see who has a copy
@@ -53,7 +52,7 @@ class BookPage extends StatelessWidget {
     final out = [for (final l in library.openLoans) if (l.bookId == id) l];
     final queue = [for (final o in library.holds) if (o.bookId == id) o];
     final before = library.loans.where((l) => l.bookId == id && !l.out).length;
-    final ready = [for (final o in queue) if (holdReady(library, o)) o];
+    final ready = [for (final o in queue) if (library.kept(o)) o];
     void lend([Person? who]) => unawaited(context.push(LendPage(who: who, book: book)));
     final title = SceneTitle(shortTitle(book.title, 60), above: '${LibraryStore.sectionName(book.section)}, ${book.shelf}', below: book.author, ink: Colors.white, size: book.title.length > 26 ? 26 : 32);
     return ScenePage(

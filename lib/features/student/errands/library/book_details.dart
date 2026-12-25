@@ -84,7 +84,7 @@ class _BookDetailsState extends State<BookDetails> {
                           Text(ready ? 'At the desk until tomorrow. Bring your card.' : 'You get a message the moment a copy is back${back == null ? '' : ', around ${Fmt.dayMonth(back)}'}.', style: T.small.weight(560).tint(Hues.slipInkSoft)),
                         ]),
                       ),
-                      if (ready) ...[const SizedBox(height: 12), const Handoff(to: Role.librarian, doing: 'to hand it over', link: AppLink(LinkKind.loan))],
+                      if (ready) ...[const SizedBox(height: 12), Handoff(to: Role.librarian, doing: 'to hand it over', link: queue[place - 1].link)],
                       const SizedBox(height: 12),
                       CampusButton(
                         ready ? 'Let someone else have it' : 'Leave the queue',

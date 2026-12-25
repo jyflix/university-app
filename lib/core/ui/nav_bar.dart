@@ -65,50 +65,44 @@ class _BloomNavBarState extends State<BloomNavBar> with SingleTickerProviderStat
           maxScaleFactor: 1.15,
           child: LayoutBuilder(builder: (context, box) {
             final slot = box.maxWidth / widget.items.length;
-            return AnimatedBuilder(
-              animation: _c,
-              builder: (context, _) {
-                final at = _at;
-                return Stack(children: [
-                  Positioned(
-                    left: slot * (at + .5) - flower / 2,
-                    top: 0,
-                    child: CustomPaint(
-                      size: const Size.square(flower),
-                      // One full turn for every width it travels, like a wheel.
-                      painter: _RollingFlower(widget.flower, at * slot / (math.pi * flower), h.bloom),
-                    ),
-                  ),
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    for (final (i, item) in widget.items.indexed) Expanded(child: _tab(context, i, item, (1 - (at - i).abs()).clamp(0.0, 1.0))),
-                  ]),
-                ]);
-              },
-            );
+            return Stack(children: [
+              AnimatedBuilder(
+                animation: _c,
+                // One full turn for every width it travels, like a wheel.
+                builder: (_, _) => Transform.translate(
+                  offset: Offset(slot * (_at + .5) - flower / 2, 0),
+                  child: CustomPaint(size: const Size.square(flower), painter: _RollingFlower(widget.flower, _at * slot / (math.pi * flower), h.bloom)),
+                ),
+              ),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (final (i, item) in widget.items.indexed) Expanded(child: _tab(context, i, item)),
+              ]),
+            ]);
           }),
         ),
       ),
     );
   }
 
-  Widget _tab(BuildContext context, int i, NavItem item, double t) {
+  Widget _tab(BuildContext context, int i, NavItem item) {
     final h = context.hues;
-    final on = i == widget.index;
+    // 1 where the flower is, 0 one tab further on.
+    Widget near(Widget Function(double t) draw) => AnimatedBuilder(animation: _c, builder: (_, _) => draw((1 - (_at - i).abs()).clamp(0.0, 1.0)));
     return Press(
       onTap: () => widget.onTap(i),
       give: .9,
-      selected: on,
+      selected: i == widget.index,
       label: item.badge > 0 ? '${item.label}, ${item.badge} new' : item.label,
       child: ExcludeSemantics(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           SizedBox(
             height: 50,
             child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-              Icon(t > .5 ? item.activeIcon : item.icon, size: 25, color: Color.lerp(h.inkSoft, h.onBloom, ((t - .35) / .5).clamp(0, 1))),
+              near((t) => Icon(t > .5 ? item.activeIcon : item.icon, size: 25, color: Color.lerp(h.inkSoft, h.onBloom, ((t - .35) / .5).clamp(0, 1)))),
               Positioned(left: 14, bottom: 26, child: CountBadge(item.badge)),
             ]),
           ),
-          Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.style(13, 520 + 200 * t, width: 94 + 10 * t, height: 1.2).tint(Color.lerp(h.inkSoft, h.ink, t)!)),
+          near((t) => Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.style(13, 520 + 200 * t, width: 94 + 10 * t, height: 1.2).tint(Color.lerp(h.inkSoft, h.ink, t)!))),
         ]),
       ),
     );

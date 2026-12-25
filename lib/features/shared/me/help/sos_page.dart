@@ -88,10 +88,7 @@ class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
 
   Widget _top(BuildContext context) {
     final h = context.hues;
-    final people = context.campus.people;
-    final guard = people.persona(Role.security), warden = people.persona(Role.warden);
-    // Whoever is told, it is somebody else.
-    final told = [if (guard.id != context.me.id) guard, if (warden.id != context.me.id) warden];
+    final told = context.campus.safety.helpersOf(context.me.id);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
@@ -104,7 +101,7 @@ class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
           const SizedBox(height: 6),
           Swap(
             child: Text(
-              _letGo ? 'You let go. Nobody has been told.' : '${told.map((p) => p.first).join(' and ')} will come to you at once.',
+              _letGo ? 'You let go. Nobody has been told.' : '${Fmt.list(told.map((p) => p.first))} hear it at once.',
               key: ValueKey(_letGo),
               style: T.body.size(16).weight(_letGo ? 640 : 440).tint(_letGo ? h.bad : h.inkSoft),
             ),

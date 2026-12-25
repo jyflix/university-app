@@ -1,10 +1,18 @@
-import '../../../../core/core.dart';
+import '../../../core/core.dart';
 import 'weave.dart';
 
 /// The week as a piece of weaving: a thread for every day, a band for every
 /// class. Swipe, or use the switch, to see the week after.
 class WeekPage extends StatefulWidget {
-  const WeekPage({super.key});
+  const WeekPage({super.key, required this.classesOn, required this.words, required this.onTap, this.hint = 'Tap a band to open it.'});
+
+  /// The classes of one day, of a section or of a teacher.
+  final List<ClassSession> Function(TimetableStore table, DateTime day) classesOn;
+
+  /// What stands on a band, above and below.
+  final (String, String) Function(ClassSession c) words;
+  final ValueChanged<ClassSession> onTap;
+  final String hint;
 
   @override
   State<WeekPage> createState() => _WeekPageState();
@@ -28,10 +36,10 @@ class _WeekPageState extends State<WeekPage> {
     final monday = DateTime(now.year, now.month, now.day - now.weekday + 1 + _week * 7);
     final saturday = DateTime(monday.year, monday.month, monday.day + 5);
     final table = context.watch<TimetableStore>();
-    final days = [for (var d = 0; d < 6; d++) table.sectionDay(context.me.section!, DateTime(monday.year, monday.month, monday.day + d))];
+    final days = [for (var d = 0; d < 6; d++) widget.classesOn(table, DateTime(monday.year, monday.month, monday.day + d))];
     final all = days.expand((d) => d).toList();
     final off = all.where((c) => c.cancelled).length;
-    return CampusPage(title: '${Fmt.dayMonth(monday)} to ${Fmt.dayMonth(saturday)}', children: [
+    return CampusPage(title: '${Fmt.dayMonth(monday)} to ${Fmt.dayMonth(saturday)}', lead: '${Fmt.plural(all.length - off, 'class', 'classes')}${off == 0 ? '' : ', $off cancelled'}. ${widget.hint}', children: [
       ChoiceBar<int>(options: {_first: _first == 0 ? 'This week' : 'Next week', _first + 1: _first == 0 ? 'Next week' : 'Week after'}, value: _week, onChanged: _go),
       const SizedBox(height: 18),
       GestureDetector(
@@ -49,13 +57,8 @@ class _WeekPageState extends State<WeekPage> {
           duration: _drag == 0 ? context.motion(Moves.brisk) : Duration.zero,
           curve: Moves.ease,
           builder: (_, x, child) => Transform.translate(offset: Offset(x, 0), child: child),
-          child: Weave(monday: monday, days: days, now: now),
+          child: Weave(monday: monday, days: days, now: now, words: widget.words, onTap: widget.onTap),
         ),
-      ),
-      const SizedBox(height: 16),
-      Text(
-        '${Fmt.plural(all.length - off, 'class', 'classes')}${off == 0 ? '' : ', $off cancelled'}. Tap a band to open it.',
-        style: T.small.tint(context.hues.inkSoft),
       ),
     ]);
   }

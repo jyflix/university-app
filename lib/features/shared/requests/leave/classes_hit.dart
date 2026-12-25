@@ -1,16 +1,4 @@
 import '../../../../core/core.dart';
-import 'range_calendar.dart';
-
-/// My classes on the days I am away, those that would still take place.
-List<ClassSession> classesDuring(TimetableStore table, String teacherId, DayRange range) => [
-      for (var i = 0; i < range.days; i++)
-        for (final c in table.teacherDay(teacherId, DateTime(range.from.year, range.from.month, range.from.day + i)))
-          if (c.course.teacherId == teacherId) c,
-    ];
-
-/// Whether [other] teaches at the same time as one of [classes].
-bool clashes(TimetableStore table, String other, List<ClassSession> classes) =>
-    classes.any((c) => table.teacherDay(other, c.date).any((o) => !o.cancelled && o.teacherId == other && o.start.isBefore(c.end) && c.start.isBefore(o.end)));
 
 /// The classes that somebody has to take, or that will not happen.
 class ClassesHit extends StatelessWidget {
@@ -25,10 +13,17 @@ class ClassesHit extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = context.watchNow();
     final h = context.hues;
-    if (classes.isEmpty) return Text('No classes on those days.', style: T.body.tint(h.inkSoft));
+    bool taken(ClassSession c) => settled ? !c.cancelled : cover != null && context.campus.leave.free(cover!.id, c);
+    final all = classes.length, n = classes.where(taken).length, one = all == 1;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(
-        cover == null ? 'Without a stand-in they are cancelled, and the students are told.' : '${cover!.styled} takes them, same rooms and times.',
+        switch (cover) {
+          final who? when n == all => '${who.styled} takes ${one ? 'it, same room and time' : 'them, same rooms and times'}.',
+          final who? when n > 0 => '${who.styled} ${settled ? 'takes' : 'can take'} $n of $all. The ${all - n == 1 ? 'other is' : 'others are'} cancelled.',
+          final who? => '${who.styled} is not free then. ${one ? 'It is' : 'They are'} cancelled, and the students are told.',
+          null when settled => '${one ? 'It is' : 'They are'} cancelled, and the students know.',
+          null => 'Without a stand-in ${one ? 'it is' : 'they are'} cancelled, and the students are told.',
+        },
         style: T.body.tint(h.inkSoft),
       ),
       const SizedBox(height: 6),
@@ -39,13 +34,11 @@ class ClassesHit extends StatelessWidget {
           leading: SizedBox(width: MediaQuery.textScalerOf(context).scale(48), child: Text(Fmt.timeShort(c.start), softWrap: false, style: T.figure.size(19).tint(h.ink))),
           title: '${c.course.name}, ${c.slot.section}',
           sub: '${Fmt.day(c.date, now)}, ${c.room}',
-          trailing: !settled
+          trailing: cover == null && !settled
               ? null
-              : c.cancelled
-                  ? const Pill('Cancelled', tone: PillTone.warn)
-                  : c.substituted
-                      ? const Pill('Covered', tone: PillTone.good, icon: Icons.check_rounded)
-                      : null,
+              : taken(c)
+                  ? const Pill('Covered', tone: PillTone.good, icon: Icons.check_rounded)
+                  : const Pill('Cancelled', tone: PillTone.warn, icon: Icons.close_rounded),
         ),
     ]);
   }

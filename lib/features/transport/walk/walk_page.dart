@@ -34,6 +34,9 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
   final _fuel = GlobalKey();
   Timer? _toPump;
 
+  /// The bus waits here for a repair. Once it was tried, the walk goes on.
+  Check? _waits;
+
   /// A little past square, so that you see it is a real thing.
   static const _slant = .13;
 
@@ -112,18 +115,9 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
   }
 
   void _wrong(Check c, String fault) {
-    final campus = context.campus;
-    campus.transit.check(_route.id, c.name, ok: false);
-    campus.jobs.raise(
-      kind: JobKind.other,
-      title: c.card(fault),
-      detail: 'Found on the walk round. The bus waits for it.',
-      place: '${_route.bus}, Bus Bay',
-      placeId: 'bus',
-      by: context.me.id,
-      urgent: true,
-    );
-    say(context, 'Asked for a repair', icon: Icons.build_rounded, paper: Paper.buff);
+    Buzz.thud(context);
+    _transit.fault(_route.id, c.name, fault, by: context.me.id);
+    say(context, 'Asked for a repair. The riders know.', icon: Icons.build_rounded, paper: Paper.buff);
   }
 
   @override
@@ -140,6 +134,8 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
     final done = transit.checksDone(_route.id);
     // A new run starts with nothing looked at.
     final at = _at ?? (done ? null : _next(null));
+    if (at != null && at == _waits && trip.checks[at.name] == true) afterFrame(this, () => _fine(at));
+    _waits = at != null && trip.checks[at.name] == false ? at : null;
     final over = ModalRoute.canPopOf(context) ?? false;
     final (line, below) = switch (null) {
       _ when done => ('Fit to drive', trip.status == TripStatus.running ? 'Looked at before it left' : (over ? 'The key turns now' : 'The key on Drive turns now')),
@@ -159,7 +155,7 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
         child: Swap(
           child: at == null
               ? _Done(key: const ValueKey('done'), over: over, onAgain: () => _look(all.first))
-              : CheckCard(key: ValueKey(at), check: at, state: trip.checks[at.name], repair: at.jobIn(jobs, _route.bus), onFine: () => _fine(at), onWrong: (f) => _wrong(at, f)),
+              : CheckCard(key: ValueKey(at), check: at, state: trip.checks[at.name], repair: jobs.all.where((j) => j.id == trip.repairs[at.name]).firstOrNull, onFine: () => _fine(at), onWrong: (f) => _wrong(at, f)),
         ),
       ),
       SectionHead('Fuel', key: _fuel),

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import '../../../core/core.dart';
 
 /// The shape of a kind of job, as a solid silhouette in a box of 24 by 24:
-/// a tap, a plug, a chair, an antenna, a broom, a door.
+/// a tap, a plug, a chair, an antenna, a broom, a door, a bus, a fence.
 Path jobShape(JobKind kind) => _shapes[kind]!;
 
 final _shapes = {
@@ -66,6 +66,18 @@ final _shapes = {
     ..fillType = PathFillType.evenOdd
     ..addRRect(RRect.fromLTRBR(5.4, 1.4, 18.6, 22.8, const Radius.circular(1.8)))
     ..addOval(Rect.fromCircle(center: const Offset(15.6, 12.6), radius: 1.4)),
+  JobKind.bus: _join([
+    Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRRect(RRect.fromLTRBR(1.4, 4, 22.6, 18.6, const Radius.circular(3)))
+      ..addRRect(RRect.fromLTRBR(4, 7, 9.6, 11.6, const Radius.circular(1)))
+      ..addRRect(RRect.fromLTRBR(11.6, 7, 20, 11.6, const Radius.circular(1))),
+    for (final x in const [7.0, 17.0]) Path()..addOval(Rect.fromCircle(center: Offset(x, 18.8), radius: 2.8)),
+  ]),
+  JobKind.grounds: _join([
+    for (final x in const [2.0, 9.5, 17.0]) Path()..addPolygon([Offset(x, 22.8), Offset(x, 5), Offset(x + 2.5, 1.8), Offset(x + 5, 5), Offset(x + 5, 22.8)], true),
+    for (final y in const [8.6, 16.0]) Path()..addRect(Rect.fromLTRB(.8, y, 23.2, y + 2.6)),
+  ]),
 };
 
 Path _join(List<Path> parts) => parts.reduce((a, b) => Path.combine(PathOperation.union, a, b));

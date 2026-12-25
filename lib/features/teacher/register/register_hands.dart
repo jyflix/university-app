@@ -2,6 +2,16 @@ import '../../../core/core.dart';
 import '../hall/hall_rows.dart';
 import '../people/student_page.dart';
 
+/// What the register knows about somebody who is not in class: a note from the
+/// doctor, or a pass that is out. Null when it knows nothing.
+String? absence(BuildContext context, Person p, ClassSession s) {
+  final c = context.campus, now = c.clock.now;
+  final note = c.health.restNote(p.id, s.date);
+  if (note != null) return 'Doctor’s note, rest until ${Fmt.dayIn(note.restUntil, now)}';
+  final pass = c.outpass.all.where((o) => o.studentId == p.id && o.outAt != null && o.outAt!.isBefore(s.end) && (o.inAt ?? now).isAfter(s.start)).firstOrNull;
+  return pass == null ? null : 'Out on a pass, ${pass.destination}';
+}
+
 /// What a finger does to a register: one set of rules for the hall and the
 /// list.
 class RegisterHands {
@@ -31,43 +41,100 @@ class RegisterHands {
     return mark == null ? people[i].first : '${people[i].first}, ${mark.label.toLowerCase()}';
   }
 
-  void hold(BuildContext context, int i) => showCampusSheet<void>(
-        context,
-        title: people[i].name,
-        lead: 'Roll ${people[i].roll}, ${people[i].section}',
-        builder: (sheet) => _MarkSheet(session, people[i]),
-      );
+  void hold(BuildContext context, int i) => showMark(context, session, people[i]);
 }
 
-class _MarkSheet extends StatelessWidget {
-  const _MarkSheet(this.session, this.person);
+/// Everything about one person in one class, and their mark to change. That
+/// goes on after the register is closed, for whoever says it is wrong.
+Future<void> showMark(BuildContext context, ClassSession session, Person person) => showCampusSheet<void>(
+      context,
+      title: person.name,
+      lead: 'Roll ${person.roll}, ${person.section}',
+      builder: (_) => _MarkSheet(session, person, page: context),
+    );
+
+class _MarkSheet extends StatefulWidget {
+  const _MarkSheet(this.session, this.person, {required this.page});
   final ClassSession session;
   final Person person;
 
+  /// The page under the sheet, for the word after it closes.
+  final BuildContext page;
+
+  @override
+  State<_MarkSheet> createState() => _MarkSheetState();
+}
+
+class _MarkSheetState extends State<_MarkSheet> {
+  /// The mark stays, and now a reason is asked for.
+  bool _staying = false;
+
+  static const _reasons = ['You came after I had closed it.', 'I counted twice. Your seat was empty.', 'Nobody I asked saw you.'];
+
+  void _correct(Mark to) {
+    final person = widget.person, page = widget.page;
+    Navigator.pop(context);
+    Buzz.thud(page);
+    page.campus.attendance.correct(widget.session, person.id, to);
+    say(page, '${person.first} is marked ${to.name} now', icon: to.icon, paper: Paper.buff);
+  }
+
+  void _uphold(String why) {
+    final person = widget.person, page = widget.page;
+    Navigator.pop(context);
+    page.campus.attendance.uphold(widget.session, person.id, why);
+    say(page, '${person.first} knows that it stays', icon: Icons.fact_check_rounded, paper: Paper.buff);
+  }
+
+  /// Somebody says the mark is wrong. What speaks for them stands above.
+  List<Widget> _asked(BuildContext context, MarkQuery query, Mark mark) => [
+        Text('“${query.why}”', style: T.lead.size(18)),
+        const SizedBox(height: 3),
+        Text('Marked ${mark.label.toLowerCase()} in ${widget.session.course.name}, ${Fmt.dayTimeIn(widget.session.start, context.watchNow())}.', style: T.body.tint(context.hues.inkSoft)),
+        const SizedBox(height: 16),
+        CampusButton(mark == Mark.late ? 'They were on time' : 'They were there', icon: Icons.check_rounded, onTap: () => _correct(Mark.present)),
+        const SizedBox(height: 10),
+        CampusButton('It stays', tone: Tone.quiet, onTap: () => setState(() => _staying = !_staying)),
+        Fold(
+          open: _staying,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const SizedBox(height: 14),
+            Text('Tell ${widget.person.first} why', style: T.label.tint(context.hues.inkSoft)),
+            for (final (i, why) in _reasons.indexed) CampusRow(title: why, onTap: () => _uphold(why), trailing: Icon(Icons.send_rounded, size: 20, color: context.hues.bloomText), rule: i < _reasons.length - 1),
+          ]),
+        ),
+      ];
+
   @override
   Widget build(BuildContext context) {
+    final session = widget.session, person = widget.person;
     final store = context.watch<AttendanceStore>();
     final register = store.registerFor(session);
     final mark = register.marks[person.id];
+    final query = register.queries[person.id];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         FaceAvatar.of(person, size: 72),
         const SizedBox(width: 16),
         Expanded(child: Text('Came to ${Fmt.percent(store.tally(person.id, session.slot.code).rate)} of ${session.course.name} so far.', style: T.body.tint(context.hues.inkSoft))),
       ]),
+      if (absence(context, person, session) case final why?) ...[const SizedBox(height: 12), Text('$why.', style: T.lead)],
       const SizedBox(height: 18),
-      if (register.submitted)
-        Text('Marked ${(mark ?? Mark.present).label.toLowerCase()}. The register is closed.', style: T.lead)
-      else
+      if (query != null && query.open)
+        ..._asked(context, query, mark ?? Mark.present)
+      else ...[
+        if (register.submitted) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('The register is closed. ${person.first} hears about a new mark.', style: T.body.tint(context.hues.inkSoft))),
         ChoiceWrap(
           options: {for (final m in Mark.values) m: m.label},
           icons: {for (final m in Mark.values) m: m.icon},
-          isOn: (m) => m == mark,
+          isOn: (m) => m == (register.submitted ? mark ?? Mark.present : mark),
           onTap: (m) {
+            if (register.submitted) return m == (mark ?? Mark.present) ? Navigator.pop(context) : _correct(m);
             store.mark(session, person.id, m);
             Navigator.pop(context);
           },
         ),
+      ],
       const SizedBox(height: 14),
       CampusButton(
         'See ${person.first}’s page',

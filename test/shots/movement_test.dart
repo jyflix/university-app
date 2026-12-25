@@ -206,7 +206,9 @@ void main() {
     testWidgets('more calm', (tester) async {
       await _show(tester, Role.facilities, const JobsPage(), _at('noon', 12, 0), calm: true, before: (c) {
         for (final j in c.jobs.openJobs) {
-          c.jobs.finish(j.id);
+          c.jobs
+            ..take(j.id, Cast.fixer)
+            ..finish(j.id);
         }
       });
       await shoot(tester, 'more_calm', dpr: 1.5);

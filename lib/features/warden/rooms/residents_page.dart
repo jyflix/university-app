@@ -1,5 +1,4 @@
 import '../../../core/core.dart';
-import '../house/house_look.dart';
 import '../round/roll_call.dart';
 import 'room_page.dart';
 
@@ -56,7 +55,7 @@ class _ResidentsPageState extends State<ResidentsPage> {
             const SizedBox(height: 14),
             ChoiceWrap(
               scroll: true,
-              options: {0: 'All floors', for (var f = 1; f <= HostelStore.floors; f++) f: floorName(f)},
+              options: {0: 'All floors', for (var f = 1; f <= HostelStore.floors; f++) f: HostelStore.floorName(f)},
               isOn: (f) => f == _floor,
               onTap: (f) => setState(() => _floor = f),
             ),
@@ -68,7 +67,7 @@ class _ResidentsPageState extends State<ResidentsPage> {
             padding: const EdgeInsets.symmetric(horizontal: Gap.page),
             sliver: SliverList.builder(
               itemCount: people.length + 1,
-              itemBuilder: (context, i) => i == 0 ? SectionHead(floorName(floor), trailing: Text('${people.length}', style: T.figureSmall.tint(context.hues.inkSoft))) : _Row(people[i - 1], first: i == 1 || people[i - 2].room != people[i - 1].room, rule: i < people.length),
+              itemBuilder: (context, i) => i == 0 ? SectionHead(HostelStore.floorName(floor), trailing: Text('${people.length}', style: T.figureSmall.tint(context.hues.inkSoft))) : _Row(people[i - 1], first: i == 1 || people[i - 2].room != people[i - 1].room, rule: i < people.length),
             ),
           ),
       ],

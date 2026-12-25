@@ -36,7 +36,7 @@ class OutsidePainter extends CustomPainter {
     }
     canvas.restore();
     // Old glass: everything outside is a little paler than it really is.
-    canvas.drawRect(Rect.fromLTRB(0, plan.clear, size.width, size.height), Paint()..color = Color.lerp(const Color(0xFFEFFAF3), tone.low, .3)!.withValues(alpha: ui.lerpDouble(.26, .05, tone.night)!));
+    canvas.drawRect(Rect.fromLTRB(0, plan.clear, size.width, size.height), Paint()..color = Color.lerp(const Color(0xFFEFFAF3), tone.low, .3)!.withValues(alpha: ui.lerpDouble(.26, .05, tone.night)));
   }
 
   @override
@@ -86,7 +86,7 @@ class HousePainter extends CustomPainter {
 
   /// The sloping panes. They only tint the sky, so the headline stays clear.
   void _roof(Canvas canvas, Size size, double dx) {
-    final pane = Paint()..color = Colors.white.withValues(alpha: ui.lerpDouble(.1, .035, light.sky.night)!);
+    final pane = Paint()..color = Colors.white.withValues(alpha: ui.lerpDouble(.1, .035, light.sky.night));
     // The panes lean towards a point far above whoever is looking.
     final eye = dx + size.width / 2;
     double up(double x) => eye + (x - eye) * .6;
@@ -120,7 +120,7 @@ class HousePainter extends CustomPainter {
       final low = plan.top - 58 * u;
       canvas.drawLine(Offset(b.from, low), Offset(b.to, low), bar);
     }
-    final shine = Paint()..color = Colors.white.withValues(alpha: ui.lerpDouble(.2, .06, light.sky.night)!);
+    final shine = Paint()..color = Colors.white.withValues(alpha: ui.lerpDouble(.2, .06, light.sky.night));
     for (var x = 34.0; x < plan.width; x += 212) {
       for (final (o, w) in const [(0.0, 15.0), (22.0, 5.0)]) {
         canvas.drawPath(Path()..addPolygon([Offset(x + o + 58, _beam + 9), Offset(x + o + 58 + w, _beam + 9), Offset(x + o + w, plan.top - 60 * u), Offset(x + o, plan.top - 60 * u)], true), shine);
@@ -142,7 +142,7 @@ class HousePainter extends CustomPainter {
     for (final x in _posts.skip(1)) {
       final at = Offset(x, _beam + 30 * u);
       if (light.lamps > 0) {
-        canvas.drawCircle(at, 150 * u, Paint()..shader = ui.Gradient.radial(at, 150 * u, [Color(0xFFFFCB7A).withValues(alpha: .5 * light.lamps), const Color(0x00FFB45E)]));
+        canvas.drawCircle(at, 150 * u, Paint()..shader = ui.Gradient.radial(at, 150 * u, [const Color(0xFFFFCB7A).withValues(alpha: .5 * light.lamps), const Color(0x00FFB45E)]));
       }
       canvas
         ..drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: at - Offset(0, 8 * u), width: 16 * u, height: 5 * u), const Radius.circular(2)), fill..color = light.on(const Color(0xFF2F6B57)))

@@ -94,7 +94,7 @@ class _TaskRow extends StatelessWidget {
       trailing: switch (work.stateOf(a, person.id)) {
         WorkState.marked => Text('${sub!.score}/${a.points}', style: T.figure.size(21).tint(context.hues.dark ? context.hues.bad : Hues.stampRed)),
         WorkState.submitted => const Pill('To mark', tone: PillTone.bloom),
-        WorkState.missed => const Pill('Not handed in', tone: PillTone.bad),
+        WorkState.late || WorkState.missed => const Pill('Not handed in', tone: PillTone.bad),
         WorkState.open => const Pill('Not yet'),
       },
       onTap: sub == null ? null : () => context.push(PilePage(a.id, only: person.id)),

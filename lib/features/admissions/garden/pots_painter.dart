@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import '../../../core/core.dart';
 import '../plant/plant_brush.dart';
 import '../plant/pot_brush.dart';
+import '../plant/pot_motion.dart';
 import 'bench_plan.dart';
 import 'greenhouse_light.dart';
-import '../plant/pot_motion.dart';
 
 /// Everything in the greenhouse that is alive: rain on the glass, the gecko,
 /// the plants in their pots, and a butterfly that sits down on whoever is

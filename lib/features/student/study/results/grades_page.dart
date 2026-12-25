@@ -18,7 +18,7 @@ class GradesPage extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text('CGPA over ${Fmt.plural(open.length, 'term')}, ${open.fold(0, (s, t) => s + t.credits)} credits', style: T.body.tint(h.inkSoft)),
+            child: Text('CGPA over ${Fmt.plural(open.length, 'semester')}, ${open.fold(0, (s, t) => s + t.credits)} credits', style: T.body.tint(h.inkSoft)),
           ),
         ),
       ]),

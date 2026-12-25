@@ -65,7 +65,7 @@ SceneTitle _headline(BuildContext context, SosAlert a) {
     switch (a.status) {
       AlertStatus.open => '${who.first} needs help',
       AlertStatus.responding => helper?.id == context.me.id ? 'You are on the way' : '${helper?.first ?? 'Help'} is on the way',
-      AlertStatus.resolved => 'Sorted',
+      AlertStatus.resolved => '${who.first} is safe',
     },
     above: short ? null : (a.status == AlertStatus.resolved ? 'SOS, ${Fmt.dayIn(a.at, now)}' : 'SOS'),
     below: since,
@@ -105,7 +105,7 @@ List<Widget> _facts(BuildContext context, SosAlert a) {
       pad: 11,
       rule: false,
     ),
-    if (a.resolvedAt case final done?) Text('Sorted after ${Fmt.span(done.difference(a.at))}${a.responderId == null ? '' : ', by ${context.campus.people.byId(a.responderId!).name}'}.', style: T.body.tint(h.inkSoft)),
+    if (a.resolvedAt case final done?) Text('It was over after ${Fmt.span(done.difference(a.at))}.${a.responderId == null ? '' : ' ${context.campus.people.byId(a.responderId!).name} went there.'}', style: T.body.tint(h.inkSoft)),
   ];
 }
 
@@ -117,7 +117,7 @@ class _Act extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final safety = context.campus.safety;
-    final doctor = context.campus.people.persona(Role.health);
+    final doctor = context.campus.people.persona(Role.health), who = context.campus.people.byId(alert.personId);
     final h = context.hues;
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Swap(
@@ -127,9 +127,9 @@ class _Act extends StatelessWidget {
                 Buzz.thud(context);
                 safety.respond(alert.id, context.me.id);
               })
-            : HoldButton(key: const ValueKey('done'), label: 'Hold when it is sorted', icon: Icons.task_alt_rounded, color: h.good, ink: Hues.on(h.good), onDone: () {
-                safety.resolve(alert.id);
-                say(context, 'Sorted. Well done.', icon: Icons.task_alt_rounded, paper: Paper.mint);
+            : HoldButton(key: const ValueKey('done'), label: '${who.first} is safe now', icon: Icons.task_alt_rounded, color: h.good, ink: Hues.on(h.good), onDone: () {
+                safety.resolve(alert.id, by: context.me.id);
+                say(context, '${who.first} is safe. Well done.', icon: Icons.task_alt_rounded, paper: Paper.mint);
               }),
       ),
       const SizedBox(height: 8),

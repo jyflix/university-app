@@ -1,8 +1,8 @@
 import '../../../../core/core.dart';
+import 'dish_rating.dart';
 import 'kitchen_hatch.dart';
 import 'menu_page.dart';
 import 'order_time.dart';
-import 'dish_rating.dart';
 import 'token.dart';
 
 /// One order, from the rail to the last petal. The token hangs out of the
@@ -115,7 +115,7 @@ class _OrderPageState extends State<OrderPage> {
           _Say(left == 1 ? 'A minute or so' : 'About $left minutes', 'It is on the fire, so it can no longer be cancelled.'),
           Handoff(to: Role.cafeteria, doing: 'to finish it', link: link),
         ],
-      OrderStatus.ready => [_Say('It waits at counter 2', 'Show the token and keep the top half.')],
+      OrderStatus.ready => [const _Say('It waits at counter 2', 'Show the token and keep the top half.')],
       OrderStatus.collected => [
           _Say('How was it?', o.rating == null ? 'One petal is poor, five are the whole flower.' : 'Counted. You can still change your mind.'),
           DishRating(value: o.rating, onRate: (n) => canteen.rate(o.id, n)),

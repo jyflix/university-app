@@ -100,9 +100,10 @@ Map<Part, Reading> readParts(BuildContext context) {
 
   final today = cameToday(c);
   final term = termRate(c, c.people.students);
-  final open = [for (final s in classesOn(c, c.clock.now)) if (!s.cancelled && !s.start.isAfter(c.clock.now) && !(attendance.registerById(s.id)?.submitted ?? false)) s].length;
+  final lessons = classesOn(c, c.clock.now);
+  final open = [for (final s in lessons) if (!s.cancelled && !s.start.isAfter(c.clock.now) && !(attendance.registerById(s.id)?.submitted ?? false)) s].length;
   final classes = today == null || today.asked == 0
-      ? Reading(figure: Fmt.percent(term), of: 'Classes', share: term, line: '${Fmt.percent(term)} come to class this semester', below: open == 0 ? 'No class has begun today.' : 'Today’s registers are still open.', open: 'See today’s classes')
+      ? Reading(figure: Fmt.percent(term), of: 'Classes', share: term, line: '${Fmt.percent(term)} come to class this semester', below: lessons.isEmpty ? 'There are no classes today.' : (open == 0 ? 'No class has begun today.' : 'Today’s registers are still open.'), open: 'See today’s classes')
       : Reading(figure: Fmt.percent(today.came / today.asked), of: 'Classes, today', share: today.came / today.asked, line: '${today.came} of ${today.asked} came to class today', below: open == 0 ? 'Every register is closed.' : '${Fmt.plural(open, 'register')} still open.', open: 'See today’s classes');
 
   // The warden counts whoever is in their room, so the same count stands here.
@@ -156,10 +157,13 @@ Map<Part, Reading> readParts(BuildContext context) {
 /// Something that only the registrar can decide.
 @immutable
 class Decision {
-  const Decision({required this.link, required this.paper, required this.who, required this.what, required this.at});
+  const Decision({required this.link, required this.paper, required this.face, required this.name, required this.what, required this.at});
   final AppLink link;
   final Paper paper;
-  final Person who;
+
+  /// Whom it is about. Not everybody is on campus yet.
+  final Face face;
+  final String name;
 
   /// `Leave, 2 days`, `Transcript`.
   final String what;
@@ -176,10 +180,14 @@ class Decision {
 List<Decision> decisions(BuildContext context, {bool listen = true}) {
   final leave = listen ? context.watch<LeaveStore>() : context.read<LeaveStore>();
   final papers = listen ? context.watch<PaperStore>() : context.read<PaperStore>();
+  final admissions = listen ? context.watch<AdmissionStore>() : context.read<AdmissionStore>();
   final people = context.campus.people;
   return [
-    for (final l in leave.pending) Decision(link: AppLink(LinkKind.leave, l.id), paper: Paper.buff, who: people.byId(l.personId), what: 'Leave, ${Fmt.plural(l.days, 'day')}', at: l.askedAt),
-    for (final p in papers.pending) Decision(link: AppLink(LinkKind.paper, p.id), paper: Paper.white, who: people.byId(p.studentId), what: p.kind.label, at: p.at),
+    for (final l in leave.pending)
+      if (people.byId(l.personId) case final who) Decision(link: AppLink(LinkKind.leave, l.id), paper: Paper.buff, face: who.face, name: who.styled, what: 'Leave, ${Fmt.plural(l.days, 'day')}', at: l.askedAt),
+    for (final p in papers.pending)
+      if (people.byId(p.studentId) case final who) Decision(link: AppLink(LinkKind.paper, p.id), paper: Paper.white, face: who.face, name: who.styled, what: p.kind.label, at: p.at),
+    for (final a in admissions.toSeal) Decision(link: AppLink(LinkKind.applicant, a.id), paper: Paper.white, face: a.face, name: a.name, what: 'Offer', at: a.signedAt!),
   ]..sort((a, b) => a.at.compareTo(b.at));
 }
 

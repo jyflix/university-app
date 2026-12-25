@@ -97,13 +97,6 @@ class ChalkRing extends CustomPainter {
   bool shouldRepaint(ChalkRing old) => old.t != t || old.color != color;
 }
 
-/// The place that leads, or null while two are level or nobody answered.
-int? leader(Poll p) {
-  final counts = [for (var i = 0; i < p.options.length; i++) p.countFor(i)];
-  final top = counts.reduce(math.max);
-  return top == 0 || counts.where((c) => c == top).length > 1 ? null : counts.indexOf(top);
-}
-
 /// Says that nobody but Ira holds a phone here.
 String whoAnswers(BuildContext context, Poll poll) {
   final ira = poll.section == context.campus.people.persona(Role.student).section;

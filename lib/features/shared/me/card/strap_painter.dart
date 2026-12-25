@@ -29,7 +29,7 @@ class StrapPainter extends CustomPainter {
     // The ribbons end in the ferrule, a little above the hook.
     final lean = clipLean(body, onCard: showCard);
     final up = Offset(math.sin(lean), -math.cos(lean)) * 34;
-    final n = Lanyard.links;
+    const n = Lanyard.links;
     final pts = [for (final (i, p) in body.strap.indexed) p + up * (i * i / (n * n))];
     // Both ends of the loop go over a neck somewhere above the screen.
     final back = [for (final (i, p) in pts.indexed) p + Offset(-34 * (1 - i / (pts.length - 1)), 0)];

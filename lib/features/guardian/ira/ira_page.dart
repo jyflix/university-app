@@ -3,10 +3,11 @@ import '../../shared/requests/visitors/guests.dart';
 import '../../shared/requests/visitors/visitor_form.dart';
 import '../kite/kite_scene.dart';
 import '../kite/ward_day.dart';
+import '../records/doctor_page.dart';
 import 'day_line.dart';
 import 'kite_chart.dart';
-import 'tug.dart';
 import 'people_to_ask.dart';
+import 'tug.dart';
 
 /// The guardian's first tab: how the student's day is going, without calling.
 class IraPage extends StatefulWidget {
@@ -49,6 +50,7 @@ class _IraPageState extends State<IraPage> {
       scene: KiteScene(height: SceneHome.heightOf(context, height: _height, share: _share, picture: _sky, headline: title), day: day, hour: hour, string: _string, headline: title, hint: tug.ready, onTug: _tug),
       headline: title,
       children: [
+        const _Ride(),
         const _ToSign(),
         const _Visit(),
         _TugLine(day: day, tug: tug, onTug: _tug),
@@ -57,12 +59,28 @@ class _IraPageState extends State<IraPage> {
         const _Standing(),
         const _Exams(),
         const _Results(),
+        const _Health(),
         const SectionHead('Write to'),
         const PeopleToAsk(),
         const SizedBox(height: 18),
         Builder(builder: (button) => CampusButton('Visit ${day.ward.first}', tone: Tone.quiet, icon: Icons.directions_car_filled_rounded, onTap: () => button.pushPaper(const VisitorForm(), paper: Paper.lilac))),
       ],
     );
+  }
+}
+
+/// The bus the student sits in. It can be followed from here.
+class _Ride extends StatelessWidget {
+  const _Ride();
+
+  @override
+  Widget build(BuildContext context) {
+    final trip = context.watch<TransitStore>().rideOf(context.ward.id);
+    if (trip == null) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SectionHead('On the way', top: 22),
+      Press(onTap: () => context.openLink(AppLink(LinkKind.trip, trip.routeId)), give: .98, child: RideSlip(trip)),
+    ]);
   }
 }
 
@@ -217,7 +235,7 @@ class _ExamRow extends StatelessWidget {
           ]),
         ),
         title: context.campus.timetable.course(e.code).name,
-        sub: '${Fmt.weekdayShort(e.start)} ${Fmt.time(e.start)}, ${e.hall.replaceAll(' ', '\u00A0')}, seat\u00A0${e.seat}',
+        sub: '${Fmt.weekdayShort(e.start)} ${Fmt.time(e.start)}, ${context.watch<AttendanceStore>().maySit(context.ward.id, e.code) ? '${e.hall.replaceAll(' ', '\u00A0')}, seat\u00A0${e.seat}' : 'not on the hall ticket yet'}',
         trailing: Text(Fmt.until(e.start, now), style: T.small.tint(context.hues.inkSoft)),
         rule: rule,
       );
@@ -232,7 +250,9 @@ class _Results extends StatelessWidget {
     final exams = context.watch<ExamStore>();
     final last = ExamStore.terms.where((t) => exams.opened(t.id)).lastOrNull;
     final sealed = ExamStore.terms.where((t) => !exams.opened(t.id)).lastOrNull;
-    final name = context.ward.first;
+    final ward = context.ward, name = ward.first;
+    final work = context.watch<WorkStore>();
+    final marked = work.forSection(ward.section!).where((a) => work.stateOf(a, ward.id) == WorkState.marked).lastOrNull;
     return Column(children: [
       SectionHead('Results', action: 'All of them', onAction: () => context.openLink(const AppLink(LinkKind.result))),
       if (sealed != null)
@@ -245,11 +265,19 @@ class _Results extends StatelessWidget {
         ),
       if (last != null)
         CampusRow(
-          leading: SizedBox(width: 46, child: Text(last.sgpa.toStringAsFixed(1), style: T.figure.size(25))),
+          leading: SizedBox(width: 46, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(last.sgpa.toStringAsFixed(2), style: T.figure.size(25)))),
           title: last.name,
           sub: 'Out of 10, over ${Fmt.plural(last.grades.length, 'course')}',
-          rule: false,
+          rule: marked != null,
           onTap: () => context.openLink(AppLink(LinkKind.result, last.id)),
+        ),
+      if (marked != null)
+        CampusRow(
+          leading: SizedBox(width: 46, child: Text('${work.submission(marked.id, ward.id)!.score}', style: T.figure.size(25))),
+          title: marked.title,
+          sub: 'Out of ${marked.points}, ${context.campus.timetable.course(marked.code).name}',
+          rule: false,
+          onTap: () => context.openLink(AppLink(LinkKind.work, marked.id)),
         ),
     ]);
   }
@@ -261,4 +289,25 @@ class _Envelope extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(width: 46, child: Align(alignment: Alignment.centerLeft, child: Icon(Icons.mail_rounded, size: 27, color: context.hues.bloomText)));
+}
+
+/// One line from the health centre.
+class _Health extends StatelessWidget {
+  const _Health();
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.hues, ward = context.ward;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SectionHead('Health'),
+      CampusRow(
+        leading: SizedBox(width: 46, child: Center(child: Text(ward.blood ?? '', style: T.figure.size(26).tint(h.ink)))),
+        title: healthLine(context.watch<HealthStore>(), ward, context.watchNow()),
+        sub: ward.allergies.isEmpty ? 'No allergies on file' : 'Allergic to ${Fmt.list([for (final a in ward.allergies) a.toLowerCase()])}',
+        trailing: Icon(Icons.chevron_right_rounded, color: h.inkFaint),
+        onTap: () => context.openLink(const AppLink(LinkKind.visit)),
+        rule: false,
+      ),
+    ]);
+  }
 }

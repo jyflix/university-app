@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../../../core/core.dart';
 import 'found_art.dart';
 import 'found_form.dart';
+import 'lost_sheet.dart';
 import 'luggage_tag.dart';
 import 'spider.dart';
 
@@ -36,7 +37,11 @@ class _ShelfPageState extends State<ShelfPage> {
     return CampusPage(
       title: 'Lost and found',
       lead: items.isEmpty ? 'Nothing is waiting for its owner.' : 'Kept at ${University.mainGate} until someone asks for it.',
-      footer: CampusButton('I found something', icon: Icons.volunteer_activism_rounded, onTap: _report),
+      footer: Column(mainAxisSize: MainAxisSize.min, children: [
+        CampusButton('I found something', icon: Icons.volunteer_activism_rounded, onTap: _report),
+        const SizedBox(height: 6),
+        CampusButton('I lost something', tone: Tone.ghost, onTap: () => loseSomething(context)),
+      ]),
       slivers: [
         SliverToBoxAdapter(
           child: Column(children: [
@@ -50,6 +55,7 @@ class _ShelfPageState extends State<ShelfPage> {
                     if (items.isNotEmpty || i > 0) Expanded(child: i < items.length ? _Kept(items[i], fresh: items[i].id == _fresh, index: i) : const SizedBox()),
                 ],
               ),
+            const Padding(padding: EdgeInsets.symmetric(horizontal: Gap.page), child: Missed()),
             if (gone > 0)
               Padding(
                 padding: const EdgeInsets.fromLTRB(Gap.page, 20, Gap.page, 0),

@@ -1,6 +1,8 @@
 import '../../../../core/core.dart';
+import '../../../shared/blackboard/board_view.dart';
 import '../work/work_list.dart';
 import 'branch.dart';
+import 'mark_question.dart';
 
 /// One class on one day: where, when and who, your mark once the register is
 /// closed, and what else belongs to the course.
@@ -15,20 +17,26 @@ class ClassPage extends StatelessWidget {
     final table = context.watch<TimetableStore>();
     final marks = context.watch<AttendanceStore>();
     final work = context.watch<WorkStore>();
+    final kept = context.watch<BlackboardStore>().forSession(id);
     final c = table.sessionById(id);
     if (c == null) {
       return const CampusPage(title: 'Class', children: [EmptyState(title: 'This class is not in the timetable', line: 'It may have been moved. Look at your week.')]);
     }
     final open = [
-      for (final a in work.forSection(me.section!))
-        if (a.code == c.slot.code && work.stateOf(a, me.id) == WorkState.open) a
+      for (final a in work.toHandIn(me)) if (a.code == c.slot.code) a,
     ];
     final next = _next(table, me.section!, c, now);
     return CampusPage(title: c.course.name, lead: _lead(c, now), children: [
       const SizedBox(height: 4),
       _Register(c, mark: marks.markOf(me.id, c), closed: marks.registerById(c.id)?.submitted ?? false, now: now),
+      MarkQuestion(c),
       const SizedBox(height: 18),
       _Teacher(c),
+      if (kept != null) ...[
+        const SectionHead('On the blackboard'),
+        if (marks.markOf(me.id, c) == Mark.absent) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('You were away. This is what you missed.', style: T.body.tint(context.hues.inkSoft))),
+        BoardView(kept),
+      ],
       if (TimetableStore.attended.contains(c.slot.code)) _Attendance(marks.tally(me.id, c.slot.code), context.hues.tone(c.course.tone)),
       if (open.isNotEmpty) ...[
         const SectionHead('To hand in'),
@@ -79,7 +87,6 @@ class _Register extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final moved = c.change?.room != null && c.change!.room != c.slot.room;
     final stamp = c.cancelled
         ? const RubberStamp('CANCELLED', color: Hues.stampRed, size: 23)
         : switch (mark) {
@@ -91,6 +98,7 @@ class _Register extends StatelessWidget {
           };
     return Stamped(
       down: stamp != null,
+      says: mark,
       stamp: stamp ?? const SizedBox(),
       corner: const Offset(16, 14),
       child: Slip(
@@ -102,7 +110,7 @@ class _Register extends StatelessWidget {
           const SizedBox(height: 8),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: SlipField('Room', c.room, strong: true)),
-            if (moved) ...[const SizedBox(width: 16), Expanded(child: SlipField('Moved from', c.slot.room))],
+            if (c.moved) ...[const SizedBox(width: 16), Expanded(child: SlipField('Moved from', c.slot.room))],
           ]),
           const SizedBox(height: 12),
           SizedBox(

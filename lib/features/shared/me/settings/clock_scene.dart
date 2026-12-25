@@ -146,7 +146,7 @@ class ClockSceneState extends State<ClockScene> with SingleTickerProviderStateMi
                 behavior: HitTestBehavior.deferToChild,
                 gestures: {
                   _GrabRecognizer: GestureRecognizerFactoryWithHandlers<_GrabRecognizer>(
-                    () => _GrabRecognizer(),
+                    _GrabRecognizer.new,
                     (r) => r
                       ..dragStartBehavior = DragStartBehavior.down
                       ..onStart = ((d) => _grab(d, plan))

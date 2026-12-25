@@ -61,6 +61,9 @@ class RoadMotion extends ChangeNotifier {
   /// How far ahead a sign is put up, so that it is still off the screen.
   static const ahead = 330.0;
 
+  /// Between two signs, so that there is never more than one in the picture.
+  static const _apart = 390.0;
+
   bool get moving => v > 1;
   bool get braking => _gear == _Gear.pullingIn && v > 1;
 
@@ -113,7 +116,10 @@ class RoadMotion extends ChangeNotifier {
     if (sign?.stop == stop && (_gear == _Gear.pullingIn || _gear == _Gear.still)) {
       if (_gear == _Gear.still && _opens) _open();
     } else {
-      stops.add(Milestone(stop, s + after, takes: takes));
+      // Whoever calls the stops faster than the bus drives has passed those
+      // that were not in sight yet.
+      stops.removeWhere((m) => m.at > s + ahead);
+      stops.add(Milestone(stop, math.max(s + after, (sign?.at ?? s) + _apart), takes: takes));
       _gear = _Gear.pullingIn;
     }
     _wake();

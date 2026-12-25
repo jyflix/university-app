@@ -28,7 +28,9 @@ class CanteenPart extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHead('Hungry now', top: 14, action: 'Menu', onAction: () => context.openLink(const AppLink(LinkKind.order))),
       Text(
-        '${ahead == 0 ? 'Nobody is' : ahead == 1 ? 'One token is' : '$ahead tokens are'} waiting at the canteen. Food takes about ${canteen.waitMinutes} minutes.',
+        canteen.paused
+            ? 'The kitchen is catching up. Phones may order again ${Fmt.at(canteen.pausedUntil!, context.watchNow())}.'
+            : '${ahead == 0 ? 'Nobody is' : ahead == 1 ? 'One token is' : '$ahead tokens are'} waiting at the canteen. Food takes about ${canteen.waitMinutes} minutes.',
         style: T.body.tint(h.inkSoft),
       ),
       const SizedBox(height: 14),

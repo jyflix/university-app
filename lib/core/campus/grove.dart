@@ -30,7 +30,9 @@ class GroveStore extends CampusStore {
     return n;
   }
 
+  /// One tree at a time.
   void begin(int minutes, String code) {
+    if (growing != null) return;
     growing = (minutes, now, code);
     commit();
   }

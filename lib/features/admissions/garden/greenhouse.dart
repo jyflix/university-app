@@ -173,7 +173,7 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
     _motion.shakeHead(a.id);
     _hideTag?.cancel();
     _hideTag = Timer(const Duration(seconds: 5), () => setState(() => _tag = null));
-    setState(() => _tag = (a.id, a.holds(context.campus.clock.now) ?? 'In flower already'));
+    setState(() => _tag = (a.id, a.holds(context.campus.clock.now) ?? context.campus.admissions.blocker(a) ?? 'In flower already'));
   }
 
   void water(String id) => context.calm ? null : _motion.water(id);

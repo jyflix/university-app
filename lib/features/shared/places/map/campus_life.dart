@@ -40,7 +40,7 @@ class CampusLife {
     var bustle = hour > 7 && hour < 21.5 ? .45 : (hour > 5.5 && hour < 23 ? .15 : 0.0);
     for (final c in classes) {
       final to = c.start.difference(now).inMinutes;
-      if (to > -5 && to < 15) bustle = 1;
+      if (!c.cancelled && to > -5 && to < 15) bustle = 1;
     }
     return CampusLife(
       hour: hour,

@@ -1,5 +1,6 @@
 import '../../../core/core.dart';
 import '../ask/poll_bars.dart';
+import '../register/register_hands.dart';
 
 /// Whatever waits for the teacher, as a pile of slips: registers left open,
 /// sheets to mark, and what came to the gate for them.
@@ -30,6 +31,18 @@ class TeacherDesk extends StatelessWidget {
             title: 'Register, ${s.slot.section}',
             line: '${Fmt.dayTime(s.start, now)}. Still open.',
             figure: '${c.attendance.registerFor(s).marks.length}/${c.people.section(s.slot.section).length}',
+          ),
+        ),
+      for (final (s, who) in context.watch<AttendanceStore>().questioned(me.id))
+        Press(
+          key: ValueKey('query-${s.id}-$who'),
+          onTap: () => showMark(context, s, c.people.byId(who)),
+          give: .98,
+          child: SlipNote(
+            paper: Paper.buff,
+            icon: Icons.front_hand_rounded,
+            title: 'Was ${c.people.byId(who).first} ${c.attendance.markOf(who, s) == Mark.late ? 'on time' : 'there'}?',
+            line: 'They say so. ${s.slot.section}, ${Fmt.dayTimeIn(s.start, now)}',
           ),
         ),
       for (final a in work.byTeacher(me.id))

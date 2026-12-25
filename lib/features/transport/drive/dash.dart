@@ -88,7 +88,7 @@ class DashState extends State<Dash> with TickerProviderStateMixin {
     _pull = (_pull + by).clamp(_off - .4, _go + 1.6);
     if (!widget.ready) {
       // The steering lock: a little play, then nothing.
-      _key.value = _off + math.min((_lock - _off), math.max(0, _pull - _off) * .5);
+      _key.value = _off + math.min(_lock - _off, math.max(0, _pull - _off) * .5);
       if (!_told && _pull > _lock + .2) {
         _told = true;
         Buzz.thud(context);

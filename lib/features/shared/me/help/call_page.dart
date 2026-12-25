@@ -36,6 +36,13 @@ class _CallPageState extends State<CallPage> {
     super.dispose();
   }
 
+  /// Whoever hangs up before anyone answered leaves a note.
+  void _hungUp() {
+    if (_on) return;
+    final me = context.campus.people.byId(context.read<Session>().me.id);
+    context.campus.inbox.send(to: widget.person.id, glyph: InboxGlyph.notice, title: '${me.styled} tried to call you', body: 'They hung up before you could answer.', link: AppLink(LinkKind.write, me.id));
+  }
+
   String get _words => switch (widget.person.role) {
         Role.security => 'Banyan Gate. Tell me where you are.',
         Role.health => 'Neem House, the doctor speaking. What happened?',
@@ -54,54 +61,57 @@ class _CallPageState extends State<CallPage> {
     final fill = roleField(context, p.role);
     final ink = Hues.on(fill);
     final media = MediaQuery.of(context);
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: overlayFor(onDark: ink == Colors.white),
-      child: Scaffold(
-        backgroundColor: fill,
-        body: Padding(
-          padding: EdgeInsets.fromLTRB(Gap.page, media.padding.top + 24, Gap.page, math.max(20, media.padding.bottom)),
-          child: Column(children: [
-            Text(p.styled, textAlign: TextAlign.center, style: T.hero.tint(ink)),
-            const SizedBox(height: 5),
-            Text(p.title, textAlign: TextAlign.center, style: T.body.tint(ink)),
-            const SizedBox(height: 5),
-            Text(p.phone, style: T.figure.tint(ink)),
-            Expanded(
-              child: Center(
-                child: FittedBox(
-                  child: SizedBox.square(
-                    dimension: 320,
-                    child: Stack(alignment: Alignment.center, children: [
-                      if (!_on) Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _RingPainter(ink, Ambient.of(context))))),
-                      TweenAnimationBuilder<double>(
-                        tween: Tween(end: _on ? 1 : .34),
-                        duration: context.motion(const Duration(milliseconds: 900)),
-                        curve: Moves.spring,
-                        builder: (_, open, _) => Blossom(look.flower, size: 306, open: open, sway: true),
-                      ),
-                      FaceAvatar.of(p, size: 132, back: fill),
-                    ]),
+    return PopScope(
+      onPopInvokedWithResult: (gone, _) => gone ? _hungUp() : null,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: overlayFor(onDark: ink == Colors.white),
+        child: Scaffold(
+          backgroundColor: fill,
+          body: Padding(
+            padding: EdgeInsets.fromLTRB(Gap.page, media.padding.top + 24, Gap.page, math.max(20, media.padding.bottom)),
+            child: Column(children: [
+              Text(p.styled, textAlign: TextAlign.center, style: T.hero.tint(ink)),
+              const SizedBox(height: 5),
+              Text(p.title, textAlign: TextAlign.center, style: T.body.tint(ink)),
+              const SizedBox(height: 5),
+              Text(p.phone, style: T.figure.tint(ink)),
+              Expanded(
+                child: Center(
+                  child: FittedBox(
+                    child: SizedBox.square(
+                      dimension: 320,
+                      child: Stack(alignment: Alignment.center, children: [
+                        if (!_on) Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _RingPainter(ink, Ambient.of(context))))),
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(end: _on ? 1 : .34),
+                          duration: context.motion(const Duration(milliseconds: 900)),
+                          curve: Moves.spring,
+                          builder: (_, open, _) => Blossom(look.flower, size: 306, open: open, sway: true),
+                        ),
+                        FaceAvatar.of(p, size: 132, back: fill),
+                      ]),
+                    ),
                   ),
                 ),
               ),
-            ),
-            Semantics(
-              liveRegion: true,
-              child: Swap(
-                alignment: Alignment.center,
-                child: Text(
-                  _on ? '“$_words”' : 'Ringing',
-                  key: ValueKey(_on),
-                  textAlign: TextAlign.center,
-                  style: T.title.size(22).tint(ink),
+              Semantics(
+                liveRegion: true,
+                child: Swap(
+                  alignment: Alignment.center,
+                  child: Text(
+                    _on ? '“$_words”' : 'Ringing',
+                    key: ValueKey(_on),
+                    textAlign: TextAlign.center,
+                    style: T.title.size(22).tint(ink),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 10),
-            Text('The call is only played on this phone.\nNobody is really rung.', textAlign: TextAlign.center, style: T.small.tint(ink)),
-            const SizedBox(height: 20),
-            SolidButton('Hang up', icon: Icons.call_end_rounded, fill: const Color(0xFFB92B20), ink: Colors.white, onTap: () => Navigator.of(context).maybePop()),
-          ]),
+              const SizedBox(height: 10),
+              Text('The call is only played on this phone.\nNobody is really rung.', textAlign: TextAlign.center, style: T.small.tint(ink)),
+              const SizedBox(height: 20),
+              SolidButton('Hang up', icon: Icons.call_end_rounded, fill: const Color(0xFFB92B20), ink: Colors.white, onTap: () => Navigator.of(context).maybePop()),
+            ]),
+          ),
         ),
       ),
     );

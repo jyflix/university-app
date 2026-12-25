@@ -13,6 +13,7 @@ import '../motion/appear.dart';
 import '../motion/motion.dart';
 import '../ui/buttons.dart';
 import '../ui/page.dart';
+import '../ui/sheet.dart';
 import 'pad.dart';
 import 'slip.dart';
 
@@ -103,9 +104,13 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
     super.dispose();
   }
 
+  /// What was written on it when it was opened.
+  late final List<String?> _before;
+
   @override
   void initState() {
     super.initState();
+    _before = [for (final s in widget.steps) s.value];
     // Once the page has opened out of its pad.
     _next = Timer(const Duration(milliseconds: 900), _reveal);
   }
@@ -120,6 +125,26 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
   }
 
   bool _filled(SlipStep s) => s.value != null;
+
+  /// Nobody would like to fill it in again. One choice is quickly made twice.
+  bool get _precious {
+    final written = [
+      for (final (i, s) in widget.steps.indexed)
+        if (s.value != null && s.value != _before.elementAtOrNull(i)) s.value!,
+    ];
+    return written.length > 1 || written.any((w) => w.length > 24);
+  }
+
+  /// Back was pressed. A slip in the air cannot be called back, so it lands.
+  Future<void> _leave() async {
+    if (_sent) {
+      _tear.value = 1;
+      return;
+    }
+    final sure = await confirm(context, title: 'Leave this slip?', line: 'What you wrote on it is not kept.', yes: 'Throw it away', no: 'Keep writing');
+    if (sure && mounted) Navigator.of(context).pop();
+  }
+
   bool get _ready => _at >= widget.steps.length;
 
   @override
@@ -185,33 +210,43 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     final step = _ready ? null : widget.steps[_at];
-    return CampusPage(
-      title: widget.title,
-      controller: _scroll,
-      footer: _ready
-          ? CampusButton(widget.send, icon: Icons.send_rounded, busy: _sent, onTap: _send)
-          : CampusButton(_after == widget.steps.length ? 'Done' : 'Next', onTap: _filled(step!) || step.optional || step.onTurn != null ? _done : null),
-      children: [
-        if (widget.to != null) _recipient(context, widget.to!),
-        _pad(context),
-        const SizedBox(height: 26),
-        Swap(
-          key: _ask,
-          child: KeyedSubtree(
-            key: ValueKey(_at),
-            child: _ready
-                ? SizedBox(width: double.infinity, child: widget.ready?.call(context) ?? Text('All filled in. Check it, then tear it off.', style: T.body.size(16.5).tint(context.hues.inkSoft)))
-                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Semantics(header: true, child: Text(step!.question, style: T.title.size(23))),
-                    if (step.hint != null) ...[const SizedBox(height: 5), Text(step.hint!, style: T.body.tint(context.hues.inkSoft))],
-                    const SizedBox(height: 16),
-                    step.ask(context),
-                    if (step.optional && !_filled(step)) ...[const SizedBox(height: 10), Text('You can leave this blank.', style: T.small.tint(context.hues.inkSoft))],
-                  ]),
+    return PopScope(
+      canPop: !_sent && !_precious,
+      onPopInvokedWithResult: (left, _) => left ? null : _leave(),
+      child: CampusPage(
+        title: widget.title,
+        controller: _scroll,
+        footer: _ready
+            ? CampusButton(widget.send, icon: Icons.send_rounded, busy: _sent, onTap: _send)
+            : CampusButton(_after == widget.steps.length ? 'Done' : 'Next', onTap: _filled(step!) || step.optional || step.onTurn != null ? _done : null),
+        children: [
+          if (widget.to != null) _recipient(context, widget.to!),
+          _pad(context),
+          const SizedBox(height: 26),
+          Swap(
+            key: _ask,
+            child: KeyedSubtree(
+              key: ValueKey(_at),
+              child: _ready
+                  ? SizedBox(width: double.infinity, child: widget.ready?.call(context) ?? Text('All filled in. Check it, then tear it off.', style: T.body.size(16.5).tint(context.hues.inkSoft)))
+                  : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Semantics(
+                        container: true,
+                        header: true,
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(step!.question, style: T.title.size(23)),
+                          if (step.hint != null) ...[const SizedBox(height: 5), Text(step.hint!, style: T.body.tint(context.hues.inkSoft))],
+                        ]),
+                      ),
+                      const SizedBox(height: 16),
+                      step.ask(context),
+                      if (step.optional && !_filled(step)) ...[const SizedBox(height: 10), Semantics(container: true, child: Text('You can leave this blank.', style: T.small.tint(context.hues.inkSoft)))],
+                    ]),
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-      ],
+          const SizedBox(height: 12),
+        ],
+      ),
     );
   }
 

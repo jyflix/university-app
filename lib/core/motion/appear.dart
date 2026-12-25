@@ -118,6 +118,12 @@ class PageSwap extends StatelessWidget {
         duration: context.motion(duration),
         switchInCurve: Moves.ease,
         switchOutCurve: const Threshold(0),
+        // Both may show the same slip. When somebody goes back meanwhile, only
+        // the one that stays flies home.
+        layoutBuilder: (now, before) => Stack(alignment: Alignment.center, children: [
+          for (final page in before) HeroMode(key: page.key, enabled: false, child: page),
+          if (now != null) HeroMode(key: now.key, child: now),
+        ]),
         child: child,
       );
 }

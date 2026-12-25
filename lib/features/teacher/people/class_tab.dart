@@ -15,6 +15,9 @@ class ClassTab extends StatefulWidget {
 class _ClassTabState extends State<ClassTab> {
   String? _section;
 
+  /// Everyone who does well is one line until somebody wants to see them.
+  bool _all = false;
+
   /// Average share of classes attended per week, oldest first. The daily log
   /// does not change during a day, so it is worked out once per section.
   final _weeks = <String, List<double>>{};
@@ -52,8 +55,8 @@ class _ClassTabState extends State<ClassTab> {
     final groups = [
       ('Below 75%', [for (final p in sorted) if (rate(p) < University.attendanceBar) p]),
       ('One bad week away', [for (final p in sorted) if (rate(p) >= University.attendanceBar && store.tally(p.id, course.code).canMiss < 3) p]),
-      ('Doing fine', [for (final p in sorted) if (store.tally(p.id, course.code).canMiss >= 3) p]),
     ];
+    final fine = [for (final p in sorted) if (rate(p) >= University.attendanceBar && store.tally(p.id, course.code).canMiss >= 3) p];
     final weeks = _trend(store, section, people);
     return CampusPage(
       title: 'Class',
@@ -83,6 +86,18 @@ class _ClassTabState extends State<ClassTab> {
                 SectionHead(title, trailing: Text('${list.length}', style: T.figureSmall.size(17).tint(context.hues.inkSoft))),
                 for (final (i, p) in list.indexed) _PersonRow(p, store.tally(p.id, course.code), last: i == list.length - 1),
               ],
+            if (fine.isNotEmpty) ...[
+              const SectionHead('Doing fine'),
+              CampusRow(
+                leading: FaceStack(fine.reversed.toList(), size: 38, max: 4, edge: context.hues.ground),
+                title: Fmt.plural(fine.length, 'person', 'people'),
+                sub: 'From ${Fmt.percent(rate(fine.first))} to ${Fmt.percent(rate(fine.last))}',
+                trailing: AnimatedRotation(turns: _all ? .5 : 0, duration: context.motion(Moves.brisk), child: Icon(Icons.expand_more_rounded, color: context.hues.inkSoft)),
+                onTap: () => setState(() => _all = !_all),
+                rule: _all,
+              ),
+              Fold(open: _all, child: Column(children: [for (final (i, p) in fine.reversed.indexed) _PersonRow(p, store.tally(p.id, course.code), last: i == fine.length - 1)])),
+            ],
           ]),
         ),
       ],

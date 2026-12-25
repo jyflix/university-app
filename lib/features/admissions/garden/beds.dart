@@ -22,7 +22,7 @@ class SeatBeds extends StatelessWidget {
       return Wrap(spacing: _gap, runSpacing: 18, children: [
         for (final p in AdmissionStore.programmes)
           Builder(builder: (context) {
-            final filled = math.min(store.filled(p.id), p.seats), left = p.seats - filled;
+            final filled = store.filled(p.id), left = store.left(p.id);
             final held = math.min(store.at(Stage.offered).where((a) => a.programmeId == p.id).length, left);
             final size = Size((p.seats / _deep).ceil() * pitch + _rim * 2, _deep * pitch + _rim * 2);
             return Press(

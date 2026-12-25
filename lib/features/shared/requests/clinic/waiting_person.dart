@@ -57,7 +57,7 @@ class _WaitingPersonState extends State<WaitingPerson> with SingleTickerProvider
       builder: (context, child) {
         final t = _walk.value;
         final at = _now(widget.at);
-        final hop = t >= 1 ? 0.0 : (math.sin(at.dx / 13)).abs() * 7 * math.sin(math.pi * t);
+        final hop = t >= 1 ? 0.0 : math.sin(at.dx / 13).abs() * 7 * math.sin(math.pi * t);
         final fade = widget.gone ? 1 - Curves.easeIn.transform(((t - .55) / .45).clamp(0, 1)) : 1.0;
         return Positioned(
           left: at.dx - w / 2,

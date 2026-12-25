@@ -57,8 +57,8 @@ class _Coming extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: CampusButton('Take off the list', small: true, tone: Tone.quiet, onTap: () {
-                context.campus.health.cancel(visit.id);
-                say(context, '${who.first} is off the list.');
+                context.campus.health.cancel(visit.id, by: context.me.id);
+                say(context, '${who.first} is off the list, and knows it');
               }),
             ),
           ]),

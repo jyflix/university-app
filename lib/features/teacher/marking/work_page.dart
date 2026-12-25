@@ -21,7 +21,7 @@ class WorkPage extends StatelessWidget {
     final waiting = store.unmarked(id).length;
     final marked = [for (final s in subs) if (s.marked) s]..sort((x, y) => y.score!.compareTo(x.score!));
     final missing = [for (final p in people) if (store.submission(id, p.id) == null) p];
-    final closed = a.due.isBefore(now);
+    final closed = a.shut.isBefore(now);
     return CampusPage(
       title: a.title,
       footer: waiting == 0 ? null : CampusButton('Mark ${Fmt.plural(waiting, 'sheet')}', icon: Icons.edit_rounded, onTap: () => context.push(PilePage(id))),
@@ -48,7 +48,7 @@ class WorkPage extends StatelessWidget {
         if (missing.any((p) => p.id == Cast.student) && !closed) ...[const SizedBox(height: 16), Handoff(to: Role.student, doing: 'to hand it in', link: AppLink(LinkKind.work, id))],
         if (marked.isNotEmpty) ...[const SectionHead('How it went'), Spread(a, marked)],
         if (missing.isNotEmpty) ...[
-          SectionHead(closed ? 'Never came in' : 'Still to come', trailing: Text('${missing.length}', style: T.figureSmall.size(17).tint(h.inkSoft))),
+          SectionHead(closed ? 'Never came in' : (a.due.isBefore(now) ? 'Late' : 'Still to come'), trailing: Text('${missing.length}', style: T.figureSmall.size(17).tint(h.inkSoft))),
           const SizedBox(height: 4),
           Wrap(spacing: 6, runSpacing: 12, children: [for (final p in missing) _Face(p)]),
         ],

@@ -87,7 +87,7 @@ class _BillPageState extends State<BillPage> {
     final due = bill.status == InvoiceStatus.due;
     final paid = bill.status == InvoiceStatus.paid;
     final payer = payerOf(context.campus, bill);
-    final told = remindedToday(bill, now);
+    final told = bill.remindedToday(now);
     return Letters(
       child: CampusPage(
         title: due ? sentence(dueLine(bill, now)) : (paid ? 'Paid' : 'Waived'),

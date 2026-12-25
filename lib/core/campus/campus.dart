@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'admissions.dart';
 import 'attendance.dart';
+import 'blackboards.dart';
 import 'board.dart';
 import 'canteen.dart';
 import 'chat.dart';
@@ -21,6 +22,7 @@ import 'jobs.dart';
 import 'leave.dart';
 import 'library.dart';
 import 'link.dart';
+import 'outages.dart';
 import 'outpass.dart';
 import 'papers.dart';
 import 'people.dart';
@@ -63,6 +65,7 @@ class Campus {
   final work = WorkStore();
   final exams = ExamStore();
   final polls = PollStore();
+  final blackboards = BlackboardStore();
   final outpass = OutpassStore();
   final hostel = HostelStore();
   final jobs = JobStore();
@@ -76,15 +79,17 @@ class Campus {
   final health = HealthStore();
   final admissions = AdmissionStore();
   final board = BoardStore();
+  final outages = OutageStore();
   final chat = ChatStore();
   final papers = PaperStore();
   final grove = GroveStore();
 
-  /// People come first: the others look them up while seeding. The inbox comes
-  /// last, for it writes about the others.
+  /// People come first: the others look them up while seeding. The doctor comes
+  /// before the registers, for they know who has to rest. The inbox comes last,
+  /// for it writes about the others.
   late final List<CampusStore> stores = [
-    people, timetable, leave, attendance, work, exams, polls, outpass, hostel, jobs, gate, //
-    safety, canteen, wallet, finance, library, transit, health, admissions, board, chat, papers, grove, inbox,
+    people, timetable, leave, health, attendance, work, exams, polls, blackboards, outpass, hostel, jobs, gate, //
+    safety, canteen, wallet, finance, library, transit, admissions, board, outages, chat, papers, grove, inbox,
   ];
 
   /// The number goes up whenever the example day changes so much that a day
@@ -120,7 +125,8 @@ class Campus {
       LinkKind.alert => safety.alerts.any((a) => a.id == id),
       LinkKind.job => jobs.all.any((j) => j.id == id),
       LinkKind.applicant => admissions.all.any((a) => a.id == id),
-      LinkKind.loan => library.loans.any((l) => l.id == id),
+      // A reservation that is over leads to the desk.
+      LinkKind.loan => id.startsWith(Hold.mark) || id.startsWith(BookWish.mark) || library.loans.any((l) => l.id == id),
       LinkKind.trip => TransitStore.routes.any((r) => r.id == id),
       LinkKind.visit => health.visits.any((v) => v.id == id),
       LinkKind.notice => board.notices.any((n) => n.id == id),
@@ -169,7 +175,7 @@ class Campus {
       final json = jsonDecode(raw) as Json;
       final day = fromMs(json['day'])!;
       clock.shift = Duration(milliseconds: json['shift'] as int? ?? 0);
-      if (!sameDay(day, clock.now)) throw 'it is from another day';
+      if (!sameDay(day, clock.now)) throw const FormatException('it is from another day');
       _ids = json['ids'] as int;
       for (final s in stores) {
         s.fromJson((json[s.key] as Map).cast<String, dynamic>());
@@ -209,7 +215,7 @@ class Campus {
     _saveTimer = null;
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (!await prefs.setString(_saveKey, encode())) throw 'the phone refused';
+      if (!await prefs.setString(_saveKey, encode())) throw Exception('the phone refused');
     } catch (e) {
       debugPrint('Could not save the campus: $e');
     }

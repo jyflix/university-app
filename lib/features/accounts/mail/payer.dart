@@ -6,9 +6,6 @@ Person payerOf(Campus campus, Invoice bill) {
   return campus.people.find(student.guardianId) ?? student;
 }
 
-/// Whether the reminder for [bill] went out today.
-bool remindedToday(Invoice bill, DateTime now) => bill.remindedAt != null && sameDay(bill.remindedAt!, now);
-
 /// `6 days late`, `due today`, `due in 4 days`.
 String dueLine(Invoice bill, DateTime now) {
   final days = daysBetween(now, bill.due);

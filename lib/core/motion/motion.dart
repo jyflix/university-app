@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -57,6 +58,11 @@ extension MotionContext on BuildContext {
 
   /// [d], or nothing when motion is turned down.
   Duration motion(Duration d) => calm ? Duration.zero : d;
+
+  /// Whether a [Hero] may follow a finger that pulls its page back. Android
+  /// begins the change from the start when the finger lets go, and what followed
+  /// it would fly twice.
+  bool get heroesFollow => defaultTargetPlatform == TargetPlatform.iOS;
 }
 
 /// Runs [then] after this frame, if [state] is still on screen. For telling

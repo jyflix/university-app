@@ -18,17 +18,15 @@ class _ClinicPageState extends State<ClinicPage> {
   /// The visit on show. Kept, so the note arrives here when the visit ends.
   late String? _id = widget.id;
 
-  static bool _on(Visit v) => v.status == VisitStatus.booked || v.status == VisitStatus.waiting || v.status == VisitStatus.inRoom;
-
   @override
   Widget build(BuildContext context) {
     final health = context.watch<HealthStore>();
     final now = context.watchNow();
     final mine = health.of(context.me.id);
-    _id ??= mine.where(_on).firstOrNull?.id;
+    _id ??= mine.where((v) => v.open).firstOrNull?.id;
     final visit = _id == null ? null : health.visits.where((v) => v.id == _id).firstOrNull;
     if (visit == null && widget.id != null) return const DeadEnd(LinkKind.visit);
-    final past = [for (final v in mine) if (!_on(v) && v.id != visit?.id) v];
+    final past = [for (final v in mine) if (!v.open && v.id != visit?.id) v];
     final doctor = context.campus.people.persona(Role.health);
     final ink = IndoorLight.of(context).ink;
     final (line, below) = _say(visit, health, doctor, now);
@@ -41,7 +39,7 @@ class _ClinicPageState extends State<ClinicPage> {
       picture: 212,
       ink: ink,
       headline: SceneTitle(line, above: University.clinic, below: below, ink: ink, oneLine: true),
-      scene: (context, clear) => BenchScene(clear: clear, mine: visit != null && _on(visit) ? visit : null, onSit: canSit ? sit : null),
+      scene: (context, clear) => BenchScene(clear: clear, mine: visit != null && visit.open ? visit : null, onSit: canSit ? sit : null),
       footer: switch (visit) {
         null || Visit(status: VisitStatus.cancelled) => Builder(builder: (button) => CampusButton('See the doctor', icon: Icons.medical_services_rounded, onTap: () => button.pushPaper(const VisitForm(), paper: Paper.mint))),
         _ when canSit => CampusButton('I am here', icon: Icons.event_seat_rounded, onTap: () {
@@ -146,17 +144,21 @@ class _ClinicPageState extends State<ClinicPage> {
     final me = context.me;
     final guardian = people.find(me.guardianId);
     final fresh = now.difference(visit.seenAt ?? visit.at).inHours < 1;
-    final until = dayPlus(visit.seenAt ?? visit.at, visit.restDays);
     final slip = RestSlip(visit);
-    final told = [if (guardian != null) guardian.first, if (visit.restDays > 0 && me.section == 'CS-2A') people.persona(Role.teacher).styled];
+    final excused = visit.restDays > 0 && me.section != null && context.campus.timetable.teaches(Cast.teacher, me.section!);
+    final told = [
+      if (guardian != null) guardian.first,
+      if (excused) people.persona(Role.teacher).styled,
+      if (visit.restDays > 0 && me.room != null) people.persona(Role.warden).first,
+    ];
     return [
       fresh ? Unfold(child: slip) : slip,
       const SizedBox(height: 20),
       if (visit.temperature != null) Fact('Temperature', '${visit.temperature!.toStringAsFixed(1)} °C'),
-      if (visit.restDays > 0) Fact('Rest until', Fmt.day(until, now)),
+      if (visit.restDays > 0) Fact('Rest until', Fmt.day(visit.restUntil, now)),
       if (told.isNotEmpty) ...[
         const SizedBox(height: 10),
-        Text('${told.join(' and ')} got a message about this.', style: T.body.tint(context.hues.inkSoft)),
+        Text('${Fmt.list(told)} got a message about this.${excused ? ' Your registers say excused until then.' : ''}', style: T.body.tint(context.hues.inkSoft)),
       ],
       if (fresh) ...[
         const SizedBox(height: 18),

@@ -15,6 +15,7 @@ class MyRepairs extends StatelessWidget {
     // Something to check comes before something to wait for.
     final onThings = <JobKind, Job>{};
     for (final j in going) {
+      if (j.kind.outdoors) continue;
       if (onThings[j.kind] == null || j.status == JobStatus.done) onThings[j.kind] = j;
     }
     final check = going.where((j) => j.status == JobStatus.done).firstOrNull;

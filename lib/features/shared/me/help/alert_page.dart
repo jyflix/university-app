@@ -1,5 +1,4 @@
 import '../../../../core/core.dart';
-import '../messages/thread_page.dart';
 import 'alert_scene.dart';
 import 'call_page.dart';
 
@@ -65,11 +64,11 @@ class _AlertView extends StatelessWidget {
     final where = '${alert.place}. $what';
     if (status == AlertStatus.resolved) {
       final at = Fmt.at(alert.resolvedAt ?? alert.at, now);
-      return (mine ? 'You are safe' : '${who.first} is safe', 'Closed $at. The gate can see that.');
+      return (mine ? 'You are safe' : '${who.first} is safe', 'Closed $at. Everyone who was told knows.');
     }
     if (status == AlertStatus.responding) {
       if (going) return ('Go to ${who.first}', where);
-      return ('${helper?.first ?? 'Help'} is coming', mine ? 'Stay where you are if you can.' : where);
+      return ('${helper?.first ?? 'Help'} is on the way', mine ? 'Stay where you are if you can.' : where);
     }
     return mine ? ('Help is called', 'The gate knows you are at ${alert.place}.') : ('${who.first} needs help', where);
   }
@@ -77,17 +76,16 @@ class _AlertView extends StatelessWidget {
   Widget _action(BuildContext context, Person who, Person? helper, {required bool mine}) {
     final me = context.me;
     final safety = context.campus.safety;
-    void write(Person p) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ThreadPage(withId: p.id)));
     if (status == AlertStatus.resolved) {
       final to = mine ? helper : who;
       return to == null || to.id == me.id
           ? CampusButton('Close', tone: Tone.quiet, onTap: () => Navigator.of(context).maybePop())
-          : CampusButton('Write to ${to.first}', icon: Icons.forum_rounded, tone: Tone.quiet, onTap: () => write(to));
+          : CampusButton('Write to ${to.first}', icon: Icons.forum_rounded, tone: Tone.quiet, onTap: () => context.writeTo(to));
     }
-    if (mine) return CampusButton('I am safe now', icon: Icons.favorite_rounded, onTap: () => safety.resolve(alert.id));
-    if (status == AlertStatus.open) return CampusButton('I am going there', icon: Icons.directions_run_rounded, onTap: () => safety.respond(alert.id, me.id));
-    if (helper?.id == me.id) return HoldButton(label: '${who.first} is safe now', icon: Icons.favorite_rounded, onDone: () => safety.resolve(alert.id));
-    return CampusButton('Write to ${who.first}', icon: Icons.forum_rounded, onTap: () => write(who));
+    if (mine) return CampusButton('I am safe now', icon: Icons.favorite_rounded, onTap: () => safety.resolve(alert.id, by: me.id));
+    if (status == AlertStatus.open) return CampusButton('I am on my way', icon: Icons.directions_run_rounded, onTap: () => safety.respond(alert.id, me.id));
+    if (helper?.id == me.id) return HoldButton(label: '${who.first} is safe now', icon: Icons.favorite_rounded, onDone: () => safety.resolve(alert.id, by: me.id));
+    return CampusButton('Write to ${who.first}', icon: Icons.forum_rounded, onTap: () => context.writeTo(who));
   }
 }
 
@@ -101,21 +99,16 @@ class _Told extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final people = context.campus.people;
-    final at = Fmt.at(alert.at, context.watchNow());
-    final rows = [
-      (people.persona(Role.security), 'Told $at'),
-      (people.persona(Role.warden), 'Told $at'),
-      (people.persona(Role.health), 'Not told. Ring if someone is hurt'),
-    ];
-    if (helper case final p? when rows.every((r) => r.$1.id != p.id)) rows.insert(0, (p, ''));
+    final told = context.campus.safety.helpersOf(alert.personId);
+    final rows = [if (helper case final p? when !told.contains(p)) p, ...told];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SectionHead('Who knows', top: 14),
-      for (final (i, (p, line)) in rows.indexed)
+      for (final (i, p) in rows.indexed)
         CampusRow(
           leading: FaceAvatar.of(p),
           title: p.styled,
           sub: p.id != helper?.id
-              ? line
+              ? 'Told ${Fmt.at(alert.at, context.watchNow())}'
               : status == AlertStatus.responding
                   ? 'On the way'
                   : 'Went to ${people.byId(alert.personId).first}',

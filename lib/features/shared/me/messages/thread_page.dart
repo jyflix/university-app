@@ -5,6 +5,7 @@ import '../help/call_page.dart';
 import '../tones.dart';
 import 'bubble.dart';
 import 'composer.dart';
+import 'pinned_slip.dart';
 import 'talks.dart';
 import 'typing.dart';
 
@@ -103,13 +104,14 @@ class _ThreadPageState extends State<ThreadPage> {
           child: lines.isEmpty
               ? _Hello(other)
               : _Lines(
+                  id: thread!.id,
                   lines: lines,
                   me: me,
                   other: other,
                   known: known,
                   launch: _launch,
                   typing: typing,
-                  seenAt: thread!.seen[other.id],
+                  seenAt: thread.seen[other.id],
                   scroll: _scroll,
                 ),
         ),
@@ -120,7 +122,8 @@ class _ThreadPageState extends State<ThreadPage> {
 }
 
 class _Lines extends StatelessWidget {
-  const _Lines({required this.lines, required this.me, required this.other, required this.known, required this.launch, required this.typing, required this.seenAt, required this.scroll});
+  const _Lines({required this.id, required this.lines, required this.me, required this.other, required this.known, required this.launch, required this.typing, required this.seenAt, required this.scroll});
+  final String id;
   final List<ChatLine> lines;
   final Person me;
   final Person other;
@@ -172,6 +175,11 @@ class _Lines extends StatelessWidget {
                 ),
               ),
             ]),
+            if (l.about case final link? when context.campus.has(link))
+              _Late(
+                wait: i >= known,
+                child: Padding(padding: EdgeInsets.fromLTRB(mine ? 72 : 46, 7, mine ? 4 : 40, 2), child: PinnedSlip(link)),
+              ),
             if (last)
               Padding(
                 padding: EdgeInsets.only(top: 4, left: mine ? 0 : 52, right: 4),
@@ -181,6 +189,23 @@ class _Lines extends StatelessWidget {
                     i == lastMine ? '${Fmt.time(l.at)}. ${seen ? 'Seen' : 'Sent'}' : Fmt.time(l.at),
                     textAlign: mine ? TextAlign.right : TextAlign.left,
                     style: T.tiny.tint(context.hues.inkSoft),
+                  ),
+                ),
+              ),
+            // One of the people this phone can be.
+            if (i == lastMine && Cast.byRole.containsValue(other.id))
+              Fold(
+                open: !seen,
+                alignment: Alignment.topRight,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: _Late(
+                    wait: i >= known,
+                    child: Press(
+                      onTap: () => context.switchTo(other.role, open: AppLink(LinkKind.thread, id)),
+                      hint: 'Switches to ${other.role.label}',
+                      child: Padding(padding: const EdgeInsets.fromLTRB(16, 9, 4, 9), child: Text('Read it as ${other.first}', style: T.label.tint(context.hues.bloomText))),
+                    ),
                   ),
                 ),
               ),
@@ -285,7 +310,8 @@ class _Head extends StatelessWidget {
         child: ColoredBox(
           color: fill,
           child: Stack(children: [
-            Positioned(right: -42, top: -52, child: Blossom(RoleLook.of(other.role).flower, size: 158, sway: true)),
+            // Clear of the status bar, whose icons need the plain colour.
+            Positioned(right: -34, bottom: -70, child: Blossom(RoleLook.of(other.role).flower, size: 138, sway: true)),
             Padding(
               padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 14, 13),
               child: Row(children: [

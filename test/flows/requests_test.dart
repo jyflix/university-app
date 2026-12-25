@@ -47,7 +47,7 @@ void main() {
 
   const kinds = [
     LinkKind.job, LinkKind.visit, LinkKind.leave, LinkKind.visitor, LinkKind.parcel, LinkKind.outpass, LinkKind.order, LinkKind.invoice, LinkKind.wallet, //
-    LinkKind.work, LinkKind.register, LinkKind.result, LinkKind.applicant, LinkKind.loan, LinkKind.trip, LinkKind.paper, LinkKind.poll,
+    LinkKind.work, LinkKind.register, LinkKind.result, LinkKind.applicant, LinkKind.loan, LinkKind.paper, LinkKind.poll,
   ];
 
   testWidgets('every kind opens for every role, also when the item is gone', (tester) async {
@@ -66,7 +66,7 @@ void main() {
   testWidgets('leaves kinds that others own alone', (tester) async {
     await open(tester, const AppLink(LinkKind.job));
     final context = tester.element(find.byType(Scaffold));
-    for (final kind in [LinkKind.inbox, LinkKind.map, LinkKind.settings, LinkKind.sos, LinkKind.notice, LinkKind.event, LinkKind.found, LinkKind.thread, LinkKind.alert, LinkKind.card]) {
+    for (final kind in [LinkKind.inbox, LinkKind.map, LinkKind.trip, LinkKind.settings, LinkKind.sos, LinkKind.notice, LinkKind.event, LinkKind.found, LinkKind.thread, LinkKind.alert, LinkKind.card]) {
       expect(requestsPage(context, AppLink(kind)), isNull, reason: kind);
     }
   });

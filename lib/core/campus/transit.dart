@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
+import '../fmt.dart';
 import 'inbox.dart';
+import 'jobs.dart';
 import 'link.dart';
 import 'people.dart';
 import 'store.dart';
@@ -33,9 +35,11 @@ enum TripStatus { parked, running, finished }
 /// One run of a route. [leg] is the stop the bus last left; [legProgress] is
 /// how far it is towards the next one.
 class Trip {
-  Trip({required this.routeId, this.status = TripStatus.parked, this.leg = 0, this.legProgress = 0, this.delay = 0, this.delayWhy = '', this.startedAt, Set<String>? onBoard, Map<String, bool>? checks})
-      : onBoard = onBoard ?? {},
-        checks = checks ?? {};
+  Trip({required this.routeId, this.status = TripStatus.parked, this.leg = 0, this.legProgress = 0, this.delay = 0, this.lost = 0, this.delayWhy = '', List<DateTime>? passed, Set<String>? onBoard, Map<String, bool>? checks, Map<String, String>? repairs})
+      : passed = passed ?? [],
+        onBoard = onBoard ?? {},
+        checks = checks ?? {},
+        repairs = repairs ?? {};
   final String routeId;
   TripStatus status;
   int leg;
@@ -44,11 +48,19 @@ class Trip {
   /// Minutes behind the timetable, and what the driver said about it.
   int delay;
   String delayWhy;
-  DateTime? startedAt;
+
+  /// How much of the [delay] is over by now. The rest still lies ahead.
+  int lost;
+
+  /// When it left the bay, and when it came to each stop after that.
+  final List<DateTime> passed;
   final Set<String> onBoard;
 
   /// Pre-trip checklist.
   final Map<String, bool> checks;
+
+  /// The job card for everything on it that was not fine.
+  final Map<String, String> repairs;
 }
 
 class TransitStore extends CampusStore {
@@ -97,14 +109,17 @@ class TransitStore extends CampusStore {
       [for (final p in campus.people.students) if (p.busRouteId == routeId) p];
 
   /// Position along the whole route from 0 to 1.
-  double progress(String routeId) {
+  double progress(String routeId) => _driven(routeId) / route(routeId).minutes;
+
+  /// The same in minutes of driving.
+  double _driven(String routeId) {
     final r = route(routeId);
     final t = trip(routeId);
     if (t.status == TripStatus.parked) return 0;
-    if (t.status == TripStatus.finished || t.leg >= r.stops.length - 1) return 1;
+    if (t.status == TripStatus.finished || t.leg >= r.stops.length - 1) return r.minutes.toDouble();
     final a = r.stops[t.leg].minute;
     final b = r.stops[t.leg + 1].minute;
-    return (a + (b - a) * t.legProgress) / r.minutes;
+    return a + (b - a) * t.legProgress;
   }
 
   BusStop? nextStop(String routeId) {
@@ -117,49 +132,93 @@ class TransitStore extends CampusStore {
     final r = route(routeId);
     final t = trip(routeId);
     if (t.status != TripStatus.running) return r.stops[stop].minute;
-    final here = progress(routeId) * r.minutes;
-    return (r.stops[stop].minute - here).ceil().clamp(0, 999) + t.delay;
+    return math.max(0, (r.stops[stop].minute - _driven(routeId)).ceil()) + math.max(0, t.delay - t.lost);
   }
 
-  /// Next departure from the Bus Bay.
+  /// When the bus was at a stop, or when it gets there.
+  DateTime timeAt(String routeId, int stop) {
+    final passed = trip(routeId).passed;
+    if (stop < passed.length) return passed[stop];
+    final from = trip(routeId).status == TripStatus.running ? now : nextDeparture(routeId);
+    return from.add(Duration(minutes: minutesToStop(routeId, stop)));
+  }
+
+  /// Next departure from the Bus Bay. Whoever says there that they are late
+  /// leaves that much later.
   DateTime nextDeparture(String routeId) {
+    final late = _lateInTheBay(routeId);
     for (final m in route(routeId).departs) {
-      final at = dayPlus(now, 0, m);
+      final at = dayPlus(now, 0, m + late);
       if (at.isAfter(now)) return at;
     }
-    return dayPlus(now, 1, route(routeId).departs.first);
+    return dayPlus(now, 1, route(routeId).departs.first + late);
   }
+
+  int _lateInTheBay(String routeId) => trip(routeId).status == TripStatus.parked ? trip(routeId).delay : 0;
 
   /// Whether a bus should have left the bay just now.
   bool leaves(String routeId) => route(routeId).departs.any((m) {
-        final gone = now.difference(dayPlus(now, 0, m));
+        final gone = now.difference(dayPlus(now, 0, m + _lateInTheBay(routeId)));
         return !gone.isNegative && gone.inMinutes < 2;
       });
 
   @override
   void turned(Duration by) {
     for (final t in _trips.values) {
-      if (t.status == TripStatus.running) t.startedAt = t.startedAt?.add(by);
+      for (final (i, at) in t.passed.indexed) {
+        t.passed[i] = at.add(by);
+      }
     }
     notifyListeners();
   }
 
   void check(String routeId, String item, {required bool ok}) {
-    trip(routeId).checks[item] = ok;
+    final checks = trip(routeId).checks;
+    if (checks[item] == ok) return;
+    checks[item] = ok;
     commit();
   }
 
   bool checksDone(String routeId) => checklist.every((c) => trip(routeId).checks[c] ?? false);
 
+  /// What was found broken on the walk round. The bus waits for all of it.
+  List<String> faults(String routeId) => [for (final c in checklist) if (trip(routeId).checks[c] == false) c];
+
+  /// Something on the bus is not fine: a card for the workshop, and the riders
+  /// hear that it waits.
+  Job fault(String routeId, String item, String what, {required String by}) {
+    final r = route(routeId), title = '$item: ${Fmt.inside(what)}';
+    final job = campus.jobs.raise(kind: JobKind.bus, title: title, detail: 'Found on the walk round. The bus waits for it.', place: '${r.bus}, Bus Bay', placeId: 'bus', by: by, urgent: true);
+    trip(routeId)
+      ..checks[item] = false
+      ..repairs[item] = job.id;
+    _tellRiders(routeId, '${r.name} bus waits for a repair', '$title. It leaves when that is fixed.');
+    commit();
+    return job;
+  }
+
+  /// Whoever drives the bus has tried what was repaired, and it works.
+  void mended(String jobId) {
+    for (final t in _trips.values) {
+      final item = t.repairs.entries.where((e) => e.value == jobId).firstOrNull?.key;
+      if (item == null || t.checks[item] != false) continue;
+      check(t.routeId, item, ok: true);
+      if (faults(t.routeId).isEmpty) _tellRiders(t.routeId, '${route(t.routeId).name} bus is repaired', 'It leaves ${Fmt.at(nextDeparture(t.routeId), now)}.');
+    }
+  }
+
+  /// Not with something broken on it. What it waited for in the bay is over
+  /// when it leaves.
   void start(String routeId) {
-    final t = trip(routeId)
+    final t = trip(routeId);
+    if (t.status != TripStatus.parked || faults(routeId).isNotEmpty) return;
+    t
       ..status = TripStatus.running
       ..leg = 0
       ..legProgress = 0
-      ..delay = 0
-      ..delayWhy = ''
-      ..startedAt = now;
-    _tellRiders(routeId, '${route(routeId).name} bus has left', 'Next stop: ${nextStop(t.routeId)!.name}.');
+      ..lost = t.delay
+      ..passed.add(now);
+    _tellRiders(routeId, '${route(routeId).name} bus has left', 'Next stop: ${nextStop(routeId)!.name}.');
     commit();
   }
 
@@ -172,41 +231,55 @@ class TransitStore extends CampusStore {
   }
 
   void arrive(String routeId) {
-    final t = trip(routeId);
+    final t = trip(routeId), r = route(routeId);
     if (t.status != TripStatus.running) return;
+    fuel[routeId] = math.max(0, (fuel[routeId] ?? 0) - (r.stops[t.leg + 1].minute - r.stops[t.leg].minute) * .15);
     t
       ..leg += 1
-      ..legProgress = 0;
-    if (t.leg >= route(routeId).stops.length - 1) {
-      t
-        ..status = TripStatus.finished
-        ..onBoard.clear();
-    }
-    commit();
-  }
-
-  void board(String routeId, String personId, {required bool on}) {
-    final t = trip(routeId);
-    on ? t.onBoard.add(personId) : t.onBoard.remove(personId);
-    if (on) {
-      final p = campus.people.byId(personId);
-      if (p.guardianId != null) {
-        campus.inbox.send(
-            to: p.guardianId!,
-            glyph: InboxGlyph.bus,
-            title: '${p.first} is on the bus',
-            body: '${route(routeId).name}, ${route(routeId).bus}.',
-            link: AppLink(LinkKind.trip, routeId));
+      ..legProgress = 0
+      ..lost = t.delay
+      ..passed.add(now);
+    if (t.leg >= r.stops.length - 1) {
+      t.status = TripStatus.finished;
+      for (final id in [...t.onBoard]) {
+        board(routeId, id, on: false);
       }
     }
     commit();
   }
 
+  /// Somebody gets on or off. Their family hears where.
+  void board(String routeId, String personId, {required bool on}) {
+    final t = trip(routeId), r = route(routeId);
+    if (t.onBoard.contains(personId) == on || on && t.status == TripStatus.finished) return;
+    // Nobody sits in two buses.
+    if (on) _otherBus(routeId, personId)?.onBoard.remove(personId);
+    on ? t.onBoard.add(personId) : t.onBoard.remove(personId);
+    final p = campus.people.byId(personId);
+    if (p.guardianId case final family?) {
+      final stop = r.stops[t.leg].name;
+      final where = switch (t.status) {
+        TripStatus.parked => 'It has not left ${r.stops.first.name} yet.',
+        TripStatus.finished => 'At $stop, the last stop.',
+        TripStatus.running => '${t.legProgress < .02 ? 'At' : 'After'} $stop.',
+      };
+      campus.inbox.send(to: family, glyph: InboxGlyph.bus, title: '${p.first} ${on ? 'is on' : 'got off'} the bus', body: on ? '${r.name}, ${r.bus}.' : where, link: AppLink(LinkKind.trip, routeId));
+    }
+    commit();
+  }
+
+  Trip? _otherBus(String routeId, String personId) => _trips.values.where((t) => t.routeId != routeId && t.onBoard.contains(personId)).firstOrNull;
+
+  /// The run somebody is on right now.
+  Trip? rideOf(String personId) => _trips.values.where((t) => t.onBoard.contains(personId)).firstOrNull;
+
   void reportDelay(String routeId, int minutes, String why) {
-    trip(routeId)
+    final t = trip(routeId);
+    if (t.status == TripStatus.finished || t.delay == minutes && t.delayWhy == why) return;
+    t
       ..delay = minutes
       ..delayWhy = why;
-    _tellRiders(routeId, '${route(routeId).name} bus is $minutes min late', why);
+    _tellRiders(routeId, '${route(routeId).name} bus is $minutes min late', t.status == TripStatus.parked ? '$why. It leaves ${Fmt.at(nextDeparture(routeId), now)}.' : '$why.');
     commit();
   }
 
@@ -216,12 +289,15 @@ class TransitStore extends CampusStore {
     if (t.delay == 0) return;
     t
       ..delay = 0
+      ..lost = 0
       ..delayWhy = '';
     _tellRiders(routeId, '${route(routeId).name} bus is on time again', 'The times at the stops hold.');
     commit();
   }
 
+  /// Back in the bay after a run. The next one starts with a new walk round.
   void park(String routeId) {
+    if (trip(routeId).status != TripStatus.finished) return;
     _trips[routeId] = Trip(routeId: routeId);
     commit();
   }
@@ -231,12 +307,12 @@ class TransitStore extends CampusStore {
     commit();
   }
 
+  /// Whoever usually rides hears it, and the families of those on board. Of
+  /// all riders only one has a phone here.
   void _tellRiders(String routeId, String title, String body) {
-    final told = <String>{};
-    for (final p in riders(routeId)) {
-      if (p.id == Cast.student) told.addAll([p.id, p.guardianId!]);
-    }
-    for (final id in told) {
+    final p = campus.people.byId(Cast.student);
+    final on = trip(routeId).onBoard.contains(p.id);
+    for (final id in [if (on || p.busRouteId == routeId) p.id, if (on) p.guardianId!]) {
       campus.inbox.send(to: id, glyph: InboxGlyph.bus, title: title, body: body, link: AppLink(LinkKind.trip, routeId));
     }
   }
@@ -265,7 +341,17 @@ class TransitStore extends CampusStore {
     if (driven >= r.minutes) return Trip(routeId: routeId);
     final leg = r.stops.lastIndexWhere((s) => s.minute <= driven);
     final from = r.stops[leg].minute, to = r.stops[leg + 1].minute;
-    return Trip(routeId: routeId, status: TripStatus.running, leg: leg, legProgress: (driven - from) / (to - from), delay: delay, delayWhy: why, startedAt: left, onBoard: {for (final p in riders(routeId).take(aboard)) p.id});
+    return Trip(
+      routeId: routeId,
+      status: TripStatus.running,
+      leg: leg,
+      legProgress: (driven - from) / (to - from),
+      delay: delay,
+      lost: delay,
+      delayWhy: why,
+      passed: [for (var i = 0; i <= leg; i++) left!.add(Duration(minutes: r.stops[i].minute + (i == 0 ? 0 : delay)))],
+      onBoard: {for (final p in riders(routeId).take(aboard)) p.id},
+    );
   }
 
   @override
@@ -273,7 +359,7 @@ class TransitStore extends CampusStore {
         'fuel': fuel,
         'trips': [
           for (final t in _trips.values)
-            {'r': t.routeId, 's': t.status.name, 'l': t.leg, 'p': t.legProgress, 'd': t.delay, 'dw': t.delayWhy, 'at': toMs(t.startedAt), 'on': t.onBoard.toList(), 'c': t.checks},
+            {'r': t.routeId, 's': t.status.name, 'l': t.leg, 'p': t.legProgress, 'd': t.delay, 'lo': t.lost, 'dw': t.delayWhy, 'at': [for (final d in t.passed) toMs(d)], 'on': t.onBoard.toList(), 'c': t.checks, 'rp': t.repairs},
         ],
       };
 
@@ -293,10 +379,12 @@ class TransitStore extends CampusStore {
                 leg: j['l'] as int,
                 legProgress: (j['p'] as num).toDouble(),
                 delay: j['d'] as int,
-                delayWhy: j['dw'] as String? ?? '',
-                startedAt: fromMs(j['at']),
+                lost: j['lo'] as int,
+                delayWhy: j['dw'] as String,
+                passed: [for (final ms in j['at'] as List) fromMs(ms)!],
                 onBoard: (j['on'] as List).cast<String>().toSet(),
-                checks: (j['c'] as Map).cast<String, bool>())))
+                checks: (j['c'] as Map).cast<String, bool>(),
+                repairs: (j['rp'] as Map).cast<String, String>())))
           t.routeId: t,
       });
     notifyListeners();

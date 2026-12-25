@@ -30,7 +30,9 @@ class _NoticePageState extends State<NoticePage> {
   /// Everyone, or the roles it was written for.
   static String _audience(Notice n) {
     if (n.audience.isEmpty) return 'For everyone on campus';
-    return 'For ${Fmt.list([for (final r in n.audience) _many(r)])}';
+    if (n.section case final section?) return n.audience.contains(Role.guardian) ? 'For $section and their guardians' : 'For $section';
+    final who = Fmt.list([for (final r in n.audience) _many(r)]);
+    return n.floor == null ? 'For $who' : '${HostelStore.floorName(n.floor!)}. For $who';
   }
 
   static String _many(Role r) => switch (r) {
@@ -69,10 +71,11 @@ class _NoticePageState extends State<NoticePage> {
     final me = context.me;
     final admin = me.role == Role.admin;
     final readers = n.readBy.where((id) => id != n.byId).length;
-    final unread = [for (final x in board.noticesFor(me.role)) if (x.id != n.id && !x.readBy.contains(me.id)) x];
+    final unread = [for (final x in board.noticesFor(me)) if (x.id != n.id && !x.readBy.contains(me.id)) x];
     return CampusPage(
       title: switch (n.kind) {
         NoticeKind.general => 'Notice',
+        NoticeKind.classes => 'Class notice',
         NoticeKind.exam => 'Exam notice',
         NoticeKind.hostel => 'Hostel notice',
         NoticeKind.event => 'Event notice',
@@ -84,7 +87,7 @@ class _NoticePageState extends State<NoticePage> {
               const SizedBox(width: 10),
               Expanded(child: CampusButton('Take it down', tone: Tone.quiet, onTap: () => _takeDown(n))),
             ])
-          : null,
+          : (me.id == n.byId ? CampusButton('Take it down', tone: Tone.quiet, onTap: () => _takeDown(n)) : null),
       children: [
         const SizedBox(height: 18),
         Stack(clipBehavior: Clip.none, children: [

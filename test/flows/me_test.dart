@@ -18,7 +18,7 @@ Future<_T> _open(WidgetTester tester, AppLink link, {Role role = Role.student, b
     campus: t.campus,
     session: t.session,
     calm: calm,
-    onLink: (_, link) => opened?.add(link),
+    onLink: (context, link) => opened == null ? context.push(mePage(context, link)!) : opened.add(link),
     child: Builder(builder: (context) => mePage(context, link)!),
   ));
   await settle(tester);
@@ -262,7 +262,7 @@ void main() {
       expect(ModalRoute.of(tester.element(find.text('I am safe now')))!.settings.name, '${AppLink(LinkKind.alert, alert.id)}');
       t.campus.safety.respond(alert.id, Cast.guard);
       await settle(tester);
-      expect(find.text('${t.campus.people.byId(Cast.guard).first} is coming'), findsWidgets);
+      expect(find.text('${t.campus.people.byId(Cast.guard).first} is on the way'), findsWidgets);
       await tester.tap(find.text('I am safe now'));
       await settle(tester);
       expect(alert.status, AlertStatus.resolved);
@@ -271,7 +271,7 @@ void main() {
 
     testWidgets('the warden can go', (tester) async {
       final t = await _open(tester, const AppLink(LinkKind.alert, 'x'), role: Role.warden, before: (c) => c.safety.alerts.insert(0, SosAlert(id: 'x', personId: Cast.student, place: 'Kaveri House', at: c.clock.now)));
-      await tester.tap(find.text('I am going there'));
+      await tester.tap(find.text('I am on my way'));
       await settle(tester);
       expect(t.campus.safety.alert('x').responderId, Cast.warden);
       final finger = await tester.startGesture(tester.getCenter(find.textContaining('is safe now')));

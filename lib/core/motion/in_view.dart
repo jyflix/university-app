@@ -48,3 +48,47 @@ mixin InView<T extends StatefulWidget> on State<T> {
     super.dispose();
   }
 }
+
+/// For things that move by themselves once: waits until the person has scrolled
+/// far enough to see them.
+mixin InSight<T extends StatefulWidget> on State<T>, InView<T> {
+  ScrollPosition? _scroll;
+  bool _here = false, _met = false;
+
+  /// Most of it is on the screen for the first time, and the page stands still.
+  void sighted() {}
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scroll = Scrollable.maybeOf(context)?.position;
+    if (scroll == _scroll) return;
+    _scroll?.removeListener(_watch);
+    _scroll = scroll?..addListener(_watch);
+  }
+
+  @override
+  void inView(bool on) {
+    super.inView(on);
+    _here = on;
+    // It has no place on the screen before the frame is over.
+    if (on && !_met) WidgetsBinding.instance.addPostFrameCallback((_) => _watch());
+  }
+
+  void _watch() {
+    if (_met || !_here || !mounted) return;
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || !box.attached) return;
+    final top = box.localToGlobal(Offset.zero).dy;
+    if (top + box.size.height * .62 > MediaQuery.sizeOf(context).height || top + box.size.height < 0) return;
+    _met = true;
+    _scroll?.removeListener(_watch);
+    sighted();
+  }
+
+  @override
+  void dispose() {
+    _scroll?.removeListener(_watch);
+    super.dispose();
+  }
+}

@@ -229,7 +229,7 @@ class FlowerPainter extends CustomPainter {
     final bent = _Bent(from, len, angle, wilt, sway);
     final faded = Color.lerp(p.tone, look.dry, wilt * .62)!;
     final edge = Color.lerp(faded, look.paper, back * .5)!;
-    final base = Color.lerp(Color.lerp(faded, look.heart, .42)!, look.paper, back * .4)!;
+    final base = Color.lerp(Color.lerp(faded, look.heart, .42), look.paper, back * .4)!;
     final shape = bent.outline();
     if (up > 0) {
       canvas.drawPath(

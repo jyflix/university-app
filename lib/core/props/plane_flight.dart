@@ -23,8 +23,15 @@ class PlaneFlight extends StatefulWidget {
 class _PlaneFlightState extends State<PlaneFlight> with SingleTickerProviderStateMixin {
   late final _c = AnimationController(vsync: this, duration: PlaneFlight.length)
     ..addListener(_creases)
-    ..forward().whenComplete(widget.onDone);
+    ..forward().whenComplete(_land);
   int _felt = 0;
+  bool _landed = false;
+
+  void _land() {
+    if (_landed) return;
+    _landed = true;
+    widget.onDone();
+  }
 
   /// A tap in the hand for every crease.
   void _creases() {
@@ -42,7 +49,12 @@ class _PlaneFlightState extends State<PlaneFlight> with SingleTickerProviderStat
   }
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(child: CustomPaint(size: Size.infinite, painter: PlanePainter(_c, widget.from, widget.to, widget.tone)));
+  Widget build(BuildContext context) => PopScope(
+        // What was sent arrives. Whoever goes back meanwhile sees it land now.
+        canPop: false,
+        onPopInvokedWithResult: (left, _) => left ? null : _land(),
+        child: IgnorePointer(child: CustomPaint(size: Size.infinite, painter: PlanePainter(_c, widget.from, widget.to, widget.tone))),
+      );
 }
 
 /// The whole fold, drawn from one number. Up to .6 it is folding, then it
@@ -77,7 +89,7 @@ class PlanePainter extends CustomPainter {
       // Swings back a little, then off in a curve to the face.
       final back = math.sin(_part(v, .6, .68, Curves.easeOut) * math.pi) * 16;
       final bend = Offset(size.width * (to.dx < size.width / 2 ? 1.02 : -.02), lerpDouble(middle.dy, to.dy, .35)!);
-      Offset path(double k) => Offset.lerp(Offset.lerp(middle, bend, k)!, Offset.lerp(bend, to, k)!, k)!;
+      Offset path(double k) => Offset.lerp(Offset.lerp(middle, bend, k), Offset.lerp(bend, to, k), k)!;
       at = path(fly) + Offset(0, back);
       final ahead = path(math.min(1, fly + .02)) - path(math.max(0, fly - .02));
       heading = _part(v, .6, .68) * (math.atan2(ahead.dx, -ahead.dy));
@@ -171,10 +183,10 @@ class PlanePainter extends CustomPainter {
     // The body below, tinted with the course colour.
     if (wings > 0) {
       canvas
-        ..drawPath(Path()..addPolygon([nose, Offset(keel, tail + 9 * wings), Offset(0, _h * .98)], true), Paint()..color = Color.lerp(_lit(_front, .34), tone, .35)!)
-        ..drawPath(Path()..addPolygon([nose, Offset(-keel, tail + 9 * wings), Offset(0, _h * .98)], true), Paint()..color = Color.lerp(_lit(_front, .18), tone, .3)!);
+        ..drawPath(Path()..addPolygon([nose, Offset(keel, tail + 9 * wings), const Offset(0, _h * .98)], true), Paint()..color = Color.lerp(_lit(_front, .34), tone, .35)!)
+        ..drawPath(Path()..addPolygon([nose, Offset(-keel, tail + 9 * wings), const Offset(0, _h * .98)], true), Paint()..color = Color.lerp(_lit(_front, .18), tone, .3)!);
     }
-    _crease(canvas, nose, Offset(0, _h * .97));
+    _crease(canvas, nose, const Offset(0, _h * .97));
   }
 
   void _crease(Canvas canvas, Offset a, Offset b) => canvas.drawLine(

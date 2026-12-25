@@ -31,7 +31,7 @@ const small = Size(360, 690);
 void main() {
   testWidgets('things', (tester) async {
     await loadFonts();
-    usePhone(tester, size: const Size(900, 1100));
+    usePhone(tester, size: const Size(1520, 1460));
     final t = testCampus(role: Role.student);
     await tester.pumpWidget(stage(
       campus: t.campus,
@@ -303,12 +303,11 @@ void main() {
         LinkKind.poll: c.polls.all.first.id,
         LinkKind.register: c.timetable.teacherDay(Cast.teacher, c.clock.now).first.id,
         LinkKind.result: 't3',
-        LinkKind.trip: 'r-lake',
         LinkKind.job: 'gone',
       };
       for (final MapEntry(key: kind, value: id) in ids.entries) {
         final page = requestsPage(tester.element(find.byType(Scaffold).last), AppLink(kind, id));
-        tester.element(find.byType(Scaffold).last).push(page!);
+        tester.element(find.byType(Scaffold).last).push(page!).ignore();
         await settle(tester, const Duration(seconds: 1));
         await shoot(tester, 'others_${name}_$kind', dpr: 1);
         tester.state<NavigatorState>(find.byType(Navigator).last).pop();

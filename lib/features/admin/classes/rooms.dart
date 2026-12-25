@@ -20,22 +20,9 @@ ClassSession? takenBy(TimetableStore table, String room, ClassSession s) {
 /// Whether two classes on the same day are on at the same time.
 bool overlap(ClassSession a, ClassSession b) => a.start.isBefore(b.end) && b.start.isBefore(a.end);
 
-/// What [teacherId] teaches during [s], or null when they are free.
-ClassSession? busyWith(TimetableStore table, String teacherId, ClassSession s) {
-  for (final other in table.teacherDay(teacherId, s.date)) {
-    if (other.id != s.id && !other.cancelled && other.teacherId == teacherId && overlap(other, s)) return other;
-  }
-  return null;
-}
-
-/// Whether [who] is away on [day] with the registrar's leave.
-bool onLeave(LeaveStore leave, Person who, DateTime day) =>
-    leave.of(who.id).any((l) => l.status == LeaveStatus.approved && !day.isBefore(l.from) && !day.isAfter(l.to));
-
-/// Teachers who could step in for every one of [classes].
-List<Person> freeFor(Campus c, List<ClassSession> classes, {required String except}) => [
-      for (final p in c.people.ofRole(Role.teacher))
-        if (p.id != except && p.active && classes.every((s) => busyWith(c.timetable, p.id, s) == null && !onLeave(c.leave, p, s.date))) p,
+/// Teachers who could step in for [s].
+List<Person> freeFor(Campus c, ClassSession s) => [
+      for (final p in c.people.ofRole(Role.teacher)) if (p.id != s.teacherId && p.active && c.leave.free(p.id, s)) p,
     ];
 
 /// `2A` for `CS-2A`, for places where every pixel counts.

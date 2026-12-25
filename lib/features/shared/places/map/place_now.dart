@@ -20,7 +20,10 @@ PlaceNow placeNow(Campus c, Place place) {
   final next = c.board.upcoming.where((e) => placeOf(e.place) == place.id).firstOrNull;
   final hosts = [if (next != null) (Icons.local_activity_rounded, '${next.title}, ${Fmt.dayTimeIn(next.start, now)}')];
   final jobs = c.jobs.openJobs.where((j) => j.placeId == place.id).length;
-  final repairs = [if (jobs > 0) (Icons.handyman_rounded, '${Fmt.plural(jobs, 'repair')} on the list here')];
+  final repairs = [
+    for (final o in c.outages.offAt(place.id)) (o.supply.icon, '${o.supply.gone} until ${Fmt.time(o.until)}. ${o.why}'),
+    if (jobs > 0) (Icons.handyman_rounded, '${Fmt.plural(jobs, 'repair')} on the list here'),
+  ];
   switch (place.id) {
     case 'canteen':
       final hour = now.hour + now.minute / 60;
@@ -105,11 +108,16 @@ PlaceNow placeNow(Campus c, Place place) {
       );
     case 'admin':
       final n = c.admissions.counter.length;
-      // Nobody is sent home at five while they still stand in line.
-      final opens = n > 0 ? null : countersOpen(now);
+      final opens = countersOpen(now);
       return (
-        line: opens != null ? 'Counters are closed' : (n == 0 ? 'No line at all' : '$n in line'),
-        below: opens != null ? 'They open ${Fmt.dayTimeIn(opens, now)}' : 'At the admissions counter',
+        // Some come before it opens, and nobody is sent home at five while
+        // they still stand in line.
+        line: n > 0 ? '$n in line' : (opens != null ? 'Counters are closed' : 'No line at all'),
+        below: switch (opens) {
+          final at? when n == 0 => 'They open ${Fmt.dayTimeIn(at, now)}',
+          final at? when sameDay(at, now) => 'The counter opens at ${Fmt.time(at)}',
+          _ => 'At the admissions counter',
+        },
         facts: [
           for (final r in const [Role.admin, Role.accounts, Role.admissions])
             if (c.people.persona(r) case final p) (RoleLook.of(r).icon, '${p.styled}, ${p.title.toLowerCase()}'),
@@ -118,13 +126,17 @@ PlaceNow placeNow(Campus c, Place place) {
         full: null,
       );
     case 'bus':
-      final soon = [for (final r in TransitStore.routes) (r, c.transit.nextDeparture(r.id))]..sort((a, b) => a.$2.compareTo(b.$2));
-      final road = TransitStore.routes.where((r) => c.transit.trip(r.id).status == TripStatus.running).length;
+      final held = [for (final r in TransitStore.routes) if (c.transit.faults(r.id).isNotEmpty) r];
+      final soon = [for (final r in TransitStore.routes) if (!held.contains(r)) (r, c.transit.nextDeparture(r.id))]..sort((a, b) => a.$2.compareTo(b.$2));
+      final road = TransitStore.routes.where((r) => c.transit.trip(r.id).status != TripStatus.parked).length;
       final wait = Fmt.minutesTo(soon.first.$2, now);
       return (
         line: wait < 60 ? '${soon.first.$1.name} bus in $wait min' : '${soon.first.$1.name} bus at ${Fmt.time(soon.first.$2)}',
         below: 'The next bus out. ${road == 0 ? 'All three are in the bay' : '${Fmt.plural(road, 'bus is', 'buses are')} on the road'}',
-        facts: [for (final (r, at) in soon) (Icons.directions_bus_rounded, '${r.name} leaves ${Fmt.dayTimeIn(at, now)}')],
+        facts: [
+          for (final (r, at) in soon) (Icons.directions_bus_rounded, '${r.name} leaves ${Fmt.dayTimeIn(at, now)}'),
+          for (final r in held) (Icons.build_rounded, '${r.name} waits for a repair'),
+        ],
         full: null,
       );
     case 'gate':

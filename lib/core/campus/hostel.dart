@@ -1,4 +1,6 @@
+import '../fmt.dart';
 import 'inbox.dart';
+import 'link.dart';
 import 'outpass.dart';
 import 'people.dart';
 import 'store.dart';
@@ -18,6 +20,9 @@ class HostelStore extends CampusStore {
   DateTime? rollClosedAt;
 
   static String roomNo(int floor, int index) => '${floor}0${index + 1}';
+
+  /// `Second floor`, where the rooms begin with a 2.
+  static String floorName(int floor) => '${const ['Ground', 'First', 'Second', 'Third', 'Fourth', 'Fifth'][floor]} floor';
 
   List<Person> get residents => [for (final p in campus.people.all) if (p.room != null) p];
 
@@ -73,30 +78,59 @@ class HostelStore extends CampusStore {
   }
 
   void untick(String studentId) {
+    if (!rollOpen) return;
     _roll.remove(studentId);
     commit();
   }
 
   /// Marks everyone who should be in their room as present.
   void tickEveryoneIn() {
+    if (!rollOpen) return;
     for (final r in residents) {
       if (presenceOf(r.id) == Presence.room) _roll.putIfAbsent(r.id, () => true);
     }
     commit();
   }
 
+  /// Whoever was not there when the last roll was closed and has not turned up
+  /// since. By the next morning nobody looks for them any more.
+  List<Person> get missing {
+    final at = rollClosedAt;
+    if (at == null || now.difference(at).inHours.abs() >= 10) return const [];
+    return [for (final r in residents) if (_roll[r.id] == false && presenceOf(r.id) != Presence.out) r];
+  }
+
   void closeRoll() {
+    if (!rollOpen) return;
     rollClosedAt = now;
-    final missing = [
-      for (final r in residents)
-        if (_roll[r.id] == false && presenceOf(r.id) != Presence.out) r,
-    ];
-    if (missing.isNotEmpty) {
+    final gone = missing;
+    if (gone.isNotEmpty) {
       campus.inbox.sendRole(Role.security,
           glyph: InboxGlyph.hostel,
-          title: '${missing.length} not in at roll call',
-          body: missing.map((m) => '${m.name}, ${m.room}').join('; '));
+          title: gone.length == 1 ? '${gone.first.name} was not at roll call' : '${gone.length} were not at roll call',
+          body: '${Fmt.list([for (final p in gone) '${p.name} from ${p.room}'])}.',
+          link: const AppLink(LinkKind.outpass));
     }
+    for (final p in gone) {
+      if (p.id != Cast.student) continue;
+      campus.inbox.send(
+          to: p.id,
+          glyph: InboxGlyph.hostel,
+          title: 'You were not at roll call',
+          body: '${campus.people.persona(Role.warden).first} did not find you in room ${p.room}. Write where you are.',
+          link: const AppLink(LinkKind.write, Cast.warden));
+    }
+    commit();
+  }
+
+  /// Somebody who was missing came in through the gate. The warden can stop
+  /// worrying.
+  void found(String studentId) {
+    final p = missing.where((p) => p.id == studentId).firstOrNull;
+    if (p == null) return;
+    _roll[studentId] = true;
+    _presence[studentId] = Presence.room;
+    campus.inbox.sendRole(Role.warden, glyph: InboxGlyph.hostel, title: '${p.name} is back', body: 'Came in at ${Fmt.time(now)} and is on the way to ${p.room}.', link: AppLink(LinkKind.person, studentId));
     commit();
   }
 

@@ -13,6 +13,7 @@ class GullakView extends StatefulWidget {
   const GullakView({super.key, required this.balance});
   final int balance;
 
+  /// Room for the pot and for a coin above it.
   static const height = 286.0;
 
   @override
@@ -182,22 +183,24 @@ class _GullakViewState extends State<GullakView> with SingleTickerProviderStateM
           onHorizontalDragEnd: (d) => _letGo(d.velocity.pixelsPerSecond.dx),
           onHorizontalDragCancel: () => _letGo(0),
           child: RepaintBoundary(
-            child: CustomPaint(
-              size: const Size(double.infinity, GullakView.height),
-              painter: _GullakPainter(this, context.hues.dark, _frame),
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: _foot),
-                  child: SizedBox.fromSize(
-                    size: gullakSize(_pot),
-                    child: GullakSpot(
-                      tone: _tone(context.hues.dark),
-                      onAway: (away) {
-                        _away = away;
-                        _frame.value++;
-                      },
-                      draw: _draw,
+            child: SizedBox(
+              height: GullakView.height,
+              child: CustomPaint(
+                painter: _GullakPainter(this, context.hues.dark, _frame),
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: _foot),
+                    child: SizedBox.fromSize(
+                      size: gullakSize(_pot),
+                      child: GullakSpot(
+                        tone: _tone(context.hues.dark),
+                        onAway: (away) {
+                          _away = away;
+                          _frame.value++;
+                        },
+                        draw: _draw,
+                      ),
                     ),
                   ),
                 ),

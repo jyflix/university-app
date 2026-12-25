@@ -114,7 +114,7 @@ class _InTrayState extends State<InTray> with SingleTickerProviderStateMixin {
     final slip = Builder(
       builder: (sheet) => Semantics(
         button: top,
-        label: '${d.who.styled}, ${d.what}',
+        label: '${d.name}, ${d.what}',
         hint: 'Opens it to decide',
         onTap: top ? () => openDecision(sheet, d) : null,
         excludeSemantics: true,
@@ -167,7 +167,11 @@ class _Paper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.campus, id = d.link.id!;
-    final slip = d.link.kind == LinkKind.leave ? LeaveSlip(c.leave.byId(id), lift: .6) : PaperSlip(c.papers.byId(id), lift: .6);
+    final slip = switch (d.link.kind) {
+      LinkKind.leave => LeaveSlip(c.leave.byId(id), lift: .6),
+      LinkKind.applicant => OfferLetter(c.admissions.byId(id), signed: true, sealed: false),
+      _ => PaperSlip(c.papers.byId(id), lift: .6),
+    };
     return ClipRect(
       clipper: const _Below(),
       child: OverflowBox(

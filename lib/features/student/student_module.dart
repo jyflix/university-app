@@ -1,9 +1,11 @@
 import '../../core/core.dart';
 import 'errands/errands.dart';
+import 'errands/library/wish_form.dart';
 import 'living/living.dart';
 import 'living/mess/mess_page.dart';
 import 'outpass/outpass_form.dart';
 import 'outpass/outpass_page.dart';
+import 'study/class/blackboards_page.dart';
 import 'study/focus/focus_page.dart';
 import 'study/home/exams.dart';
 import 'study/study.dart';
@@ -28,10 +30,12 @@ final studentModule = RoleModule(
     Deed('Find my bus', icon: Icons.directions_bus_rounded, words: 'bus shuttle ride town station route driver seat late', go: (row) => row.openLink(const AppLink(LinkKind.trip))),
     Deed('Grow a tree while I study', icon: Icons.park_rounded, words: 'focus timer study concentrate quiet grove phone pomodoro', go: (row) => row.push(const FocusPage())),
     Deed('See my week', icon: Icons.calendar_view_week_rounded, words: 'timetable schedule class classes lecture lab room when next attendance', go: (row) => row.openLink(const AppLink(LinkKind.register))),
+    Deed('Look at the blackboards', icon: Icons.gesture_rounded, words: 'board notes missed absent class lecture slides copy chalk what was taught', go: (row) => row.push(const BlackboardsPage())),
     Deed('Hand in work', icon: Icons.assignment_turned_in_rounded, words: 'assignment homework submit due deadline upload late', go: (row) => row.openLink(const AppLink(LinkKind.work))),
     Deed('Look at my grades', icon: Icons.school_rounded, words: 'marks results result grade cgpa sgpa exam score', go: (row) => row.openLink(const AppLink(LinkKind.result))),
     Deed('Show my hall ticket', icon: Icons.confirmation_number_rounded, words: 'exam exams seat admit card hall', go: (row) => row.pushPaper(const HallTicketPage(), paper: Paper.white)),
     Deed('Find a book', icon: Icons.menu_book_rounded, words: 'library borrow read renew return due shelf reserve seat fine', go: (row) => row.openLink(const AppLink(LinkKind.loan))),
+    Deed('Ask the library for a book', icon: Icons.library_add_rounded, words: 'wish buy get missing order novel title', go: (row) => row.pushPaper(const WishForm(), paper: Paper.mint)),
     Deed('Ask for a certificate', icon: Icons.workspace_premium_rounded, words: 'bonafide transcript paper document letter id card new name correction visa bank loan job', go: (row) => row.openLink(const AppLink(LinkKind.paper))),
     Deed('Look into my pot', icon: Icons.savings_rounded, words: 'money wallet balance coins spent spend cash limit', go: (row) => row.openLink(const AppLink(LinkKind.wallet))),
     Deed('See my bills', icon: Icons.receipt_long_rounded, words: 'fee fees pay payment tuition due bill receipt', go: (row) => row.openLink(const AppLink(LinkKind.invoice))),

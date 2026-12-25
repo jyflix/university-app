@@ -72,7 +72,9 @@ class ThingPicture extends StatelessWidget {
           of: (job.kind, job.title, height),
           size: Size(height * job.kind.wide / 100, height),
           (canvas, size, time) {
-            canvas.scale(size.height / 100);
+            canvas
+              ..clipRect(Offset(0, -size.height) & Size(size.width, size.height * 2))
+              ..scale(size.height / 100);
             paintThing(canvas, job.kind, const IndoorLight(night: false), time, fault: Fault.about(job));
           },
         ),

@@ -13,24 +13,25 @@ import 'slip.dart';
 /// little, and grows until it is the page. Going back puts it down again. When
 /// there is no such sheet on the desk any more, the page slides off it.
 class PaperRoute<R> extends MaterialPageRoute<R> {
-  PaperRoute({required super.builder, required this.paper, required this.sheet, super.settings}) : _from = _place(sheet)!;
+  PaperRoute({required super.builder, required this.paper, required BuildContext sheet, super.settings})
+      : _sheet = sheet.findRenderObject()! as RenderBox,
+        _desk = Navigator.of(sheet).context.findRenderObject()! {
+    _from = _place!;
+  }
   final Paper paper;
 
-  /// The sheet on the page below.
-  final BuildContext sheet;
+  /// The sheet on the page below, and what all pages lie on. Not its context:
+  /// when both pages leave at once, that may not be asked for anything.
+  final RenderBox _sheet;
+  final RenderObject _desk;
 
-  /// Where it lies on the screen.
-  Rect _from;
+  /// Where the sheet lies on the screen.
+  late Rect _from;
 
   /// On the way back: the sheet is no longer there.
   bool? _gone;
 
-  static Rect? _place(BuildContext sheet) {
-    if (!sheet.mounted) return null;
-    final box = sheet.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-    return box.localToGlobal(Offset.zero, ancestor: Navigator.of(sheet).context.findRenderObject()) & box.size;
-  }
+  Rect? get _place => _sheet.attached && _sheet.hasSize ? _sheet.localToGlobal(Offset.zero, ancestor: _desk) & _sheet.size : null;
 
   @override
   Duration get transitionDuration => const Duration(milliseconds: 540);
@@ -84,7 +85,7 @@ class PaperRoute<R> extends MaterialPageRoute<R> {
     final at = animation.value;
     if (animation.isCompleted || context.calm) return (full, 0, Alignment.center, const BoxDecoration(), at);
     if (animation.status == AnimationStatus.reverse) {
-      final place = _place(sheet);
+      final place = _place;
       _gone ??= place == null;
       _from = place ?? _from;
     } else {
@@ -131,7 +132,7 @@ class SlipHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Hero(
         tag: 'slip-$id',
-        transitionOnUserGestures: true,
+        transitionOnUserGestures: context.heroesFollow,
         flightShuttleBuilder: (context, animation, direction, from, to) {
           final push = direction == HeroFlightDirection.push;
           final small = ((push ? from : to).widget as Hero).child;

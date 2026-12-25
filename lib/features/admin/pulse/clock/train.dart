@@ -100,9 +100,10 @@ class TrainPlan {
   TrainPlan(this.size, this.top, this.clear) {
     final w = size.width, field = size.height - top;
     // On a flat scene the outer wheels have to come down, or their tops would
-    // reach into the headline.
+    // reach into the headline, and the inner ones apart, or their plates would
+    // lie on each other.
     final flat = ((232 - field) / 60).clamp(0.0, 1.0);
-    final rows = [for (final (tall, low) in const [(.48, .5), (.87, .84), (.63, .42), (.9, .84), (.65, .42), (.4, .48)]) top + field * (tall + (low - tall) * flat)];
+    final rows = [for (final (tall, low) in const [(.48, .5), (.87, .88), (.63, .42), (.9, .38), (.65, .82), (.4, .54)]) top + field * (tall + (low - tall) * flat)];
     const first = 38.0;
     final last = w - 38;
 

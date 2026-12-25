@@ -24,6 +24,9 @@ class CurtainState extends State<Curtain> with SingleTickerProviderStateMixin {
   bool _named = false;
   bool _covering = false;
   bool _on = false;
+
+  /// Somebody is between two homes.
+  bool get travelling => _on;
   (Offset, double) _from = (Offset.zero, 0);
   (Offset, double)? _into;
 

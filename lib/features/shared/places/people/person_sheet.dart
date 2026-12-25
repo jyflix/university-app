@@ -17,11 +17,14 @@ Future<void> showPersonSheet(BuildContext context, Person person) => showCampusS
   String from(String place, DateTime? opens) => opens == null ? place : '$place, ${Fmt.dayTimeIn(opens, now)}';
   switch (p.role) {
     case Role.teacher:
+      if (c.leave.away(p.id, now)) return (line: 'On leave today', place: null);
       final s = c.timetable.teacherNowOrNext(p.id, now);
       if (s == null) return (line: 'No classes this week', place: 'banyan');
       if (s.phase(now) == SessionPhase.live) return (line: 'Teaching in ${s.room} until ${Fmt.time(s.end)}', place: 'banyan');
       return (line: 'Next class ${Fmt.dayTimeIn(s.start, now)}, ${s.room}', place: 'banyan');
     case Role.student:
+      if (c.transit.rideOf(p.id) case final ride?) return (line: 'On the ${c.transit.route(ride.routeId).name} bus', place: 'bus');
+      if (c.outpass.activeOf(p.id)?.status == PassStatus.out) return (line: 'Off campus, on a pass', place: null);
       final s = c.timetable.nowOrNext(p.section ?? '', now);
       if (s == null || s.phase(now) != SessionPhase.live) return (line: 'No class now', place: null);
       return (line: 'In class until ${Fmt.time(s.end)}', place: null);
@@ -36,7 +39,9 @@ Future<void> showPersonSheet(BuildContext context, Person person) => showCampusS
     case Role.librarian:
       return (line: University.library, place: 'library');
     case Role.transport:
-      return (line: 'Bus Bay, or on the road', place: 'bus');
+      final bus = TransitStore.routes.where((r) => r.driverId == p.id).firstOrNull;
+      final next = bus != null && c.transit.trip(bus.id).status == TripStatus.running ? c.transit.nextStop(bus.id) : null;
+      return (line: next == null ? 'Bus Bay' : 'On the road, ${next.name} next', place: 'bus');
     case Role.health:
       return (line: University.clinic, place: 'clinic');
     case Role.facilities:

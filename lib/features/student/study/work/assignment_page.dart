@@ -1,5 +1,5 @@
 import '../../../../core/core.dart';
-import 'pens.dart';
+import 'pencil_timer.dart';
 
 /// One assignment on paper. Handing it in folds the sheet into a plane that
 /// flies to the teacher; it comes back with red pen on it.
@@ -82,23 +82,23 @@ class _AssignmentPageState extends State<AssignmentPage> {
         title: a.title,
         controller: _scroll,
         footer: switch (state) {
-          WorkState.open when !_choosing => CampusButton('Hand it in', onTap: _choose),
-          WorkState.open => CampusButton('Fold it and send', icon: Icons.send_rounded, busy: flying, onTap: _file == null ? null : _send),
+          WorkState.open || WorkState.late when !_choosing => CampusButton(state == WorkState.late ? 'Hand it in late' : 'Hand it in', onTap: _choose),
+          WorkState.open || WorkState.late => CampusButton('Fold it and send', icon: Icons.send_rounded, busy: flying, onTap: _file == null ? null : _send),
           _ => null,
         },
         children: [
           _Recipient(face: _face, teacher: teacher, course: course, jumps: _landings),
           const SizedBox(height: 14),
           // Gone the moment the plane is made of it, back once it has landed.
-          AnimatedOpacity(key: _sheet, duration: flying ? Duration.zero : context.motion(Moves.brisk), opacity: flying ? 0 : 1, child: _Sheet(a: a, course: course, teacher: teacher, handed: handed)),
+          AnimatedOpacity(key: _sheet, duration: flying ? Duration.zero : context.motion(Moves.brisk), opacity: flying ? 0 : 1, child: AssignmentSlip(a, handed: handed)),
           // Only the sheet and the face it flies to stay in sight.
           AnimatedOpacity(
             duration: context.motion(const Duration(milliseconds: 260)),
             opacity: flying ? 0 : 1,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const SizedBox(height: 22),
-              if (state == WorkState.open || state == WorkState.missed) _Deadline(a: a, now: now, tone: context.hues.tone(course.tone)),
-              if (state == WorkState.open)
+              if (handed == null) _Deadline(a: a, teacher: teacher, now: now, tone: context.hues.tone(course.tone)),
+              if (state == WorkState.open || state == WorkState.late)
                 Fold(
                   open: _choosing,
                   child: _Choices(
@@ -160,50 +160,10 @@ class _Recipient extends StatelessWidget {
       ]);
 }
 
-class _Sheet extends StatelessWidget {
-  const _Sheet({required this.a, required this.course, required this.teacher, required this.handed});
-  final Assignment a;
-  final Course course;
-  final Person teacher;
-  final Submission? handed;
-
-  @override
-  Widget build(BuildContext context) {
-    final marked = handed?.marked ?? false;
-    return Slip(
-      paper: Paper.white,
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SlipHead(title: 'Assignment', number: '${a.points} marks', issuer: 'Set ${Fmt.date(a.postedAt)}'),
-        const SizedBox(height: 14),
-        Text(a.brief, style: T.body.size(17).tint(Hues.slipInk)),
-        if (handed case final s? when s.fileName.isNotEmpty) ...[
-          const SizedBox(height: 18),
-          const DottedRule(),
-          const SizedBox(height: 10),
-          Row(children: [
-            const Icon(Icons.attach_file_rounded, size: 20, color: Hues.slipInkSoft),
-            const SizedBox(width: 6),
-            Expanded(child: Text(s.fileName, style: T.body.weight(600).tint(Hues.slipInk))),
-          ]),
-          if (s.note.isNotEmpty) Padding(padding: const EdgeInsets.only(left: 26, top: 2), child: Text(s.note, style: T.small.tint(Hues.slipInkSoft))),
-        ],
-        if (marked) ...[
-          const SizedBox(height: 16),
-          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            Expanded(child: handed!.feedback == null || handed!.feedback!.isEmpty ? const SizedBox() : PenLine(handed!.feedback!)),
-            const SizedBox(width: 12),
-            RedMark(key: ValueKey(handed!.score), score: handed!.score!, of: a.points),
-          ]),
-        ],
-      ]),
-    );
-  }
-}
-
 class _Deadline extends StatelessWidget {
-  const _Deadline({required this.a, required this.now, required this.tone});
+  const _Deadline({required this.a, required this.teacher, required this.now, required this.tone});
   final Assignment a;
+  final Person teacher;
   final DateTime now;
   final Color tone;
 
@@ -212,11 +172,15 @@ class _Deadline extends StatelessWidget {
     final h = context.hues;
     final left = a.due.difference(now);
     final whole = a.due.difference(a.postedAt).inMinutes;
-    if (left.isNegative) {
+    if (a.lateAt(now) case final late?) {
+      final shut = a.shut.isBefore(now);
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Too late to hand in', style: T.title.size(23)),
+        Text(shut ? 'Too late to hand in' : late, style: T.title.size(23).tint(shut ? h.ink : h.bad)),
         const SizedBox(height: 4),
-        Text('It was due ${Fmt.dayTimeIn(a.due, now)}. Write to the teacher and explain.', style: T.body.tint(h.inkSoft)),
+        Text(
+          'It was due ${Fmt.dayTimeIn(a.due, now)}. ${shut ? 'Write to ${teacher.styled} and explain.' : '${teacher.styled} still takes it until ${Fmt.dayIn(a.shut, now)}, and sees that it is late.'}',
+          style: T.body.tint(h.inkSoft),
+        ),
       ]);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

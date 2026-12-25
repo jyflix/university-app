@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' show PointMode;
 
 import '../../../core/core.dart';
 
@@ -14,52 +13,6 @@ abstract final class Chalk {
         MenuSection.snacks => green,
         MenuSection.drinks => blue,
       };
-}
-
-/// Lets the slate show through whatever is written on it.
-class ChalkGrain extends StatelessWidget {
-  const ChalkGrain({super.key, required this.board, required this.child});
-  final Color board;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => CustomPaint(foregroundPainter: _GrainPainter(board), child: child);
-}
-
-class _GrainPainter extends CustomPainter {
-  _GrainPainter(this.board);
-  final Color board;
-
-  /// One square of specks, laid side by side.
-  static const _side = 120.0;
-  static final List<Offset> _specks = [
-    for (final d in [Dice(77)])
-      for (var i = 0; i < 640; i++) Offset(d.unit() * _side, d.unit() * _side),
-  ];
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 1
-      ..color = board.withValues(alpha: .6);
-    canvas
-      ..save()
-      ..clipRect(Offset.zero & size);
-    for (var y = 0.0; y < size.height; y += _side) {
-      for (var x = 0.0; x < size.width; x += _side) {
-        canvas
-          ..save()
-          ..translate(x, y)
-          ..drawPoints(PointMode.points, _specks, p)
-          ..restore();
-      }
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_GrainPainter old) => old.board != board;
 }
 
 /// A line drawn by hand: never quite straight, a little rough.

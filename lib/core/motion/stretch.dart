@@ -83,8 +83,9 @@ class _StretchTextState extends State<StretchText> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     final full = widget.style.weight(widget.weight).width(widget.width);
     return Stack(children: [
-      // Holds the final size, so nothing around the line moves.
-      Opacity(opacity: 0, child: Text(widget.text, style: full, textAlign: widget.align, maxLines: widget.maxLines, overflow: TextOverflow.ellipsis)),
+      // Holds the final size, so nothing around the line moves, and is what a
+      // screen reader reads.
+      Opacity(opacity: 0, alwaysIncludeSemantics: true, child: Text(widget.text, style: full, textAlign: widget.align, maxLines: widget.maxLines, overflow: TextOverflow.ellipsis)),
       Positioned.fill(
         child: ExcludeSemantics(
           child: LayoutBuilder(builder: (context, box) {

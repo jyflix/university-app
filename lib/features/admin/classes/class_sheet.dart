@@ -53,7 +53,7 @@ class _ClassSheetState extends State<_ClassSheet> {
     final s = table.sessionById(widget.id)!;
     final begun = !s.start.isAfter(now);
     final count = c.people.section(s.slot.section).length;
-    final teacher = c.people.byId(s.teacherId);
+    final teacher = c.people.byId(s.teacherId), away = c.leave.away(s.course.teacherId, s.date);
     final told = '$count people are told.';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       CampusRow(
@@ -69,7 +69,10 @@ class _ClassSheetState extends State<_ClassSheet> {
         if (!s.cancelled) ...[
           _choice(context, _Change.room, Icons.meeting_room_rounded, 'Move it to another room', 'Same time. $told'),
           Fold(open: _open == _Change.room, child: _rooms(context, table, s)),
-          _choice(context, _Change.teacher, Icons.swap_horiz_rounded, 'Let someone else take it', 'Same room, same time. $told'),
+        ],
+        // Whoever is on leave cannot have it back.
+        if (!s.cancelled || away) ...[
+          _choice(context, _Change.teacher, Icons.swap_horiz_rounded, 'Let someone else take it', '${s.cancelled ? '${c.people.byId(s.course.teacherId).first} is on leave. ' : ''}Same room, same time. $told'),
           Fold(open: _open == _Change.teacher, child: _teachers(context, s)),
         ],
         if (!s.cancelled)
@@ -78,13 +81,13 @@ class _ClassSheetState extends State<_ClassSheet> {
             title: 'Cancel this class',
             sub: '${s.room} becomes free. $told',
             onTap: () => _cancel(s, count),
-            rule: s.change != null,
+            rule: table.canRestore(s),
           ),
-        if (s.change != null)
+        if (table.canRestore(s))
           CampusRow(
             leading: const GlyphDisc(Icons.undo_rounded),
             title: 'Put it back',
-            sub: 'As the timetable had it: ${s.slot.room} with ${c.people.byId(s.course.teacherId).styled}',
+            sub: 'As the timetable had it: ${s.slot.room} with ${c.people.byId(away ? s.teacherId : s.course.teacherId).styled}',
             rule: false,
             onTap: () => _then(() {
               table.restore(s, by: page.me.id);
@@ -117,7 +120,7 @@ class _ClassSheetState extends State<_ClassSheet> {
 
   Widget _teachers(BuildContext context, ClassSession s) {
     final c = context.campus, page = widget.page;
-    final free = freeFor(c, [s], except: s.teacherId);
+    final free = freeFor(c, s);
     final who = c.people.find(_pick);
     return _Options(
       line: free.isEmpty ? 'Everyone teaches at ${Fmt.timeShort(s.start)}.' : 'Free at ${Fmt.timeShort(s.start)}',
@@ -127,7 +130,6 @@ class _ClassSheetState extends State<_ClassSheet> {
       button: who == null ? 'Pick someone' : 'Give it to ${who.first}',
       onDone: () => _then(() {
         c.timetable.substitute(s, who!.id, by: page.me.id);
-        c.chat.send(c.chat.between(page.me.id, who.id).id, page.me.id, 'Can you take ${s.course.name} for ${s.slot.section} ${Fmt.onDay(s.date, c.clock.now)} at ${Fmt.time(s.start)}? It is in ${s.room}.');
         say(page, '${who.styled} takes ${s.slot.section}', icon: Icons.swap_horiz_rounded, paper: Paper.buff);
       }),
     );

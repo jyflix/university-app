@@ -9,6 +9,7 @@ const mayPin = {Role.teacher, Role.warden, Role.admin, Role.librarian, Role.heal
 extension NoticeKindLook on NoticeKind {
   IconData get icon => switch (this) {
         NoticeKind.general => Icons.campaign_rounded,
+        NoticeKind.classes => Icons.co_present_rounded,
         NoticeKind.exam => Icons.edit_note_rounded,
         NoticeKind.hostel => Icons.night_shelter_rounded,
         NoticeKind.event => Icons.celebration_rounded,
@@ -112,7 +113,7 @@ class NoticeStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final board = context.watch<BoardStore>();
     final me = context.me;
-    final all = board.noticesFor(me.role);
+    final all = board.noticesFor(me);
     bool unread(Notice n) => !n.readBy.contains(me.id);
     final top = [...all]..sort((a, b) => a.pinned != b.pinned ? (a.pinned ? -1 : 1) : (unread(a) != unread(b) ? (unread(a) ? -1 : 1) : b.at.compareTo(a.at)));
     final waiting = board.unreadNotices(me);

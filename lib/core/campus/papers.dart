@@ -28,6 +28,16 @@ class PaperRequest {
   PaperStatus status;
   DateTime? decidedAt;
   String? declineReason;
+
+  /// What a name correction asks for: the right name, and the paper that shows
+  /// it.
+  static String correction(String name, String proof) => 'It should read $name, as on the $proof.';
+  static final _correction = RegExp(r'^It should read (.+), as on the (.+)\.$');
+  (String name, String proof)? get corrected {
+    final m = kind == PaperKind.nameChange ? _correction.firstMatch(why) : null;
+    return m == null ? null : (m.group(1)!, m.group(2)!);
+  }
+
   String get serial => 'GU/REG/${1000 + stableHash(id) % 9000}';
 }
 
@@ -79,13 +89,24 @@ class PaperStore extends CampusStore {
       ..status = seal ? PaperStatus.sealed : PaperStatus.refused
       ..declineReason = seal ? null : reason
       ..decidedAt = now;
-    campus.inbox.send(
-        to: p.studentId,
-        glyph: InboxGlyph.paper,
-        title: seal ? '${p.kind.label} is ready' : '${p.kind.label} was declined',
-        body: seal ? 'Sealed by the registrar. It is in your papers.' : p.declineReason ?? 'Visit the Clock Tower office to talk about it.',
-        link: AppLink(LinkKind.paper, id));
+    final (title, body) = seal ? _hand(p) : ('${p.kind.label} was declined', p.declineReason ?? 'Visit the Clock Tower office to talk about it.');
+    campus.inbox.send(to: p.studentId, glyph: InboxGlyph.paper, title: title, body: body, link: AppLink(LinkKind.paper, id));
     commit();
+  }
+
+  /// Does what a sealed paper says, and the words that tell its owner.
+  (String, String) _hand(PaperRequest p) {
+    final people = campus.people;
+    switch (p.kind) {
+      case PaperKind.idCard:
+        people.newCard(p.studentId);
+        return ('Your new card is ready', 'Number ${people.byId(p.studentId).cardNo}. The old one has stopped working.');
+      case PaperKind.nameChange when p.corrected != null:
+        people.rename(p.studentId, p.corrected!.$1);
+        return ('Your name is put right', 'It reads ${p.corrected!.$1} on your card and everywhere else.');
+      case _:
+        return ('${p.kind.label} is ready', 'Sealed by the registrar. It is in your papers.');
+    }
   }
 
   @override

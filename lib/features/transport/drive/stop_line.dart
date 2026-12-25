@@ -6,18 +6,15 @@ import '../bus/bus_art.dart';
 /// The stops of a run as beads on a thread, with the time the bus gets there.
 /// The bus slides down the thread as it drives.
 class StopLine extends StatelessWidget {
-  const StopLine({super.key, required this.route, required this.trip, required this.start});
+  const StopLine({super.key, required this.route, required this.trip});
   final BusRoute route;
   final Trip trip;
-
-  /// When this run left, or will leave.
-  final DateTime start;
 
   static const _row = 62.0;
 
   @override
   Widget build(BuildContext context) {
-    final h = context.hues;
+    final h = context.hues, transit = context.campus.transit;
     final running = trip.status == TripStatus.running;
     final here = switch (trip.status) {
       TripStatus.parked => 0.0,
@@ -34,8 +31,7 @@ class StopLine extends StatelessWidget {
         child: child,
       ),
       child: Column(children: [
-        // It was not late yet when it left.
-        for (final (i, s) in route.stops.indexed) _Stop(s, height: row, at: start.add(Duration(minutes: i == 0 ? 0 : s.minute + trip.delay)), late: trip.delay > 0, over: trip.status == TripStatus.finished || running && i <= trip.leg, next: running && i == trip.leg + 1),
+        for (final (i, s) in route.stops.indexed) _Stop(s, height: row, at: transit.timeAt(route.id, i), late: trip.delay > 0, over: i < trip.passed.length, next: running && i == trip.leg + 1),
       ]),
     );
   }

@@ -40,6 +40,7 @@ class _TripViewState extends State<TripView> {
   @override
   Widget build(BuildContext context) {
     final transit = context.watch<TransitStore>();
+    context.watch<JobStore>();
     final now = context.watchNow();
     final route = transit.route(widget.routeId);
     final trip = transit.trip(route.id);
@@ -52,13 +53,12 @@ class _TripViewState extends State<TripView> {
     final soon = trip.status == TripStatus.parked && sameDay(transit.nextDeparture(route.id), now);
     final queue = soon ? [for (final p in transit.riders(route.id)) if (!trip.onBoard.contains(p.id)) p] : const <Person>[];
     final scene = RoadScene(route: route, trip: lookOf(transit, route.id), hour: hour, clear: SceneTitle.clearOf(context, headline), queue: queue, onBoard: mine ? _board : null);
-    final start = trip.startedAt ?? transit.nextDeparture(route.id);
     final over = ModalRoute.canPopOf(context) ?? false;
     final children = [
       const SizedBox(height: 4),
       if (mine) ..._controls(transit, route, trip) else _Driver(route, call: _call),
       const SectionHead('The stops'),
-      StopLine(route: route, trip: trip, start: start),
+      StopLine(route: route, trip: trip),
       if (!over) const _OtherBuses(),
     ];
     return SceneHome(title: over ? '${route.name}, ${route.bus}' : 'Drive', height: 470, ink: tone.barInk, headline: headline, scene: scene, children: children);
@@ -67,10 +67,15 @@ class _TripViewState extends State<TripView> {
   ({String line, String below}) _say(TransitStore transit, BusRoute route, Trip trip, DateTime now, bool mine) {
     switch (trip.status) {
       case TripStatus.parked:
+        final bad = transit.faults(route.id).firstOrNull;
+        if (bad != null) {
+          final job = context.campus.jobs.all.where((j) => j.id == trip.repairs[bad]).firstOrNull;
+          return (line: 'Waits for a repair', below: job == null ? bad : (job.open ? job.title : '${job.title}. Try it now.'));
+        }
         final next = transit.nextDeparture(route.id);
-        final bad = [for (final c in TransitStore.checklist) if (trip.checks[c] == false) c];
-        final below = !mine ? 'Waits at the Bus Bay' : (bad.isNotEmpty ? 'Not before this is fixed: ${bad.first.toLowerCase()}' : (transit.checksDone(route.id) ? 'All checked. Turn the key.' : 'Walk round the bus first'));
-        return (line: sameDay(next, now) ? 'Leaves at ${Fmt.timeShort(next)}' : 'Next run at ${Fmt.timeShort(next)} tomorrow', below: below);
+        final below = !mine ? 'Waits at the Bus Bay' : (transit.checksDone(route.id) ? 'All checked. Turn the key.' : 'Walk round the bus first');
+        if (transit.leaves(route.id)) return (line: 'Time to leave', below: below);
+        return (line: sameDay(next, now) ? 'Leaves at ${Fmt.timeShort(next)}' : 'Next run at ${Fmt.timeShort(next)} tomorrow', below: trip.delay > 0 ? '${trip.delay} min late. ${trip.delayWhy}' : below);
       case TripStatus.finished:
         return (line: 'End of the line', below: trip.delay > 0 ? 'At ${route.stops.last.name}, ${trip.delay} min late' : 'At ${route.stops.last.name}, on time');
       case TripStatus.running:

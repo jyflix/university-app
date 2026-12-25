@@ -36,6 +36,7 @@ class CampusField extends StatelessWidget {
       ExcludeSemantics(child: Text(label, style: T.label.tint(h.inkSoft))),
       const SizedBox(height: 7),
       Semantics(
+        container: true,
         label: label,
         child: TextFormField(
           controller: controller,

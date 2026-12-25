@@ -534,10 +534,12 @@ class _PunchState extends State<Punch> with SingleTickerProviderStateMixin, Fres
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           AnimatedBuilder(animation: _c, builder: (_, _) => CustomPaint(size: Size.square(widget.size), painter: _PunchPainter(_c.value, widget.through))),
           const SizedBox(width: 9),
-          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(widget.label, style: T.tiny.tint(Hues.slipInkSoft)),
-            Text(widget.time ?? 'Not yet', style: T.figureSmall.tint(widget.time == null ? Hues.slipInkSoft : Hues.slipInk)),
-          ]),
+          Flexible(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(widget.label, style: T.tiny.tint(Hues.slipInkSoft)),
+              Text(widget.time ?? 'Not yet', style: T.figureSmall.tint(widget.time == null ? Hues.slipInkSoft : Hues.slipInk)),
+            ]),
+          ),
         ]),
       );
 }

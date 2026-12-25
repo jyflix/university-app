@@ -11,7 +11,9 @@ class ExamSection extends StatelessWidget {
     final now = context.watchNow();
     final exams = [for (final e in context.watch<ExamStore>().exams) if (e.start.add(Duration(minutes: e.minutes)).isAfter(now)) e];
     if (exams.isEmpty) return const SizedBox.shrink();
-    final table = context.campus.timetable;
+    final table = context.campus.timetable, me = context.me;
+    final marks = context.watch<AttendanceStore>();
+    final sits = exams.where((e) => marks.maySit(me.id, e.code)).length;
     final next = exams.first;
     final days = daysBetween(now, next.start);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -39,7 +41,7 @@ class ExamSection extends StatelessWidget {
             SizedBox(width: MediaQuery.textScalerOf(context).scale(62), child: Text(Fmt.dayMonth(e.start), style: T.figureSmall.size(17).tint(h.ink))),
             Expanded(child: Text(table.course(e.code).name, style: T.body.weight(540))),
             const SizedBox(width: 10),
-            Text('Seat ${e.seat}', style: T.figureSmall.tint(h.inkSoft)),
+            if (marks.maySit(me.id, e.code)) Text('Seat ${e.seat}', style: T.figureSmall.tint(h.inkSoft)) else const Pill('Not yet', tone: PillTone.warn, icon: Icons.lock_rounded),
           ]),
         ),
       const SizedBox(height: 8),
@@ -47,22 +49,54 @@ class ExamSection extends StatelessWidget {
         builder: (slip) => Press(
           onTap: () => slip.pushPaper(const HallTicketPage(), paper: Paper.white),
           give: .98,
-          child: SlipNote(paper: Paper.white, icon: Icons.badge_rounded, title: 'Hall ticket', line: 'Bring it to all ${exams.length} papers', figure: context.me.section),
+          child: SlipNote(paper: Paper.white, icon: Icons.badge_rounded, title: 'Hall ticket', line: sits == exams.length ? 'Bring it to all ${exams.length} exams' : 'It lets you into $sits of ${exams.length} exams', figure: me.section),
         ),
       ),
     ]);
   }
 }
 
-/// The hall ticket, full size.
+/// The hall ticket, full size, and what to do about the courses that are not
+/// on it yet.
 class HallTicketPage extends StatelessWidget {
   const HallTicketPage({super.key});
 
   @override
-  Widget build(BuildContext context) => CampusPage(title: 'Hall ticket', lead: 'Show it at the door of the exam hall.', children: [
+  Widget build(BuildContext context) {
+    final marks = context.watch<AttendanceStore>(), me = context.me;
+    final exams = context.watch<ExamStore>().exams;
+    final short = [for (final e in exams) if (!marks.maySit(me.id, e.code)) context.campus.timetable.course(e.code)];
+    return CampusPage(
+      title: 'Hall ticket',
+      lead: short.isEmpty ? 'Show it at the door of the exam hall.' : 'It lets you into ${exams.length - short.length} of ${exams.length} exams.',
+      children: [
         const SizedBox(height: 6),
-        HallTicketSlip(context.watch<ExamStore>().exams, context.me),
-      ]);
+        HallTicketSlip(exams, me),
+        if (short.isNotEmpty) const SectionHead('Not on it yet'),
+        for (final c in short) _Missing(c, marks.tally(me.id, c.code), context.campus.people.byId(c.teacherId)),
+      ],
+    );
+  }
+}
+
+/// How to get a course onto the ticket.
+class _Missing extends StatelessWidget {
+  const _Missing(this.course, this.tally, this.teacher);
+  final Course course;
+  final Tally tally;
+  final Person teacher;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 22),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(course.name, style: T.lead),
+          const SizedBox(height: 3),
+          Text('Come to the next ${Fmt.plural(tally.mustAttend, 'class', 'classes')}, or talk to ${teacher.styled} this week.', style: T.body.tint(context.hues.inkSoft)),
+          const SizedBox(height: 14),
+          CampusButton('Write to ${teacher.styled}', icon: Icons.chat_bubble_rounded, tone: Tone.quiet, onTap: () => context.writeTo(teacher)),
+        ]),
+      );
 }
 
 /// One day of a tear-off calendar.

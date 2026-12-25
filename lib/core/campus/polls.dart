@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'inbox.dart';
 import 'link.dart';
 import 'people.dart';
@@ -18,6 +20,14 @@ class Poll {
 
   int countFor(int option) => votes.values.where((v) => v == option).length;
   double share(int option) => votes.isEmpty ? 0 : countFor(option) / votes.length;
+
+  /// The answer most people gave, or null while two are level or nobody
+  /// answered.
+  int? get leader {
+    final counts = [for (var i = 0; i < options.length; i++) countFor(i)];
+    final top = counts.reduce(math.max);
+    return top == 0 || counts.where((c) => c == top).length > 1 ? null : counts.indexOf(top);
+  }
 }
 
 class PollStore extends CampusStore {
@@ -58,8 +68,12 @@ class PollStore extends CampusStore {
     commit();
   }
 
+  /// Nobody can answer any more, so nobody has to be asked.
   void close(String pollId) {
-    byId(pollId).open = false;
+    final p = byId(pollId);
+    if (!p.open) return;
+    p.open = false;
+    campus.inbox.forget(AppLink(LinkKind.poll, pollId));
     commit();
   }
 

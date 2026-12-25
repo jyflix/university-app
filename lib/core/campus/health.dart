@@ -1,3 +1,4 @@
+import '../fmt.dart';
 import 'inbox.dart';
 import 'link.dart';
 import 'people.dart';
@@ -21,6 +22,12 @@ class Visit {
   int restDays;
   double? temperature;
   DateTime? seenAt;
+
+  /// Neither over nor called off.
+  bool get open => status == VisitStatus.booked || status == VisitStatus.waiting || status == VisitStatus.inRoom;
+
+  /// The day somebody is up again who was told to rest.
+  DateTime get restUntil => dayPlus(seenAt ?? at, restDays);
 }
 
 class HealthStore extends CampusStore {
@@ -39,15 +46,21 @@ class HealthStore extends CampusStore {
   List<Visit> get queue => withStatus(VisitStatus.waiting);
   Visit? get inRoom => withStatus(VisitStatus.inRoom).firstOrNull;
   List<String> get runningLow => [for (final e in shelf.entries) if (e.value < lowStock) e.key];
+
+  /// The note that tells somebody to rest on [day], if there is one.
+  Visit? restNote(String personId, DateTime day) =>
+      visits.where((v) => v.personId == personId && v.restDays > 0 && !day.isBefore(dateOnly(v.seenAt ?? v.at)) && day.isBefore(v.restUntil)).firstOrNull;
+
   int get seenToday => visits.where((v) => v.status == VisitStatus.done && v.seenAt != null && sameDay(v.seenAt!, now)).length;
 
-  Visit book({required String personId, required String reason, required DateTime at}) {
+  /// [here] when they sit in the waiting room already.
+  Visit book({required String personId, required String reason, required DateTime at, bool here = false}) {
     final token = visits.where((v) => sameDay(v.at, at)).fold(0, (m, v) => v.token > m ? v.token : m) + 1;
-    final v = Visit(id: campus.nextId('vt'), personId: personId, reason: reason, at: at, token: token);
+    final v = Visit(id: campus.nextId('vt'), personId: personId, reason: reason, at: at, token: token, status: here ? VisitStatus.waiting : VisitStatus.booked);
     visits.insert(0, v);
     campus.inbox.sendRole(Role.health,
         glyph: InboxGlyph.health,
-        title: '${campus.people.byId(personId).name} booked a visit',
+        title: '${campus.people.byId(personId).name} ${here ? 'is in the waiting room' : 'booked a visit'}',
         body: reason,
         link: AppLink(LinkKind.visit, v.id));
     commit();
@@ -62,20 +75,29 @@ class HealthStore extends CampusStore {
     notifyListeners();
   }
 
-  void cancel(String id) {
-    visit(id).status = VisitStatus.cancelled;
+  /// Possible until the doctor has called them. Whoever is taken off the list
+  /// [by] somebody else hears about it.
+  void cancel(String id, {String? by}) {
+    final v = visit(id);
+    if (v.status != VisitStatus.booked && v.status != VisitStatus.waiting) return;
+    v.status = VisitStatus.cancelled;
+    if (by != null && by != v.personId) {
+      campus.inbox.send(to: v.personId, glyph: InboxGlyph.health, title: 'Token ${v.token} is off the list', body: '${campus.people.byId(by).styled} cancelled the visit. You can book again at any time.', link: AppLink(LinkKind.visit, id));
+    }
     commit();
   }
 
   void arrive(String id) {
-    visit(id).status = VisitStatus.waiting;
+    final v = visit(id);
+    if (v.status != VisitStatus.booked) return;
+    v.status = VisitStatus.waiting;
     commit();
   }
 
   /// Brings the next person in. Does nothing while the room is taken.
   Visit? callNext([String? id]) {
     if (inRoom != null) return null;
-    final next = id == null ? queue.firstOrNull : visit(id);
+    final next = id == null ? queue.firstOrNull : queue.where((v) => v.id == id).firstOrNull;
     if (next == null) return null;
     next.status = VisitStatus.inRoom;
     campus.inbox.send(
@@ -89,7 +111,9 @@ class HealthStore extends CampusStore {
   }
 
   void finish(String id, {required String note, Map<String, String> medicines = const {}, int restDays = 0, double? temperature}) {
-    final v = visit(id)
+    final v = visit(id);
+    if (v.status == VisitStatus.done || v.status == VisitStatus.cancelled) return;
+    v
       ..status = VisitStatus.done
       ..note = note
       ..medicines = medicines
@@ -114,13 +138,16 @@ class HealthStore extends CampusStore {
           body: restDays > 0 ? '$note Rest for $restDays ${restDays == 1 ? 'day' : 'days'}.' : note,
           link: AppLink(LinkKind.visit, id));
     }
-    if (restDays > 0 && p.section == 'CS-2A') {
-      campus.inbox.send(
-          to: Cast.teacher,
-          glyph: InboxGlyph.health,
-          title: '${p.name} is on rest for $restDays ${restDays == 1 ? 'day' : 'days'}',
-          body: 'Signed by ${campus.people.persona(Role.health).styled}.',
-          link: AppLink(LinkKind.visit, id));
+    if (restDays > 0 && p.section != null) {
+      campus.attendance.excuse(p.id);
+      if (campus.timetable.teaches(Cast.teacher, p.section!)) {
+        campus.inbox.send(
+            to: Cast.teacher,
+            glyph: InboxGlyph.health,
+            title: '${p.name} rests for $restDays ${restDays == 1 ? 'day' : 'days'}',
+            body: 'Excused in your register until ${Fmt.dayIn(v.restUntil, now)}. Signed by ${campus.people.persona(Role.health).styled}.',
+            link: AppLink(LinkKind.visit, id));
+      }
     }
     if (restDays > 0 && p.room != null) {
       campus.inbox.send(

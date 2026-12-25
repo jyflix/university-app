@@ -1,4 +1,6 @@
 import '../../core/core.dart';
+import 'places/events/door_page.dart';
+import 'places/events/events_page.dart';
 import 'places/found/found_form.dart';
 import 'places/notices/notice_form.dart';
 import 'places/notices/notice_sheet.dart';
@@ -16,17 +18,23 @@ List<Deed> sharedDeeds(Role role) {
   return [
     form('Ask for a repair', Icons.handyman_rounded, const JobForm(), Paper.buff, 'broken fix fan light bulb switch tap leak leaking water wifi internet network plug socket chair table door lock dirty clean cleaning noise noisy work'),
     if (role != Role.health && role != Role.guardian)
-      form('See the doctor', Icons.medical_services_rounded, const VisitForm(), Paper.mint, 'sick ill unwell fever headache head stomach throat cold cough pain hurt hurts injured clinic health medicine nurse'),
+      // Whoever has a token goes back to it.
+      Deed('See the doctor', icon: Icons.medical_services_rounded, words: 'sick ill unwell fever headache head stomach throat cold cough pain hurt hurts injured clinic health medicine nurse',
+          go: (row) => row.campus.health.of(row.me.id).any((v) => v.open) ? row.openLink(const AppLink(LinkKind.visit)) : row.pushPaper(const VisitForm(), paper: Paper.mint)),
     if (role != Role.guardian) form('Expect a visitor', Icons.person_add_rounded, const VisitorForm(), Paper.lilac, 'guest invite parents mother father family friend coming gate visit'),
     if (works) form('Ask for leave', Icons.edit_calendar_rounded, const LeaveForm(), Paper.buff, 'holiday vacation absent day off travel conference'),
     if (mayPin.contains(role))
-      Deed('Pin a notice', icon: Icons.push_pin_rounded, words: 'announce announcement board tell everyone post news warn', go: (row) async {
-        final id = await row.pushPaper<String>(const NoticeForm(), paper: Paper.white);
-        if (id != null && row.mounted) row.openLink(AppLink(LinkKind.notice, id));
+      const Deed('Pin a notice', icon: Icons.push_pin_rounded, words: 'announce announcement board tell everyone post news warn circular', go: pinNotice),
+    if (mayPin.contains(role)) const Deed('Put up a poster', icon: Icons.local_activity_rounded, words: 'event announce concert match film talk workshop invite people tickets', go: putUpPoster),
+    if (role == Role.security)
+      Deed('Check the tickets', icon: Icons.content_cut_rounded, words: 'event door ticket stub concert hall entry', go: (row) {
+        final next = row.campus.board.upcoming.firstOrNull;
+        next == null ? row.openLink(const AppLink(LinkKind.event)) : row.push(DoorPage(next.id));
       }),
     if (role != Role.guardian) link('Pick up a parcel', Icons.inventory_2_rounded, LinkKind.parcel, 'package delivery courier post box code collect gate'),
     link('Show my card', Icons.badge_rounded, LinkKind.card, 'id identity qr code scan gate blood group number'),
     link('Write to someone', Icons.forum_rounded, LinkKind.thread, 'message messages chat talk ask text reply'),
+    if (role != Role.student && role != Role.transport) link('Follow a bus', Icons.directions_bus_rounded, LinkKind.trip, 'bus shuttle ride town station route driver late stop'),
     link('Find my way', Icons.map_rounded, LinkKind.map, 'map where walk building place directions lost room hall'),
     link('See what is on', Icons.local_activity_rounded, LinkKind.event, 'event events concert match ticket music dance festival tonight weekend'),
     link('Read the notices', Icons.push_pin_outlined, LinkKind.notice, 'notice board news announcements'),

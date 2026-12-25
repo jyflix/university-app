@@ -79,7 +79,7 @@ class ApplicantPage extends StatelessWidget {
   }
 
   static String _stands(AdmissionStore store, Applicant a, DateTime now) {
-    if (a.withdrawn) return 'Withdrawn. The pot stays empty.';
+    if (a.withdrawn) return '${a.stage == Stage.offered ? 'Declined the offer' : 'Withdrawn'}. The pot stays empty.';
     if (a.stage == Stage.enrolled) return 'Enrolled as ${a.admissionNo}.';
     return switch (store.blocker(a)) {
       final why? => '${a.stage.label}. $why.',
@@ -95,9 +95,10 @@ class ApplicantPage extends StatelessWidget {
       TrailStep('Asked about ${store.programme(a.programmeId).short}', sub: '${Fmt.day(a.since, now)}, ${Fmt.inside(a.source)}', done: true, icon: Icons.waving_hand_rounded),
       TrailStep('Applied', sub: past(Stage.applied) ? '${a.papersIn} of ${a.papers.length} papers are in' : 'Has not sent the form yet', done: past(Stage.applied), icon: Icons.edit_document),
       TrailStep('Papers checked', sub: past(Stage.verified) ? 'All of them are in order' : (store.blocker(a) ?? 'The counter looks at them next'), done: past(Stage.verified), who: tashi),
-      TrailStep('Seat offered', sub: past(Stage.offered) ? (sit == null ? 'After the interview' : 'Interview ${Fmt.onDay(sit, now)}') : (sit == null ? 'Needs an interview first' : 'Interview ${Fmt.dayTimeIn(sit, now)}'), done: past(Stage.offered), who: tashi),
+      TrailStep('Interview', sub: sit == null ? 'No time yet' : Fmt.dayTimeIn(sit, now), done: sit != null && !sit.isAfter(now), icon: Icons.forum_rounded),
+      TrailStep('Offer', sub: past(Stage.offered) ? 'Signed by ${tashi.first}, sealed by you' : (a.atRegistrar ? 'Signed by ${tashi.first}. It needs your seal' : '${tashi.first} signs it, you seal it'), done: past(Stage.offered), who: past(Stage.offered) || a.atRegistrar ? context.campus.people.persona(Role.admin) : tashi),
       a.withdrawn
-          ? const TrailStep('Withdrawn', sub: 'They will not join this year', done: true, stopped: true, icon: Icons.close_rounded)
+          ? TrailStep(past(Stage.offered) ? 'Declined' : 'Withdrawn', sub: 'They will not join this year', done: true, stopped: true, icon: Icons.close_rounded)
           : TrailStep('Enrolled', sub: a.admissionNo ?? 'Gets a number and a card', done: past(Stage.enrolled), icon: Icons.school_rounded),
     ];
   }

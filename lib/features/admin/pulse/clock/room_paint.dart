@@ -52,7 +52,7 @@ class DialPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final r = plan.dialRadius;
-    final shade = light.iron.withValues(alpha: ui.lerpDouble(.72, .82, light.lamp)!);
+    final shade = light.iron.withValues(alpha: ui.lerpDouble(.72, .82, light.lamp));
     final line = Paint()
       ..style = PaintingStyle.stroke
       ..color = shade;
@@ -243,7 +243,7 @@ void paintAir(Canvas canvas, TrainPlan plan, RoomLight light, double time, doubl
   final c = plan.dial, r = plan.dialRadius;
   for (var i = 0; i < 22; i++) {
     final x = (i * .618) % 1, speed = 3 + i % 5 * 1.3;
-    final y = ((i * .377 + time * speed / 260) % 1);
+    final y = (i * .377 + time * speed / 260) % 1;
     final at = Offset(c.dx + (x - .5) * r * 3 + math.sin(time * .5 + i) * 7, plan.top + plan.field * (1 - y));
     final seen = math.sin(y * math.pi) * (.35 + .65 * (.5 + .5 * math.sin(time * 1.3 + i * 2)));
     canvas.drawCircle(at, 1 + i % 3 * .45, p..color = light.cream.withValues(alpha: .7 * seen));

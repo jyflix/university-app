@@ -1,4 +1,5 @@
 import '../../../core/core.dart';
+import '../blackboard/blackboard_page.dart';
 import '../register/register_page.dart';
 
 /// Everything that can be done to one class on one day. Each action says who
@@ -11,10 +12,14 @@ Future<void> showClassSheet(BuildContext context, String sessionId) {
   return showCampusSheet<void>(
     context,
     title: '${s.course.name}, ${s.slot.section}',
-    lead: '${Fmt.dayTime(s.start, now)} to ${Fmt.time(s.end)}, ${s.room}',
+    lead: '${Fmt.dayTime(s.start, now)} to ${Fmt.time(s.end)}, ${s.room}${standsIn(context, s, before: '. ')}',
     builder: (_) => _ClassActions(sessionId, page: page),
   );
 }
+
+/// Whose class it really is, when somebody stands in. Nothing otherwise.
+String standsIn(BuildContext context, ClassSession s, {String before = '', String after = ''}) =>
+    s.teacherId != context.me.id || s.course.teacherId == s.teacherId ? '' : '${before}You stand in for ${context.campus.people.byId(s.course.teacherId).styled}.$after';
 
 /// Undoes a cancelled or moved class.
 void putBack(BuildContext context, ClassSession s) {
@@ -66,12 +71,14 @@ class _ClassActionsState extends State<_ClassActions> {
     final begun = !s.start.isAfter(now);
     final people = context.campus.people.section(s.slot.section).length;
     final told = 'All $people people in ${s.slot.section} are told.';
+    final kept = context.watch<BlackboardStore>().forSession(s.id);
     Widget row(IconData icon, String title, String sub, VoidCallback onTap, {bool rule = true, Widget? trailing}) =>
         CampusRow(leading: GlyphDisc(icon), title: title, sub: sub, onTap: onTap, rule: rule, trailing: trailing);
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (!s.cancelled)
         row(Icons.fact_check_rounded, begun ? 'Open the register' : 'Look into the hall', begun ? '$people names' : 'The register opens at ${Fmt.time(s.start)}', () => _then(() => page.push(RegisterPage(s.id)))),
+      if (begun && !s.cancelled) row(Icons.gesture_rounded, 'The blackboard', kept == null ? 'Draw what was on it, for the whole class' : 'Kept: ${kept.title}', () => _then(() => page.push(BlackboardPage(s.id))), rule: false),
       if (!begun && !s.cancelled) ...[
         row(
           Icons.meeting_room_rounded,
@@ -81,9 +88,12 @@ class _ClassActionsState extends State<_ClassActions> {
           trailing: AnimatedRotation(turns: _moving ? .5 : 0, duration: context.motion(Moves.brisk), child: Icon(Icons.expand_more_rounded, color: h.inkSoft)),
         ),
         Fold(open: _moving, child: _rooms(context, table, s)),
-        row(Icons.event_busy_rounded, 'Cancel this class', '${s.room} becomes free. $told', () => _cancel(s, people), rule: s.change != null),
+        row(Icons.event_busy_rounded, 'Cancel this class', '${s.room} becomes free. $told', () => _cancel(s, people), rule: table.canRestore(s)),
       ],
-      if (s.change != null && !begun) row(Icons.undo_rounded, 'Put it back', 'As the timetable had it: ${s.slot.room}, ${Fmt.time(s.start)}', () => _then(() => putBack(page, s)), rule: false),
+      if (table.canRestore(s) && !begun)
+        row(Icons.undo_rounded, 'Put it back', 'As the timetable had it: ${s.slot.room}, ${Fmt.time(s.start)}', () => _then(() => putBack(page, s)), rule: false)
+      else if (s.cancelled)
+        Text(begun ? 'It did not take place.' : '${context.campus.people.byId(s.course.teacherId).styled} is on leave that day, and nobody stands in.', style: T.body.tint(h.inkSoft)),
     ]);
   }
 
