@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../../../core/core.dart';
 import '../map/campus_life.dart';
 import 'found_art.dart';
+import 'luggage_tag.dart';
 import 'shelf_page.dart';
 
 /// One thing from the shelf, close up. Its owner can ask for it here.
@@ -27,6 +28,7 @@ class FoundPage extends StatelessWidget {
       title: item.what,
       footer: switch (item) {
         FoundItem(returned: true) => null,
+        FoundItem(claimedBy: null) when finder.id == me.id => null,
         FoundItem(claimedBy: null) => CampusButton('This is mine', icon: Icons.pan_tool_alt_rounded, onTap: () {
             Buzz.thud(context);
             board.claim(id, me.id);
@@ -70,7 +72,9 @@ class FoundPage extends StatelessWidget {
               Handoff(to: Role.security, doing: 'to hand it back', link: AppLink(LinkKind.found, id)),
             ] else if (owner != null)
               Text(me.role == Role.security ? '${owner.name} says it is theirs. Ask what makes it theirs before you hand it over.' : 'Somebody has asked for it. If they are wrong, it comes back to the shelf.',
-                  style: T.body.tint(h.inkSoft)),
+                  style: T.body.tint(h.inkSoft))
+            else if (finder.id == me.id)
+              Text('Nobody has asked for it yet.', style: T.body.tint(h.inkSoft)),
           ]),
         ),
       ],
@@ -78,37 +82,56 @@ class FoundPage extends StatelessWidget {
   }
 }
 
-/// The object under a lamp, with its tag turned round once somebody asks.
-class _CloseUp extends StatelessWidget {
+/// The object under a lamp, with its tag turned round once somebody asks, and
+/// back again if they were wrong.
+class _CloseUp extends StatefulWidget {
   const _CloseUp({required this.item, required this.owner});
   final FoundItem item;
   final Person? owner;
 
   @override
+  State<_CloseUp> createState() => _CloseUpState();
+}
+
+class _CloseUpState extends State<_CloseUp> {
+  /// Whoever asked last. Their name is on the tag until it has turned.
+  late Person? _asked = widget.owner;
+
+  @override
+  void didUpdateWidget(_CloseUp old) {
+    super.didUpdateWidget(old);
+    _asked = widget.owner ?? _asked;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final item = widget.item;
     final night = context.hues.dark;
-    final mine = owner?.id == context.me.id;
+    final named = _asked?.id == context.me.id || context.me.role == Role.security;
+    // On a short screen the words below need the room.
+    final short = MediaQuery.sizeOf(context).height < 700;
+    final height = short ? 258.0 : 318.0;
     return SizedBox(
-      height: 318,
+      height: height,
       child: Stack(children: [
-        Positioned.fill(child: CustomPaint(painter: ShelfPainter(night: night, board: 252, top: true))),
-        Positioned.fill(child: CustomPaint(painter: _LampPainter(night: night))),
+        Positioned.fill(child: CustomPaint(painter: ShelfPainter(night: night, board: height - 66, top: true))),
+        Positioned.fill(child: ClipRect(child: CustomPaint(painter: _LampPainter(night: night)))),
         Positioned(
           left: 34,
-          bottom: 318 - 252,
+          bottom: 66,
           child: AnimatedSlide(
             offset: item.returned ? const Offset(-1.4, 0) : Offset.zero,
             duration: context.motion(const Duration(milliseconds: 700)),
             curve: Curves.easeInCubic,
-            child: Hero(tag: 'found-${item.id}', child: ThingPicture(item, size: 184)),
+            child: Hero(tag: 'found-${item.id}', child: ThingPicture(item.what, tone: item.tone, size: short ? 146 : 184)),
           ),
         ),
         Positioned(
           right: 26,
-          top: 98,
+          top: short ? 58 : 98,
           width: 136,
           child: TweenAnimationBuilder<double>(
-            tween: Tween(end: owner == null ? 0 : 1),
+            tween: Tween(end: widget.owner == null ? 0 : 1),
             duration: context.motion(const Duration(milliseconds: 780)),
             curve: Moves.spring,
             builder: (context, t, _) {
@@ -125,7 +148,7 @@ class _CloseUp extends StatelessWidget {
                     Text(back ? (item.returned ? 'Went home with' : 'Asked for by') : 'Lost property', style: T.tiny.tint(Hues.slipInkSoft)),
                     const SizedBox(height: 3),
                     // Other people's names are not everybody's business.
-                    Text(back ? (mine || context.me.role == Role.security ? owner!.name : 'Somebody') : Fmt.date(item.at), style: T.lead),
+                    Text(back ? (named ? _asked!.name : 'Somebody') : Fmt.date(item.at), style: T.lead),
                     if (!back) Text(Fmt.time(item.at), style: T.small),
                   ]),
                 ),

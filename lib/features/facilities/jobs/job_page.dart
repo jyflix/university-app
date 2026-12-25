@@ -32,8 +32,7 @@ class _JobPageState extends State<JobPage> {
   void _finish(Job job) {
     if (!job.open) return;
     FocusScope.of(context).unfocus();
-    final parts = [for (final MapEntry(:key, :value) in _used.entries) if (value > 0) '$value ${partName(key)}'];
-    final note = [_note.text.trim(), if (parts.isNotEmpty) 'Used ${parts.join(', ')}.'].where((s) => s.isNotEmpty).join(' ');
+    final note = [_note.text.trim(), usedLine(_used)].where((s) => s.isNotEmpty).join(' ');
     setState(() => _turning = false);
     _store.finish(job.id, note: note, used: {for (final MapEntry(:key, :value) in _used.entries) if (value > 0) key: value});
   }

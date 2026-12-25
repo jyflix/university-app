@@ -13,7 +13,8 @@ Vessel vesselOf(String dishId) => switch (dishId) {
       _ => Vessel.kadhai,
     };
 
-(Color, Color) _foodOf(String dishId) => switch (dishId) {
+/// The colour of a dish and of the bits in it.
+(Color, Color) foodOf(String dishId) => switch (dishId) {
       'dosa' => (const Color(0xFFE9A743), const Color(0xFFB66A22)),
       'paratha' => (const Color(0xFFE3B66E), const Color(0xFFA96A30)),
       'roll' => (const Color(0xFFEBC98C), const Color(0xFF5DAE4B)),
@@ -63,7 +64,7 @@ void paintFlames(Canvas canvas, Offset at, double w, double tall, double heat, d
 /// gets it going, [knock] is a ticket just dropped into it.
 void paintVessel(Canvas canvas, String dishId, Offset at, double w, double h, KitchenLight light, {required double t, required double there, required double heat, required double knock, required bool done}) {
   final kind = vesselOf(dishId);
-  final (food, bits) = _foodOf(dishId);
+  final (food, bits) = foodOf(dishId);
   final cold = kind == Vessel.jug;
   if (!cold) paintFlames(canvas, at - const Offset(0, 5), w, h * .56, heat * there, t);
   // A busy pan is never still.

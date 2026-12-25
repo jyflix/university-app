@@ -65,11 +65,51 @@ class _BarPainter extends CustomPainter {
   bool shouldRepaint(_BarPainter old) => old.share != share || old.color != color;
 }
 
+/// A ring drawn round something with one turn of the hand.
+class ChalkRing extends CustomPainter {
+  ChalkRing(this.t, this.color);
+  final double t;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t <= 0) return;
+    final c = size.center(Offset.zero);
+    final a = math.max(size.width, 26) * .5 + 9, b = size.height * .5 + 3;
+    final path = Path();
+    for (var i = 0; i <= 44 * t; i++) {
+      // A little more than round, and wider at the end than at the start.
+      final k = i / 44, w = -2.2 + k * 7.1, r = .94 + .13 * k;
+      final p = c + Offset(math.cos(w) * a * r, math.sin(w) * b * r);
+      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+    }
+    canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.8
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..color = color);
+  }
+
+  @override
+  bool shouldRepaint(ChalkRing old) => old.t != t || old.color != color;
+}
+
 /// The place that leads, or null while two are level or nobody answered.
 int? leader(Poll p) {
   final counts = [for (var i = 0; i < p.options.length; i++) p.countFor(i)];
   final top = counts.reduce(math.max);
   return top == 0 || counts.where((c) => c == top).length > 1 ? null : counts.indexOf(top);
+}
+
+/// Says that nobody but Ira holds a phone here.
+String whoAnswers(BuildContext context, Poll poll) {
+  final ira = poll.section == context.campus.people.persona(Role.student).section;
+  if (!poll.open) return 'This phone made up the answers${ira ? ', all but Ira’s' : ''}.';
+  if (!context.watch<Session>().live) return 'Living campus is off in the settings. ${ira ? 'Only Ira can answer.' : 'Nobody answers.'}';
+  return 'This phone makes up the answers${ira ? ', all but Ira’s' : ''}.';
 }
 
 /// A running question on a small board, for lists.
@@ -90,7 +130,7 @@ class PollCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             ChalkText(poll.question, size: 19, weight: 650, lines: 3),
             const SizedBox(height: 3),
-            ChalkText('${poll.section}, ${poll.votes.length} of $total answered', size: 14.5),
+            ChalkText('${poll.section}, ${poll.votes.length} of $total answered. ${whoAnswers(context, poll)}', size: 14.5, lines: 3),
             const SizedBox(height: 10),
             for (var i = 0; i < poll.options.length; i++)
               Padding(

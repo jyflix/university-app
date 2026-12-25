@@ -45,5 +45,8 @@ void _seedling(Canvas canvas, Offset base, double h, SkyTone tone, double time) 
   }
 }
 
+/// Loose petals of a tree that flowers in [color].
+BlossomSpec petalsOf(Color color) => BlossomSpec(petals: 5, width: .46, belly: .7, claw: .8, ruffle: .055, edge: color, base: Color.lerp(color, const Color(0xFFFFE9BE), .45)!, crownBase: Color.lerp(color, const Color(0xFFFFE9BE), .8), vein: color, coreColor: color);
+
 /// Height of a full-grown tree after [minutes] of work.
 double treeHeight(int minutes) => 58 + minutes * 1.35;

@@ -25,10 +25,14 @@ class LeavePage extends StatelessWidget {
     final dim = context.hues.dark ? .22 : 0.0;
     final ink = SkyTone.at(hour, dim: dim).ink;
     final (line, below) = switch (leave) {
-      null => (left == 0 ? 'Nothing left' : '${Fmt.plural(left, 'day')} left', asked > 0 ? '${registrar.styled} decides about $asked more.' : 'Out of twelve. The branch does not mind a shake.'),
-      Leave(status: LeaveStatus.pending) => ('Not decided yet', '${Fmt.plural(leave.days, 'gold leaf', 'gold leaves')} for ${registrar.styled} to grant.'),
-      Leave(status: LeaveStatus.approved) => (leave.to.isBefore(dateOnly(now)) ? 'It was granted' : 'Off ${Fmt.onDay(leave.from, now)}', '${Fmt.plural(left, 'day')} left this year.'),
-      Leave(status: LeaveStatus.declined, :final declineReason) => ('Not this time', declineReason == null ? 'The leaves are back on the branch.' : '$declineReason. The leaves are back on the branch.'),
+      null => (left == 0 ? 'Nothing left' : '${Fmt.plural(left, 'day')} left', asked > 0 ? '${registrar.first} decides about $asked more.' : 'Out of twelve. The branch does not mind a shake.'),
+      Leave(status: LeaveStatus.pending) => ('Not decided yet', '${Fmt.plural(leave.days, 'gold leaf', 'gold leaves')} for ${registrar.first} to grant.'),
+      Leave(status: LeaveStatus.approved) => (
+          leave.to.isBefore(dateOnly(now)) ? 'It was granted' : (leave.from.isBefore(dateOnly(now)) ? 'You are off' : 'Off ${Fmt.onDay(leave.from, now)}'),
+          '${Fmt.plural(left, 'day')} left this year.',
+        ),
+      // Why not is written on the slip.
+      Leave(status: LeaveStatus.declined) => ('Not this time', 'The leaves are back on the branch.'),
     };
     return ScenePage(
       title: 'Leave',

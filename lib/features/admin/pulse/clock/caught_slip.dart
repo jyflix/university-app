@@ -8,9 +8,9 @@ import '../parts.dart';
 import 'works.dart';
 
 /// A slip that got between two teeth. It shakes with the works. Pull it out
-/// and its page opens from it.
+/// and its page opens from it. Undecided it goes back between the teeth.
 class CaughtSlip extends StatefulWidget {
-  const CaughtSlip(this.decision, {super.key, required this.works, required this.lean, required this.onPull});
+  const CaughtSlip(this.decision, {super.key, required this.works, required this.lean, required this.onPull, required this.onFree});
   final Decision decision;
   final Works works;
 
@@ -18,7 +18,11 @@ class CaughtSlip extends StatefulWidget {
   final double lean;
 
   /// Called with the context of the sheet, so the page can grow out of it.
-  final void Function(BuildContext sheet) onPull;
+  /// Done when the page closes.
+  final Future<void> Function(BuildContext sheet) onPull;
+
+  /// The teeth lost their hold on it, or got it back.
+  final ValueChanged<bool> onFree;
 
   static const size = Size(48, 60);
 
@@ -27,64 +31,90 @@ class CaughtSlip extends StatefulWidget {
 }
 
 class _CaughtSlipState extends State<CaughtSlip> with TickerProviderStateMixin {
+  /// On its way back into the teeth.
   late final _x = AnimationController.unbounded(vsync: this), _y = AnimationController.unbounded(vsync: this);
-  Offset _finger = Offset.zero;
-  bool _out = false;
+
+  /// The teeth hold on to it at first. Once it is loose it catches up with the
+  /// finger.
+  late final _loose = AnimationController(vsync: this, duration: const Duration(milliseconds: 150));
+  late final _moves = Listenable.merge([_x, _y, _loose, _finger]);
+  final _finger = ValueNotifier(Offset.zero);
+  final _sheet = GlobalKey();
+  bool _out = false, _away = false;
   Duration _since = Duration.zero;
 
-  static const _loose = 34.0;
+  /// How far the finger pulls before the teeth let go.
+  static const _hold = 34.0;
 
   static Duration get _now => SchedulerBinding.instance.currentSystemFrameTimeStamp;
 
+  Offset get _at => Offset(_x.value, _y.value) + _finger.value * (.45 + .55 * Curves.easeOut.transform(_loose.value));
+
   @override
   void dispose() {
-    _x.dispose();
-    _y.dispose();
+    for (final c in [_x, _y, _loose]) {
+      c.dispose();
+    }
+    _finger.dispose();
     super.dispose();
   }
 
   void _grab(Offset _) {
+    if (_away) return;
     _x.stop();
     _y.stop();
-    _finger = Offset(_x.value, _y.value);
     _since = _now;
     Buzz.tick(context);
   }
 
   void _pull(DragUpdateDetails d) {
-    _finger += d.delta;
-    final far = _finger.distance;
-    // The teeth hold on to it at first.
-    if (!_out && far > _loose) {
-      _out = true;
-      Buzz.thud(context);
-    }
-    final at = _out ? _finger : _finger * .45;
-    _x.value = at.dx;
-    _y.value = at.dy;
+    if (_away) return;
+    _finger.value += d.delta;
+    if (_out || _finger.value.distance <= _hold) return;
+    _out = true;
+    Buzz.thud(context);
+    context.calm ? _loose.value = 1 : _loose.forward();
+    widget.onFree(true);
   }
 
   void _letGo(Offset speed) {
-    final tapped = _finger.distance < 5;
+    if (_away) return;
+    final pulled = _finger.value, tapped = pulled.distance < 5;
     // Someone who only wanted to scroll and happened to start here.
-    final flick = _out && _now - _since < const Duration(milliseconds: 140) && _finger.dy.abs() > _finger.dx.abs() * 1.6;
-    if (flick) _scroll(_finger.dy + speed.dy * .25);
-    if ((_out && !flick) || tapped) {
-      if (tapped) Buzz.tap(context);
-      widget.onPull(context);
-      // It is back in the teeth when the page closes, unless it was decided.
+    final flick = _out && _now - _since < const Duration(milliseconds: 140) && pulled.dy.abs() > pulled.dx.abs() * 1.6;
+    if (flick) _scroll(pulled.dy + speed.dy * .25);
+    final at = _at;
+    final opens = (_out && !flick) || tapped;
+    _x.value = at.dx;
+    _y.value = at.dy;
+    _finger.value = Offset.zero;
+    _loose.value = 0;
+    if (tapped) Buzz.tap(context);
+    opens ? _open() : _back(speed);
+  }
+
+  /// It stays where it was pulled to while its page is open.
+  Future<void> _open() async {
+    _away = true;
+    await widget.onPull(_sheet.currentContext ?? context);
+    if (mounted && !context.calm) await Future<void>.delayed(const Duration(milliseconds: 400));
+    if (!mounted) return;
+    _away = false;
+    _back(Offset.zero);
+  }
+
+  void _back(Offset speed) {
+    final loose = _out;
+    _out = false;
+    if (context.calm) {
       _x.value = _y.value = 0;
     } else {
-      const spring = SpringDescription(mass: 1, stiffness: 420, damping: 13);
-      if (context.calm) {
-        _x.value = _y.value = 0;
-      } else {
-        _x.animateWith(SpringSimulation(spring, _x.value, 0, speed.dx));
-        _y.animateWith(SpringSimulation(spring, _y.value, 0, speed.dy));
-      }
+      // A long way back has to end between the teeth, not beyond them.
+      final spring = SpringDescription(mass: 1, stiffness: loose ? 260 : 420, damping: loose ? 21 : 13);
+      _x.animateWith(SpringSimulation(spring, _x.value, 0, speed.dx));
+      _y.animateWith(SpringSimulation(spring, _y.value, 0, speed.dy));
     }
-    _finger = Offset.zero;
-    _out = false;
+    if (loose) widget.onFree(false);
   }
 
   void _scroll(double by) {
@@ -102,20 +132,20 @@ class _CaughtSlipState extends State<CaughtSlip> with TickerProviderStateMixin {
       button: true,
       label: '${widget.decision.who.styled}, ${widget.decision.what}. Caught in the works.',
       hint: 'Pull it out to decide',
-      onTap: () => widget.onPull(context),
+      onTap: () => _away ? null : _open(),
       excludeSemantics: true,
       child: EagerDrag(
         onStart: _grab,
         onMove: _pull,
         onEnd: _letGo,
         child: AnimatedBuilder(
-          animation: Listenable.merge([_x, _y, time]),
-          child: RepaintBoundary(child: CustomPaint(size: CaughtSlip.size, painter: _SheetPainter(paper), child: Align(alignment: const Alignment(0, -.62), child: FaceAvatar.of(widget.decision.who, size: 26)))),
+          animation: Listenable.merge([_moves, time]),
+          child: RepaintBoundary(key: _sheet, child: CustomPaint(size: CaughtSlip.size, painter: _SheetPainter(paper), child: Align(alignment: const Alignment(0, -.62), child: FaceAvatar.of(widget.decision.who, size: 26)))),
           builder: (context, sheet) {
-            final far = Offset(_x.value, _y.value).distance;
-            final shake = widget.works.travel(time.value) - widget.works.travel(time.value.floorToDouble() + .9);
+            final at = _at, far = at.distance;
+            final shake = _out ? 0 : widget.works.travel(time.value) - widget.works.travel(time.value.floorToDouble() + .9);
             return Transform.translate(
-              offset: Offset(_x.value, _y.value),
+              offset: at,
               child: Transform.rotate(angle: widget.lean * (1 - math.min(1, far / 90)) + shake * .16, alignment: const Alignment(0, .7), child: Transform.scale(scale: 1 + math.min(.12, far / 500), child: sheet)),
             );
           },

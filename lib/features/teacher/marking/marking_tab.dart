@@ -37,7 +37,7 @@ class MarkingTab extends StatelessWidget {
             rule: i < all.length - 1,
           ),
         const SizedBox(height: 16),
-        CampusButton('Set new work', icon: Icons.post_add_rounded, tone: Tone.quiet, onTap: () => context.push(const PostWorkForm())),
+        Builder(builder: (button) => CampusButton('Set new work', icon: Icons.post_add_rounded, tone: Tone.quiet, onTap: () => button.pushPaper(const PostWorkForm(), paper: Paper.white))),
       ],
     );
   }

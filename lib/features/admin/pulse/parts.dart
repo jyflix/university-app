@@ -18,10 +18,14 @@ enum Part {
 /// sentence that says it.
 @immutable
 class Reading {
-  const Reading({required this.figure, required this.line, required this.below, required this.open, this.share, this.teeth});
+  const Reading({required this.figure, this.of, required this.line, required this.below, required this.open, this.share, this.teeth});
 
   /// On the enamel plate: `22`, `58%`.
   final String figure;
+
+  /// Below the figure when the name of the part does not say enough:
+  /// `Classes, today`.
+  final String? of;
 
   /// The headline while its wheel is in front.
   final String line;
@@ -40,10 +44,10 @@ class Reading {
   double polished(int count) => (share ?? (teeth ?? 0) / count).clamp(0, 1);
 
   @override
-  bool operator ==(Object other) => other is Reading && other.figure == figure && other.line == line && other.below == below && other.share == share && other.teeth == teeth;
+  bool operator ==(Object other) => other is Reading && other.figure == figure && other.of == of && other.line == line && other.below == below && other.share == share && other.teeth == teeth;
 
   @override
-  int get hashCode => Object.hash(figure, line, below, share, teeth);
+  int get hashCode => Object.hash(figure, of, line, below, share, teeth);
 }
 
 /// What the registers closed today add up to. Null while none is closed.
@@ -91,18 +95,24 @@ Map<Part, Reading> readParts(BuildContext context) {
   final term = termRate(c, c.people.students);
   final open = [for (final s in classesOn(c, c.clock.now)) if (!s.cancelled && !s.start.isAfter(c.clock.now) && !(attendance.registerById(s.id)?.submitted ?? false)) s].length;
   final classes = today == null || today.asked == 0
-      ? Reading(figure: Fmt.percent(term), share: term, line: '${Fmt.percent(term)} come to class this term', below: open == 0 ? 'No class has begun today.' : 'Today’s registers are still open.', open: 'See today’s classes')
-      : Reading(figure: Fmt.percent(today.came / today.asked), share: today.came / today.asked, line: '${today.came} of ${today.asked} came to class today', below: open == 0 ? 'Every register is closed.' : '${Fmt.plural(open, 'register')} still open.', open: 'See today’s classes');
+      ? Reading(figure: Fmt.percent(term), of: 'Classes, term', share: term, line: '${Fmt.percent(term)} come to class this term', below: open == 0 ? 'No class has begun today.' : 'Today’s registers are still open.', open: 'See today’s classes')
+      : Reading(figure: Fmt.percent(today.came / today.asked), of: 'Classes, today', share: today.came / today.asked, line: '${today.came} of ${today.asked} came to class today', below: open == 0 ? 'Every register is closed.' : '${Fmt.plural(open, 'register')} still open.', open: 'See today’s classes');
 
-  final beds = hostel.residents.length;
+  // The warden counts whoever is in their room, so the same count stands here.
+  final beds = hostel.residents.length, inside = hostel.countOf(Presence.room), about = hostel.countOf(Presence.campus);
   final late = hostel.countOf(Presence.late), out = hostel.countOf(Presence.out) + late;
+  final away = [
+    if (about > 0) '$about elsewhere on campus',
+    if (out > 0) '$out out on a pass',
+    if (late > 0) '$late of them late',
+  ];
   return {
     Part.classes: classes,
     Part.hostel: Reading(
-      figure: '${beds - out}',
-      share: beds == 0 ? 0 : (beds - out) / beds,
-      line: '${beds - out} of $beds at ${University.hostel} are in',
-      below: out == 0 ? 'Nobody is out on a pass.' : '$out out on a pass${late == 0 ? '.' : ', $late of them late.'}',
+      figure: '$inside',
+      share: beds == 0 ? 0 : inside / beds,
+      line: '$inside of $beds at ${University.hostel} are in',
+      below: away.isEmpty ? 'Nobody is missing.' : '${away.join(', ')}.',
       open: out == 0 ? 'Open the hostel' : 'See who is out',
     ),
     Part.library: Reading(

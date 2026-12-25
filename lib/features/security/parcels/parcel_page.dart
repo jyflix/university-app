@@ -48,18 +48,24 @@ class _ParcelPageState extends State<ParcelPage> {
     final who = context.campus.people.byId(p.personId);
     final light = IndoorLight.of(context);
     final h = context.hues;
+    // On a short screen the digits come first: they must not lie under the keys.
+    final low = p.waiting && MediaQuery.sizeOf(context).height < 700;
+    final box = _BoxOnCounter(key: ValueKey(p.id), look: BoxLook.of(p.note), carrier: p.carrier, name: who.first, seed: stableHash(p.id), light: light, open: !p.waiting, wrong: _wrong);
     return CampusPage(
       title: 'For ${who.first}',
       lead: '${p.note.isEmpty ? 'Parcel' : p.note} from ${p.carrier}. It came ${Fmt.ago(p.at, now)}.',
+      // The keys stay under the thumb, on every phone.
+      footer: p.waiting ? Appear(from: const Offset(0, 60), child: Keypad(onDigit: (d) => _key(p, d), onDelete: _typed.isEmpty ? null : () => setState(() => _typed = _typed.substring(0, _typed.length - 1)))) : null,
       children: [
-        _BoxOnCounter(key: ValueKey(p.id), look: BoxLook.of(p.note), carrier: p.carrier, name: who.first, seed: stableHash(p.id), light: light, open: !p.waiting, wrong: _wrong),
-        const SizedBox(height: 14),
+        if (!low) ...[box, const SizedBox(height: 14)],
         if (p.waiting) ...[
           DigitBoxes(_typed, key: _digits),
           const SizedBox(height: 10),
-          Text(_wrong ? 'That is not the code. The box stays shut.' : 'Ask for the four digits on their phone.', style: T.body.tint(_wrong ? h.bad : h.inkSoft)),
-          const SizedBox(height: 10),
-          Keypad(onDigit: (d) => _key(p, d), onDelete: _typed.isEmpty ? null : () => setState(() => _typed = _typed.substring(0, _typed.length - 1))),
+          Row(children: [
+            if (_wrong) ...[Icon(Icons.error_rounded, size: 19, color: h.bad), const SizedBox(width: 7)],
+            Expanded(child: Text(_wrong ? 'That is not the code. The box stays shut.' : 'Ask for the four digits on their phone.', style: T.body.tint(_wrong ? h.bad : h.inkSoft))),
+          ]),
+          if (low) ...[const SizedBox(height: 14), box],
         ] else ...[
           Text('Handed over ${Fmt.dayTimeIn(p.collectedAt!, now)}', style: T.heading),
           const SizedBox(height: 4),
@@ -101,7 +107,7 @@ class _BoxOnCounter extends StatelessWidget {
             tween: Tween(end: open ? 1 : 0),
             duration: context.motion(const Duration(milliseconds: 720)),
             curve: Curves.easeOutBack,
-            builder: (context, t, _) => CustomPaint(size: Size(double.infinity, math.min(170, MediaQuery.sizeOf(context).height * .19)), painter: _CounterPainter(look, carrier, name, seed, light, math.max(0, t))),
+            builder: (context, t, _) => CustomPaint(size: Size(double.infinity, (MediaQuery.sizeOf(context).height * .15).clamp(110, 170)), painter: _CounterPainter(look, carrier, name, seed, light, math.max(0, t))),
           ),
         ),
       );

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
+
 import '../../../core/core.dart';
 import 'events/poster_strip.dart';
 import 'map/campus_life.dart';
@@ -72,11 +74,24 @@ class _CampusTabState extends State<CampusTab> with TickerProviderStateMixin {
     _choose(CampusView.placeAt(at, _camera.value), again: true);
   }
 
-  /// The map grows out of the scene, starting from the same view of it.
+  /// The map grows out of the scene, starting from the same view of it. What
+  /// was last looked at there stays chosen here.
   void _open(String? id) {
-    final box = _scene.currentContext!.findRenderObject()! as RenderBox;
-    final cam = _camera.value;
-    Navigator.of(context).push(MapRoute(open: id, from: Camera(box.localToGlobal(cam.origin), cam.zoom)));
+    final page = Navigator.of(context).context;
+    late MapWindow last;
+    MapWindow window() {
+      final scene = _scene.currentContext, over = page.mounted ? page.findRenderObject() : null;
+      if (scene == null || !scene.mounted || over == null) return last;
+      final box = scene.findRenderObject()! as RenderBox;
+      final frame = scene.findAncestorRenderObjectOfType<RenderClipRect>() ?? box;
+      return last = (rect: frame.localToGlobal(Offset.zero, ancestor: over) & frame.size, view: Camera(box.localToGlobal(_camera.value.origin, ancestor: over), _camera.value.zoom));
+    }
+
+    Navigator.of(context).push(MapRoute(open: id, window: window, onChoose: (id) {
+      if (!mounted || id == _chosen) return;
+      _springs.choose(id, calm: true);
+      setState(() => _chosen = id);
+    }));
   }
 
   /// Fits the campus into the lower half of a scene of [size].
@@ -115,14 +130,7 @@ class _CampusTabState extends State<CampusTab> with TickerProviderStateMixin {
               if (id != null) _choose(id);
             },
             child: Stack(fit: StackFit.expand, children: [
-              Sky(
-                hour: life.hour,
-                dim: context.hues.dark ? .22 : 0,
-                // The rising moon would pass right behind the headline.
-                sun: life.hour < 19 || life.hour > 22.8,
-                horizon: .52, peak: .08,
-                seed: 9,
-              ),
+              Sky(hour: life.hour, dim: context.hues.dark ? .22 : 0, sun: life.sunOrMoon, horizon: .52, peak: .08, seed: 9),
               CampusView(life: life, camera: _camera, springs: _springs, onOpen: _open),
             ]),
           );

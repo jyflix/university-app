@@ -1,4 +1,5 @@
 import '../../../core/core.dart';
+import '../medicines/medicine.dart';
 import 'medicine_pick.dart';
 import 'receivers.dart';
 import 'rest_moons.dart';
@@ -20,7 +21,9 @@ class _NoteFormState extends State<NoteForm> {
   double? _temperature;
   final _found = <String>[];
   final _words = TextEditingController();
-  final _medicines = <String>{};
+
+  /// What they are given, and when they take it.
+  final _medicines = <String, Set<Daytime>?>{};
   int? _rest;
 
   @override
@@ -30,9 +33,17 @@ class _NoteFormState extends State<NoteForm> {
   }
 
   /// Everything found, as sentences.
-  String get _note {
+  String get _findingsLine {
     final own = _words.text.trim();
     return [for (final f in _found) '$f.', if (own.isNotEmpty) RegExp(r'[.?]$').hasMatch(own) ? own : '$own.'].join(' ');
+  }
+
+  /// `Paracetamol 500 morning and night.`
+  String get _medicinesLine {
+    final shelf = context.campus.health.shelf;
+    return [
+      for (final MapEntry(key: name, value: times) in _medicines.entries) '$name${times == null ? '' : ' ${doseLine(times)}'}${shelf.containsKey(name) ? '' : ', from the chemist'}.',
+    ].join(' ');
   }
 
   @override
@@ -47,7 +58,7 @@ class _NoteFormState extends State<NoteForm> {
       toDoes: 'came in with: ${_lower(widget.visit.reason)}',
       send: 'Sign and tear off',
       // The page underneath sees that the note is done and shows it.
-      onSend: (context) => context.campus.health.finish(widget.visit.id, note: _note, medicines: [..._medicines], restDays: _rest!, temperature: _temperature),
+      onSend: (context) => context.campus.health.finish(widget.visit.id, note: [_findingsLine, _medicinesLine].where((s) => s.isNotEmpty).join(' '), medicines: [..._medicines.keys], restDays: _rest!, temperature: _temperature),
       ready: (_) => _Ready(_who, rest ?? 0),
       steps: [
         SlipStep(
@@ -60,7 +71,7 @@ class _NoteFormState extends State<NoteForm> {
         SlipStep(
           label: 'Found',
           question: 'What did you find?',
-          value: _note.isEmpty ? null : _note,
+          value: _findingsLine.isEmpty ? null : _findingsLine,
           ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             ChoiceWrap<String>(options: {for (final f in _findings) f: f}, isOn: _found.contains, onTap: (f) => setState(() => _found.contains(f) ? _found.remove(f) : _found.add(f))),
             const SizedBox(height: 16),
@@ -69,16 +80,21 @@ class _NoteFormState extends State<NoteForm> {
         ),
         SlipStep(
           label: 'Medicines',
-          question: 'Anything from the shelf?',
+          question: 'Any medicine?',
           optional: true,
-          value: _medicines.isEmpty ? null : _medicines.join(', '),
-          ask: (_) => MedicinePick(who: _who, picked: _medicines, onToggle: (m) => setState(() => _medicines.contains(m) ? _medicines.remove(m) : _medicines.add(m))),
+          value: _medicines.isEmpty ? null : _medicinesLine,
+          ask: (_) => MedicinePick(
+            who: _who,
+            picked: _medicines,
+            onToggle: (m) => setState(() => _medicines.containsKey(m) ? _medicines.remove(m) : _medicines[m] = Medicine.of(m).dose),
+            onDose: (m, times) => setState(() => _medicines[m] = times),
+          ),
         ),
         SlipStep(
           label: 'Rest',
           question: 'Do they need rest?',
           value: rest == null ? null : (rest == 0 ? 'Not needed' : Fmt.plural(rest, 'day')),
-          ask: (_) => RestMoons(days: rest, onChanged: (d) => setState(() => _rest = d)),
+          ask: (_) => RestMoons(days: rest, back: _who.section == null ? 'Back at work' : 'Back to class', onChanged: (d) => setState(() => _rest = d)),
         ),
       ],
     );

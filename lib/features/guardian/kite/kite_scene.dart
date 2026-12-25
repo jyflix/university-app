@@ -155,7 +155,7 @@ class _KiteSceneState extends State<KiteScene> with SingleTickerProviderStateMix
   List<Rect> _words(BuildContext context, double width, double sunk) {
     final t = widget.headline;
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15);
-    var y = MediaQuery.paddingOf(context).top + 66 + sunk;
+    var y = SceneTitle.topOf(context) + sunk;
     final out = <Rect>[];
     void add(String? s, TextStyle style, int lines, double after) {
       if (s == null) return;
@@ -169,7 +169,7 @@ class _KiteSceneState extends State<KiteScene> with SingleTickerProviderStateMix
     }
 
     add(t.above, T.label.size(16), 1, 3);
-    add(t.line, T.hero.size(t.size).weight(740).width(108), 3, 6);
+    add(t.line, T.hero.size(t.size), 3, 6);
     add(t.below, T.body.size(16).weight(520), 2, 0);
     return out;
   }
@@ -185,7 +185,7 @@ class _KiteSceneState extends State<KiteScene> with SingleTickerProviderStateMix
       final size = box.biggest;
       final words = _words(context, size.width, math.max(0, size.height - widget.height));
       final plan = RoofPlan(size, night: night, sky: words.last.bottom);
-      flight.setUp(size: size, words: words, wall: plan.wall, hand: night ? plan.reel : plan.hand, spot: day.spot, bows: day.marks.length, still: context.calm);
+      flight.setUp(size: size, words: words, wall: plan.wall, roofs: plan.roofs, hand: night ? plan.reel : plan.hand, spot: day.spot, bows: day.marks.length, still: context.calm);
       final picked = _picked == null ? -1 : day.marks.indexWhere((m) => m.id == _picked!.id);
       return Semantics(
         container: true,
@@ -243,7 +243,7 @@ class _Tag extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Text(mark.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead.size(15.5).tint(Hues.slipInk)),
         const SizedBox(height: 1),
-        Text(mark.told, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.weight(540).tint(mark.state == MarkState.missed ? Hues.stampRed : Hues.slipInkSoft)),
+        Text(mark.told.replaceFirst('. ', '.\n'), maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.weight(540).tint(mark.state == MarkState.missed ? Hues.stampRed : Hues.slipInkSoft)),
       ]),
     );
     return Positioned(

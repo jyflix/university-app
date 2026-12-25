@@ -96,7 +96,9 @@ class _StudentPickState extends State<_StudentPick> {
   @override
   Widget build(BuildContext context) {
     final people = context.campus.people;
-    final found = [for (final p in _query.isEmpty ? people.students : people.search(_query)) if (p.role == Role.student) p].take(5).toList();
+    // On a small phone the search has to stay in sight.
+    final room = MediaQuery.sizeOf(context).height < 700 ? 3 : 5;
+    final found = [for (final p in _query.isEmpty ? people.students : people.search(_query)) if (p.role == Role.student) p].take(room).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SearchField(hint: 'Name, room or class', onChanged: (v) => setState(() => _query = v.trim())),
       const SizedBox(height: 4),
@@ -104,7 +106,8 @@ class _StudentPickState extends State<_StudentPick> {
       for (final p in found)
         CampusRow(
           title: p.name,
-          sub: '${p.title}${p.room == null ? '' : ', room ${p.room}'}',
+          sub: p.room == null ? p.title : 'Room ${p.room}, ${p.title}',
+          subLines: 1,
           leading: FaceAvatar.of(p, size: 40),
           trailing: p.id == widget.picked?.id ? Icon(Icons.check_rounded, color: context.hues.bloomText) : null,
           pad: 9,

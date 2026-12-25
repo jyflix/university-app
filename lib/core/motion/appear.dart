@@ -104,6 +104,23 @@ class Swap extends StatelessWidget {
       );
 }
 
+/// Changes one whole page for another in place. The old page stays solid until
+/// the new one covers it, so the dark window behind never shines through. Give
+/// each page a key.
+class PageSwap extends StatelessWidget {
+  const PageSwap({super.key, required this.child, this.duration = Moves.brisk});
+  final Widget child;
+  final Duration duration;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+        duration: context.motion(duration),
+        switchInCurve: Moves.ease,
+        switchOutCurve: const Threshold(0),
+        child: child,
+      );
+}
+
 /// Opens and closes its child by height.
 class Fold extends StatelessWidget {
   const Fold({super.key, required this.open, required this.child, this.alignment = Alignment.topCenter});

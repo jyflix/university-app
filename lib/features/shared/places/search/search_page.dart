@@ -91,67 +91,74 @@ class _SearchPageState extends State<SearchPage> {
 
   void _ask(String q) => setState(() => _field.value = TextEditingValue(text: q, selection: TextSelection.collapsed(offset: q.length)));
 
-  /// Words that start with what was typed come before words that contain it.
-  static List<X> _best<X>(Iterable<X> all, String q, String Function(X) name, [String Function(X)? rest]) {
-    final out = <(int, X)>[];
-    for (final x in all) {
+  /// Everything that has each of the words [asked], in its name or in what is
+  /// said about it. Names that start with them come first.
+  static List<X> _best<X>(Iterable<X> all, List<String> asked, String Function(X) name, [String Function(X)? rest]) {
+    final out = <(int, int, X)>[];
+    next:
+    for (final (i, x) in all.indexed) {
       final n = name(x).toLowerCase();
-      if (n.startsWith(q)) {
-        out.add((0, x));
-      } else if (n.contains(' $q')) {
-        out.add((1, x));
-      } else if (n.contains(q)) {
-        out.add((2, x));
-      } else if (rest != null && q.length > 2 && rest(x).toLowerCase().contains(q)) {
-        out.add((3, x));
+      var far = 0;
+      for (final w in asked) {
+        if (n.startsWith(w)) continue;
+        if (n.contains(' $w')) {
+          far += 1;
+        } else if (n.contains(w)) {
+          far += 2;
+        } else if (rest != null && w.length > 2 && rest(x).toLowerCase().contains(w)) {
+          far += 3;
+        } else {
+          continue next;
+        }
       }
+      out.add((far, i, x));
     }
-    out.sort((a, b) => a.$1.compareTo(b.$1));
-    return [for (final (_, x) in out) x];
+    out.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
+    return [for (final (_, _, x) in out) x];
   }
 
   AppLink _desk(String kind, String place, Set<Role> own) => own.contains(context.me.role) ? AppLink(kind) : AppLink(LinkKind.map, place);
 
-  List<(String, List<_Hit>)> _things(String q) {
+  List<(String, List<_Hit>)> _things(List<String> asked) {
     final c = context.campus;
     final now = c.clock.now;
     return [
       (
         'Places',
-        [for (final p in _best(University.places, q, (p) => p.name, (p) => p.note)) (icon: Icons.place_rounded, title: p.name, sub: placeNow(c, p).line, link: AppLink(LinkKind.map, p.id))]
+        [for (final p in _best(University.places, asked, (p) => p.name, (p) => p.note)) (icon: Icons.place_rounded, title: p.name, sub: placeNow(c, p).line, link: AppLink(LinkKind.map, p.id))]
       ),
       (
         'Food',
         [
-          for (final d in _best(c.canteen.menu, q, (d) => d.name, (d) => '${d.note} ${d.section.label}'))
+          for (final d in _best(c.canteen.menu, asked, (d) => d.name, (d) => '${d.note} ${d.section.label}'))
             (icon: Icons.restaurant_rounded, title: d.name, sub: d.soldOut ? 'Sold out today' : '${Fmt.rupees(d.price)}, ready in ${d.minutes} min', link: _desk(LinkKind.order, 'canteen', const {Role.student, Role.cafeteria}))
         ]
       ),
       (
         'Books',
         [
-          for (final b in _best(c.library.books, q, (b) => b.title, (b) => '${b.author} ${b.about}'))
+          for (final b in _best(c.library.books, asked, (b) => b.title, (b) => '${b.author} ${b.about}'))
             (icon: Icons.menu_book_rounded, title: b.title, sub: '${b.author}. ${c.library.available(b.id) > 0 ? '${c.library.available(b.id)} on shelf ${b.shelf}' : 'All copies are out'}', link: _desk(LinkKind.loan, 'library', const {Role.student, Role.librarian}))
         ]
       ),
       (
         'What is on',
         [
-          for (final e in _best(c.board.upcoming, q, (e) => e.title, (e) => '${e.about} ${e.host} ${e.place}'))
+          for (final e in _best(c.board.upcoming, asked, (e) => e.title, (e) => '${e.about} ${e.host} ${e.place}'))
             (icon: Icons.local_activity_rounded, title: e.title, sub: '${Fmt.dayTime(e.start, now)}, ${e.place}', link: AppLink(LinkKind.event, e.id))
         ]
       ),
       (
         'Notices',
         [
-          for (final n in _best(c.board.noticesFor(context.me.role), q, (n) => n.title, (n) => n.body))
+          for (final n in _best(c.board.noticesFor(context.me.role), asked, (n) => n.title, (n) => n.body))
             (icon: Icons.push_pin_rounded, title: n.title, sub: '${c.people.byId(n.byId).first}, ${Fmt.ago(n.at, now)}', link: AppLink(LinkKind.notice, n.id))
         ]
       ),
       (
         'Lost and found',
         [
-          for (final f in _best(c.board.found.where((f) => !f.returned), q, (f) => f.what, (f) => f.note))
+          for (final f in _best(c.board.found.where((f) => !f.returned), asked, (f) => f.what, (f) => f.note))
             (icon: Icons.umbrella_rounded, title: f.what, sub: 'Found at ${f.place}', link: AppLink(LinkKind.found, f.id))
         ]
       ),
@@ -162,20 +169,19 @@ class _SearchPageState extends State<SearchPage> {
   Widget build(BuildContext context) {
     final h = context.hues;
     final asked = keywords(_field.text);
-    final q = asked.join(' ');
     final me = context.me;
     final deeds = [...?LinkScope.maybeOf(context)?.deeds, ...sharedDeeds(me.role)];
-    final fitting = q.isEmpty ? const <Deed>[] : answers(deeds, asked).take(4).toList();
-    final people = q.isEmpty
+    final fitting = asked.isEmpty ? const <Deed>[] : answers(deeds, asked).take(4).toList();
+    final people = asked.isEmpty
         ? const <Person>[]
-        : _best(context.campus.people.all.where((p) => mayFind(me, p)), q, (p) => p.name, (p) => p.title);
-    final groups = q.isEmpty ? const <(String, List<_Hit>)>[] : _things(q);
+        : _best(context.campus.people.all.where((p) => mayFind(me, p)), asked, (p) => p.name, (p) => p.title);
+    final groups = asked.isEmpty ? const <(String, List<_Hit>)>[] : _things(asked);
     final none = fitting.isEmpty && people.isEmpty && groups.every((g) => g.$2.isEmpty);
     return CampusPage(
       title: 'Search',
       children: [
         SearchField(hint: _hint, controller: _field, autofocus: true, onChanged: (_) => setState(() {})),
-        if (q.isEmpty)
+        if (asked.isEmpty)
           _Ideas(deeds: deeds, onAsk: _ask)
         else if (none)
           const EmptyState(title: 'Nothing on campus matches', line: 'Check the spelling, or try one word of it.')
@@ -196,8 +202,15 @@ class _SearchPageState extends State<SearchPage> {
           ],
           if (people.isNotEmpty) ...[
             const SectionHead('People'),
-            for (final (i, p) in people.take(4).indexed) PersonRow(p, key: ValueKey(p.id), rule: i < people.length - 1 && i < 3),
-            if (people.length > 4) _more('${people.length - 4} more people', () => context.push(PeoplePage(query: _field.text.trim()))),
+            for (final (i, p) in people.take(4).indexed) PersonRow(p, key: ValueKey(p.id), rule: i < people.length - 1),
+            if (people.length > 4)
+              CampusRow(
+                leading: SizedBox(width: 46, child: Icon(Icons.groups_rounded, size: 26, color: h.bloomText)),
+                title: '${people.length - 4} more people',
+                trailing: Icon(Icons.chevron_right_rounded, color: h.inkFaint),
+                onTap: () => context.push(PeoplePage(query: _field.text.trim())),
+                rule: false,
+              ),
           ],
           for (final (name, hits) in groups)
             if (hits.isNotEmpty) ...[
@@ -216,8 +229,6 @@ class _SearchPageState extends State<SearchPage> {
       ],
     );
   }
-
-  Widget _more(String text, VoidCallback onTap) => Align(alignment: Alignment.centerLeft, child: CampusButton(text, tone: Tone.ghost, small: true, wide: false, onTap: onTap));
 }
 
 /// What to do, and what people look for around this time of day.
@@ -230,7 +241,11 @@ class _Ideas extends StatelessWidget {
   Widget build(BuildContext context) {
     final h = context.hues;
     final c = context.campus;
+    final me = context.me;
     final event = c.board.upcoming.firstOrNull;
+    final teacher = c.people.all.where((p) => p.role == Role.teacher && p.id != me.id && mayFind(me, p)).firstOrNull;
+    final lost = c.board.found.where((f) => !f.returned).firstOrNull;
+    final exams = c.board.noticesFor(me.role).any((n) => n.title.toLowerCase().contains('exams'));
     final dish = c.canteen.bestSellers.where((s) => !s.$1.soldOut).firstOrNull?.$1 ?? c.canteen.menu.where((d) => !d.soldOut).firstOrNull;
     final book = c.library.books.where((b) => c.library.available(b.id) > 0).firstOrNull;
     final near = [for (final id in const ['canteen', 'library', 'clinic', 'bus']) University.place(id)];
@@ -254,7 +269,7 @@ class _Ideas extends StatelessWidget {
       const SectionHead('Try'),
       ChoiceWrap<String>(
         options: {
-          for (final s in ['Kavya', ?dish?.name, ?book?.title.split(' ').take(3).join(' '), if (event != null) mainTitle(event.title), 'Umbrella', 'Exams']) s: s,
+          for (final s in [?teacher?.first, ?dish?.name, ?book?.title.split(' ').take(3).join(' '), if (event != null) mainTitle(event.title), ?lost?.what, if (exams) 'Exams']) s: s,
         },
         isOn: (_) => false,
         onTap: onAsk,

@@ -30,6 +30,9 @@ class ShelfMotion extends ChangeNotifier {
     final s = 1 + math.min(pull / 420, .2);
     return Rect.fromCenter(center: box.center + Offset(0, pull - box.height * (s - 1) / 2 + math.min(pull, 30) * .2), width: box.width * s, height: box.height * s);
   }
+
+  /// How far the held book still leans. It hangs straight once it is out.
+  double leaning(Spine s) => s.lean * (1 - (pull / 40).clamp(0, 1));
 }
 
 /// Heights in the room, from the height of the scene.
@@ -89,9 +92,10 @@ class ShelfPainter extends CustomPainter {
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9));
       canvas
         ..save()
-        ..translate(box.left, box.top)
-        ..rotate(-s.lean * (1 - (motion.pull / 40).clamp(0, 1)))
-        ..scale(box.width / s.box.width);
+        ..translate(box.left, box.bottom)
+        ..rotate(-motion.leaning(s))
+        ..scale(box.width / s.box.width)
+        ..translate(0, -s.box.height);
       s.isCard ? _card(canvas, s) : s.art!.paint(canvas);
       canvas.restore();
     }
@@ -130,9 +134,7 @@ class ShelfPainter extends CustomPainter {
       ..save()
       ..translate(r.width / 2 - 7.5, r.height - 14)
       ..rotate(-math.pi / 2);
-    TextPainter(text: TextSpan(text: 'Back ${Fmt.dayMonth(s.back!)}', style: T.style(13, 720, width: 84, height: 1.15).tint(Hues.slipInk)), textDirection: TextDirection.ltr, maxLines: 1)
-      ..layout(maxWidth: r.height - 20)
-      ..paint(canvas, Offset.zero);
+    s.words!.paint(canvas, Offset.zero);
     canvas.restore();
   }
 
@@ -179,16 +181,14 @@ class ShelfPainter extends CustomPainter {
       ..drawRect(Rect.fromLTRB(start - 5, f.floor, end + 5, f.floor + 4), p..color = light.woodLight)
       ..drawRect(Rect.fromLTRB(start, f.floor + ShelfFrame.front + 6, end, f.floor + ShelfFrame.front + 10), p..color = light.woodDark)
       ..drawRect(Rect.fromLTRB(start, f.floor + ShelfFrame.front + 10, end, f.height), p..color = Color.lerp(light.wood, light.woodDark, .45)!);
-    for (final (code, a, b) in layout.sections) {
+    for (final (i, (_, a, b)) in layout.sections.indexed) {
       if (b < from || a > to) continue;
-      final text = TextPainter(text: TextSpan(text: LibraryStore.sectionName(code), style: T.style(13, 640, width: 98, height: 1.1).tint(const Color(0xFF33241F))), textDirection: TextDirection.ltr)..layout();
+      final text = layout.plates[i];
       final plate = Rect.fromLTWH((a + 10).clamp(math.min(from + 80, b - text.width - 34), math.max(b - text.width - 34, a + 10)), f.floor + 9, text.width + 20, 20);
       canvas
         ..drawRRect(RRect.fromRectAndRadius(plate.inflate(1.8), const Radius.circular(5)), p..color = light.brass)
         ..drawRRect(RRect.fromRectAndRadius(plate, const Radius.circular(3.5)), p..color = light.cream);
-      text
-        ..paint(canvas, Offset(plate.left + 10, plate.center.dy - text.height / 2 + .5))
-        ..dispose();
+      text.paint(canvas, Offset(plate.left + 10, plate.center.dy - text.height / 2 + .5));
     }
     for (final x in _lamps(from, to)) {
       canvas

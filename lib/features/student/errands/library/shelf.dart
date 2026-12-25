@@ -196,13 +196,31 @@ class _LibraryShelfState extends State<LibraryShelf> with TickerProviderStateMix
     _peek?.cancel();
     _learned = true;
     final s = _layout!.spines[i];
-    final box = context.findRenderObject()! as RenderBox;
-    final place = s.box.translate(-_scroll.offset, ShelfFrame(widget.height).beam + box.size.height - widget.height);
+    Rect place() {
+      final room = context.findRenderObject()! as RenderBox;
+      return s.box.translate(-_scroll.offset, ShelfFrame(widget.height).beam + room.size.height - widget.height).shift(room.localToGlobal(Offset.zero));
+    }
+
+    // Knocks against the others as it slides in.
+    void stand() {
+      if (!mounted || _motion.away != i) return;
+      Buzz.tap(context);
+      _motion
+        ..away = null
+        ..tell();
+      _shove(.8);
+    }
+
     if (_motion.held != i) _motion.pull = 0;
-    final from = _motion.lifted(place).shift(box.localToGlobal(Offset.zero));
     _pull.stop();
     Buzz.tap(context);
-    final route = BookRoute(book: s.book, from: from, spine: spineSize(s.book, ShelfFrame(widget.height).tall));
+    final route = BookRoute(
+      book: s.book,
+      spine: spineSize(s.book, ShelfFrame(widget.height).tall),
+      from: (box: _motion.lifted(place()), lean: _motion.leaning(s)),
+      home: () => mounted ? (box: place(), lean: s.lean) : null,
+      onHome: stand,
+    );
     _motion
       ..held = null
       ..pull = 0
@@ -210,12 +228,7 @@ class _LibraryShelfState extends State<LibraryShelf> with TickerProviderStateMix
       ..tell();
     await Navigator.of(context).push(route);
     await route.completed;
-    if (!mounted) return;
-    Buzz.tap(context);
-    _motion
-      ..away = null
-      ..tell();
-    _shove(.5);
+    stand();
   }
 
   @override

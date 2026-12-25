@@ -65,6 +65,10 @@ class CampusLife {
 
   final double hour;
 
+  /// Whether sun and moon are in the picture. The rising moon would pass right
+  /// behind the headline.
+  bool get sunOrMoon => hour < 19 || hour > 22.8;
+
   /// Hostel rooms with somebody in them.
   final Set<String> rooms;
 

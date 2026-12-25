@@ -96,7 +96,7 @@ class SafeFace extends StatelessWidget {
       const SizedBox(height: 18),
       Expanded(child: SafeField(safe: emergency.safe, me: context.me.id)),
       const SizedBox(height: 18),
-      Text(emergency.message, maxLines: short ? 2 : 4, overflow: TextOverflow.ellipsis, style: T.body.size(16).tint(Colors.white)),
+      Text(emergency.message, maxLines: 5, overflow: TextOverflow.ellipsis, style: T.body.size(short ? 15 : 16).tint(Colors.white)),
       const SizedBox(height: 16),
       if (onStandDown case final end?) ...[
         HoldButton(label: 'Tell everyone it is over', color: Colors.white, ink: slabDeep, onDone: end),
@@ -109,37 +109,6 @@ class SafeFace extends StatelessWidget {
         SolidButton('Put it aside', icon: Icons.vertical_align_top_rounded, fill: Colors.white, ink: slabDeep, onTap: onAside),
     ]);
   }
-}
-
-/// What stays at the top of every screen while the emergency goes on.
-class SlabBar extends StatelessWidget {
-  const SlabBar({super.key, required this.emergency, required this.count, required this.onOpen});
-  final Emergency emergency;
-  final int count;
-  final VoidCallback onOpen;
-
-  static const height = 48.0;
-
-  @override
-  Widget build(BuildContext context) => Press(
-        onTap: onOpen,
-        give: .99,
-        label: 'Emergency. ${emergency.message}. $count people are safe',
-        hint: 'Opens the message',
-        child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.15,
-          child: SizedBox(
-            height: height,
-            child: Row(children: [
-              const AlarmBell(size: 26, ink: Colors.white, shade: slabDeep),
-              const SizedBox(width: 12),
-              Expanded(child: Text(emergency.message, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.tint(Colors.white))),
-              const SizedBox(width: 12),
-              RollingNumber(count, style: T.figure.size(18).tint(Colors.white), suffix: ' safe'),
-            ]),
-          ),
-        ),
-      );
 }
 
 /// Said to everyone when it is over, before the slab leaves.
@@ -173,9 +142,6 @@ class _Said extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
         liveRegion: true,
-        child: SizedBox(
-          height: SlabBar.height,
-          child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.1, child: Align(alignment: Alignment.centerLeft, child: Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.tint(Colors.white)))),
-        ),
+        child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.1, child: Align(alignment: Alignment.centerLeft, child: Text(line, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.label.size(15).tint(Colors.white)))),
       );
 }

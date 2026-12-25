@@ -73,7 +73,7 @@ class PollTeaser extends StatelessWidget {
         give: .98,
         child: Speech(
           who: asker,
-          line: '${asker.styled} asks the class',
+          line: '${asker.styled} asks the\u00A0class',
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(poll.question, style: T.heading),
             const SizedBox(height: 10),
@@ -81,7 +81,7 @@ class PollTeaser extends StatelessWidget {
               Expanded(child: Text(mine == null ? 'Answer' : 'You said: ${poll.options[mine]}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.tint(h.bloomText))),
               const SizedBox(width: 10),
               RollingNumber(poll.votes.length, style: T.figureSmall.tint(h.inkSoft), duration: const Duration(milliseconds: 420)),
-              Text(' answers', style: T.small.tint(h.inkSoft)),
+              Text(poll.votes.length == 1 ? ' answer' : ' answers', style: T.small.tint(h.inkSoft)),
             ]),
           ]),
         ),

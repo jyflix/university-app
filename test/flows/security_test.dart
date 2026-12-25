@@ -116,6 +116,36 @@ void main() {
     expect(other.gate.visitor('vs-2').status, VisitorStatus.turnedAway);
   });
 
+  testWidgets('more people than the picture holds: the note shows them all, a tap calls one to the bar', (tester) async {
+    final campus = await open(tester, const GatePage(), before: (c) {
+      for (final name in ['Asha Rane', 'Bina Shah', 'Chetan Lal', 'Dev Anand']) {
+        c.gate.invite(name: name, phone: '98450 55500', purpose: 'Meeting', hostId: Cast.warden, expectedAt: c.clock.now.subtract(const Duration(minutes: 30)));
+      }
+    });
+    final all = callersNow(campus);
+    await tester.tap(said('${all.length - 3} more people wait at the gate'));
+    await settle(tester, const Duration(seconds: 1));
+    for (final c in all) {
+      expect(find.text(c.name), findsWidgets, reason: c.name);
+    }
+    final last = all.last;
+    await tester.tap(find.text(last.name).last);
+    await settle(tester, const Duration(seconds: 3));
+    expect(find.text('Tap somebody to call them to the bar.'), findsNothing);
+    expect(find.textContaining('${last.short} is'), findsWidgets);
+  });
+
+  testWidgets('the list of visitors sees a guest out by itself', (tester) async {
+    final campus = await open(tester, const VisitorsPage());
+    final inside = campus.gate.visitorsWith(VisitorStatus.inside);
+    await tester.tap(find.text('See out').first);
+    await settle(tester, const Duration(seconds: 1));
+    final gone = [for (final v in inside) if (v.status == VisitorStatus.left) v];
+    expect(gone, hasLength(1));
+    expect(gone.single.outAt, campus.clock.now);
+    await settle(tester, const Duration(seconds: 5));
+  });
+
   testWidgets('a pass pulled off its hook lets the guest in', (tester) async {
     final campus = await open(tester, const VisitorsPage());
     await tester.drag(find.text('Suresh'), const Offset(0, 90));
@@ -170,6 +200,14 @@ void main() {
     await settle(tester);
     expect(campus.safety.openAlerts, isEmpty);
     expect(find.text('Banyan Block next'), findsWidgets);
+  });
+
+  testWidgets('an SOS from a place that is not on the plan says what to do', (tester) async {
+    await open(tester, const RoundsPage(), before: (c) => c.safety.raise(personId: Cast.student, place: 'Station Road, by the pharmacy'));
+    expect(find.text('Ira needs help'), findsWidgets);
+    expect(find.text('Station Road, by the pharmacy'), findsWidgets);
+    expect(find.text('This is not on the plan. Call Ira and ask for the way.'), findsOneWidget);
+    expect(find.text('I am on my way'), findsOneWidget);
   });
 
   testWidgets('a warning goes out after a hold and is taken back', (tester) async {

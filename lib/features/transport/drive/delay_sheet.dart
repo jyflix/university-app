@@ -95,12 +95,13 @@ class _LateState extends State<_Late> {
           give: .98,
           child: Container(
             constraints: const BoxConstraints(minHeight: 64),
+            padding: const EdgeInsets.symmetric(vertical: 9),
             decoration: BoxDecoration(border: i == _reasons.length - 1 ? null : Border(bottom: BorderSide(color: h.line))),
             child: Row(children: [
               const SizedBox(width: 4),
               Icon(icon, size: 28, color: h.bloomText),
               const SizedBox(width: 16),
-              Expanded(child: Text(why, style: T.heading.size(20))),
+              Expanded(child: Text(why, style: T.heading.size(20).copyWith(height: 1.15))),
               const SizedBox(width: 12),
               Icon(Icons.send_rounded, size: 22, color: h.inkFaint),
             ]),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import '../../../core/core.dart';
+import '../rooms/residents_page.dart';
 import '../rooms/room_page.dart';
 import '../round/roll_call.dart';
 import '../round/round_page.dart';
@@ -24,6 +25,9 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
   static const _height = 470.0;
 
   late final _lean = AnimationController(vsync: this, duration: const Duration(milliseconds: 460), reverseDuration: const Duration(milliseconds: 420));
+
+  /// The list steps aside while the camera goes up to a window.
+  late final _list = _lean.drive(Tween(begin: 1.0, end: 0.0).chain(CurveTween(curve: const Interval(0, .6, curve: Curves.easeOut))));
   final _scroll = ScrollController();
   RoomSight? _peek;
   int _waved = 0;
@@ -51,9 +55,12 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
     Buzz.tap(context);
     if (context.calm) return context.push(RoomPage(room.no));
     setState(() => _peek = room);
-    await _lean.forward().orCancel.catchError((_) {});
+    // The room appears while the camera is still on its way in, so the picture
+    // never stands still in between.
+    await _lean.animateTo(.74).orCancel.catchError((_) {});
     if (!mounted) return;
     unawaited(Navigator.of(context).push(RoomPage.route(room.no)).then((_) => _back()));
+    unawaited(_lean.forward().orCancel.catchError((_) {}));
   }
 
   Future<void> _back() async {
@@ -66,7 +73,7 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
     if (_scroll.hasClients && _scroll.offset != 0) {
       context.calm ? _scroll.jumpTo(0) : await _scroll.animateTo(0, duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
     }
-    if (mounted) unawaited(Navigator.of(context).push(RoundPage.route(from)));
+    if (mounted) unawaited(Navigator.of(context).push(RoundPage.route(from, calm: context.calm)));
   }
 
   Future<void> _word(BuildContext sheet) async {
@@ -101,6 +108,8 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
       height: _height,
       ink: tone.ink,
       controller: _scroll,
+      // The windows are small. This finds a room by its number or a name.
+      actions: [SceneAction(Icons.person_search_rounded, 'Find a room or a name', () => context.push(const ResidentsPage()))],
       headline: SceneHeadline(like: headline, child: AnimatedBuilder(animation: _lean, builder: (_, child) => Opacity(opacity: (1 - _lean.value * 2.4).clamp(0, 1), child: child), child: headline)),
       scene: ClipRect(
         child: AnimatedBuilder(
@@ -125,13 +134,16 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
         ),
       ),
       children: [
-        RollStrip(roll, closed: closed, night: night, onStart: () => _round(layout)),
-        const LateSlips(),
-        const DeskPile(),
-        const OutList(),
-        HousePads(onWord: _word),
-        const HouseWords(),
-        const ResidentsRow(),
+        for (final part in [
+          RollStrip(roll, closed: closed, night: night, onStart: () => _round(layout)),
+          const LateSlips(),
+          const DeskPile(),
+          const OutList(),
+          HousePads(onWord: _word),
+          const HouseWords(),
+          const ResidentsRow(),
+        ])
+          FadeTransition(opacity: _list, child: part),
       ],
     );
   }

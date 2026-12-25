@@ -51,7 +51,10 @@ class _FoundFormState extends State<FoundForm> {
           question: 'What did you find?',
           value: _text(_what),
           ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            CampusField(label: 'Thing', controller: _what, hint: 'Black umbrella, blue water bottle', maxLength: 40, onChanged: (_) => setState(() {})),
+            Row(children: [
+              Expanded(child: CampusField(label: 'Thing', controller: _what, hint: 'Black umbrella, blue water bottle', maxLength: 40, onChanged: (_) => setState(() {}))),
+              _Sketch(_what.text, tone: campus.board.found.length % 6),
+            ]),
             const SizedBox(height: 10),
             ChoiceWrap(
               options: {for (final t in Thing.values) if (t != Thing.other) t: t.label},
@@ -76,6 +79,26 @@ class _FoundFormState extends State<FoundForm> {
           ask: (_) => CampusField(label: 'Details', controller: _note, hint: 'A dent near the base', maxLength: 100, onChanged: (_) => setState(() {})),
         ),
       ],
+    );
+  }
+}
+
+/// The thing beside its name, as soon as the name says what it is.
+class _Sketch extends StatelessWidget {
+  const _Sketch(this.what, {required this.tone});
+  final String what;
+  final int tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final thing = Thing.of(what);
+    return Resize(
+      child: thing == Thing.other
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.only(left: 14),
+              child: Swap(child: ThingPicture(key: ValueKey(thing), what, tone: tone, size: 78)),
+            ),
     );
   }
 }

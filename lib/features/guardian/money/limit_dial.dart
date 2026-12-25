@@ -125,7 +125,7 @@ class _LimitDialState extends State<LimitDial> with SingleTickerProviderStateMix
             ? '$first can spend all of it in one day. ${Fmt.rupees(spent)} gone today.'
             : spent >= limit
                 ? 'Today’s ${Fmt.rupees(limit)} is spent. The next payment is refused until midnight.'
-                : '${spent == 0 ? 'Nothing spent today.' : '${Fmt.rupees(spent)} spent today, ${Fmt.rupees(limit - spent)} left.'} A payment over the limit is refused.',
+                : '${spent == 0 ? 'Nothing spent today.' : '${Fmt.rupees(spent)} spent today, ${Fmt.rupees(limit - spent)} left.'} The pot stops at the limit.',
         textAlign: TextAlign.center,
         style: T.body.tint(h.inkSoft),
       ),

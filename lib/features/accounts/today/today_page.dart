@@ -4,6 +4,7 @@ import '../bills/bills_page.dart';
 import '../jar/jar_scene.dart';
 import '../mail/letters.dart';
 import 'day_close_page.dart';
+import 'day_roll.dart';
 import 'fortnight.dart';
 import 'late_bills.dart';
 
@@ -15,13 +16,19 @@ class AccountsToday extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final finance = context.watch<FinanceStore>();
+    context.watch<InboxStore>();
+    final closed = closedAt(context.campus, context.watchNow());
     final late = finance.overdue, today = finance.collectedToday;
     const ink = Color(0xFFFFF4E2);
     final line = today == 0 ? 'Nothing in yet' : '${Fmt.rupees(today)} in today';
     final headline = SceneTitle(
       line,
       oneLine: true,
-      below: late.isEmpty ? 'Nobody is late' : '${Fmt.plural(late.length, 'bill')} late, ${Fmt.rupees(late.fold(0, (s, i) => s + i.amount))}',
+      below: closed != null
+          ? 'Closed at ${Fmt.time(closed)}'
+          : late.isEmpty
+              ? 'Nobody is late'
+              : '${Fmt.plural(late.length, 'bill')} late, ${Fmt.rupees(late.fold(0, (s, i) => s + i.amount))}',
       ink: ink,
     );
     void bills(BillFilter filter) => context.push(BillsPage(filter: filter));
@@ -31,6 +38,7 @@ class AccountsToday extends StatelessWidget {
       child: SceneHome(
         title: 'Today',
         height: 456,
+        picture: 216,
         ink: ink,
         edge: SceneEdge.flat,
         actions: [SceneAction(Icons.post_add_rounded, 'Write a bill', write)],
@@ -41,7 +49,7 @@ class AccountsToday extends StatelessWidget {
           TodaysMoney(onAll: () => bills(BillFilter.paid)),
           const Fortnight(),
           const SizedBox(height: 26),
-          CampusButton('Close the day', icon: Icons.receipt_long_rounded, tone: Tone.quiet, onTap: close),
+          CampusButton(closed == null ? 'Close the day' : 'See the day roll', icon: Icons.receipt_long_rounded, tone: Tone.quiet, onTap: close),
         ],
       ),
     );

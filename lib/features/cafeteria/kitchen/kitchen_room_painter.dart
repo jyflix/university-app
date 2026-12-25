@@ -157,43 +157,12 @@ class KitchenRoomPainter extends CustomPainter {
     }
   }
 
-  /// Marigold enamel. The headline is written on it, so it stays plain.
   void _hood(Canvas canvas, Size s) {
     final l = layout, w = s.width;
     final lip = l.hood - 13;
+    canvas.drawRect(Rect.fromLTRB(0, l.hood, w, l.hood + 9), Paint()..color = const Color(0x33101028));
+    paintEnamel(canvas, w, lip, light);
     canvas
-      ..drawRect(Rect.fromLTRB(0, l.hood, w, l.hood + 9), Paint()..color = const Color(0x33101028))
-      ..drawRect(Rect.fromLTRB(0, 0, w, lip), Paint()..color = light.hood);
-    // Two folds in the sheet metal and the light that lies along them.
-    canvas
-      ..drawPath(
-          Path()
-            ..moveTo(w * .8, 0)
-            ..lineTo(w * .93, lip)
-            ..lineTo(w, lip)
-            ..lineTo(w, 0)
-            ..close(),
-          Paint()..color = light.hoodDeep.withValues(alpha: .42))
-      ..drawPath(
-          Path()
-            ..moveTo(w * .1, 0)
-            ..lineTo(w * .3, 0)
-            ..lineTo(w * .06, lip)
-            ..lineTo(-w * .14, lip)
-            ..close(),
-          Paint()..color = light.hoodShine.withValues(alpha: .55));
-    // A marigold painted on the enamel, tone on tone.
-    canvas
-      ..save()
-      ..clipRect(Rect.fromLTRB(0, 0, w, lip))
-      ..translate(w * .97, lip - 34);
-    final petal = Paint()..color = light.hoodShine.withValues(alpha: light.dark ? .6 : .7), heart = Paint()..color = light.hoodDeep.withValues(alpha: .5);
-    final flower = RoleLook.of(Role.cafeteria).flower;
-    canvas
-      ..drawPath(blossomOutline(flower, 74), petal)
-      ..drawPath(blossomOutline(flower, 46, spin: .03), heart)
-      ..drawPath(blossomOutline(flower, 24), petal)
-      ..restore()
       ..drawRect(Rect.fromLTRB(0, lip, w, l.hood), Paint()..color = light.hoodDeep)
       ..drawRect(Rect.fromLTRB(0, lip, w, lip + 2.4), Paint()..color = light.hoodShine);
     final rivet = Paint()..color = light.hoodShine, hole = Paint()..color = light.hoodDeep.withValues(alpha: .8);
@@ -251,4 +220,39 @@ class KitchenRoomPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(KitchenRoomPainter old) => old.layout != layout || old.light != light;
+}
+
+/// Marigold enamel from the top of the screen down to [foot]. The headline is
+/// written on it, so it stays plain.
+void paintEnamel(Canvas canvas, double w, double foot, KitchenLight light) {
+  canvas
+    ..drawRect(Rect.fromLTRB(0, 0, w, foot), Paint()..color = light.hood)
+    // Two folds in the sheet metal and the light that lies along them.
+    ..drawPath(
+        Path()
+          ..moveTo(w * .8, 0)
+          ..lineTo(w * .93, foot)
+          ..lineTo(w, foot)
+          ..lineTo(w, 0)
+          ..close(),
+        Paint()..color = light.hoodDeep.withValues(alpha: .42))
+    ..drawPath(
+        Path()
+          ..moveTo(w * .1, 0)
+          ..lineTo(w * .3, 0)
+          ..lineTo(w * .06, foot)
+          ..lineTo(-w * .14, foot)
+          ..close(),
+        Paint()..color = light.hoodShine.withValues(alpha: .55))
+    // A marigold painted on it, tone on tone.
+    ..save()
+    ..clipRect(Rect.fromLTRB(0, 0, w, foot))
+    ..translate(w * .97, foot - 34);
+  final petal = Paint()..color = light.hoodShine.withValues(alpha: light.dark ? .6 : .7), heart = Paint()..color = light.hoodDeep.withValues(alpha: .5);
+  final flower = RoleLook.of(Role.cafeteria).flower;
+  canvas
+    ..drawPath(blossomOutline(flower, 74), petal)
+    ..drawPath(blossomOutline(flower, 46, spin: .03), heart)
+    ..drawPath(blossomOutline(flower, 24), petal)
+    ..restore();
 }

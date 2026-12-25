@@ -47,7 +47,7 @@ class _Row extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(m.title, style: T.lead.tint(ahead ? h.inkSoft : h.ink).copyWith(decoration: m.state == MarkState.off ? TextDecoration.lineThrough : null)),
                     const SizedBox(height: 2),
-                    Text(m.kind == MarkKind.lesson && m.state == MarkState.now ? 'Until ${m.line.split('until ').last}' : m.line, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.tint(h.inkSoft)),
+                    Text(m.line, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.tint(h.inkSoft)),
                   ]),
                 ),
                 if (_pill(m) case final pill?) ...[const SizedBox(width: 10), pill],

@@ -103,12 +103,12 @@ void main() {
     }
   }
 
-  Future<Campus> open(WidgetTester tester, Widget page, {DateTime? at, Size size = const Size(390, 844), Brightness b = Brightness.light, double scale = 1, void Function(Campus)? set}) async {
+  Future<Campus> open(WidgetTester tester, Widget page, {DateTime? at, Size size = const Size(390, 844), Brightness b = Brightness.light, double scale = 1, bool calm = false, void Function(Campus)? set}) async {
     await loadFonts();
     usePhone(tester, size: size);
     final t = at == null ? testCampus(role: Role.guardian) : testCampus(role: Role.guardian, at: at);
     set?.call(t.campus);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: b, textScale: scale, child: page));
+    await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: b, textScale: scale, calm: calm, child: page));
     await settle(tester, const Duration(seconds: 4));
     return t.campus;
   }
@@ -147,6 +147,42 @@ void main() {
     await shoot(tester, 'act_tug2');
     await run(tester, 700);
     await shoot(tester, 'act_tug3');
+  });
+
+  testWidgets('calm', (tester) async {
+    await open(tester, const IraPage(), calm: true);
+    final g = await tester.startGesture(const Offset(278, 160));
+    for (var i = 0; i < 12; i++) {
+      await g.moveBy(const Offset(-6, 9));
+      await run(tester, 16);
+    }
+    await shoot(tester, 'calm_kite1');
+    await g.up();
+    await run(tester, 16);
+    await shoot(tester, 'calm_kite2');
+    await run(tester, 1000);
+    await shoot(tester, 'calm_kite3');
+    await run(tester, 6000);
+    await open(tester, const PassPage('op-2'), calm: true);
+    await tester.tap(find.text('Sign for me'));
+    await run(tester, 200);
+    await shoot(tester, 'calm_sign1');
+    await tester.tap(find.text('Sign'));
+    await run(tester, 16);
+    await shoot(tester, 'calm_sign2');
+    await open(tester, const BillPage('iv-2'), calm: true);
+    await tester.drag(find.byIcon(Icons.currency_rupee_rounded), const Offset(330, 0));
+    await run(tester, 300);
+    await shoot(tester, 'calm_pay');
+    await open(tester, const MoneyPage(), calm: true);
+    await tester.tapAt(const Offset(195, 430));
+    await run(tester, 16);
+    await shoot(tester, 'calm_pot');
+  });
+
+  testWidgets('visit', (tester) async {
+    await open(tester, const IraPage(), set: (c) => c.gate.invite(name: c.people.byId(Cast.guardian).name, phone: '9845012345', purpose: 'Coming to see Ira', hostId: Cast.student, expectedAt: DateTime(2026, 7, 18, 11), by: Cast.guardian));
+    await shoot(tester, 'visit');
   });
 
   testWidgets('act bow', (tester) async {

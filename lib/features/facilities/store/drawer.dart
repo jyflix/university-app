@@ -102,7 +102,7 @@ class _DrawerPainter extends CustomPainter {
     canvas
       ..drawRRect(RRect.fromRectAndCorners(tray.translate(0, 10), bottomLeft: const Radius.circular(14), bottomRight: const Radius.circular(14)), p..color = const Color(0xFF1B1440).withValues(alpha: .2))
       ..drawRect(Rect.fromLTRB(tray.left, 0, tray.right, tray.bottom - 20), p..color = on(0xFF6E8627))
-      ..drawRect(Rect.fromLTRB(tray.left + 9, 0, tray.right - 9, tray.bottom - 48), p..color = on(0xFFF3DDB4))
+      ..drawRect(Rect.fromLTRB(tray.left + 9, 0, tray.right - 9, tray.bottom - 48), p..color = light.on(drawerPaper))
       // The shade of the cabinet falls into it.
       ..drawRect(Rect.fromLTRB(tray.left + 9, 0, tray.right - 9, 26), Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [const Color(0xFF1B1440).withValues(alpha: .42), const Color(0x001B1440)]).createShader(Rect.fromLTRB(0, 0, size.width, 26)))
       // The front.

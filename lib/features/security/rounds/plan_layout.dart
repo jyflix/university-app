@@ -82,16 +82,16 @@ class PlanLayout {
   }
 
   /// What a torch lights that is held at [from] and pointed at [to]: a cone
-  /// and the pool at its end.
+  /// and the pool at its end, in one line around both.
   Path beam(Offset from, Offset to, double reach) {
-    final pool = Path()..addOval(Rect.fromCircle(center: to, radius: reach));
-    final way = to - from;
-    if (way.distance <= reach * 1.05) return pool;
-    // The edges of the cone touch the pool.
-    final tilt = math.acos((reach / way.distance).clamp(-1, 1));
-    final back = way.direction + math.pi;
-    final cone = Path()..addPolygon([from, to + Offset.fromDirection(back - tilt, reach), to + Offset.fromDirection(back + tilt, reach)], true);
-    return Path.combine(PathOperation.union, cone, pool);
+    final way = to - from, pool = Rect.fromCircle(center: to, radius: reach);
+    if (way.distance <= reach * 1.05) return Path()..addOval(pool);
+    // The edges of the cone touch the pool, the rest of the pool is one arc.
+    final tilt = math.acos(reach / way.distance), back = way.direction + math.pi;
+    return Path()
+      ..moveTo(from.dx, from.dy)
+      ..arcTo(pool, back + tilt, math.pi * 2 - tilt * 2, false)
+      ..close();
   }
 
   @override

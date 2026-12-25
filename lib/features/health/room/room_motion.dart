@@ -4,23 +4,51 @@ import 'package:flutter/scheduler.dart';
 
 import '../../../core/core.dart';
 
-/// The double door and the person who comes through it.
+/// Somebody between the bench and the chair, or on it.
+class Walker {
+  Walker(this.face, this.from, {this.held});
+  final Face face;
+
+  /// Where on the veranda, as a share of the width of the scene.
+  final double from;
+
+  /// The token in their hand.
+  final void Function(Canvas canvas)? held;
+
+  /// 0 sitting on the bench, 1 on their feet.
+  double up = 0;
+
+  /// 0 at the bench, 1 at the chair.
+  double way = 0;
+
+  /// 0 standing at the chair, 1 sitting on it.
+  double sit = 0;
+
+  /// From here on they are in the room.
+  static const door = .4;
+}
+
+/// The double door and the people who come through it.
 ///
-/// The doors hang on springs. Whoever comes in waits for them, walks, sits
-/// down, and the doors close behind them. It runs on its own ticker, so that
-/// nothing jumps when another page lies on top meanwhile.
+/// The doors hang on springs. Whoever comes in gets up, waits for them, walks
+/// and sits down, and the doors close behind them. Whoever leaves is let out
+/// first. It runs on its own ticker, so that nothing jumps when another page
+/// lies on top meanwhile.
 class RoomMotion extends ChangeNotifier {
-  RoomMotion(TickerProvider vsync, {required this.onShut}) {
+  RoomMotion(TickerProvider vsync, {required this.onShut, required this.onAway}) {
     _ticker = vsync.createTicker(_tick);
   }
 
   /// The doors met in the middle.
   final VoidCallback onShut;
+
+  /// The seat on the bench is free now.
+  final VoidCallback onAway;
   late final Ticker _ticker;
   Duration _last = Duration.zero;
 
   /// Ajar, so that the bench can be seen.
-  static const rest = .5;
+  static const rest = .55;
 
   /// Pulled further than this, the next person gets up.
   static const enough = .88;
@@ -30,70 +58,65 @@ class RoomMotion extends ChangeNotifier {
   double _speed = 0;
   bool _held = false;
 
-  /// Who is between the bench and the chair, or on it.
-  Face? face;
+  /// On the way in, or on the chair.
+  Walker? guest;
 
-  /// Where they got up: a point on the veranda, as a share of the scene.
-  Offset from = Offset.zero;
+  /// On the way out.
+  Walker? leaver;
 
-  /// 0 on the bench, 1 at the chair.
-  double way = 0;
+  static const _rise = .34, _walk = 2.5, _down = .42;
 
-  /// 0 standing, 1 sitting.
-  double sit = 0;
-  bool _leaving = false;
-
-  static const _walk = 2.5, _down = .42;
+  /// Nobody starts or stops at full pace.
+  static double _pace(double way) => 1.28 * math.min(1, .3 + way * 5) * math.min(1, .35 + (1 - way) * 4);
 
   double get _goal {
-    if (face == null) return rest;
-    if (_leaving) return way < .06 ? rest : 1;
-    return way < .6 ? 1 : 0;
+    if ((leaver?.way ?? 0) > .06 || (guest?.way ?? 1) < .6) return 1;
+    return guest == null ? rest : 0;
   }
 
-  void seat(Face who) {
-    face = who;
-    way = sit = 1;
-    _leaving = false;
-    open = 0;
+  /// Puts [who] on the chair at once. Null leaves the room empty.
+  void seat(Walker? who) {
+    guest = who
+      ?..up = 1
+      ..way = 1
+      ..sit = 1;
+    leaver = null;
+    open = who == null ? rest : 0;
     notifyListeners();
   }
 
-  void enter(Face who, Offset from, {required bool calm}) {
-    if (calm) return seat(who);
-    face = who;
-    this.from = from;
-    way = sit = 0;
-    _leaving = false;
-    _wake();
-  }
-
-  /// [to] is where they are lost from sight.
-  void leave(Offset to, {required bool calm}) {
-    if (face == null) return;
-    from = to;
-    if (calm) {
-      face = null;
-      open = rest;
-      notifyListeners();
-      return;
+  /// Lets go whoever is in the room, and brings [next] in. [out] is where the
+  /// first is lost from sight, as a share of the width.
+  void change(Walker? next, {required double out, required bool calm}) {
+    if (calm) return seat(next);
+    if (guest case final was?) {
+      leaver = Walker(was.face, out)
+        ..up = 1
+        ..way = was.way
+        ..sit = was.sit;
     }
-    _leaving = true;
+    guest = next;
     _wake();
   }
 
-  void grab() => _held = true;
+  /// Takes the leaves in hand. While somebody walks through they cannot be.
+  void grab() => _held = leaver == null && (guest == null || guest!.sit >= 1);
 
-  /// Pulls the leaves apart by [share] of their way. Taken doors only give a
-  /// little.
-  void pull(double share, {required bool taken}) {
+  /// Pulls the leaves apart by [share] of their way. With somebody in the room
+  /// they only give a little.
+  void pull(double share) {
+    if (!_held) return;
+    final taken = guest != null;
     open = (open + share * (taken ? .12 : 1)).clamp(0, taken ? .1 : 1.04);
     _speed = 0;
     notifyListeners();
   }
 
-  void letGo({required bool calm}) {
+  /// Lets go of the leaves, with a [push] if they were pulled all the way.
+  void letGo({required bool calm, bool push = false}) {
+    if (!_held) return;
     _held = false;
+    if (push) _speed = 1.6;
     if (calm) {
       open = _goal;
       notifyListeners();
@@ -126,8 +149,7 @@ class RoomMotion extends ChangeNotifier {
     _step(dt);
     notifyListeners();
     final still = !_held && (goal - open).abs() < .002 && _speed.abs() < .01;
-    final there = face == null || (!_leaving && sit >= 1);
-    if (still && there) {
+    if (still && leaver == null && (guest?.sit ?? 1) >= 1) {
       open = goal;
       _speed = 0;
       _ticker.stop();
@@ -135,21 +157,26 @@ class RoomMotion extends ChangeNotifier {
   }
 
   void _step(double dt) {
-    if (face == null) return;
-    if (_leaving) {
-      if (sit > 0) {
-        sit = math.max(0, sit - dt / _down);
-      } else if (open > .7 || way < .5) {
-        way = math.max(0, way - dt / (_walk * .82));
-        if (way == 0) {
-          face = null;
-          _leaving = false;
-        }
+    if (leaver case final l?) {
+      if (l.sit > 0) {
+        l.sit = math.max(0, l.sit - dt / _down);
+      } else if (open > .7 || l.way < .5) {
+        l.way = math.max(0, l.way - dt / _walk * 1.2 * _pace(l.way));
+        if (l.way == 0) leaver = null;
       }
-    } else if (way < 1) {
-      if (open > .7 || way > .5) way = math.min(1, way + dt / _walk);
-    } else {
-      sit = math.min(1, sit + dt / _down);
+    }
+    if (guest case final g?) {
+      if (g.up < 1) {
+        g.up = math.min(1, g.up + dt / _rise);
+      } else if (g.way < 1) {
+        final clear = (open > .7 || g.way > .5) && (leaver?.way ?? 0) < .3;
+        if (!clear) return;
+        final was = g.way;
+        g.way = math.min(1, was + dt / _walk * _pace(was));
+        if (was < .2 && g.way >= .2) onAway();
+      } else {
+        g.sit = math.min(1, g.sit + dt / _down);
+      }
     }
   }
 

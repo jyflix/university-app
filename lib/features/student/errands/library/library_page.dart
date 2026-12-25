@@ -1,6 +1,5 @@
 import '../../../../core/core.dart';
 import 'book_page.dart';
-import 'loan_page.dart';
 import 'reading_room.dart';
 import 'shelf.dart';
 
@@ -111,7 +110,7 @@ class _Loans extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(bottom: 14),
               child: Press(
-                onTap: () => context.push<void>(LoanPage(l.id)),
+                onTap: () => context.openLink(AppLink(LinkKind.loan, l.id)),
                 give: .98,
                 hint: 'Renew it or look at the book',
                 child: SlipHero(id: '${LinkKind.loan}-${l.id}', child: LoanSlip(l)),
@@ -143,14 +142,12 @@ class _Before extends StatelessWidget {
     return Column(children: [
       const SectionHead('Read before'),
       for (final (i, l) in past.indexed)
-        Builder(
-          builder: (row) => CampusRow(
-            leading: BookThumb(library.book(l.bookId)),
-            title: library.book(l.bookId).title,
-            sub: 'Back on ${Fmt.dayMonth(l.returnedAt!)}, after ${Fmt.plural(l.returnedAt!.difference(l.issuedAt).inDays, 'day')}',
-            rule: i < past.length - 1,
-            onTap: () => context.push<void>(LoanPage(l.id)),
-          ),
+        CampusRow(
+          leading: BookThumb(library.book(l.bookId)),
+          title: library.book(l.bookId).title,
+          sub: 'Back on ${Fmt.dayMonth(l.returnedAt!)}, after ${Fmt.plural(l.returnedAt!.difference(l.issuedAt).inDays, 'day')}',
+          rule: i < past.length - 1,
+          onTap: () => context.openLink(AppLink(LinkKind.loan, l.id)),
         ),
     ]);
   }
@@ -174,10 +171,10 @@ class _Found extends StatelessWidget {
         Builder(
           key: ValueKey(b.id),
           builder: (context) => CampusRow(
-            leading: Builder(builder: (thumb) => BookThumb(b)),
+            leading: BookThumb(b),
             title: b.title,
             sub: b.author,
-            trailing: Text(library.available(b.id) > 0 ? '${library.available(b.id)} in' : 'All out', style: T.label.tint(library.available(b.id) > 0 ? h.good : h.inkFaint)),
+            trailing: Text(library.available(b.id) > 0 ? '${library.available(b.id)} free' : 'All out', style: T.label.tint(library.available(b.id) > 0 ? h.good : h.inkFaint)),
             rule: i < list.length - 1,
             onTap: () {
               FocusScope.of(context).unfocus();

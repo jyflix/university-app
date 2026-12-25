@@ -54,16 +54,20 @@ class _StudyHomeState extends State<StudyHome> {
             ..watch<TimetableStore>();
           final forecast = Forecast.of(context.campus, context.me, context.watchNow(), code: picked);
           final ink = NotebookLook.of(context).pencil;
+          // Neither the ruler nor the flower moves when a petal is held up or
+          // the ruler is slid.
+          final like = _verdict(context, forecast, null, 0, ink);
           return SceneHome(
             title: 'Study',
-            height: 456,
+            height: 500,
+            share: .56,
+            picture: 226,
             overlap: 16,
             ink: ink,
             edge: SceneEdge.torn,
-            scene: FlowerScene(forecast: forecast, missed: _missed, picked: picked, onPick: _pick),
+            scene: FlowerScene(forecast: forecast, missed: _missed, picked: picked, onPick: _pick, clear: SceneTitle.clearOf(context, like)),
             headline: SceneHeadline(
-              // The ruler under the picture must not move while it is slid.
-              like: _verdict(context, forecast, picked, 0, ink),
+              like: like,
               child: ValueListenableBuilder<double>(valueListenable: _missed, builder: (context, missed, _) => _verdict(context, forecast, picked, missed.round(), ink)),
             ),
             children: [

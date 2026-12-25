@@ -1,8 +1,8 @@
 import '../../../../core/core.dart';
 
 /// A rail of marks with a notch at every letter grade. The thumb carries the
-/// letter it stands on.
-class MarkRail extends StatelessWidget {
+/// letter it stands on. It stays under a finger and slides to a tap.
+class MarkRail extends StatefulWidget {
   const MarkRail({super.key, required this.marks, required this.letter, required this.name, required this.color, required this.onChanged});
   final int marks;
   final String letter;
@@ -15,45 +15,59 @@ class MarkRail extends StatelessWidget {
   static const _thumb = 46.0;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final track = box.maxWidth - _thumb;
-        void at(double x) {
-          final next = (from + (x - _thumb / 2) / track * (to - from)).round().clamp(from, to);
-          if (next == marks) return;
-          // Only a new letter is worth feeling.
-          if (letters.keys.any((k) => (marks < k) != (next < k))) Buzz.tap(context);
-          onChanged(next);
-        }
+  State<MarkRail> createState() => _MarkRailState();
+}
 
+class _MarkRailState extends State<MarkRail> {
+  bool _held = false;
+
+  void _at(double x, double track) {
+    final next = (MarkRail.from + (x - MarkRail._thumb / 2) / track * (MarkRail.to - MarkRail.from)).round().clamp(MarkRail.from, MarkRail.to);
+    if (next == widget.marks) return;
+    // Only a new letter is worth feeling.
+    if (MarkRail.letters.keys.any((k) => (widget.marks < k) != (next < k))) Buzz.tap(context);
+    widget.onChanged(next);
+  }
+
+  int _by(int step) => (widget.marks + step).clamp(MarkRail.from, MarkRail.to);
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final track = box.maxWidth - MarkRail._thumb;
         return Semantics(
           slider: true,
-          label: name,
-          value: '$marks marks, $letter',
-          increasedValue: '${(marks + 5).clamp(from, to)} marks',
-          decreasedValue: '${(marks - 5).clamp(from, to)} marks',
-          onIncrease: () => onChanged((marks + 5).clamp(from, to)),
-          onDecrease: () => onChanged((marks - 5).clamp(from, to)),
+          label: widget.name,
+          value: '${widget.marks} marks, ${widget.letter}',
+          increasedValue: '${_by(5)} marks',
+          decreasedValue: '${_by(-5)} marks',
+          onIncrease: () => widget.onChanged(_by(5)),
+          onDecrease: () => widget.onChanged(_by(-5)),
           child: ExcludeSemantics(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTapDown: (d) => at(d.localPosition.dx),
-              onHorizontalDragUpdate: (d) => at(d.localPosition.dx),
+              onTapUp: (d) => _at(d.localPosition.dx, track),
+              onHorizontalDragStart: (_) => setState(() => _held = true),
+              onHorizontalDragUpdate: (d) => _at(d.localPosition.dx, track),
+              onHorizontalDragEnd: (_) => setState(() => _held = false),
+              onHorizontalDragCancel: () => _held ? setState(() => _held = false) : null,
               child: SizedBox(
                 height: 48,
-                child: Stack(children: [
-                  Positioned.fill(child: CustomPaint(painter: _RailPainter(marks, color, context.hues.well, context.hues.inkFaint))),
-                  Positioned(
-                    left: (marks - from) / (to - from) * track,
-                    top: 7,
-                    child: Container(
-                      width: _thumb,
-                      height: 34,
-                      alignment: Alignment.center,
-                      decoration: ShapeDecoration(color: color, shape: Corners.soft(12), shadows: [BoxShadow(color: const Color(0xFF1C1030).withValues(alpha: .22), blurRadius: 6, offset: const Offset(0, 2))]),
-                      child: Text(letter, textScaler: TextScaler.noScaling, style: T.figure.size(18).tint(Hues.on(color))),
-                    ),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: widget.marks.toDouble()),
+                  duration: _held ? Duration.zero : context.motion(Moves.brisk),
+                  curve: Moves.spring,
+                  child: Container(
+                    width: MarkRail._thumb,
+                    height: 34,
+                    alignment: Alignment.center,
+                    decoration: ShapeDecoration(color: widget.color, shape: Corners.soft(12), shadows: [BoxShadow(color: const Color(0xFF1C1030).withValues(alpha: .22), blurRadius: 6, offset: const Offset(0, 2))]),
+                    child: Text(widget.letter, textScaler: TextScaler.noScaling, style: T.label.size(17).weight(720).tint(Hues.on(widget.color))),
                   ),
-                ]),
+                  builder: (context, marks, thumb) => Stack(children: [
+                    Positioned.fill(child: CustomPaint(painter: _RailPainter(marks, widget.color, context.hues.well, context.hues.inkFaint))),
+                    Positioned(left: (marks - MarkRail.from) / (MarkRail.to - MarkRail.from) * track, top: 7, child: thumb!),
+                  ]),
+                ),
               ),
             ),
           ),
@@ -63,7 +77,7 @@ class MarkRail extends StatelessWidget {
 
 class _RailPainter extends CustomPainter {
   _RailPainter(this.marks, this.color, this.rest, this.notch);
-  final int marks;
+  final double marks;
   final Color color;
   final Color rest;
   final Color notch;

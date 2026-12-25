@@ -3,10 +3,12 @@ import 'dart:ui' as ui;
 
 import '../../../core/core.dart';
 import '../orders.dart';
+import 'idle_art.dart';
 import 'kitchen_layout.dart';
 import 'kitchen_light.dart';
 import 'kitchen_world.dart';
 import 'stove_art.dart';
+import 'ticket.dart';
 import 'ticket_art.dart';
 
 /// Dishes painted once and then stamped, so three plates of food cost nothing
@@ -50,10 +52,13 @@ class KitchenLifePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final t = time.value;
     _cooking(canvas, t);
+    paintTowel(canvas, Offset(size.width * .44, layout.rail), layout.ticket.height * .92, world.idle, t, light);
     final hanging = [for (final t in world.tickets) if (t.hangs && t != world.held) t]..sort((a, b) => oldestFirst(b.order, a.order));
     for (final h in hanging) {
       _ticket(canvas, h, t);
     }
+    _sign(canvas, world.signs.left, right: false);
+    _sign(canvas, world.signs.right, right: true);
     if (hint && hanging.isNotEmpty && world.held == null) _hint(canvas, hanging.last, t);
     _warmth(canvas, t);
     for (final s in world.tickets) {
@@ -88,10 +93,50 @@ class KitchenLifePainter extends CustomPainter {
     paintTicket(canvas, l.words, ink, light, anchor: k.p, angle: k.angle + draught, full: layout.ticket, stub: layout.stub, whole: k.whole, lift: lift, clip: hung && !k.loose, bend: (-k.spin * 1.1).clamp(-6, 6));
   }
 
+  /// An enamel sign: how many more hang beyond this end of the rail.
+  void _sign(Canvas canvas, RailSign sign, {required bool right}) {
+    if (sign.out == 0) return;
+    final way = right ? 1.0 : -1.0;
+    final box = layout.sign(right: right).shift(Offset(way * 80 * (1 - Moves.ease.transform(sign.out)), 0));
+    final plate = RRect.fromRectAndRadius(box, const Radius.circular(6));
+    final text = ink.of('${sign.count} more', T.style(12.5, 720, width: 82, height: 1).tint(Hues.slipInk));
+    final tip = Offset(right ? box.right - 10 : box.left + 10, box.center.dy);
+    canvas
+      ..drawRRect(plate.shift(const Offset(1, 2.5)), Paint()..color = const Color(0x44120D24))
+      ..drawRRect(plate, Paint()..color = light.paper(KitchenLight.cream))
+      ..drawRRect(
+          plate.deflate(2.2),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2
+            ..color = light.hoodDeep)
+      ..drawPath(
+          Path()
+            ..moveTo(tip.dx - way * 4, tip.dy - 4)
+            ..lineTo(tip.dx, tip.dy)
+            ..lineTo(tip.dx - way * 4, tip.dy + 4),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.2
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round
+            ..color = Hues.slipInk);
+    text.paint(canvas, Offset(box.center.dx - way * 6 - text.width / 2, box.center.dy - text.height / 2));
+  }
+
   void _cooking(Canvas canvas, double t) {
     final n = world.burners, w = layout.panWidth(n), h = layout.panHeight;
     for (var i = 0; i < n; i++) {
-      paintBurner(canvas, Offset(layout.burner(i, n), layout.stove), w, light);
+      final at = Offset(layout.burner(i, n), layout.stove), lit = world.lit(i, stove: true);
+      final heat = world.tickets.fold(0.0, (most, k) => k.burner == i ? math.max(most, k.heat) : most);
+      final glow = math.max(.7 * lit, .3 * heat);
+      if (glow > .02) {
+        final round = Rect.fromCircle(center: at - const Offset(0, 14), radius: w * .8);
+        canvas.drawOval(round, Paint()..shader = RadialGradient(colors: [const Color(0xFFFFC766).withValues(alpha: glow), const Color(0x00FFC766)]).createShader(round));
+      }
+      paintBurner(canvas, at, w, light);
+      // The gas is on already for the ticket that hangs over it.
+      if (heat == 0) paintFlames(canvas, at - const Offset(0, 5), w, h * .4, lit, t);
     }
     final knob = Paint()..color = light.on(KitchenLight.cream), mark = Paint()
       ..strokeWidth = 1.8
@@ -125,6 +170,21 @@ class KitchenLifePainter extends CustomPainter {
 
   void _served(Canvas canvas, double t) {
     final n = world.places, r = layout.plate(n);
+    for (var i = 0; i < n; i++) {
+      final lit = world.lit(i, stove: false);
+      if (lit == 0) continue;
+      // A clean place for the plate that is on its way.
+      final c = Offset(layout.place(i, n), layout.counter + layout.plateDrop(n));
+      canvas
+        ..drawCircle(c, r * (.8 + .2 * lit), Paint()..color = KitchenLight.cream.withValues(alpha: .75 * lit))
+        ..drawCircle(
+            c,
+            r * (.8 + .2 * lit),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2.4
+              ..color = light.hood.withValues(alpha: lit));
+    }
     for (final k in world.tickets) {
       final l = _of(k);
       if (k.plate < .02 || l == null) continue;

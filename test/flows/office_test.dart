@@ -151,6 +151,36 @@ void main() {
       await say(tester, 'Sign the roll', ms: 3000);
       expect(find.text('The day is closed'), findsWidgets);
     });
+
+    testWidgets('a closed day stays closed until more money comes in', (tester) async {
+      final c = await open(tester, Role.accounts, const AccountsToday(), set: (c) => c.finance.pay('iv-3', method: 'UPI'));
+      await tester.tap(find.bySemanticsLabel('Till. Close the day'));
+      await settle(tester, const Duration(seconds: 4));
+      await say(tester, 'Sign the roll', ms: 3000);
+      expect(c.inbox.of(Cast.admin).first.body, '₹2,500 from 1 payment. Priya Bansal signed the roll.');
+      await say(tester, 'Put it on the spike');
+      expect(find.text('Closed at 10:20 am'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Till. See the day roll'));
+      await settle(tester);
+      expect(find.text('The day is closed'), findsWidgets);
+      expect(find.text('Sign the roll'), findsNothing);
+      expect(c.inbox.of(Cast.admin).where((i) => i.title == 'The day is closed'), hasLength(1));
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded).hitTestable().last);
+      await settle(tester);
+      c.clock.shift = const Duration(minutes: 5);
+      c.finance.pay('iv-2', method: 'Cash');
+      await settle(tester);
+      expect(find.text('Closed at 10:20 am'), findsNothing);
+      expect(find.bySemanticsLabel('Till. Close the day'), findsOneWidget);
+    });
+
+    testWidgets('a thumb on the jar scrolls the page', (tester) async {
+      await open(tester, Role.accounts, const AccountsToday());
+      final before = tester.getTopLeft(find.byType(JarScene)).dy;
+      await tester.dragFrom(tester.getTopLeft(find.byType(JarScene)) + const Offset(220, 330), const Offset(0, -200));
+      await settle(tester);
+      expect(tester.getTopLeft(find.byType(JarScene)).dy, lessThan(before - 50));
+    });
   });
 
   group('health', () {
@@ -234,6 +264,43 @@ void main() {
       await say(tester, 'Leave it');
       expect(find.text('Give it anyway'), findsNothing);
       expect(c.health.inRoom, isNotNull);
+    });
+
+    testWidgets('the note says how often, and what the chemist has', (tester) async {
+      final c = await open(tester, Role.health, const QueuePage(), set: (c) => c.health.callNext());
+      await say(tester, 'Write the note');
+      for (final word in ['Next', 'Throat is red', 'Next']) {
+        await say(tester, word);
+      }
+      await tap(tester, find.text('Cetirizine 10'));
+      expect(find.text('Only 9 strips of Cetirizine 10 are left.'), findsOneWidget);
+      await tap(tester, find.text('From the chemist'));
+      await tap(tester, find.text('Amoxicillin 250').last);
+      expect(find.text('Morning, noon and night'), findsOneWidget);
+      await tap(tester, find.bySemanticsLabel('Amoxicillin 250 at noon'));
+      await say(tester, 'Next');
+      await tester.tapAt(tester.getTopLeft(find.byType(RestMoons)) + const Offset(75, 36));
+      await settle(tester);
+      await say(tester, 'Done');
+      await say(tester, 'Sign and tear off', ms: 3500);
+      final v = c.health.visit('vt-1');
+      expect(v.medicines, ['Cetirizine 10', 'Amoxicillin 250']);
+      expect(v.note, endsWith('Cetirizine 10 at night. Amoxicillin 250 morning and night, from the chemist.'));
+      expect(c.health.shelf['Cetirizine 10'], 8);
+      expect(c.health.shelf.containsKey('Amoxicillin 250'), isFalse, reason: 'the chemist gives it out, not the shelf');
+    });
+
+    testWidgets('a long pull opens the door by itself', (tester) async {
+      final c = await open(tester, Role.health, const QueuePage());
+      final finger = await tester.startGesture(tester.getTopLeft(find.byType(RoomScene)) + const Offset(280, 300));
+      for (var i = 0; i < 16 && c.health.inRoom == null; i++) {
+        await finger.moveBy(const Offset(9, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(c.health.inRoom?.id, 'vt-1', reason: 'the finger is still down');
+      await finger.up();
+      await settle(tester, const Duration(seconds: 5));
+      expect(find.text('Lakshmi is in'), findsWidgets);
     });
 
     testWidgets('pouring fills the shelf', (tester) async {

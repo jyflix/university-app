@@ -17,10 +17,12 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   final _scroll = ScrollController();
   final _clock = GlobalKey<ClockSceneState>();
+  final _carried = ValueNotifier<double?>(null);
 
   @override
   void dispose() {
     _scroll.dispose();
+    _carried.dispose();
     super.dispose();
   }
 
@@ -46,7 +48,7 @@ class _SettingsPageState extends State<SettingsPage> {
               child: SizedBox(
                 height: height,
                 child: Stack(children: [
-                  Positioned.fill(child: ClipRect(child: ClockScene(key: _clock, height: height))),
+                  Positioned.fill(child: ClipRect(child: ClockScene(key: _clock, height: height, carried: _carried))),
                   const GroundEdge(),
                 ]),
               ),
@@ -82,7 +84,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ],
         ),
-        _Bar(scroll: _scroll, height: height),
+        _Bar(scroll: _scroll, height: height, carried: _carried),
       ]),
     );
   }
@@ -90,19 +92,22 @@ class _SettingsPageState extends State<SettingsPage> {
 
 /// Back, and the name of the page once the scene has gone.
 class _Bar extends StatelessWidget {
-  const _Bar({required this.scroll, required this.height});
+  const _Bar({required this.scroll, required this.height, required this.carried});
   final ScrollController scroll;
   final double height;
+
+  /// The hour in the scene while it is not yet the hour of the campus.
+  final ValueNotifier<double?> carried;
 
   @override
   Widget build(BuildContext context) {
     final h = context.hues;
     final pad = MediaQuery.paddingOf(context).top;
     final now = context.watchNow();
-    final sky = SkyTone.at(now.hour + now.minute / 60, dim: h.dark ? .22 : 0);
     return AnimatedBuilder(
-      animation: scroll,
+      animation: Listenable.merge([scroll, carried]),
       builder: (context, _) {
+        final sky = SkyTone.at(carried.value ?? now.hour + now.minute / 60, dim: h.dark ? .22 : 0);
         final t = (((scroll.hasClients ? scroll.offset : 0) - (height - pad - 90)) / 26).clamp(0.0, 1.0);
         final ink = Color.lerp(sky.ink, h.ink, t)!;
         return AnnotatedRegion<SystemUiOverlayStyle>(

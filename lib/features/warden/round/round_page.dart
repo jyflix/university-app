@@ -21,13 +21,16 @@ class RoundPage extends StatefulWidget {
   /// The house as it stands on the page below. It grows from there.
   final HouseLayout from;
 
-  static Route<void> route(HouseLayout from) => PageRouteBuilder(
+  static Route<void> route(HouseLayout from, {bool calm = false}) => PageRouteBuilder(
         opaque: false,
-        transitionDuration: const Duration(milliseconds: 820),
-        reverseTransitionDuration: const Duration(milliseconds: 420),
+        transitionDuration: calm ? Duration.zero : const Duration(milliseconds: 820),
+        reverseTransitionDuration: calm ? Duration.zero : const Duration(milliseconds: 460),
         pageBuilder: (_, _, _) => RoundPage(from: from),
-        transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a.drive(CurveTween(curve: const Interval(0, .16))), child: child),
+        transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: const Interval(0, _there), reverseCurve: const Interval(0, .5)), child: child),
       );
+
+  /// From here on nothing of the page below can be seen.
+  static const _there = .2;
 
   @override
   State<RoundPage> createState() => _RoundPageState();
@@ -37,19 +40,33 @@ class _RoundPageState extends State<RoundPage> {
   HouseMood _mood = HouseMood.open;
   int _floor = 1;
   bool _touched = false;
-  bool _begun = false;
+  ModalRoute<void>? _route;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_begun) return;
-    _begun = true;
+    if (_route != null) return;
     if (context.calm) _mood = HouseMood.round;
-    // The shutters close once the page is there to be seen.
+    _route = ModalRoute.of(context)!..animation!.addListener(_begin);
+    _begin();
+  }
+
+  /// The shutters close once this page is there to be seen. The numbers on the
+  /// page below must not run while they still show.
+  void _begin() {
+    // For its first frame a page is laid out unseen, with its animation at 1.
+    if (_route!.offstage || _route!.animation!.value < RoundPage._there) return;
+    _route!.animation!.removeListener(_begin);
     afterFrame(this, () {
       RollCall.begin(context.campus);
       setState(() => _mood = HouseMood.round);
     });
+  }
+
+  @override
+  void dispose() {
+    _route?.animation?.removeListener(_begin);
+    super.dispose();
   }
 
   void _knock(RoomSight room) {
@@ -61,13 +78,14 @@ class _RoundPageState extends State<RoundPage> {
     setState(() => (_floor = room.floor, _touched = true));
   }
 
-  void _tap(RoomSight room) {
+  /// [night] lies inside the dark theme, so the sheet is dark as well.
+  void _tap(BuildContext night, RoomSight room) {
     if (_mood != HouseMood.round) return;
     if (!roomChecked(context.campus.hostel, room.people)) {
       Buzz.tick(context);
       return _knock(room);
     }
-    showCampusSheet<void>(context, title: 'Room ${room.no}', builder: (_) => RoomSheet(room.no));
+    showCampusSheet<void>(night, title: 'Room ${room.no}', builder: (_) => RoomSheet(room.no));
   }
 
   /// `304, Dev and Karan are in`
@@ -115,7 +133,10 @@ class _RoundPageState extends State<RoundPage> {
               builder: (hour) => AnimatedBuilder(
                 animation: route,
                 builder: (_, _) {
-                  final layout = HouseLayout.lerp(widget.from, full, Moves.inOut.transform(route.value.clamp(0, 1)));
+                  // The lawn runs down to the edge of the screen from the start, only
+                  // the house grows.
+                  final grown = HouseLayout.lerp(widget.from, full, Moves.inOut.transform(route.value.clamp(0, 1)));
+                  final layout = HouseLayout(media.size, top: grown.top, ground: grown.ground);
                   return HouseView(
                     layout: layout,
                     hour: hour,
@@ -125,20 +146,18 @@ class _RoundPageState extends State<RoundPage> {
                     floor: _mood == HouseMood.round ? _floor : 0,
                     tag: _mood == HouseMood.round ? _tag : null,
                     onSweep: _knock,
-                    onTap: _tap,
+                    onTap: (room) => _tap(context, room),
                     label: '${University.hostel} at roll call. ${roll.counted} of ${roll.total} counted. The button at the top opens it as a list.',
                   );
                 },
               ),
             ),
             builder: (context, house) {
-              final t = route.value;
-              final height = Tween(begin: widget.from.size.height, end: media.size.height).transform(Moves.inOut.transform(t.clamp(0, 1)));
-              final late = Curves.easeOut.transform(((t - .55) / .45).clamp(0, 1));
+              final late = Curves.easeOut.transform(((route.value - .55) / .45).clamp(0, 1));
               return Material(
                 type: MaterialType.transparency,
                 child: Stack(children: [
-                  Positioned(left: 0, right: 0, top: 0, height: height, child: ClipRect(child: house)),
+                  Positioned.fill(child: house!),
                   if (asleep) Positioned.fill(child: _Flowers(c.clock.now)),
                   Positioned(left: Gap.page, right: Gap.page, top: SceneTitle.topOf(context), child: IgnorePointer(child: Opacity(opacity: late, child: headline))),
                   Positioned(

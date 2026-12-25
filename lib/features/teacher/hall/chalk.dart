@@ -77,7 +77,8 @@ class _GrainPainter extends CustomPainter {
 }
 
 /// A piece of the board that is written on once per [id]. When the id changes a
-/// duster wipes the old lines away in one sweep and the new ones are written.
+/// duster wipes the old lines away, back along the upper half and forth along
+/// the lower one, and the new ones are written.
 class ChalkBoard extends StatefulWidget {
   const ChalkBoard({super.key, required this.id, required this.board, required this.child, this.lines = 3, this.quick = false});
 
@@ -97,7 +98,7 @@ class ChalkBoard extends StatefulWidget {
 }
 
 class _ChalkBoardState extends State<ChalkBoard> with TickerProviderStateMixin {
-  late final _wipe = AnimationController(vsync: this, duration: Duration(milliseconds: widget.quick ? 430 : 820));
+  late final _wipe = AnimationController(vsync: this, duration: Duration(milliseconds: widget.quick ? 620 : 980));
   late final _write = AnimationController(vsync: this, duration: Duration(milliseconds: widget.quick ? 480 : 760));
   Widget? _old;
   bool _begun = false;
@@ -118,8 +119,9 @@ class _ChalkBoardState extends State<ChalkBoard> with TickerProviderStateMixin {
       _write.value = 1;
       return;
     }
-    // Wiped a second time before the first was done: carry on with what shows.
-    _old ??= was.child;
+    // Still wiping: the newest words are written when the board is clean.
+    if (_wipe.isAnimating) return;
+    _old = was.child;
     _write.value = 0;
     Buzz.tap(context);
     _wipe.forward(from: 0).whenCompleteOrCancel(() {
@@ -137,35 +139,24 @@ class _ChalkBoardState extends State<ChalkBoard> with TickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => ChalkGrain(
-        board: widget.board,
-        child: AnimatedBuilder(
-          animation: Listenable.merge([_wipe, _write]),
-          builder: (context, _) {
-            final old = _old;
-            final x = Curves.easeInOutCubic.transform(_wipe.value);
-            return Stack(clipBehavior: Clip.none, children: [
-              if (old != null) ExcludeSemantics(child: ClipRect(clipper: _RightOf(x), child: old)),
-              old != null
-                  ? Opacity(opacity: 0, child: widget.child)
-                  : ClipPath(clipper: _write.value == 1 ? null : _Written(Curves.easeInOutSine.transform(_write.value), widget.lines), child: widget.child),
-              if (old != null) Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _DusterPainter(x)))),
-            ]);
-          },
-        ),
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: Listenable.merge([_wipe, _write]),
+        builder: (context, _) {
+          final old = _old, t = _wipe.value;
+          return Stack(clipBehavior: Clip.none, children: [
+            ChalkGrain(
+              board: widget.board,
+              child: Stack(clipBehavior: Clip.none, children: [
+                if (old != null) ExcludeSemantics(child: ClipPath(clipper: _NotWiped(t), child: old)),
+                old != null
+                    ? Opacity(opacity: 0, child: widget.child)
+                    : ClipPath(clipper: _write.value == 1 ? null : _Written(Curves.easeInOutSine.transform(_write.value), widget.lines), child: widget.child),
+              ]),
+            ),
+            if (old != null) Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _DusterPainter(t)))),
+          ]);
+        },
       );
-}
-
-/// Shows only what the duster has not reached.
-class _RightOf extends CustomClipper<Rect> {
-  _RightOf(this.t);
-  final double t;
-
-  @override
-  Rect getClip(Size size) => Rect.fromLTRB(_DusterPainter.at(size, t), -20, size.width + 80, size.height + 20);
-
-  @override
-  bool shouldReclip(_RightOf old) => old.t != t;
 }
 
 /// Lines appear one after another, each from the left.
@@ -189,33 +180,106 @@ class _Written extends CustomClipper<Path> {
   bool shouldReclip(_Written old) => old.t != t || old.lines != lines;
 }
 
-/// A felt duster held upright, and the pale trail it leaves.
+/// Where the duster is at [t] of its way: up from the ledge at the right end of
+/// the board, there and back in one round stroke, and down again.
+class _Stroke {
+  _Stroke(Size size, this.t) {
+    double between(double a, double b, double x) => Curves.easeInOut.transform(((x - a) / (b - a)).clamp(0, 1));
+    u = ((t - .1) / .8).clamp(0, 1);
+    held = between(0, .13, t) * (1 - between(.88, 1, t));
+    final right = size.width - 20;
+    x = right + (12 - right) * (1 - math.cos(u * math.pi * 2)) / 2;
+    final y = size.height * (.22 + .54 * between(.38, .62, u));
+    at = Offset.lerp(Offset(right, size.height + 2), Offset(x, y), held)!;
+  }
+
+  final double t;
+
+  /// Along the round stroke, from 0 to 1.
+  late final double u;
+
+  /// 1 on the board, 0 on the ledge.
+  late final double held;
+  late final double x;
+  late final Offset at;
+
+  /// The edge that wipes runs ahead of the hand.
+  static const _reach = 26.0;
+
+  /// The parts of the board that are clean already: the upper half from the
+  /// right, then the lower half from the left.
+  List<Rect> clean(Size size) {
+    final mid = size.height * .49, r = size.width + 90;
+    if (u <= 0) return const [];
+    return u < .5
+        ? [Rect.fromLTRB(x - _reach, -20, r, mid)]
+        : [Rect.fromLTRB(-20, -20, r, mid), Rect.fromLTRB(-20, mid, u >= 1 ? r : x + _reach, size.height + 20)];
+  }
+}
+
+class _NotWiped extends CustomClipper<Path> {
+  _NotWiped(this.t);
+  final double t;
+
+  @override
+  Path getClip(Size size) {
+    final path = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Rect.fromLTRB(-20, -20, size.width + 90, size.height + 20));
+    for (final r in _Stroke(size, t).clean(size)) {
+      path.addRect(r);
+    }
+    return path;
+  }
+
+  @override
+  bool shouldReclip(_NotWiped old) => old.t != t;
+}
+
+/// A felt duster with a wooden back, the pale streaks it leaves, and the chalk
+/// that falls from it.
 class _DusterPainter extends CustomPainter {
   _DusterPainter(this.t);
   final double t;
 
-  static double at(Size size, double t) => -46 + (size.width + 130) * t;
-
   @override
   void paint(Canvas canvas, Size size) {
-    final x = at(size, t);
-    final h = size.height + 18;
-    final trail = Paint()..color = HallPalette.chalk.withValues(alpha: .07 * (1 - t * .5));
-    for (var i = 0; i < 6; i++) {
-      final y = -9 + h * i / 6;
-      final from = -30 + (i * 37 % 60) * 1.0;
-      canvas.drawRRect(RRect.fromLTRBR(from, y, math.max(from, x), y + h / 6 - (i.isEven ? 1.5 : 4), const Radius.circular(6)), trail);
+    final s = _Stroke(size, t);
+    final p = Paint();
+    final fade = ((1 - t) / .3).clamp(0.0, 1.0);
+    for (final r in s.clean(size)) {
+      final band = Rect.fromLTRB(math.max(-6, r.left), math.max(-4, r.top), math.min(size.width, r.right), math.min(size.height + 4, r.bottom));
+      if (band.width < 1) continue;
+      p.color = HallPalette.chalk.withValues(alpha: .07 * fade);
+      for (var i = 0; i < 3; i++) {
+        final h = band.height / 3;
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(band.left, band.top + h * i, band.width, h - (i.isEven ? 1.5 : 4)), const Radius.circular(6)), p);
+      }
     }
+    for (var i = 0; i < 12; i++) {
+      final born = .14 + i * .062, age = t - born;
+      if (age <= 0 || age > .24) continue;
+      final from = _Stroke(size, born).at;
+      p.color = HallPalette.chalk.withValues(alpha: .55 * (1 - age / .24));
+      canvas.drawCircle(from + Offset((i * 37 % 40) - 20, 14 + age * 40 + age * age * 700), 1 + i % 3 * .4, p);
+    }
+
+    // Seen from the side on the ledge, from the back on the board.
+    final k = s.held;
+    const w = 58.0;
+    final h = 20 + 16 * k;
     canvas
       ..save()
-      ..translate(x, size.height / 2 + math.sin(t * math.pi * 3) * 5)
-      ..rotate(.07 + math.sin(t * math.pi * 3) * .05);
-    final p = Paint();
+      ..translate(s.at.dx, s.at.dy)
+      ..rotate(-math.sin(s.u * math.pi * 2) * .16 * k);
+    Color seen(Color c) => c.withValues(alpha: math.min(t / .06, (1 - t) / .07).clamp(0, 1));
+    final felt = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: w, height: h), const Radius.circular(6));
+    final wood = RRect.fromLTRBR(-w / 2 + 3 * k, -h / 2 + 3 * k, w / 2 - 3 * k, h / 2 - 9 + 5 * k, const Radius.circular(5));
     canvas
-      ..drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: const Offset(4, 6), width: 42, height: h), const Radius.circular(8)), p..color = Colors.black.withValues(alpha: .2))
-      ..drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: 42, height: h), const Radius.circular(8)), p..color = const Color(0xFF7A6FB5))
-      ..drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: 28, height: h - 10), const Radius.circular(6)), p..color = const Color(0xFFE2A667))
-      ..drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: const Offset(-6, 0), width: 5, height: h - 26), const Radius.circular(3)), p..color = const Color(0xFFF6C88F))
+      ..drawRRect(felt.shift(Offset(2 * k, 5 * k)), p..color = Colors.black.withValues(alpha: .2 * k))
+      ..drawRRect(felt, p..color = seen(const Color(0xFF7A6FB5)))
+      ..drawRRect(wood, p..color = seen(const Color(0xFFE2A667)))
+      ..drawRRect(RRect.fromLTRBR(wood.left + 6, wood.top + 3, wood.right - 6, wood.top + 6.5, const Radius.circular(2)), p..color = seen(const Color(0xFFF6C88F)))
       ..restore();
   }
 

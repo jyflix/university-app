@@ -42,20 +42,31 @@ class PlanSheet {
   PlanCamera close(Building b) => PlanCamera(walks.at(b.place) + Offset(0, b.size.height * .06), math.min(area.width * .66 / (b.size.width * k), area.height * .56 / (b.size.height * k)));
 
   Offset toScreen(Offset p, PlanCamera c) => area.center + (p - c.middle) * k * c.zoom;
+
+  /// The foot of the [i]th of [n] pins on the roof of [b], three to a row.
+  Offset roof(Building b, int i, int n, PlanCamera c) => toScreen(walks.at(b.place) - Offset(0, b.size.height / 2), c) + Offset((i % 3 - (math.min(3, n) - 1) / 2) * (k < .8 ? 27 : 33), -4 - (i ~/ 3) * 30);
 }
 
 /// Everything on the drawing that can be worked out once: the lines, ready to
 /// be drawn bit by bit, and the lettering.
 class PlanArt {
-  PlanArt(this.sheet, this.ink, {required String date, required String count, required Set<String> busy}) {
+  /// [pins] counts the jobs at every building.
+  PlanArt(this.sheet, this.ink, {required String date, required String count, required Map<String, int> pins}) {
     for (final p in University.places) {
       final b = Building.of(p);
       buildings[p.id] = b;
       _walls[p.id] = b.walls.computeMetrics().toList();
       _inside[p.id] = b.inside.computeMetrics().toList();
       // A small sheet has room for the names that matter today.
-      if (sheet.k > .75 || busy.contains(p.id)) _names[p.id] = _word(p.name.split(' ').first, 11.5, ink.line, 600);
+      if (sheet.k > .75 || pins.containsKey(p.id)) _names[p.id] = _word(_short[p.id] ?? p.name.split(' ').first, 11.5, ink.line, 600);
     }
+    final taken = [
+      for (final MapEntry(key: id, value: n) in pins.entries)
+        if (buildings[id] case final b?)
+          for (var i = 0; i < n; i++)
+            if (sheet.roof(b, i, n, sheet.whole) case final foot) Rect.fromLTRB(foot.dx - 15, foot.dy - 36, foot.dx + 15, foot.dy + 3),
+    ];
+    _names.forEach((id, name) => _aside[id] = _place(buildings[id]!, name, taken));
     _paved = sheet.walks.paved;
     _title = [_word('Campus plan', 12.5, ink.line, 720), _word(date, 11.5, ink.soft, 560), _word(count, 12.5, ink.line, 720)];
     _north = _word('N', 12, ink.line, 720);
@@ -67,9 +78,29 @@ class PlanArt {
   final _walls = <String, List<ui.PathMetric>>{};
   final _inside = <String, List<ui.PathMetric>>{};
   final _names = <String, TextPainter>{};
+
+  /// How far a name is moved to the side, so that no pin stands on it.
+  final _aside = <String, double>{};
   late final Path _paved;
   late final List<TextPainter> _title;
   late final TextPainter _north, _long;
+
+  /// What everybody calls a place whose first word is not enough.
+  static const _short = {'gate': 'Gate', 'admin': 'Clock Tower', 'bus': 'Bus Bay'};
+
+  /// Names are lettered a little smaller on a small sheet.
+  double get _lettering => math.min(1.15, .7 + sheet.k * .3);
+
+  /// Under the middle of the building, or as far to a side as a pin asks for.
+  double _place(Building b, TextPainter name, List<Rect> taken) {
+    final at = sheet.toScreen(sheet.walks.at(b.place) + Offset(0, b.size.height / 2 + 1), sheet.whole), s = _lettering;
+    final most = math.max(0.0, (b.size.width * sheet.k - name.width * s) / 2) + 12;
+    for (final aside in [0.0, -most * .5, most * .5, -most, most]) {
+      final box = Rect.fromLTWH(at.dx + aside - name.width * s / 2, at.dy + 2, name.width * s, name.height * s);
+      if (!taken.any(box.overlaps)) return aside;
+    }
+    return 0;
+  }
 
   static TextPainter _word(String text, double size, Color color, double weight) => TextPainter(
         text: TextSpan(text: text, style: T.style(size, weight, width: 94, height: 1.1).tint(color)),
@@ -206,7 +237,9 @@ class PlanArt {
           ..save()
           ..translate(turned ? box.right + 5 : 0, turned ? 0 : box.bottom + 5);
         if (turned) canvas.rotate(-math.pi / 2);
-        canvas.scale(s);
+        canvas
+          ..scale(s)
+          ..drawRect(Rect.fromCenter(center: Offset.zero, width: word.width + 8, height: word.height), Paint()..color = ink.paper.withValues(alpha: near));
         word.paint(canvas, Offset(-word.width / 2, -word.height / 2));
         word.dispose();
         canvas.restore();
@@ -270,11 +303,10 @@ class PlanArt {
     if (alpha <= .02) return;
     final b = buildings[id]!;
     final at = sheet.toScreen(sheet.walks.at(b.place) + Offset(0, b.size.height / 2), camera);
-    final s = math.min(1.15, .7 + sheet.k * .3);
     canvas
       ..save()
-      ..translate(at.dx, at.dy + 3)
-      ..scale(s);
+      ..translate(at.dx + _aside[id]!, at.dy + 3)
+      ..scale(_lettering);
     final box = Rect.fromCenter(center: Offset(0, name.height / 2), width: name.width + 5, height: name.height);
     canvas
       ..saveLayer(box, Paint()..color = Colors.white.withValues(alpha: alpha))

@@ -209,7 +209,7 @@ void main() {
 
   testWidgets('expecting a guest and throwing them the pass', (tester) async {
     final t = await open(tester, const AppLink(LinkKind.visitor), calm: false, size: const Size(390, 1500));
-    await tap(tester, 'Expect someone');
+    await tap(tester, 'Expect a visitor');
     await tester.enterText(find.byType(EditableText).first, 'Meera Nair');
     await tester.enterText(find.byType(EditableText).last, '98450 112');
     await settle(tester, const Duration(seconds: 1));
@@ -239,6 +239,68 @@ void main() {
     t.campus.gate.checkOut(v.id);
     await settle(tester, const Duration(seconds: 5));
     expect(find.text('Meera went home'), findsWidgets);
+  });
+
+  testWidgets('late in the evening a guest and the doctor are for tomorrow', (tester) async {
+    void late(Campus c) => c.clock.jumpTo(20.8);
+    var t = await open(tester, const AppLink(LinkKind.visitor), size: const Size(390, 1500), before: late);
+    await tap(tester, 'Expect a visitor');
+    await tester.enterText(find.byType(EditableText).first, 'Meera Nair');
+    await tester.enterText(find.byType(EditableText).last, '98450 11223');
+    await tap(tester, 'Next');
+    await tap(tester, 'Friend');
+    await tap(tester, 'Next');
+    expect(find.text('In half an hour'), findsNothing);
+    await tap(tester, '10:00 am');
+    await tap(tester, 'Next');
+    await tap(tester, 'On foot');
+    await tap(tester, 'Done');
+    await tear(tester, 'Tear off the pass');
+    final v = t.campus.gate.visitorsOf(Cast.student).first;
+    expect(v.expectedAt.difference(dateOnly(t.campus.clock.now)).inHours, 24 + 10);
+
+    await tester.pumpWidget(const SizedBox());
+    t = await open(tester, const AppLink(LinkKind.visit), size: const Size(390, 1500), before: late);
+    await tap(tester, 'See the doctor');
+    await tester.enterText(find.byType(EditableText), 'Sore wrist');
+    await tap(tester, 'Next');
+    await tap(tester, '9:30 am');
+    await tap(tester, 'Done');
+    await tear(tester, 'Tear off and book');
+    final visit = t.campus.health.visits.firstWhere((x) => x.personId == Cast.student && x.reason == 'Sore wrist');
+    expect(visit.at.difference(dateOnly(t.campus.clock.now)).inMinutes, (24 + 9) * 60 + 30);
+    expect(find.text('Come tomorrow'), findsWidgets);
+  });
+
+  testWidgets('a guest who is not let in', (tester) async {
+    late String id;
+    final t = await open(tester, const AppLink(LinkKind.visitor), size: const Size(390, 1500), before: (c) {
+      final v = c.gate.invite(name: 'Meera Nair', phone: '9845011223', purpose: 'Friend', hostId: Cast.student, expectedAt: c.clock.now);
+      c.gate.turnAway(id = v.id);
+    });
+    tester.element(find.byType(Scaffold)).openLink(AppLink(LinkKind.visitor, id));
+    await settle(tester);
+    expect(find.text('Turned away'), findsWidgets);
+    expect(find.textContaining('Today, ${Fmt.time(t.campus.clock.now)}. Ask'), findsOneWidget);
+    expect(find.text('Send the pass'), findsNothing);
+    expect(find.text('Call it off'), findsNothing);
+  });
+
+  testWidgets('a declined leave says why and leads to other days', (tester) async {
+    late String id;
+    final t = await open(tester, const AppLink(LinkKind.leave), role: Role.teacher, size: const Size(390, 1500), before: (c) {
+      final from = dateOnly(c.clock.now).add(const Duration(days: 9));
+      id = c.leave.ask(personId: Cast.teacher, from: from, to: from, reason: 'Moving house').id;
+      c.leave.decide(id, approve: false, reason: 'Exams start that week.');
+    });
+    final left = t.campus.leave.balance(Cast.teacher);
+    tester.element(find.byType(Scaffold)).openLink(AppLink(LinkKind.leave, id));
+    await settle(tester);
+    expect(find.text('Not this time'), findsWidgets);
+    expect(find.textContaining('Exams start that week.'), findsOneWidget);
+    expect(t.campus.leave.balance(Cast.teacher), left);
+    await tap(tester, 'Ask for other days');
+    expect(find.byType(SlipForm), findsOneWidget);
   });
 
   testWidgets('a guardian announces their own visit', (tester) async {

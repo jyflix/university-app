@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../../../../core/core.dart';
 import '../money/gullak_art.dart';
+import '../steam.dart';
 import 'room_look.dart';
 import 'room_tag.dart';
 
@@ -25,10 +26,10 @@ class RoomMotion {
 
 /// The moving parts of the room: fan, steam, curtains, tags, the roommate.
 class RoomLifePainter extends CustomPainter {
-  RoomLifePainter(this.look, this.light, this.inset, this.time, this.motion, this.tags, {required Listenable moved}) : super(repaint: Listenable.merge([time, moved]));
+  RoomLifePainter(this.look, this.light, this.plan, this.time, this.motion, this.tags, {required Listenable moved}) : super(repaint: Listenable.merge([time, moved]));
   final RoomLook look;
   final RoomLight light;
-  final double inset;
+  final RoomPlan plan;
   final ValueNotifier<double> time;
   final RoomMotion motion;
   final TagInk tags;
@@ -37,15 +38,15 @@ class RoomLifePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final p = RoomPlan(size, inset);
+    final p = plan;
     final t = time.value;
     _curtains(canvas, p, t);
     _fairyLights(canvas, p, t);
     _roommate(canvas, p, t);
+    _papers(canvas, p, t);
     _tiffin(canvas, p, t);
     _gullak(canvas, p, t);
     _lamp(canvas, p);
-    if (look.parcels > 0) _parcel(canvas, p);
     _fan(canvas, p, t);
     _tags(canvas, p, t);
   }
@@ -142,11 +143,9 @@ class RoomLifePainter extends CustomPainter {
   /// Along the wall from the bunk to the curtain rail. Only on after dark.
   void _fairyLights(Canvas canvas, RoomPlan p, double t) {
     final u = p.u;
-    final a = Offset(-8, p.upperBed - 62 * u), b = Offset(p.window.left - 15 * u, p.window.top - 7 * u);
-    Offset at(double k) => Offset.lerp(a, b, k)! + Offset(0, math.sin(k * math.pi * 2).abs() * 13 * u);
-    final wire = Path()..moveTo(at(0).dx, at(0).dy);
+    final wire = Path()..moveTo(p.wire(0).dx, p.wire(0).dy);
     for (var i = 1; i <= 24; i++) {
-      wire.lineTo(at(i / 24).dx, at(i / 24).dy);
+      wire.lineTo(p.wire(i / 24).dx, p.wire(i / 24).dy);
     }
     canvas.drawPath(wire, Paint()
       ..style = PaintingStyle.stroke
@@ -156,7 +155,7 @@ class RoomLifePainter extends CustomPainter {
     final glow = Paint();
     final on = ((light.night - .2) / .5).clamp(0.0, 1.0);
     for (var i = 0; i < 11; i++) {
-      final o = at((i + .5) / 11) + Offset(0, 3 * u);
+      final o = p.wire((i + .5) / 11) + Offset(0, 3 * u);
       final beat = .65 + .35 * math.sin(t * 1.7 + i * 2.1);
       if (on > 0) canvas.drawCircle(o, 6 * u + 1, glow..color = colors[i % 4].withValues(alpha: .28 * on * beat));
       canvas.drawCircle(o, 1.9 * u + .3, glow..color = Color.lerp(light.on(colors[i % 4]), colors[i % 4], on)!);
@@ -191,17 +190,17 @@ class RoomLifePainter extends CustomPainter {
               ..close(),
             Paint()..color = const Color(0xFF4F7FD0));
     } else {
-      // Sitting up with a book.
-      final nod = math.sin(t * .6) * .8 * u;
+      // Sitting up with a book, the pillow behind the back.
+      final nod = math.sin(t * .6) * .8 * u, seat = x - 45 * u;
       canvas
         ..save()
-        ..translate(x * .5, p.upperBed - 47 * u + nod - wobble.abs() * 5)
+        ..translate(seat, p.upperBed - 47 * u + nod - wobble.abs() * 5)
         ..rotate(wobble * .08)
         ..scale(.54 * u);
       canvas.translate(-50, 0);
       paintFace(canvas, who.face, lids: .35, fine: u > .7);
       canvas.restore();
-      final c = Offset(x * .5, p.upperBed + 1 * u + nod * .5);
+      final c = Offset(seat, p.upperBed + 1 * u + nod * .5);
       canvas
         ..drawPath(
             Path()
@@ -392,34 +391,38 @@ class RoomLifePainter extends CustomPainter {
       ..restore();
   }
 
-  void _parcel(Canvas canvas, RoomPlan p) {
-    final u = p.u;
-    canvas
-      ..save()
-      ..translate(p.parcel.dx, p.parcel.dy)
-      ..rotate(motion.wobble(RoomThing.parcel) * .14);
-    for (var i = math.min(look.parcels, 2) - 1; i >= 0; i--) {
-      final w = (i == 0 ? 46 : 34) * u, h = (i == 0 ? 31 : 20) * u;
-      final r = Rect.fromLTWH(-w / 2 + i * 8 * u, -h - i * 30 * u, w, h);
-      canvas
-        ..drawRRect(RRect.fromRectAndRadius(r, Radius.circular(2 * u)), Paint()..color = light.on(const Color(0xFFCE9A5E), .15))
-        ..drawRect(Rect.fromLTRB(r.right - w * .28, r.top, r.right, r.bottom), Paint()..color = light.on(const Color(0xFFAF7B43), .15))
-        ..drawRect(Rect.fromLTWH(r.left + w * .3, r.top, 6 * u, h), Paint()..color = light.on(const Color(0xFFF0D3A0), .15))
-        ..drawRect(Rect.fromLTWH(r.left + 3 * u, r.bottom - 8 * u, 8 * u, 5 * u), Paint()..color = light.on(Paper.lilac.day, .2));
-    }
-    canvas.restore();
-  }
-
   /// Paper stays readable in the dark, only a little dimmer.
   Color _paper(Paper p) => Color.lerp(p.day, light.on(p.day, .5), .3)!;
 
+  TextPainter? _words(RoomThing thing) => look.tags[thing] == null ? null : tags.of(look.tags[thing]!, plan.u < .8 ? 12 : 12.5);
+
+  /// The bills beside the bed and the parcels by the door say themselves what
+  /// there is to say.
+  void _papers(Canvas canvas, RoomPlan p, double t) {
+    final due = _words(RoomThing.bill), to = _words(RoomThing.parcel);
+    if (look.bills > 0 && due != null) {
+      canvas
+        ..save()
+        ..translate(p.pin.dx, p.pin.dy);
+      paintBills(canvas, look.bills, due, p.u, paper: _paper(Paper.sky), tone: light.on, sway: math.sin(t * 1.3) * (look.fanAiling ? .012 : .026) + motion.wobble(RoomThing.bill) * .3);
+      canvas.restore();
+    }
+    if (look.parcels > 0 && to != null) {
+      canvas
+        ..save()
+        ..translate(p.parcel.dx, p.parcel.dy)
+        ..rotate(motion.wobble(RoomThing.parcel) * .14);
+      paintParcels(canvas, look.parcels, to, p.u, label: _paper(Paper.lilac), tone: light.on);
+      canvas.restore();
+    }
+  }
+
   void _tags(Canvas canvas, RoomPlan p, double t) {
     final u = p.u;
-    final size = u < .8 ? 12.0 : 12.5;
     void tag(RoomThing thing, Offset hook, Paper paper, {double string = 7, double side = .22, double phase = 0}) {
-      final text = look.tags[thing];
-      if (text == null) return;
-      paintTag(canvas, hook, tags.of(text, size), _paper(paper), string: string, side: side, angle: math.sin(t * 1.6 + phase) * .05 + motion.wobble(thing) * .35, thread: light.on(_cream, .6));
+      final words = _words(thing);
+      if (words == null) return;
+      paintTag(canvas, hook, words, _paper(paper), string: string, side: side, angle: math.sin(t * 1.6 + phase) * .05 + motion.wobble(thing) * .35, thread: light.on(_cream, .6));
     }
 
     tag(RoomThing.fan, p.fan + const Offset(0, 9), Paper.buff, string: 11, side: .12);
@@ -427,30 +430,11 @@ class RoomLifePainter extends CustomPainter {
     tag(RoomThing.gullak, p.gullak + Offset(0, -9 * u), Paper.white, string: 9 * u, side: .5, phase: 1);
     tag(RoomThing.tiffin, p.tiffin + Offset(2 * u, -8 * u), Paper.pink, string: 8 * u, side: .4, phase: 2);
     tag(RoomThing.books, Offset(p.shelf.right - 37 * u - 4, p.shelf.bottom - 2), Paper.mint, string: 5, side: .4, phase: 3);
-    tag(RoomThing.bill, Offset(p.bill.right - 6 * u, p.bill.bottom - 12 * u), Paper.sky, string: 5, side: .2, phase: 4);
-    tag(RoomThing.parcel, p.parcel + Offset(-3 * u, -9 * u), Paper.lilac, string: 6 * u, side: .5, phase: 5);
-    tag(RoomThing.roommate, Offset(9 * u, p.upperBed - 2 * u), Paper.white, string: 3, side: .06, phase: 6);
+    // On the string of lights, over the head of the bed.
+    final name = _words(RoomThing.roommate);
+    if (name != null) tag(RoomThing.roommate, p.wire((name.width / 2 + 20) / (p.wire(1).dx + 8)), Paper.white, string: 4, side: .5, phase: 6);
   }
 
   @override
-  bool shouldRepaint(RoomLifePainter old) => old.look != look || old.light != light || old.inset != inset;
-}
-
-/// Three curls of steam rising from [at]. [s] is their size.
-void paintSteam(Canvas canvas, Offset at, double t, double s, Color color) {
-  final line = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeCap = StrokeCap.round;
-  for (var i = 0; i < 3; i++) {
-    final life = (t * .42 + i / 3) % 1;
-    final x = at.dx + (i - 1) * 7 * s, y = at.dy - life * 20 * s;
-    final bend = math.sin(t * 1.7 + i * 2) * 3.4 * s;
-    canvas.drawPath(
-        Path()
-          ..moveTo(x, y)
-          ..cubicTo(x + 4 * s + bend, y - 5 * s, x - 4 * s + bend, y - 10 * s, x + bend, y - 16 * s),
-        line
-          ..strokeWidth = (3.2 - life * 1.4) * s
-          ..color = color.withValues(alpha: .62 * math.sin(life * math.pi)));
-  }
+  bool shouldRepaint(RoomLifePainter old) => old.look != look || old.light != light || old.plan != plan;
 }

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
+import '../arrives.dart';
 import '../course_look.dart';
 
 /// Six days of classes on a loom. Time runs down, and a red thread marks now.
@@ -14,9 +15,8 @@ class Weave extends StatefulWidget {
   State<Weave> createState() => _WeaveState();
 }
 
-class _WeaveState extends State<Weave> with SingleTickerProviderStateMixin {
+class _WeaveState extends State<Weave> with SingleTickerProviderStateMixin, Arrives {
   late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1250));
-  bool _begun = false;
 
   static const _from = 9 * 60 - 18, _to = 16 * 60 + 10, _perMinute = 1.26;
   static const _rail = 36.0, _head = 50.0, _gap = 5.0;
@@ -24,12 +24,7 @@ class _WeaveState extends State<Weave> with SingleTickerProviderStateMixin {
   static double _y(num minutes) => _head + (minutes - _from) * _perMinute;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_begun) return;
-    _begun = true;
-    context.calm ? _c.value = 1 : _c.forward();
-  }
+  void arrived() => context.calm ? _c.value = 1 : _c.forward();
 
   @override
   void dispose() {
@@ -146,7 +141,7 @@ class _Band extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   if (changed && !c.cancelled) Icon(Icons.edit_calendar_rounded, size: 14, color: ink),
-                  Text(c.course.nick, style: T.tiny.size(13).weight(700).width(86).tint(ink).copyWith(decoration: c.cancelled ? TextDecoration.lineThrough : null)),
+                  Text(c.course.nick, style: T.tiny.size(13).weight(700).width(86).tint(ink)),
                   Text(c.cancelled ? 'off' : c.room.split(' ').last, style: T.tiny.weight(560).width(86).tint(ink)),
                 ]),
               ),

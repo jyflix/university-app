@@ -70,7 +70,7 @@ class _ClassTabState extends State<ClassTab> {
             AttendanceSwarm(people: people, rate: rate),
             const SizedBox(height: 16),
             ToolTiles(section: section),
-            const SectionHead('The class over twelve weeks'),
+            const SectionHead('Week by week'),
             TrendLine(
               values: [for (final w in weeks) w * 100],
               labels: [for (var i = 0; i < 12; i++) Fmt.dayMonth(now.subtract(Duration(days: 7 * (11 - i))))],
@@ -90,9 +90,9 @@ class _ClassTabState extends State<ClassTab> {
   }
 
   static String _headline(int low, int all) => switch (low) {
-        0 => 'All $all are above the line',
-        1 => 'One person is below the line',
-        _ => '$low of $all are below the line',
+        0 => 'All $all are above 75%',
+        1 => 'One person is below 75%',
+        _ => '$low of $all are below 75%',
       };
 }
 

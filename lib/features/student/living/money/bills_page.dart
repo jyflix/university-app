@@ -25,7 +25,7 @@ class BillsPage extends StatelessWidget {
             child: _Pinned(
               turn: i.isEven ? -.007 : .009,
               child: Press(
-                onTap: () => context.push(BillPage(bill.id)),
+                onTap: () => context.openLink(AppLink(LinkKind.invoice, bill.id)),
                 give: .98,
                 child: SlipHero(id: '${LinkKind.invoice}-${bill.id}', child: _DueSlip(bill, now)),
               ),
@@ -35,7 +35,7 @@ class BillsPage extends StatelessWidget {
         for (final bill in settled)
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
-            child: Press(onTap: () => context.push(BillPage(bill.id)), give: .98, child: SlipHero(id: '${LinkKind.invoice}-${bill.id}', child: _PaidSlip(bill, now))),
+            child: Press(onTap: () => context.openLink(AppLink(LinkKind.invoice, bill.id)), give: .98, child: SlipHero(id: '${LinkKind.invoice}-${bill.id}', child: _PaidSlip(bill, now))),
           ),
       ],
     );

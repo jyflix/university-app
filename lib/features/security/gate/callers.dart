@@ -39,6 +39,7 @@ class Caller {
 
   /// On the way out. Everybody else is on the way in.
   final bool out;
+  bool get guest => link.kind == LinkKind.visitor;
   final DateTime due;
   final Paper paper;
   final AppLink link;

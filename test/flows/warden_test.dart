@@ -91,6 +91,19 @@ void main() {
       await settle(tester);
       expect(find.text('Gautam Siddiqui'), findsOneWidget);
       expect(find.text('Tara Bose'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await settle(tester);
+      await tester.tap(find.text('Show everyone'));
+      await settle(tester);
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+      expect(find.text('Tara Bose'), findsOneWidget);
+    });
+
+    testWidgets('a room is found from the picture without hitting its window', (tester) async {
+      await open(tester, const HousePage());
+      await tester.tap(find.bySemanticsLabel('Find a room or a name'));
+      await settle(tester);
+      expect(find.byType(ResidentsPage), findsOneWidget);
     });
 
     testWidgets('a word to the house reaches students and guardians', (tester) async {
@@ -207,6 +220,18 @@ void main() {
       final card = tester.getTopLeft(find.byType(JobDeck)) + const Offset(120, 60);
       await carry(tester, card, card + const Offset(20, 40));
       expect(c.jobs.withStatus(JobStatus.raised), hasLength(2));
+    });
+
+    testWidgets('the house comes first, the other buildings stand apart', (tester) async {
+      final c = await open(tester, const RepairsPage(), size: const Size(390, 2400));
+      final library = tester.getTopLeft(find.text('Reading lamp out')).dy;
+      expect(library, greaterThan(tester.getTopLeft(find.text('Elsewhere on campus')).dy));
+      expect(tester.getTopLeft(find.text('Fan makes a grinding noise')).dy, lessThan(tester.getTopLeft(find.text('The crew')).dy));
+      // A new card from another building is still one to give out, after the ones of the house.
+      final far = c.jobs.raise(kind: JobKind.furniture, title: 'Loose rail', detail: 'By the steps.', place: 'Banyan Block', placeId: 'banyan', by: Cast.teacher);
+      await settle(tester);
+      expect(find.text('3 new cards'), findsWidgets);
+      expect(tester.widget<JobDeck>(find.byType(JobDeck)).jobs.last.id, far.id);
     });
 
     testWidgets('one card: urgent, to Imran, then to somebody else', (tester) async {

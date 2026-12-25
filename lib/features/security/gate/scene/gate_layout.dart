@@ -49,14 +49,15 @@ class GateLayout {
   double x(double share) => left + gap * share;
 
   /// At the bar, on one side or the other.
-  Spot bar({required bool inside}) => inside ? Spot(Offset(x(.56), floor - 8), person * .95, inside: true) : Spot(Offset(x(.5), floor + 21), person * 1.04);
+  Spot bar({required bool inside}) => inside ? Spot(Offset(x(.56), floor - tall * .045), person * .95, inside: true) : Spot(Offset(x(.5), floor + 21), person * 1.04);
 
-  /// The ones behind, the nearest first.
+  /// The ones behind, the nearest first. Those inside stand so that the arch
+  /// ends above their hair.
   Spot behind(int i, {required bool inside}) => inside
       ? switch (i) {
-          0 => Spot(Offset(x(.22), floor - 20), person * .8, inside: true),
-          1 => Spot(Offset(x(.86), floor - 30), person * .68, inside: true),
-          _ => Spot(Offset(x(.4), floor - 36), person * .6, inside: true),
+          0 => Spot(Offset(x(.22), floor - tall * .11), person * .8, inside: true),
+          1 => Spot(Offset(x(.86), floor - tall * .16), person * .68, inside: true),
+          _ => Spot(Offset(x(.4), floor - tall * .2), person * .6, inside: true),
         }
       : switch (i) {
           0 => Spot(Offset(x(-.06), floor + 26), person),
@@ -86,11 +87,18 @@ class GateLayout {
     return into ? way : way.reversed.toList();
   }
 
+  /// Where a note hangs on the trunk of the banyan.
+  Offset get trunk => Offset(4, floor - tall * .74);
+
   /// Where whoever comes to the gate walks up from.
   Spot from({required bool inside}) => inside ? Spot(Offset(right + w * .1, floor - 36), person * .58, inside: true) : Spot(Offset(-w * .14, floor + 34), person * 1.05);
 
+  /// The leaves hang less deep where the gate is small, so that its name can be
+  /// read.
+  double get leafy => (tall / 140).clamp(.55, 1);
+
   /// Lower edge of the leaves at [x], from 0 to 1 across.
-  double leaves(double x) => clear + 15 + 26 * math.pow((x - .52).abs() * 2, 2.2) + 5 * math.sin(x * 17);
+  double leaves(double x) => clear + (15 + 26 * math.pow((x - .52).abs() * 2, 2.2) + 5 * math.sin(x * 17)) * leafy;
 
   @override
   bool operator ==(Object other) => other is GateLayout && other.size == size && other.clear == clear;

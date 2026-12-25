@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../../core/core.dart';
 import '../kitchen/kitchen_light.dart';
 import 'day_sums.dart';
@@ -76,12 +78,10 @@ class _Thoughts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canteen = context.watch<CanteenStore>();
-    final n = ratingsToday(canteen, context.watchNow());
-    if (n == 0) return const SizedBox.shrink();
+    final marks = marksToday(context.watch<CanteenStore>(), context.watchNow());
+    if (marks.isEmpty) return const SizedBox.shrink();
     final h = context.hues;
-    final mark = canteen.averageRating;
-    final lowest = canteen.orders.fold(5, (low, o) => (o.rating ?? 5) < low ? o.rating! : low);
+    final mark = marks.reduce((a, b) => a + b) / marks.length, lowest = marks.reduce(math.min);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SectionHead('What they thought'),
       Row(children: [
@@ -95,7 +95,7 @@ class _Thoughts extends StatelessWidget {
               Flexible(child: Text('of 5 petals', style: T.label.tint(h.inkSoft))),
             ]),
             const SizedBox(height: 5),
-            Text('${Fmt.plural(n, 'person', 'people')} rated their food today. ${lowest == 5 ? 'Every one gave all five.' : 'The lowest mark was $lowest.'}', style: T.small.size(14.5).tint(h.inkSoft)),
+            Text('${Fmt.plural(marks.length, 'person', 'people')} rated their food today. ${lowest == 5 ? 'Every one gave all five.' : 'The lowest mark was $lowest.'}', style: T.small.size(14.5).tint(h.inkSoft)),
           ]),
         ),
       ]),

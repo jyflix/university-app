@@ -40,7 +40,7 @@ class _ClinicPageState extends State<ClinicPage> {
       height: 440,
       picture: 212,
       ink: ink,
-      headline: SceneTitle(line, above: University.clinic, below: below, ink: ink),
+      headline: SceneTitle(line, above: University.clinic, below: below, ink: ink, oneLine: true),
       scene: (context, clear) => BenchScene(clear: clear, mine: visit != null && _on(visit) ? visit : null, onSit: canSit ? sit : null),
       footer: switch (visit) {
         null || Visit(status: VisitStatus.cancelled) => Builder(builder: (button) => CampusButton('See the doctor', icon: Icons.medical_services_rounded, onTap: () => button.pushPaper(const VisitForm(), paper: Paper.mint))),

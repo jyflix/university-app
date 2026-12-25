@@ -10,11 +10,16 @@ class KitchenLayout {
   final Size size;
   final double clear;
 
+  bool get _low => size.height < 420;
+
+  /// Burners on the stove, and places on the counter, that are always there.
+  int get least => size.width > 460 ? 4 : 3;
+
   /// The lower edge of the hood. The headline is painted on the hood.
-  double get hood => clear + (size.height < 420 ? 17 : 21);
+  double get hood => clear + (_low ? 16 : 21);
 
   /// Where the clips hold on.
-  double get rail => hood + (size.height < 420 ? 16 : 20);
+  double get rail => hood + (_low ? 16 : 20);
   double get _span => size.height - rail;
 
   /// The back edge of the counter in front, and the top of the stove.
@@ -22,10 +27,9 @@ class KitchenLayout {
   double get stove => counter - math.max(25, _span * .14);
   double get panHeight => (_span * .15).clamp(20, 40);
 
-  Size get ticket {
-    final h = (stove - panHeight - rail - 6).clamp(52.0, 100.0);
-    return Size((h * .84).clamp(72, 82), h);
-  }
+  /// Four fit side by side on a phone. They end well above the pans: what cooks
+  /// there wants to be seen, and its steam needs somewhere to go.
+  Size get ticket => Size(((size.width - 52) / 4).clamp(77, 112), (stove - panHeight - rail - (_low ? 12 : 19)).clamp(56, 100));
 
   Size get stub {
     final h = (counter - stove - 5).clamp(20.0, 32.0);
@@ -44,8 +48,12 @@ class KitchenLayout {
   double burner(int i, int n) => size.width / n * (i + .5);
   double panWidth(int n) => math.min(panHeight * 2.4, size.width / n * .8);
 
-  Offset get bell => Offset(size.width - 36, counter + 17);
-  Offset get spike => Offset(size.width - 78, counter + 19);
+  /// The sign at one end of the rail that counts what hangs beyond it.
+  Rect sign({required bool right}) => Rect.fromCenter(center: Offset(right ? size.width - 39 : 39, (hood + rail) / 2 - 1), width: 66, height: 22);
+
+  /// The spike stands in the corner, where its needle crosses no stub.
+  Offset get bell => Offset(size.width - 74, counter + 17);
+  Offset get spike => Offset(size.width - 26, counter + 19);
 
   double place(int i, int n) => 8 + (size.width - 112) / n * (i + .5);
 

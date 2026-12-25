@@ -13,7 +13,9 @@ class VisitForm extends StatefulWidget {
 class _VisitFormState extends State<VisitForm> {
   final _reason = TextEditingController();
   Ache? _ache;
-  bool _tomorrow = false;
+
+  /// Late in the day all times are gone.
+  late bool _tomorrow = _slots(false).isEmpty;
   ({DateTime at, bool now})? _when;
 
   @override
@@ -22,10 +24,10 @@ class _VisitFormState extends State<VisitForm> {
     super.dispose();
   }
 
-  /// Every half hour that is still free on the chosen day.
-  List<DateTime> _slots() {
+  /// Every half hour that is still free on that day.
+  List<DateTime> _slots(bool tomorrow) {
     final now = context.campus.clock.now;
-    final day = dateOnly(now).add(Duration(days: _tomorrow ? 1 : 0));
+    final day = dateOnly(now).add(Duration(days: tomorrow ? 1 : 0));
     final visits = context.campus.health.visits;
     return [
       for (var m = 9 * 60; m < 18 * 60; m += 30)
@@ -40,7 +42,7 @@ class _VisitFormState extends State<VisitForm> {
     final now = campus.clock.now;
     final doctor = campus.people.persona(Role.health);
     final text = _reason.text.trim();
-    final slots = _slots();
+    final slots = _slots(_tomorrow);
     return SlipForm(
       title: 'See the doctor',
       paper: Paper.mint,

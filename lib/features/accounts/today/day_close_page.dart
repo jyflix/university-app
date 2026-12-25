@@ -1,10 +1,11 @@
 import 'dart:async';
 
 import '../../../core/core.dart';
+import 'day_roll.dart';
 import 'till.dart';
 
 /// Closes the day: the till prints everything that came in, Priya signs the
-/// roll and it goes on the spike.
+/// roll and it goes on the spike. Later it shows the signed roll.
 class DayClosePage extends StatefulWidget {
   const DayClosePage({super.key});
 
@@ -14,13 +15,17 @@ class DayClosePage extends StatefulWidget {
 
 class _DayClosePageState extends State<DayClosePage> {
   final _scroll = ScrollController();
-  bool _printed = false;
-  bool _signed = false;
-  bool _stamped = false;
+
+  /// Whether it was closed before this page opened.
+  late final bool _old;
+  late bool _printed, _signed;
+  DateTime? _closed;
 
   @override
   void initState() {
     super.initState();
+    _closed = closedAt(context.campus, context.campus.clock.now);
+    _old = _printed = _signed = _closed != null;
     WidgetsBinding.instance.addPostFrameCallback(_follow);
   }
 
@@ -44,36 +49,58 @@ class _DayClosePageState extends State<DayClosePage> {
     if (_scroll.hasClients) unawaited(_scroll.animateTo(_scroll.position.maxScrollExtent, duration: context.motion(Moves.brisk) + const Duration(milliseconds: 1), curve: Moves.ease));
   }
 
+  void _close() {
+    if (!mounted) return;
+    closeDay(context.campus, context.me);
+    setState(() => _closed = context.campus.clock.now);
+  }
+
   @override
   Widget build(BuildContext context) {
     final now = context.watchNow();
     final finance = context.watch<FinanceStore>();
-    final paid = [for (final i in finance.paid.reversed) if (sameDay(i.paidAt!, now)) i];
+    final closed = _closed;
+    final paid = [for (final i in finance.paid.reversed) if (sameDay(i.paidAt!, now) && (closed == null || !i.paidAt!.isAfter(closed))) i];
     return CampusPage(
-      title: _stamped ? 'The day is closed' : 'Close the day',
+      title: closed == null ? 'Close the day' : 'The day is closed',
       controller: _scroll,
-      footer: _stamped
-          ? CampusButton('Put it on the spike', icon: Icons.push_pin_rounded, onTap: () => Navigator.of(context).pop())
-          : CampusButton(_printed ? 'Sign the roll' : 'Printing', icon: _printed ? Icons.draw_rounded : null, busy: !_printed, onTap: _printed && !_signed ? () => setState(() => _signed = true) : null),
+      footer: _old
+          ? null
+          : closed != null
+              ? CampusButton('Put it on the spike', icon: Icons.push_pin_rounded, onTap: () => Navigator.of(context).pop())
+              : CampusButton(_printed ? 'Sign the roll' : 'Printing', icon: _printed ? Icons.draw_rounded : null, busy: !_printed, onTap: _printed && !_signed ? () => setState(() => _signed = true) : null),
       children: [
         const SizedBox(height: 4),
         TillTop(sum: finance.collectedToday, busy: !_printed),
         Transform.translate(
           offset: const Offset(0, -20),
-          child: PrintOut(
+          child: _Print(
+            old: _old,
             onDone: _done,
             duration: Duration(milliseconds: 1500 + 90 * paid.length.clamp(0, 14)),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(26, 0, 26, 14),
-              child: _Roll(paid: paid, late: finance.overdue, now: now, signed: _signed, stamped: _stamped, onSigned: () {
-                if (mounted) setState(() => _stamped = true);
-              }),
+              child: _Roll(paid: paid, late: finance.overdue, now: closed ?? now, signed: _signed, stamped: closed != null, onSigned: _close),
             ),
           ),
         ),
+        if (closed != null)
+          Appear(child: Text('${context.campus.people.persona(Role.admin).styled} has a copy.', textAlign: TextAlign.center, style: T.body.tint(context.hues.inkSoft))),
       ],
     );
   }
+}
+
+/// Comes out of the till, unless it has done so before.
+class _Print extends StatelessWidget {
+  const _Print({required this.old, required this.duration, required this.onDone, required this.child});
+  final bool old;
+  final Duration duration;
+  final VoidCallback onDone;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => old ? child : PrintOut(duration: duration, onDone: onDone, child: child);
 }
 
 class _Roll extends StatelessWidget {

@@ -56,9 +56,12 @@ class MorningBrief extends StatelessWidget {
     }
     final next = [for (final l in all) if (l.status != LeaveStatus.declined && l.from.isAfter(today)) l]..sort((a, b) => (open(b).length - open(a).length).sign != 0 ? open(b).length - open(a).length : a.from.compareTo(b.from));
     if (next.isEmpty) return _Line('Nobody is on leave today, and nobody asked.', onTap: () => context.openLink(const AppLink(LinkKind.leave)));
-    final l = next.first, gaps = open(l).length;
+    final l = next.first, asks = l.status == LeaveStatus.pending;
+    // Once it is granted, a class without a cover is off.
+    final gaps = open(l).where((s) => asks || s.cancelled).length;
+    final fate = asks ? 'would stand open' : (gaps == 1 ? 'is cancelled' : 'are cancelled');
     final who = c.people.byId(l.personId).styled;
-    return _Line('Nobody is on leave today. **$who** ${l.status == LeaveStatus.pending ? 'asks to be' : 'is'} away ${Fmt.onDay(l.from, now)}${gaps == 0 ? '.' : ', and **${Fmt.plural(gaps, 'class', 'classes')}** would stand open.'}', onTap: () => context.openLink(AppLink(LinkKind.leave, l.id)));
+    return _Line('Nobody is on leave today. **$who** ${asks ? 'asks to be' : 'is'} away ${Fmt.onDay(l.from, now)}${gaps == 0 ? '.' : ', and **${Fmt.plural(gaps, 'class', 'classes')}** $fate.'}', onTap: () => context.openLink(AppLink(LinkKind.leave, l.id)));
   }
 }
 

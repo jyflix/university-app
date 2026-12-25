@@ -106,6 +106,43 @@ void main() {
     });
   }
 
+  for (final (name, look, size, scale) in [('light', Brightness.light, const Size(390, 844), 1.0), ('dark', Brightness.dark, _small, 1.3)]) {
+    testWidgets('states $name', (tester) async {
+      await open(tester, (_) => const BookPage('b4'), look: look, size: size, scale: scale);
+      await tester.tap(find.text('Put somebody in the queue'));
+      await settle(tester);
+      await shoot(tester, 'state_queue_$name');
+      await tester.tap(find.text('Zoya').last);
+      await settle(tester);
+      await down(tester, 420);
+      await shoot(tester, 'state_queued_$name');
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, (_) => const DeskPage(), look: look, size: size, scale: scale, first: (c) {
+        for (final (i, b) in const ['b6', 'b7', 'b9', 'b10', 'b12'].indexed) {
+          c.library.issue(b, 's-${12 + i}')?.dueAt = DateTime(2026, 7, 16 + i);
+        }
+      });
+      final all = find.textContaining(RegExp(r'^Show all \d+$'));
+      for (var i = 0; i < 12 && all.evaluate().isEmpty; i++) {
+        await down(tester, 300);
+      }
+      await Scrollable.ensureVisible(tester.element(all.last), alignment: .8);
+      await settle(tester);
+      await shoot(tester, 'state_due_$name');
+      await tester.tap(all.last);
+      await settle(tester);
+      await shoot(tester, 'state_due_all_$name');
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, (_) => const RoomPage(), look: look, size: size, scale: scale, first: (c) => c.library.seats.clear());
+      await down(tester, 1200);
+      await tester.tap(find.text('Lights out'));
+      await settle(tester, const Duration(seconds: 4));
+      await tester.dragFrom(const Offset(8, 300), const Offset(0, 1500));
+      await settle(tester);
+      await shoot(tester, 'state_room_shut_$name');
+    });
+  }
+
   for (final (name, hours) in [('lend', 10), ('back', 21)]) {
     testWidgets('act $name', (tester) async {
       final c = await open(tester, (_) => const DeskPage(), at: DateTime(2026, 7, 14, hours, 20), first: (c) => name == 'back' ? c.library.holds.clear() : null);

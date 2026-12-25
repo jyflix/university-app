@@ -74,8 +74,9 @@ class _PortraitPainter extends CustomPainter {
       ..clipRect(top)
       ..drawRect(top, Paint()..color = look.field)
       ..save()
-      ..translate(size.width * .69, _split * .66);
-    paintBlossom(canvas, size.width * .5, look.flower, spin: -.03);
+      // As large as it can be below the name of the university.
+      ..translate(size.width * .69, _split * .685);
+    paintBlossom(canvas, size.width * .47, look.flower, spin: -.03);
     canvas
       ..restore()
       ..translate(size.width * .5 - 112, _split - 217)

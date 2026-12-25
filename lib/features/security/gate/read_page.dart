@@ -56,28 +56,28 @@ class _ReadPageState extends State<ReadPage> {
   @override
   Widget build(BuildContext context) => CampusPage(
         title: _scan ? 'Scan a pass' : 'Type a code',
+        // The keys stay under the thumb, on every phone.
+        footer: _scan ? null : Appear(from: const Offset(0, 60), child: Keypad(onDigit: _key, onDelete: _typed.isEmpty ? null : () => setState(() => _typed = _typed.substring(0, _typed.length - 1)))),
         children: [
           ChoiceBar<bool>(options: const {false: 'Type it', true: 'Scan it'}, value: _scan, onChanged: (v) => setState(() => _scan = v)),
           const SizedBox(height: 18),
-          if (_scan)
-            ScanView(callers: _nearby(context), onRead: _open)
-          else ...[
-            DigitBoxes(_typed, key: _digits),
-            const SizedBox(height: 12),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 42),
-              child: Swap(
-                child: Row(key: ValueKey(_miss), children: [
-                  if (_miss != null) ...[Icon(Icons.error_rounded, size: 19, color: context.hues.bad), const SizedBox(width: 7)],
-                  Expanded(child: Text(_miss ?? 'The four digits after GP on an outpass, or after VP on a visitor pass.', style: T.body.tint(_miss == null ? context.hues.inkSoft : context.hues.bad))),
-                ]),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Keypad(onDigit: _key, onDelete: _typed.isEmpty ? null : () => setState(() => _typed = _typed.substring(0, _typed.length - 1))),
-          ],
+          Swap(
+            alignment: Alignment.topCenter,
+            child: KeyedSubtree(key: ValueKey(_scan), child: _scan ? ScanView(callers: _nearby(context), onRead: _open) : _boxes(context)),
+          ),
         ],
       );
+
+  Widget _boxes(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        DigitBoxes(_typed, key: _digits),
+        const SizedBox(height: 12),
+        Swap(
+          child: Row(key: ValueKey(_miss), children: [
+            if (_miss != null) ...[Icon(Icons.error_rounded, size: 19, color: context.hues.bad), const SizedBox(width: 7)],
+            Expanded(child: Text(_miss ?? 'The four digits after GP on an outpass, or after VP on a visitor pass.', style: T.body.tint(_miss == null ? context.hues.inkSoft : context.hues.bad))),
+          ]),
+        ),
+      ]);
 
   /// Whoever could hold a pass up to the camera now, late people included.
   List<Caller> _nearby(BuildContext context) {

@@ -1,11 +1,9 @@
-import 'dart:math' as math;
-import 'dart:ui' show lerpDouble;
-
 import '../../../core/core.dart';
 import 'room_motion.dart';
 import 'room_plan.dart';
+import 'walkers.dart';
 
-/// The patient's chair and whoever is on the way to it.
+/// The patient's chair and whoever is in the room.
 class ChairPainter extends CustomPainter {
   ChairPainter(this.plan, this.light, this.motion, this.time) : super(repaint: Listenable.merge([motion, time]));
   final RoomPlan plan;
@@ -15,11 +13,14 @@ class ChairPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final way = motion.way;
-    final near = way > .86;
-    if (motion.face != null && !near) _person(canvas, size);
+    final inside = [for (final w in [motion.leaver, motion.guest]) if (w != null && w.way >= Walker.door) w];
+    for (final w in inside) {
+      if (w.way <= .86) paintPatient(canvas, plan, w, time.value);
+    }
     _chair(canvas);
-    if (motion.face != null && near) _person(canvas, size);
+    for (final w in inside) {
+      if (w.way > .86) paintPatient(canvas, plan, w, time.value);
+    }
   }
 
   void _chair(Canvas canvas) {
@@ -32,40 +33,6 @@ class ChairPainter extends CustomPainter {
       ..drawRRect(RRect.fromRectAndRadius(back, const Radius.circular(12)), p..color = light.on(const Color(0xFFB26F3E)))
       ..drawRRect(RRect.fromRectAndRadius(back.deflate(5), const Radius.circular(8)), p..color = light.on(const Color(0xFFF08A6B)))
       ..drawRRect(RRect.fromLTRBR(back.left + 9, back.top + 8, back.right - 9, back.top + 12, const Radius.circular(2)), p..color = light.on(const Color(0xFFF9AE93)));
-  }
-
-  void _person(Canvas canvas, Size size) {
-    const door = .4;
-    final way = motion.way, h = plan.person, near = plan.near;
-    final start = Offset(motion.from.dx * size.width, plan.porch), gate = Offset(plan.opening.center.dx, plan.opening.bottom + 4);
-    final feet = plan.seat + Offset(0, near * .267 - near * .12);
-    final Offset at;
-    final double tall;
-    if (way < door) {
-      final k = way / door;
-      at = Offset.lerp(start, gate, k)!;
-      tall = h * (1 + .1 * k);
-    } else {
-      // Coming closer, somebody grows faster and faster.
-      final k = (way - door) / (1 - door);
-      tall = h * 1.1 * math.pow(near / (h * 1.1), k);
-      at = Offset.lerp(gate, feet, (tall - h * 1.1) / (near - h * 1.1))!;
-    }
-    final t = time.value, blink = t % 3.7;
-    final down = Curves.easeInOut.transform(motion.sit);
-    final sitting = motion.sit > 0;
-    canvas.save();
-    if (way < door) canvas.clipRect(Rect.fromLTRB(0, 0, size.width, plan.opening.bottom));
-    paintFigure(
-      canvas,
-      sitting ? at + Offset(math.sin(t * .8) * .8, -near * .267 + lerpDouble(0, near * .12, down)!) : at,
-      tall,
-      motion.face!,
-      step: way < 1 ? way * 11 : 0,
-      sitting: sitting,
-      lids: blink < .16 ? math.sin(blink / .16 * math.pi) : 0,
-    );
-    canvas.restore();
   }
 
   @override

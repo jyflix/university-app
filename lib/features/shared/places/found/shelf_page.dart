@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import '../../../../core/core.dart';
 import 'found_art.dart';
 import 'found_form.dart';
+import 'luggage_tag.dart';
+import 'spider.dart';
 
 /// Lost and found: the wooden shelf behind the counter at Banyan Gate, with
 /// every object on it and a luggage tag on each.
@@ -43,8 +45,9 @@ class _ShelfPageState extends State<ShelfPage> {
               _Shelf(
                 first: r == 0,
                 children: [
+                  if (items.isEmpty && r == 0) const Expanded(child: _Lodger()),
                   for (var i = r * across; i < (r + 1) * across; i++)
-                    Expanded(child: i < items.length ? _Kept(items[i], fresh: items[i].id == _fresh, index: i) : const SizedBox()),
+                    if (items.isNotEmpty || i > 0) Expanded(child: i < items.length ? _Kept(items[i], fresh: items[i].id == _fresh, index: i) : const SizedBox()),
                 ],
               ),
             if (gone > 0)
@@ -96,7 +99,7 @@ class _Kept extends StatelessWidget {
             from: Offset(0, fresh ? -90 : -16),
             turn: fresh ? .04 : 0,
             curve: Moves.bouncy,
-            child: Hero(tag: 'found-${item.id}', child: ThingPicture(item, size: 110)),
+            child: Hero(tag: 'found-${item.id}', child: ThingPicture(item.what, tone: item.tone, size: 110)),
           ),
           _Swinging(
             seed: stableHash(item.id),
@@ -113,6 +116,28 @@ class _Kept extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The only one at home on an empty shelf.
+class _Lodger extends StatelessWidget {
+  const _Lodger();
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Column(children: [
+          const Spider(),
+          _Swinging(
+            seed: 3,
+            child: LuggageTag(
+              child: Column(children: [
+                Text('A spider', style: T.label.weight(660)),
+                const SizedBox(height: 2),
+                Text('lives here', style: T.tiny.tint(Hues.slipInkSoft)),
+              ]),
+            ),
+          ),
+        ]),
+      );
 }
 
 /// Lets a tag swing a little on its string.

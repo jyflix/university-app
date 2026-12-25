@@ -130,7 +130,7 @@ class _PickPageState extends State<PickPage> with SingleTickerProviderStateMixin
             Positioned.fill(
               child: Hall(
                 people: _people,
-                seat: (i) => const Seat(),
+                seat: (i) => Seat(stands: i == _picked),
                 boardBottom: Hall.boardBottomFor(context),
                 hour: context.campus.clock.hour,
                 rows: math.max(4, (_people.length / (width / 54)).ceil()),

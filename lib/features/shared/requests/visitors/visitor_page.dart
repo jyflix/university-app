@@ -38,7 +38,7 @@ class _VisitorPageState extends State<VisitorPage> {
       headline: SceneTitle(line, above: University.mainGate, below: below, ink: ink),
       scene: (context, clear) => GateScene(clear: clear, guests: here, planeKey: _plane, onSend: canSend ? () => _landed(one) : null),
       footer: one == null
-          ? Builder(builder: (button) => CampusButton(me.wardId == null ? 'Expect someone' : 'I am coming to see ${context.campus.people.byId(me.wardId!).first}', icon: Icons.person_add_rounded, onTap: () => button.pushPaper(const VisitorForm(), paper: Paper.lilac)))
+          ? Builder(builder: (button) => CampusButton(me.wardId == null ? 'Expect a visitor' : 'I am coming to see ${context.campus.people.byId(me.wardId!).first}', icon: Icons.person_add_rounded, onTap: () => button.pushPaper(const VisitorForm(), paper: Paper.lilac)))
           : (canSend ? CampusButton('Send the pass', icon: Icons.send_rounded, onTap: () => _plane.currentState?.fly()) : null),
       children: one == null ? _list(context, mine, now) : _pass(context, one, now),
     );
@@ -67,10 +67,10 @@ class _VisitorPageState extends State<VisitorPage> {
   (String, String) _about(Visitor v, Person me, DateTime now) {
     final self = v.isOf(me);
     return switch (v.status) {
-      VisitorStatus.expected when v.expectedAt.isBefore(now) => (self ? 'You are expected' : '${v.short} is due', 'Since ${Fmt.time(v.expectedAt)}.'),
-      VisitorStatus.expected => (self ? 'You are expected' : '${v.short} is coming', '${Fmt.dayTime(v.expectedAt, now)}.${v.sent || self ? '' : ' Throw the pass over.'}'),
+      VisitorStatus.expected when v.expectedAt.isBefore(now) => (self ? 'You are expected' : '${v.short} is due', 'Since ${sameDay(v.expectedAt, now) ? Fmt.time(v.expectedAt) : Fmt.dayTimeIn(v.expectedAt, now)}.'),
+      VisitorStatus.expected => (self ? 'You are expected' : '${v.short} is coming', '${Fmt.dayTime(v.expectedAt, now)}.${v.sent || self ? '' : ' Throw the pass.'}'),
       VisitorStatus.inside => (self ? 'You are inside' : '${v.short} is inside', v.inAt == null || now.difference(v.inAt!).inMinutes < 1 ? 'Just checked in at the gate.' : 'Since ${Fmt.time(v.inAt!)}, ${Fmt.span(now.difference(v.inAt!))}.'),
-      VisitorStatus.left => (self ? 'You went home' : '${v.short} went home', v.outAt == null ? 'Checked out at the gate.' : 'Left ${Fmt.dayTime(v.outAt!, now)}.'),
+      VisitorStatus.left => (self ? 'You went home' : '${v.short} went home', v.outAt == null ? 'Checked out at the gate.' : 'Left ${Fmt.dayTimeIn(v.outAt!, now)}.'),
       VisitorStatus.turnedAway => ('Turned away', 'The gate did not let ${self ? 'you' : v.short} in.'),
     };
   }

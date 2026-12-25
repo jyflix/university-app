@@ -121,7 +121,7 @@ void main() {
     await g.up();
     await tester.tap(find.byIcon(Icons.close_rounded));
     await settle(tester, const Duration(seconds: 1));
-    await tester.tap(find.text('Leave'));
+    await tester.tap(find.text('Stop'));
     await settle(tester, const Duration(seconds: 1));
     expect(find.byType(FocusPage), findsNothing);
     expect(t.campus.grove.trees.length, trees);

@@ -133,7 +133,8 @@ class WindowLight extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (strength <= 0) return;
-    final p = Paint()..color = color.withValues(alpha: .1 * strength);
+    // Thin, or a face in the light looks like one that is not marked yet.
+    final p = Paint()..color = color.withValues(alpha: .055 * strength);
     final reach = size.height - from.top;
     for (final (a, b) in const [(0.0, .46), (.54, 1.0)]) {
       final l = from.left + from.width * a, r = from.left + from.width * b;
@@ -164,8 +165,8 @@ class TeacherDeskPainter extends CustomPainter {
   TeacherDeskPainter(this.palette, {required this.open, this.bare = false});
   final HallPalette palette;
 
-  /// The register lies open while it is being taken.
-  final bool open;
+  /// The register lies open, 1, while it is being taken, and shut, 0, after.
+  final double open;
 
   /// Nothing on it but the register, to keep the front bench readable.
   final bool bare;
@@ -186,23 +187,28 @@ class TeacherDeskPainter extends CustomPainter {
   }
 
   void _register(Canvas canvas, Offset at, Paint p) {
-    final buff = Paper.buff.day;
+    final buff = Paper.buff.day, inside = Color.lerp(buff, const Color(0xFF6B3E30), .35)!;
+    // One half of the book. It reaches [s] of its width away from the spine and
+    // its outer edge is [up] above the desk.
+    Path half(double s, {double up = 0, double rim = 0}) => Path()
+      ..moveTo(0, 1 + rim)
+      ..quadraticBezierTo(s * 20, -5 - up * .6 + rim, s * (42 + rim), -.5 - up + rim)
+      ..lineTo(s * (38 + rim), -11 - up)
+      ..quadraticBezierTo(s * 18, -14 - up * .6, 0, -8)
+      ..close();
+    final turn = math.cos(math.pi * open), up = math.sin(math.pi * open) * 30;
     canvas
       ..save()
-      ..translate(at.dx, at.dy);
-    if (open) {
-      for (final s in const [-1.0, 1.0]) {
-        canvas
-          ..drawPath(Path()..moveTo(0, 4)..lineTo(s * 45, 1.5)..lineTo(s * 41, -9)..lineTo(0, -6)..close(), p..color = Color.lerp(buff, const Color(0xFF6B3E30), .35)!)
-          ..drawPath(Path()..moveTo(0, 1)..quadraticBezierTo(s * 20, -5, s * 42, -.5)..lineTo(s * 38, -11)..quadraticBezierTo(s * 18, -14, 0, -8)..close(), p..color = s < 0 ? const Color(0xFFFFFDF4) : const Color(0xFFF1E9D6));
-      }
-    } else {
-      canvas
-        ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-36, -6, 72, 9), const Radius.circular(2)), p..color = const Color(0xFFFFFDF4))
-        ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-38, -9, 76, 5), const Radius.circular(2)), p..color = buff)
-        ..drawRect(const Rect.fromLTWH(-38, -9, 8, 13), p..color = const Color(0xFFB3382B));
-    }
-    canvas.restore();
+      ..translate(at.dx - 21 * (1 - open), at.dy)
+      ..drawPath(half(1, rim: 3), p..color = inside)
+      ..drawPath(half(1), p..color = const Color(0xFFF1E9D6))
+      // The cover, with the first page on its inside.
+      ..translate(0, -4 * (1 - open))
+      ..drawPath(half(turn, up: up, rim: 3), p..color = turn > 0 ? buff : inside);
+    if (turn < 0) canvas.drawPath(half(turn, up: up), p..color = const Color(0xFFFFFDF4));
+    canvas
+      ..drawPath(Path()..addPolygon([const Offset(-2.5, 4), const Offset(3.5, 3.5), const Offset(3, -9), const Offset(-2, -8.5)], true), p..color = const Color(0xFFB3382B))
+      ..restore();
   }
 
   void _chai(Canvas canvas, Offset at, Paint p) {

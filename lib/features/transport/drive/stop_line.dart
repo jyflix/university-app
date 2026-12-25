@@ -34,7 +34,8 @@ class StopLine extends StatelessWidget {
         child: child,
       ),
       child: Column(children: [
-        for (final (i, s) in route.stops.indexed) _Stop(s, height: row, at: start.add(Duration(minutes: s.minute + trip.delay)), late: trip.delay > 0, over: trip.status == TripStatus.finished || running && i <= trip.leg, next: running && i == trip.leg + 1),
+        // It was not late yet when it left.
+        for (final (i, s) in route.stops.indexed) _Stop(s, height: row, at: start.add(Duration(minutes: i == 0 ? 0 : s.minute + trip.delay)), late: trip.delay > 0, over: trip.status == TripStatus.finished || running && i <= trip.leg, next: running && i == trip.leg + 1),
       ]),
     );
   }
@@ -58,7 +59,7 @@ class _Stop extends StatelessWidget {
         height: height,
         child: Row(children: [
           const SizedBox(width: 58),
-          Expanded(child: Text(stop.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.title.size(next ? 24 : 21).weight(next ? 760 : 600).tint(ink))),
+          Expanded(child: Text(stop.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.title.size(next ? 24 : 21).weight(next ? 760 : 600).copyWith(height: 1.1).tint(ink))),
           const SizedBox(width: 10),
           MediaQuery.withClampedTextScaling(maxScaleFactor: 1.2, child: Text(Fmt.timeShort(at), style: T.figure.size(next ? 28 : 24).tint(over ? h.inkFaint : (late ? h.warn : h.ink)))),
         ]),

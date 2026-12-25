@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 import '../../../core/core.dart';
 import '../kite/ward_day.dart';
 
@@ -167,5 +169,5 @@ class _ChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ChartPainter old) => old.t != t || old.on != on || old.rates.length != rates.length || old.hues != hues;
+  bool shouldRepaint(_ChartPainter old) => old.t != t || old.on != on || !listEquals(old.rates, rates) || old.hues != hues;
 }

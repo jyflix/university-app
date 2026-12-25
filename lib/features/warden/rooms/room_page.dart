@@ -17,7 +17,7 @@ class RoomPage extends StatefulWidget {
         transitionDuration: const Duration(milliseconds: 260),
         reverseTransitionDuration: const Duration(milliseconds: 300),
         pageBuilder: (_, _, _) => RoomPage(no),
-        transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
+        transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a.drive(CurveTween(curve: Curves.easeOut)), child: child),
       );
 
   @override
@@ -113,7 +113,7 @@ class _Resident extends StatelessWidget {
               child: at == Presence.campus
                   ? Padding(
                       padding: const EdgeInsets.only(top: 8, bottom: 6),
-                      child: CampusButton('${p.first} is in the room', small: true, wide: false, tone: Tone.quiet, icon: Icons.meeting_room_rounded, onTap: () {
+                      child: CampusButton('Mark ${p.first} as in', small: true, wide: false, tone: Tone.quiet, icon: Icons.meeting_room_rounded, onTap: () {
                         Buzz.tap(context);
                         c.hostel.setPresence(p.id, Presence.room);
                       }),

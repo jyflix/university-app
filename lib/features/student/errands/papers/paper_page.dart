@@ -43,9 +43,9 @@ class PaperPage extends StatelessWidget {
         const SizedBox(height: 20),
         if (r.status == PaperStatus.asked) ...[Handoff(to: Role.admin, doing: 'to seal it', link: AppLink(LinkKind.paper, r.id)), const SizedBox(height: 14)],
         if (refused) ...[
-          Text('Put that right and ask again, or visit the Clock Tower office to talk about it.', style: T.body.tint(h.inkSoft)),
+          Text('You can ask again, or talk about it at the Clock Tower office.', style: T.body.tint(h.inkSoft)),
           const SizedBox(height: 16),
-          Builder(builder: (button) => CampusButton('Ask again', icon: Icons.edit_rounded, onTap: () => button.pushPaper(PaperForm(r.kind), paper: Paper.white))),
+          Builder(builder: (button) => CampusButton('Ask again', icon: Icons.edit_rounded, onTap: () => button.pushPaper(PaperForm(r.kind, like: r), paper: Paper.white))),
           const SizedBox(height: 14),
         ],
         if (r.kind != PaperKind.nameChange) Fact(r.kind == PaperKind.idCard ? 'Old card' : 'For', r.why),

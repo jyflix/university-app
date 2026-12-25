@@ -93,7 +93,8 @@ class _Phone extends StatelessWidget {
         width: tall * .62,
         height: tall,
         padding: const EdgeInsets.all(6),
-        decoration: ShapeDecoration(color: const Color(0xFF17131F), shape: Corners.soft(24)),
+        // On a dark page a black phone would have no edge.
+        decoration: ShapeDecoration(color: context.hues.dark ? const Color(0xFF514A66) : const Color(0xFF17131F), shape: Corners.soft(24)),
         child: Container(
           decoration: ShapeDecoration(color: message == null ? const Color(0xFF8E1F18) : const Color(0xFFC4281C), shape: Corners.soft(19)),
           padding: const EdgeInsets.fromLTRB(12, 13, 10, 11),

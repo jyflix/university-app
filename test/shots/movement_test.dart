@@ -217,9 +217,12 @@ void main() {
     });
     testWidgets('more rain', (tester) async {
       await _show(tester, Role.transport, const TripView(_r), _at('noon', 14, 0), before: _driving);
-      await tester.pump(const Duration(seconds: 76));
-      await _run(tester, 200);
-      await shoot(tester, 'more_rain', dpr: 1.5);
+      // One shower: the cloud comes, it rains, and it moves on.
+      await tester.pump(const Duration(seconds: 47));
+      for (final (i, ms) in const [5200, 7000, 20000].indexed) {
+        await _run(tester, ms);
+        await shoot(tester, 'more_rain_$i', dpr: 1.5);
+      }
     });
   });
 }

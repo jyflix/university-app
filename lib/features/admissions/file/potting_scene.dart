@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 
 import '../../../core/core.dart';
 import '../garden/greenhouse_light.dart';
+import '../plant/in_view.dart';
 import '../plant/plant_brush.dart';
 import '../plant/plant_look.dart';
 import '../plant/pot_brush.dart';
@@ -32,12 +33,15 @@ class PottingScene extends StatefulWidget {
   State<PottingScene> createState() => PottingSceneState();
 }
 
-class PottingSceneState extends State<PottingScene> with SingleTickerProviderStateMixin {
+class PottingSceneState extends State<PottingScene> with SingleTickerProviderStateMixin, InView {
   late final _motion = PotMotion(this, onGrown: _grown);
   Map<Stage, TextPainter> _marks = const {};
   Pull? _finger;
   Size? _size;
   double? _clear;
+
+  @override
+  void inView(bool on) => _motion.waits = !on;
 
   @override
   void didChangeDependencies() {

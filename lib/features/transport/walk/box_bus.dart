@@ -4,6 +4,7 @@ import '../../../core/core.dart';
 import '../bus/bus_art.dart';
 import '../bus/bus_sides.dart';
 import 'checks.dart';
+import 'roof.dart';
 
 const _wide = 88.0;
 
@@ -12,12 +13,13 @@ const _wide = 88.0;
 /// screen.
 class BusView {
   BusView(this.size, double clear, this.turn) {
-    // Up close at the front and the back, a step away along the sides.
+    // Up close at the front and the back, a step away along the sides, and
+    // with the luggage and the ladder below the headline.
     final side = math.cos(turn * math.pi / 2).abs();
-    final room = size.height - 36 - clear;
-    final long = math.min((size.width - 52) / busLength, room * .66 / 100), short = math.min((size.width * .5) / _wide, room * .68 / 100);
+    final room = size.height - 36 - clear, tall = (room * .88 - 20) / 111;
+    final long = math.min((size.width - 52) / busLength, math.min(tall, room * .0066)), short = math.min((size.width * .5) / _wide, math.min(tall, room * .0068));
     scale = short + (long - short) * Curves.easeInOut.transform(side);
-    ground = size.height - 62 - (room - 100 * scale) * .12;
+    ground = size.height - 50 - (room - 100 * scale) * .12;
     _view = Matrix4.identity()
       ..translateByDouble(size.width / 2, ground - 40 * scale, 0, 1)
       ..scaleByDouble(scale, scale, 1, 1)
@@ -57,6 +59,17 @@ class BusView {
 
   Offset spot(Side side, Offset at) => MatrixUtils.transformPoint(onto(side), at);
 
+  /// Where a point in space is on the screen. [at] runs along the bus and
+  /// across it, from its middle, [y] down from its middle.
+  Offset point(Offset at, double y) {
+    final m = _view.storage, w = depth(at);
+    return Offset((m[0] * at.dx + m[4] * y + m[8] * at.dy + m[12]) / w, (m[1] * at.dx + m[5] * y + m[9] * at.dy + m[13]) / w);
+  }
+
+  /// How far away something is that stands [at] a place. It grows with the
+  /// distance and is 1 in the middle of the bus.
+  double depth(Offset at) => _view.storage[3] * at.dx + _view.storage[11] * at.dy + _view.storage[15];
+
   /// The ground around the bus, as a sheet with the bus in the middle.
   Matrix4 get floor => _view.multiplied(Matrix4.identity()
     ..translateByDouble(0, 40, 0, 1)
@@ -82,6 +95,9 @@ class BoxBusPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     _yard(canvas, size);
+    final roof = RoofPainter(view, tone)..paintLoad(canvas);
+    final behind = view.spotFacesAway(Side.back);
+    if (behind) roof.paintLadder(canvas);
     for (final side in Side.values) {
       if (view.spotFacesAway(side)) continue;
       canvas
@@ -102,6 +118,7 @@ class BoxBusPainter extends CustomPainter {
         ..drawPath(BusSides.outlineOf(side == Side.door || side == Side.driver, mirrored: side == Side.driver), Paint()..color = const Color(0xFF16143A).withValues(alpha: .34 * (1 - view.facing(side)).clamp(0, 1)))
         ..restore();
     }
+    if (!behind) roof.paintLadder(canvas);
   }
 
   /// The bay it is parked in.

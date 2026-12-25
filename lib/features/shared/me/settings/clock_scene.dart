@@ -9,8 +9,11 @@ import 'planet_scene.dart';
 /// The planet as a control. Take the sun or the moon and carry it to another
 /// hour; when you let go, the whole campus goes there.
 class ClockScene extends StatefulWidget {
-  const ClockScene({super.key, required this.height});
+  const ClockScene({super.key, required this.height, required this.carried});
   final double height;
+
+  /// Told the hour on the way to another one, and null once it is there.
+  final ValueNotifier<double?> carried;
 
   @override
   State<ClockScene> createState() => ClockSceneState();
@@ -21,9 +24,18 @@ class ClockSceneState extends State<ClockScene> with SingleTickerProviderStateMi
   late final _turning = AnimationController.unbounded(vsync: this);
   bool _moving = false;
   bool _held = false;
+
+  /// Whether the finger took the moon and not the sun.
+  bool _byMoon = false;
   bool _learned = false;
   int _notch = 0;
   double _finger = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _turning.addListener(() => widget.carried.value = _moving ? _turning.value % 24 : null);
+  }
 
   @override
   void dispose() {
@@ -46,6 +58,7 @@ class ClockSceneState extends State<ClockScene> with SingleTickerProviderStateMi
     _turning.stop();
     if (!_moving) _turning.value = _clock.hour;
     _finger = _angle(d.localPosition, plan);
+    _byMoon = math.cos(_finger - PlanetPlan.angleAt(_turning.value)) < 0;
     _notch = _turning.value.floor();
     Buzz.tap(context);
     setState(() => _moving = _held = _learned = true);
@@ -79,9 +92,13 @@ class ClockSceneState extends State<ClockScene> with SingleTickerProviderStateMi
       _turning.removeListener(_tick);
     }
     if (!mounted || _held) return;
-    final hour = _turning.value % 24;
-    _clock.jumpTo(hour);
-    setState(() => _moving = false);
+    _clock.jumpTo(_turning.value % 24);
+    _arrive();
+  }
+
+  void _arrive() {
+    setState(() => _held = _moving = false);
+    widget.carried.value = null;
   }
 
   /// Carries the sun to [hour], or home to the time on the phone, the short
@@ -99,7 +116,7 @@ class ClockSceneState extends State<ClockScene> with SingleTickerProviderStateMi
       if (!mounted || _held) return;
     }
     hour == null ? _clock.followDevice() : _clock.jumpTo(hour);
-    setState(() => _moving = false);
+    _arrive();
   }
 
   @override
@@ -135,12 +152,12 @@ class ClockSceneState extends State<ClockScene> with SingleTickerProviderStateMi
                       ..onStart = ((d) => _grab(d, plan))
                       ..onUpdate = ((d) => _drag(d, plan))
                       ..onEnd = ((d) => _release(d, plan))
-                      ..onCancel = (() => setState(() => _held = _moving = false)),
+                      ..onCancel = _arrive,
                   ),
                 },
                 child: CustomPaint(
                   painter: _RingTarget(plan),
-                  child: IgnorePointer(child: PlanetScene(hour: hour, phoneHour: _phoneHour, held: _held, hint: !_learned && !_moving, top: top)),
+                  child: IgnorePointer(child: PlanetScene(hour: hour, phoneHour: _phoneHour, held: _held ? (_byMoon ? 12 : 0) : null, hint: !_learned && !_moving, top: top)),
                 ),
               ),
             ),

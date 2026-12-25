@@ -5,14 +5,15 @@ import 'guests.dart';
 import 'paper_plane.dart';
 
 /// Banyan Gate from across the road. The closer a guest is to their time, the
-/// closer they stand to the gate. Whoever is inside has gone through it.
+/// closer they stand to the gate. Whoever is inside has gone through it, and
+/// whoever was here a moment ago is seen going home.
 class GateScene extends StatelessWidget {
   const GateScene({super.key, required this.clear, required this.guests, this.onSend, this.planeKey});
 
   /// Where the headline ends.
   final double clear;
 
-  /// Expected and inside, in the order they are expected.
+  /// In the order they are expected.
   final List<Visitor> guests;
 
   /// Shows a paper plane made of the pass. Called when it has landed.
@@ -27,6 +28,7 @@ class GateScene extends StatelessWidget {
     final guard = context.campus.people.persona(Role.security);
     final coming = [for (final v in guests) if (v.status == VisitorStatus.expected) v].take(2).toList();
     final inside = [for (final v in guests) if (v.status == VisitorStatus.inside) v].take(2).toList();
+    final leaving = [for (final v in guests) if (v.outAt != null && now.difference(v.outAt!).inMinutes < 20) v].take(1);
     return LayoutBuilder(builder: (context, box) {
       final size = box.biggest;
       final gate = _Gate(size, clear);
@@ -53,6 +55,7 @@ class GateScene extends StatelessWidget {
             // Two tags in the gateway hang one above the other.
             raised: inside.length > 1 && v == inside.last,
           ),
+        for (final v in leaving) _Walker(key: ValueKey(v.id), visitor: v, tone: tone, x: size.width * .87, floor: gate.floor + 14, height: gate.tall * .68, tag: 'Going home', away: true),
         if (onSend != null && coming.isNotEmpty)
           Positioned.fill(
             child: PaperPlane(
@@ -253,7 +256,7 @@ class _GateBrush {
 
 /// A guest, who walks when their place changes, with a tag over their head.
 class _Walker extends StatelessWidget {
-  const _Walker({super.key, required this.visitor, required this.tone, required this.x, required this.floor, required this.height, required this.tag, required this.holds, required this.raised});
+  const _Walker({super.key, required this.visitor, required this.tone, required this.x, required this.floor, required this.height, required this.tag, this.holds = false, this.raised = false, this.away = false});
   final Visitor visitor;
   final SkyTone tone;
   final double x;
@@ -266,6 +269,9 @@ class _Walker extends StatelessWidget {
   /// Has the pass in hand.
   final bool holds;
   final bool raised;
+
+  /// Turned from the gate.
+  final bool away;
 
   static const _width = 88.0;
 
@@ -289,10 +295,10 @@ class _Walker extends StatelessWidget {
             label: '${visitor.name}, ${visitor.purpose}. ${tag ?? 'Inside'}',
             child: Stack(clipBehavior: Clip.none, children: [
               Positioned.fill(
-                child: LivePaint(of: (tone, x, height, holds, visitor.id), (canvas, size, time) {
+                child: LivePaint(of: (tone, x, height, holds, away, visitor.id), (canvas, size, time) {
                   final feet = Offset(size.width / 2, size.height - 4);
                   canvas.drawOval(Rect.fromCenter(center: feet, width: height * .42, height: 7), Paint()..color = const Color(0x2A120C20));
-                  paintWalker(canvas, feet, height, tone, wear: look.wear, skin: look.skin, hair: look.hair, bag: look.bag, phase: moving ? x / 15 : math.sin(time * 1.1 + visitor.name.length) * .05, right: false);
+                  paintWalker(canvas, feet, height, tone, wear: look.wear, skin: look.skin, hair: look.hair, bag: look.bag, phase: moving ? x / 15 : math.sin(time * 1.1 + visitor.name.length) * .05, right: away);
                   if (holds) _paintPass(canvas, feet + Offset(-height * .2, -height * .52 + math.sin(time * 2) * .8), height);
                 }),
               ),

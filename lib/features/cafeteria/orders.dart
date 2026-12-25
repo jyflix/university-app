@@ -16,6 +16,10 @@ List<(Dish, String)> dangersIn(Campus campus, Iterable<String> dishIds, String p
 /// Whose order it is.
 String nameOn(Campus campus, Order o) => campus.people.find(o.personId)?.name ?? 'Walk-in';
 
+/// The name of a dish in the middle of a sentence: `Only 3 vada pav left`. Two
+/// are named after somebody or some place and keep their capital.
+String dishInside(Dish d) => const {'poha', 'thali'}.contains(d.id) ? d.name : d.name[0].toLowerCase() + d.name.substring(1);
+
 /// How long the slowest dish on it takes, in minutes.
 int cookingTime(CanteenStore canteen, Order o) => o.lines.keys.fold(0, (most, id) => canteen.dish(id).minutes > most ? canteen.dish(id).minutes : most);
 

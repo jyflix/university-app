@@ -110,6 +110,42 @@ void paintLid(Canvas canvas, Glass glass, Rect r, IndoorLight light, {double lif
   }
 }
 
+/// The colour printed on the box of [m]. White tablets come in a blue one.
+Color boxColor(Medicine m) => m.color == const Color(0xFFFDFCF6) ? const Color(0xFF4E9BD6) : m.color;
+
+/// A closed box as it comes from the chemist, standing in [r].
+void paintBox(Canvas canvas, Rect r, Medicine m, IndoorLight light) {
+  final p = Paint(), side = r.width * .2, front = Rect.fromLTRB(r.left, r.top + side * .5, r.right - side, r.bottom);
+  final flank = Path()..addPolygon([front.topRight, Offset(r.right, r.top), Offset(r.right, r.bottom - side * .5), front.bottomRight], true);
+  final band = front.top + front.height * .56, u = front.width;
+  canvas
+    ..drawOval(Rect.fromCenter(center: r.bottomCenter + const Offset(3, 0), width: r.width * 1.16, height: 7), p..color = const Color(0x33102A20))
+    ..drawPath(Path()..addPolygon([front.topLeft, Offset(front.left + side, r.top), Offset(r.right, r.top), front.topRight], true), p..color = light.on(const Color(0xFFFFFFFF)))
+    ..drawPath(flank, p..color = light.on(const Color(0xFFDDD5C2)))
+    ..drawRect(front, p..color = light.on(const Color(0xFFFFFBF2)))
+    ..drawRect(Rect.fromLTRB(front.left, band, front.right, front.bottom), p..color = light.on(boxColor(m)))
+    ..drawPath(Path()..addPolygon([Offset(front.right, band), Offset(r.right, band - side * .5), Offset(r.right, r.bottom - side * .5), front.bottomRight], true), p..color = Color.lerp(light.on(boxColor(m)), const Color(0xFF2A1A3E), .24)!)
+    ..drawRect(Rect.fromLTWH(front.left + u * .16, front.top + u * .22, u * .26, u * .09), p..color = light.on(const Color(0xFF35A06F)))
+    ..drawRect(Rect.fromLTWH(front.left + u * .245, front.top + u * .135, u * .09, u * .26), p)
+    ..save()
+    ..translate(front.left + u * .68, band + (front.bottom - band) * .5);
+  paintPiece(canvas, m, u * .15, light);
+  canvas.restore();
+}
+
+/// The box of [name] on its own.
+class CartonPainter extends CustomPainter {
+  CartonPainter(this.name, this.light);
+  final String name;
+  final IndoorLight light;
+
+  @override
+  void paint(Canvas canvas, Size size) => paintBox(canvas, Rect.fromCenter(center: Offset(size.width / 2, size.height * .56), width: size.height * .68, height: size.height * .84), Medicine.of(name), light);
+
+  @override
+  bool shouldRepaint(CartonPainter old) => old.name != name || old.light != light;
+}
+
 /// A glass on the shelf with [count] pieces in it. Below [HealthStore.lowStock]
 /// it glows amber.
 class GlassPainter extends CustomPainter {

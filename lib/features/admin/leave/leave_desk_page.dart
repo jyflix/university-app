@@ -74,7 +74,7 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
           LeaveStatus.declined => 'The classes stay as they are.',
           _ when open == 0 && plan.settled.isEmpty => 'No class is touched.',
           LeaveStatus.pending => '${Fmt.plural(open, 'class', 'classes')} would stand open.',
-          LeaveStatus.approved => cover == null ? 'The classes on those days are cancelled.' : '${cover.styled} steps in.',
+          LeaveStatus.approved => cover == null ? '${Fmt.plural(plan.settled.length, 'class', 'classes')} ${plan.settled.length == 1 ? 'is' : 'are'} cancelled.' : '${cover.styled} steps in.',
         },
         ink: light.ink,
         size: MediaQuery.sizeOf(context).width < 380 ? 27 : 31,
@@ -94,7 +94,7 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
           _CoverRow(null, line: '${open == 1 ? 'It is' : 'They are'} cancelled and the students are told', on: coverId == null, onTap: () => _choose(null)),
         ],
         if (l.status == LeaveStatus.approved && plan.settled.isNotEmpty) ...[
-          const SectionHead('What happens to the classes'),
+          SectionHead('What happens to the ${plan.settled.length == 1 ? 'class' : 'classes'}'),
           for (final (i, s) in plan.settled.indexed) _ClassLine(s, now: now, rule: i < plan.settled.length - 1, fate: s.cancelled ? null : people.find(s.teacherId)),
           const SizedBox(height: 14),
           Text('It is in the students’ Today already.', style: T.body.tint(context.hues.inkSoft)),

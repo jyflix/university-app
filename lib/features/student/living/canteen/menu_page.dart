@@ -2,8 +2,8 @@ import '../../../../core/core.dart';
 import '../money/ask_guardian.dart';
 import 'dish_row.dart';
 import 'flight.dart';
-import 'order_page.dart';
 import 'order_time.dart';
+import 'send_route.dart';
 import 'tray_bar.dart';
 import 'tray_sheet.dart';
 
@@ -72,11 +72,7 @@ class _MenuPageState extends State<MenuPage> {
     if (order == null) return;
     Buzz.tap(context);
     setState(() => _paying = true);
-    Navigator.of(context).pushReplacement(PageRouteBuilder<void>(
-      transitionDuration: context.motion(const Duration(milliseconds: 260)),
-      pageBuilder: (_, _, _) => OrderPage(order.id, fresh: true),
-      transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
-    ));
+    Navigator.of(context).pushReplacement(SendRoute(order, tray: _trayBar.currentContext!.size!));
   }
 
   bool _keeps(Dish d, Set<String> popular) => switch (_sift) {
@@ -145,7 +141,9 @@ class _MenuPageState extends State<MenuPage> {
     final refusal = total == 0 ? null : wallet.refusal(context.me.id, total);
     final short = total > wallet.balance(context.me.id);
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      TrayBar(key: _trayBar, lines: _landed, onTap: () => showTraySheet(context, read: () => _tray, onCount: _setCount, note: _note, onNote: (text) => _note = text)),
+      FlyingTray(
+        child: TrayBar(key: _trayBar, lines: _landed, onTap: () => showTraySheet(context, read: () => _tray, onCount: _setCount, note: _note, onNote: (text) => _note = text)),
+      ),
       Fold(
         open: _tray.isNotEmpty,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

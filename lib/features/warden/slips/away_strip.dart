@@ -80,11 +80,13 @@ class AwayStrip extends StatelessWidget {
         onTap: () => context.openLink(AppLink(LinkKind.outpass, p.id)),
         label: '${who.name} to ${p.destination}, ${Fmt.dayTimeIn(p.leaveAt, now)} until ${Fmt.dayTimeIn(p.backBy, now)}',
         give: .98,
-        child: Row(children: [
-          if (before) Expanded(child: label) else SizedBox(width: left),
-          CustomPaint(size: Size(right - left, 28), painter: _StripPainter(Paper.canary.of(context), waits: p.status == PassStatus.consented, late: late, ink: context.hues.ink)),
-          if (before) SizedBox(width: math.max(0, width - right)) else Expanded(child: label),
-        ]),
+        child: ExcludeSemantics(
+          child: Row(children: [
+            if (before) Expanded(child: label) else SizedBox(width: left),
+            CustomPaint(size: Size(right - left, 28), painter: _StripPainter(Paper.canary.of(context), waits: p.status == PassStatus.consented, late: late, ink: context.hues.ink)),
+            if (before) SizedBox(width: math.max(0, width - right)) else Expanded(child: label),
+          ]),
+        ),
       ),
     );
   }

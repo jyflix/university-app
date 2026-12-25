@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import '../../../core/core.dart';
+import '../today/day_roll.dart';
 import 'counter_painter.dart';
 import 'jar_painter.dart';
 import 'jar_plan.dart';
 import 'liquid.dart';
+import 'nudge.dart';
 
 /// The counter of the accounts office. The jar holds this term's fees: it can
 /// be pushed about, and every payment falls in as a coin. The things around it
@@ -20,13 +24,16 @@ class JarScene extends StatefulWidget {
   State<JarScene> createState() => _JarSceneState();
 }
 
-class _JarSceneState extends State<JarScene> with SingleTickerProviderStateMixin {
+class _JarSceneState extends State<JarScene> with TickerProviderStateMixin {
   late final Liquid _liquid;
+
+  /// The roll of the day drops onto the spike, once this page shows again.
+  late final _landing = AnimationController(vsync: this, duration: const Duration(milliseconds: 1050), value: 1);
+  int? _rolls;
   JarWords? _words;
   String _said = '';
   Set<String> _paid = const {};
   double _from = 0;
-  bool _moved = false;
 
   /// Hidden once the jar was pushed.
   bool _hint = true;
@@ -65,32 +72,28 @@ class _JarSceneState extends State<JarScene> with SingleTickerProviderStateMixin
       if (!mounted) return;
       more > 0 ? _drop(more) : _liquid.settleAt(finance.collectedShare, calm: context.calm);
     });
+    context.watch<InboxStore>();
+    final rolls = rollsOf(context.campus, context.campus.clock.now).length;
+    if (rolls > (_rolls ?? rolls) && !context.calm) unawaited(_landing.forward(from: 0).whenComplete(() => mounted ? Buzz.thud(context) : null));
+    _rolls = rolls;
   }
 
   @override
   void dispose() {
+    _landing.dispose();
     _liquid.dispose();
     _words?.dispose();
     super.dispose();
   }
 
-  void _start(Offset at) {
-    _from = at.dx - _liquid.shift;
-    _moved = false;
+  void _start(DragStartDetails d) {
+    _from = d.localPosition.dx - _liquid.shift;
     Buzz.tick(context);
+    if (_hint) setState(() => _hint = false);
     _liquid.grab();
   }
 
-  void _move(DragUpdateDetails d) {
-    final dx = d.localPosition.dx - _from;
-    if (!_moved && dx.abs() > 8) setState(() => (_moved = true, _hint = false));
-    _liquid.drag(dx, calm: context.calm);
-  }
-
-  void _end(Offset _) {
-    _liquid.letGo(calm: context.calm);
-    if (!_moved) _rock();
-  }
+  void _end() => _liquid.letGo(calm: context.calm);
 
   void _rock() {
     if (!context.calm) _liquid.rock();
@@ -105,68 +108,59 @@ class _JarSceneState extends State<JarScene> with SingleTickerProviderStateMixin
     if (_said != '$full $share ${light.dark}') {
       _said = '$full $share ${light.dark}';
       _words?.dispose();
-      _words = JarWords(amount: full, share: share, ink: light.cream);
+      _words = JarWords(amount: full, share: share, ink: light.cream, shade: light.wallDeep.withValues(alpha: .8));
     }
-    final receipts = finance.paid.where((i) => sameDay(i.paidAt!, now)).length;
+    final today = [for (final i in finance.paid) if (sameDay(i.paidAt!, now)) i], receipts = today.length;
+    final roll = rollsOf(context.campus, now).firstOrNull;
+    final torn = roll == null ? null : today.where((i) => !i.paidAt!.isAfter(roll)).length;
     final time = Ambient.of(context);
     return LayoutBuilder(builder: (context, box) {
       final plan = JarPlan(box.biggest, clear: widget.clear);
       _liquid.plan = plan;
       Widget thing(Rect at, String label, VoidCallback onTap) {
         final reach = Rect.fromCenter(center: at.center, width: at.width < 48 ? 48 : at.width, height: at.height < 52 ? 52 : at.height);
-        return Positioned.fromRect(rect: reach, child: Press(onTap: onTap, label: label, give: 1, child: const SizedBox.expand()));
+        return Positioned.fromRect(
+          rect: reach,
+          child: Press.builder(
+            onTap: onTap,
+            label: label,
+            builder: (context, pressed) => SizedBox.expand(child: pressed == 0 ? null : DecoratedBox(decoration: BoxDecoration(color: light.cream.withValues(alpha: .34 * pressed), borderRadius: BorderRadius.circular(14)))),
+          ),
+        );
       }
 
-      return EagerDrag(
-        catches: (at) => plan.jarBox.contains(at),
-        onStart: _start,
-        onMove: _move,
-        onEnd: _end,
-        child: Stack(children: [
-          Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: CounterPainter(plan, light, time, receipts: receipts)))),
-          Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: JarPainter(_liquid, plan, light, time, words: _words!)))),
-          Positioned.fromRect(
-            rect: plan.jarBox,
-            child: Semantics(
-              label: 'The fee jar. ${Fmt.rupees(finance.collected)} of ${Fmt.rupees(finance.billed)} is in.',
-              onTapHint: 'Rock it',
+      return Stack(children: [
+        Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: CounterPainter(plan, light, time, receipts: receipts, torn: torn, landing: _landing)))),
+        Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: JarPainter(_liquid, plan, light, time, words: _words!)))),
+        // Pushed sideways. Up and down is for the page.
+        Positioned.fromRect(
+          rect: plan.jarBox,
+          child: Semantics(
+            label: 'The fee jar. ${Fmt.rupees(finance.collected)} of ${Fmt.rupees(finance.billed)} is in.',
+            onTapHint: 'Rock it',
+            onTap: _rock,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
               onTap: _rock,
-              child: const SizedBox.expand(),
+              onHorizontalDragStart: _start,
+              onHorizontalDragUpdate: (d) => _liquid.drag(d.localPosition.dx - _from, calm: context.calm),
+              onHorizontalDragEnd: (_) => _end(),
+              onHorizontalDragCancel: _end,
             ),
           ),
-          if (_hint && !context.calm)
-            for (final s in const [-1.0, 1.0])
-              Positioned(
-                left: plan.foot.dx + s * (plan.wide / 2 + 13) - 11,
-                top: plan.foot.dy - plan.tall * .34,
-                child: ExcludeSemantics(child: IgnorePointer(child: _Nudge(right: s > 0, color: light.cream))),
-              ),
-          thing(Rect.fromLTRB(0, plan.spike.dy - plan.tall * .42, plan.spike.dx + 22, plan.spike.dy + 8), receipts == 0 ? 'Receipt spike, empty today' : 'Receipt spike, ${Fmt.plural(receipts, 'receipt')} today', widget.onSpike),
-          thing(plan.calculator, 'Calculator. Write a new bill', widget.onCalculator),
-          thing(plan.till.intersect(Offset.zero & plan.size), 'Till. Close the day', widget.onTill),
-        ]),
-      );
+        ),
+        if (_hint && !context.calm)
+          for (final s in const [-1.0, 1.0])
+            Positioned(
+              left: plan.foot.dx + s * (plan.wide / 2 + 13) - 11,
+              top: plan.foot.dy - plan.tall * .34,
+              child: Nudge(way: Offset(s, 0), color: light.cream),
+            ),
+        thing(Rect.fromLTRB(0, plan.spike.dy - plan.tall * .42, plan.spike.dx + 22, plan.spike.dy + 8), 'Receipt spike, ${receipts == 0 ? 'empty' : Fmt.plural(receipts, 'receipt')} today${roll == null ? '' : ', and the day roll'}', widget.onSpike),
+        thing(plan.calculator, 'Calculator. Write a new bill', widget.onCalculator),
+        thing(plan.till.intersect(Offset.zero & plan.size), torn == receipts ? 'Till. See the day roll' : 'Till. Close the day', widget.onTill),
+      ]);
     });
-  }
-}
-
-/// Says that the jar can be pushed.
-class _Nudge extends StatelessWidget {
-  const _Nudge({required this.right, required this.color});
-  final bool right;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final time = Ambient.of(context);
-    return AnimatedBuilder(
-      animation: time,
-      builder: (_, child) {
-        final wave = (time.value * .9) % 2;
-        final go = wave < 1 ? Curves.easeOut.transform(wave) : 1.0;
-        return Opacity(opacity: wave < 1 ? .85 - .6 * go : .25, child: Transform.translate(offset: Offset((right ? 5 : -5) * go, 0), child: child));
-      },
-      child: Icon(right ? Icons.chevron_right_rounded : Icons.chevron_left_rounded, size: 22, color: color),
-    );
   }
 }

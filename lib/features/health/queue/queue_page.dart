@@ -32,7 +32,8 @@ class QueuePage extends StatelessWidget {
     void note() => context.openLink(AppLink(LinkKind.visit, health.inRoom?.id));
     return SceneHome(
       title: 'Queue',
-      height: 456,
+      height: 470,
+      picture: 236,
       ink: ink,
       edge: SceneEdge.flat,
       headline: headline,

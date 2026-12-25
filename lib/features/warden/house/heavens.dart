@@ -4,8 +4,9 @@ import 'dart:ui' as ui;
 import '../../../core/core.dart';
 import 'house_layout.dart';
 
-/// Sun and moon, and clear air behind the headline. The two come up behind the roof on the right and stay on that
-/// side, so they never stand behind the headline.
+/// Sun and moon, and clear air behind the headline. The two come up behind the
+/// roof on the right and stay on that side. The moon climbs fast to the height
+/// of the first line, which is short, and leaves the longer second one alone.
 class HeavensPainter extends CustomPainter {
   const HeavensPainter({required this.hour, required this.tone, required this.layout, required this.moon});
   final double hour;
@@ -15,10 +16,8 @@ class HeavensPainter extends CustomPainter {
   /// 0 keeps the moon behind the roof, 1 lets it stand where it should.
   final double moon;
 
-  Offset _at(double t, double up) {
-    final low = layout.top + 24, high = math.max(layout.top * .56, 118.0);
-    return Offset(layout.size.width * (.93 - .16 * t), ui.lerpDouble(low, high, math.pow(math.sin(math.pi * t.clamp(0, 1)), .7) * up)!);
-  }
+  Offset _at(double t, double up, {required double high, required double climb}) =>
+      Offset(layout.size.width * (.93 - .16 * t), ui.lerpDouble(layout.top + 24, high, math.pow(math.sin(math.pi * t.clamp(0, 1)), climb) * up)!);
 
   /// Clear air behind the headline: no cloud and hardly a star shines through
   /// the words.
@@ -43,7 +42,7 @@ class HeavensPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     _clearing(canvas, size);
     if (hour > sunrise - .5 && hour < sunset + .5) {
-      final c = _at((hour - sunrise) / (sunset - sunrise), 1);
+      final c = _at((hour - sunrise) / (sunset - sunrise), 1, high: math.max(layout.top * .56, 118), climb: .7);
       final core = Color.lerp(const Color(0xFFFFF3C4), const Color(0xFFFFB05C), tone.glow)!;
       canvas
         ..drawCircle(c, 92, Paint()..shader = ui.Gradient.radial(c, 92, [core.withValues(alpha: .5), core.withValues(alpha: 0)]))
@@ -51,7 +50,7 @@ class HeavensPainter extends CustomPainter {
         ..drawCircle(c, 19.5, Paint()..color = Color.lerp(const Color(0xFFFFFFFF), const Color(0xFFFFD27E), tone.glow)!.withValues(alpha: .85));
     }
     if (tone.night < .5) return;
-    final c = _at(((hour - 18.4 + 24) % 24) / 11.4, moon);
+    final c = _at(((hour - 18.4 + 24) % 24) / 11.4, moon, high: math.max(layout.top * .5, 104), climb: .2);
     final fade = ((tone.night - .5) * 2).clamp(0.0, 1.0);
     const pale = Color(0xFFF6EFD9);
     canvas

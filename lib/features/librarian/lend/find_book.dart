@@ -17,7 +17,10 @@ class _FindBookState extends State<FindBook> {
 
   Future<void> _scan() async {
     final book = await context.push<Book>(const ScanPage());
-    if (book != null && mounted) widget.onPick(book);
+    if (book == null || !mounted) return;
+    // The desk is back first, and then the book is laid on it.
+    if (!context.calm) await Future<void>.delayed(const Duration(milliseconds: 460));
+    if (mounted) widget.onPick(book);
   }
 
   @override

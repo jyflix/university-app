@@ -6,6 +6,7 @@ import 'package:campus/features/cafeteria/menu/menu_board.dart';
 import 'package:campus/features/cafeteria/mess/mess_page.dart';
 import 'package:campus/features/cafeteria/rail/order_page.dart';
 import 'package:campus/features/cafeteria/rail/rail_page.dart';
+import 'package:campus/features/cafeteria/rail/token_page.dart';
 import 'package:campus/features/cafeteria/rail/walk_in_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -36,6 +37,8 @@ void main() {
   Future<({Campus campus, Session session})> open(WidgetTester tester, Widget page, {DateTime? at, bool dark = false, bool calm = false, Size size = const Size(390, 844), double scale = 1}) async {
     usePhone(tester, size: size);
     final t = testCampus(role: Role.cafeteria, at: at ?? DateTime(2026, 7, 14, 12, 10));
+    // Nothing stays of the page before, not even how far it was scrolled.
+    await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: dark ? Brightness.dark : Brightness.light, calm: calm, textScale: scale, child: page));
     await settle(tester);
     return t;
@@ -219,10 +222,39 @@ void main() {
       await settle(tester);
       await shoot(tester, 'state_picked_$look', dpr: 1.5);
       await tester.tap(find.textContaining('and print'));
-      await beat(tester, 700);
+      await beat(tester, 1100);
       await shoot(tester, 'state_printing_$look', dpr: 1.5);
       await settle(tester, const Duration(seconds: 3));
       await shoot(tester, 'state_printed_$look', dpr: 1.5);
+      final g = await tester.startGesture(tester.getCenter(find.text('We call this number')) - const Offset(70, 0));
+      for (final by in const [Offset(-3, 12), Offset(-4, 14), Offset(-3, 14)]) {
+        await g.moveBy(by);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await shoot(tester, 'state_tearing_$look', dpr: 1.5);
+      for (var i = 0; i < 9; i++) {
+        await g.moveBy(const Offset(6, 6));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await beat(tester, 200);
+      await shoot(tester, 'state_torn_$look', dpr: 1.5);
+      await g.up();
+      await beat(tester, 420);
+      await shoot(tester, 'state_flying_$look', dpr: 1.5);
+      await settle(tester, const Duration(seconds: 2));
+      await shoot(tester, 'state_given_$look', dpr: 1.5);
+    });
+
+    testWidgets('state token small $look', (tester) async {
+      usePhone(tester, size: const Size(360, 640));
+      final t = testCampus(role: Role.cafeteria, at: DateTime(2026, 7, 14, 18, 25));
+      final o = t.campus.canteen.walkIn(Cast.student, {'thali': 1, 'biryani': 2, 'lassi': 2, 'jamun': 1, 'chai': 3});
+      await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: dark ? Brightness.dark : Brightness.light, textScale: 1.3, calm: dark, child: TokenPage(o.id)));
+      await settle(tester, const Duration(seconds: 3));
+      await shoot(tester, 'state_token_small_$look', dpr: 1.5);
+      await tester.tap(find.text('We call this number'));
+      await settle(tester, const Duration(seconds: 2));
+      await shoot(tester, 'state_token_small_given_$look', dpr: 1.5);
     });
 
     testWidgets('state order $look', (tester) async {
@@ -234,11 +266,17 @@ void main() {
       await shoot(tester, 'state_gone_$look', dpr: 1.5);
       final u = await open(tester, const OrderPage('or-l41'), dark: dark);
       await shoot(tester, 'state_order_ready_$look', dpr: 1.5);
-      u.campus.canteen.advance('or-l41');
-      await settle(tester, const Duration(seconds: 3));
+      u.campus.canteen
+        ..advance('or-l41')
+        ..rate('or-l41', 3);
+      await settle(tester, const Duration(seconds: 4));
+      await shoot(tester, 'state_order_done_$look', dpr: 1.5);
       await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -500));
       await settle(tester);
-      await shoot(tester, 'state_order_done_$look', dpr: 1.5);
+      await shoot(tester, 'state_order_done_1_$look', dpr: 1.5);
+      final done = u.campus.canteen.orders.where((o) => o.status == OrderStatus.collected && o.rating == null && o.lines.keys.any(const {'chai', 'coffee'}.contains)).first;
+      await open(tester, OrderPage(done.id), dark: dark);
+      await shoot(tester, 'state_order_unrated_$look', dpr: 1.5);
     });
 
     testWidgets('state day $look', (tester) async {

@@ -28,11 +28,15 @@ class FlowerPlan {
   const FlowerPlan(this.size, this.center, this.radius, {required this.top, required this.foot});
 
   /// [top] is where the headline ends, [foot] the part covered at the bottom.
-  factory FlowerPlan.fit(Size size, {required double top, required double foot}) {
-    final room = size.height - top - foot;
-    final r = math.min(room / 1.68, size.width * .325);
-    return FlowerPlan(size, Offset(size.width * .55, top + (room - r * 1.68) / 2 + r * .78), r, top: top, foot: foot);
+  /// The flower is as large as its [best] petal allows, wherever it is turned.
+  factory FlowerPlan.fit(Size size, {required double top, required double foot, required double best}) {
+    final room = size.height - top - foot, longest = _share(best);
+    final r = math.min(room / _tall, size.width * .335) / longest;
+    return FlowerPlan(size, Offset(size.width * .54, top + room / 2 - r * longest * (_tall / 2 - _above)), r, top: top, foot: foot);
   }
+
+  /// How far a flower reaches above its heart, and its whole height, in petals.
+  static const _above = .94, _tall = 1.94;
 
   final Size size;
   final Offset center;
@@ -51,7 +55,8 @@ class FlowerPlan {
 
   /// Half the classes and all of them have to look different, so the scale
   /// starts at 40%.
-  double length(double rate) => radius * (.3 + .7 * ((rate - .4) / .6).clamp(0.0, 1.0));
+  static double _share(double rate) => .3 + .7 * ((rate - .4) / .6).clamp(0.0, 1.0);
+  double length(double rate) => radius * _share(rate);
 
   static double wilt(double rate) => math.pow(((.752 - rate) / .15).clamp(0.0, 1.0), .7).toDouble();
 
@@ -60,7 +65,7 @@ class FlowerPlan {
   Rect label(int i, Size box) {
     const side = Gap.page;
     final right = size.width - side - box.width;
-    final first = top + 4, last = size.height - foot - box.height - 4;
+    final first = top + 4, last = size.height - foot - box.height - 12;
     final (x, k) = switch (i) {
       0 => (right, .06),
       1 => (right, .94),
@@ -109,8 +114,8 @@ class FlowerPainter extends CustomPainter {
   /// Turn of the flower, in radians.
   final double Function() spin;
 
-  /// How far the leader lines are drawn. They go while the flower turns.
-  final double Function() leaders;
+  /// How far the line to petal `i` is drawn. They go while the flower turns.
+  final double Function(int i) leaders;
   final ValueNotifier<double> time;
   final Size labelBox;
 
@@ -145,8 +150,10 @@ class FlowerPainter extends CustomPainter {
     for (var i = 0; i < n; i++) {
       canvas.drawArc(box, i / n * 2 * math.pi, .55 / n * 2 * math.pi, false, p);
     }
+    // Between two petals, on the side where the page is empty.
     final name = TextPainter(text: TextSpan(text: Fmt.percent(University.attendanceBar), style: T.tiny.tint(look.pencilSoft)), textDirection: TextDirection.ltr)..layout();
-    name.paint(canvas, plan.center + Offset(-name.width / 2 - 7, -r - name.height - 2));
+    name.paint(canvas, plan.center + Offset(math.sin(FlowerPlan.step) * r + 7, -math.cos(FlowerPlan.step) * r - name.height / 2));
+    name.dispose();
   }
 
   void _stem(Canvas canvas, Size size, double t) {
@@ -281,10 +288,10 @@ class FlowerPainter extends CustomPainter {
 
   /// Thin pencil lines from every label to its petal.
   void _leaders(Canvas canvas, List<PetalState> petals, double turn) {
-    final k = leaders();
-    if (k <= 0) return;
     final slots = (turn / FlowerPlan.step).round();
     for (final (i, p) in petals.indexed) {
+      final k = leaders(i);
+      if (k <= 0) continue;
       final slot = (i + slots) % FlowerPlan.petals;
       final a = FlowerPlan.angle(i) + turn;
       final bent = _Bent(plan.center, plan.length(p.rate), a, FlowerPlan.wilt(p.rate), 0);

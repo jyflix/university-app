@@ -6,13 +6,20 @@ import 'jar_plan.dart';
 /// The accounts office around the jar: the window on the campus, the counter,
 /// the receipt spike, the calculator and the till.
 class CounterPainter extends CustomPainter {
-  CounterPainter(this.plan, this.light, this.time, {required this.receipts}) : super(repaint: time);
+  CounterPainter(this.plan, this.light, this.time, {required this.receipts, required this.torn, required this.landing}) : super(repaint: Listenable.merge([time, landing]));
   final JarPlan plan;
   final OfficeLight light;
   final ValueNotifier<double> time;
 
   /// Payments today: the papers on the spike.
   final int receipts;
+
+  /// How many of them were on the roll that is on the spike too. Null while
+  /// the day is still open.
+  final int? torn;
+
+  /// The roll drops onto the spike. 1 when it is there.
+  final Animation<double> landing;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -135,12 +142,50 @@ class CounterPainter extends CustomPainter {
         ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-17, -3, 34, 6), const Radius.circular(1.5)), Paint()..color = light.on(const Color(0xFFF7FAFF)))
         ..restore();
     }
+    final pin = Paint()
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round
+      ..color = light.on(const Color(0xFFE6E2EE));
     canvas
-      ..drawLine(foot - Offset(0, n * 6.4 + 6), foot - Offset(0, tall), Paint()
-        ..strokeWidth = 2.6
-        ..strokeCap = StrokeCap.round
-        ..color = light.on(const Color(0xFFE6E2EE)))
+      ..drawLine(foot - Offset(0, n * 6.4 + 6), foot - Offset(0, tall), pin)
       ..drawCircle(foot - Offset(0, tall), 2.2, Paint()..color = light.cream);
+    if (torn != null) _dayRoll(canvas, foot - Offset(0, tall), pin);
+  }
+
+  /// The signed roll of the day, stuck through its head on the [tip].
+  void _dayRoll(Canvas canvas, Offset tip, Paint pin) {
+    final t = landing.value;
+    if (t <= .3) return;
+    final fall = Curves.bounceOut.transform((t - .3) / .7), sway = math.sin(time.value * 1.3) * .03 + (1 - fall) * .3;
+    const paper = Rect.fromLTRB(-13, -7, 13, 33);
+    canvas
+      ..save()
+      ..translate(tip.dx, tip.dy + 13 - 110 * (1 - fall))
+      ..rotate(-.05 + sway)
+      ..drawRect(paper.shift(const Offset(2, 3)), Paint()..color = const Color(0xFF2A0F1E).withValues(alpha: .26));
+    final edge = Path()
+      ..moveTo(paper.left, paper.top)
+      ..lineTo(paper.right, paper.top)
+      ..lineTo(paper.right, paper.bottom);
+    for (var i = 5; i >= 0; i--) {
+      edge.lineTo(paper.left + paper.width * i / 6, paper.bottom - (i.isEven ? 0 : 3.4));
+    }
+    final print = Paint()
+      ..strokeWidth = 1.6
+      ..color = light.on(const Color(0xFF8D93A6));
+    canvas.drawPath(edge..close(), Paint()..color = light.on(const Color(0xFFFFFFFF)));
+    for (var i = 0; i < 4; i++) {
+      canvas
+        ..drawLine(Offset(-9, 5.0 + i * 4.6), Offset(1, 5.0 + i * 4.6), print)
+        ..drawLine(Offset(5, 5.0 + i * 4.6), Offset(9, 5.0 + i * 4.6), print);
+    }
+    canvas
+      ..drawOval(Rect.fromCenter(center: const Offset(4, 25), width: 13, height: 7), Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = light.on(const Color(0xFFC03A3A)))
+      ..restore();
+    if (fall > .9) canvas.drawLine(tip, tip + const Offset(0, 12), pin);
   }
 
   void _calculator(Canvas canvas) {
@@ -176,7 +221,8 @@ class CounterPainter extends CustomPainter {
   /// A brass till that runs off the edge, with the day's roll sticking out.
   void _till(Canvas canvas) {
     final r = plan.till, brass = Paint()..color = light.brass, dark = Paint()..color = light.brassDark;
-    final out = 20.0 + math.min(receipts, 8) * 3.4, curl = math.sin(time.value * 1.2) * 1.5;
+    final since = receipts - (torn ?? 0);
+    final out = torn != null && since == 0 ? 7.0 : 20.0 + math.min(since, 8) * 3.4, curl = math.sin(time.value * 1.2) * 1.5;
     final roll = Rect.fromLTWH(r.left + 11, r.top - 12 - out, 34, out + 16);
     canvas.drawPath(
           Path()
@@ -208,5 +254,5 @@ class CounterPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CounterPainter old) => old.plan != plan || old.light != light || old.receipts != receipts;
+  bool shouldRepaint(CounterPainter old) => old.plan != plan || old.light != light || old.receipts != receipts || old.torn != torn;
 }

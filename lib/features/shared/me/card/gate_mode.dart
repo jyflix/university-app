@@ -4,6 +4,7 @@ import '../../../../core/core.dart';
 
 /// The card as the guard wants to see it: white, bright, the code as large as
 /// it goes. The time runs and petals fall, so a photograph of it is no use.
+/// With calm motion the time alone has to do.
 class GateMode extends StatelessWidget {
   const GateMode(this.person, {super.key, required this.onDone});
   final Person person;
@@ -15,7 +16,8 @@ class GateMode extends StatelessWidget {
     final now = context.watchNow();
     final media = MediaQuery.of(context);
     return Stack(children: [
-      Positioned.fill(child: PetalDrift(flower: look.flower, count: 12, size: 14)),
+      // Petals that lie still would only cover the number.
+      if (!context.calm) Positioned.fill(child: PetalDrift(flower: look.flower, count: 12, size: 14)),
       Padding(
         padding: EdgeInsets.fromLTRB(Gap.page, media.padding.top + 14, Gap.page, math.max(16, media.padding.bottom)),
         child: Column(children: [
@@ -47,7 +49,7 @@ class GateMode extends StatelessWidget {
           const SizedBox(height: 14),
           FittedBox(child: Text(person.cardNo, style: T.figureLarge.size(50).tint(Hues.slipInk))),
           const SizedBox(height: 8),
-          Text('It is ${Fmt.time(now)} at ${University.mainGate}. Moving petals mean this is live, not a picture.',
+          Text('It is ${Fmt.time(now)} at ${University.mainGate}. ${context.calm ? 'A picture would show another time.' : 'Moving petals mean this is live, not a picture.'}',
               textAlign: TextAlign.center, style: T.body.tint(Hues.slipInkSoft)),
           const SizedBox(height: 18),
           CampusButton('Clip it back on', icon: Icons.link_rounded, onTap: onDone),

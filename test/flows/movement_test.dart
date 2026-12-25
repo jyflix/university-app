@@ -5,11 +5,13 @@ import 'package:campus/features/facilities/jobs/bolt.dart';
 import 'package:campus/features/facilities/jobs/job_page.dart';
 import 'package:campus/features/facilities/jobs/jobs_page.dart';
 import 'package:campus/features/facilities/jobs/order.dart';
+import 'package:campus/features/facilities/jobs/parts_used.dart';
 import 'package:campus/features/facilities/plan/buildings.dart';
 import 'package:campus/features/facilities/plan/walks.dart';
 import 'package:campus/features/facilities/store/store_page.dart';
 import 'package:campus/features/transport/drive/dash.dart';
 import 'package:campus/features/transport/drive/trip_view.dart';
+import 'package:campus/features/transport/drive/weather.dart';
 import 'package:campus/features/transport/riders/riders_page.dart';
 import 'package:campus/features/transport/walk/checks.dart';
 import 'package:campus/features/transport/walk/walk_page.dart';
@@ -145,6 +147,54 @@ void main() {
       expect(c.transit.checksDone(_r), isFalse);
     });
 
+    testWidgets('the riders at the Bus Bay get on, or are left behind', (tester) async {
+      final c = await _open(tester, Role.transport, const TripView(_r), before: _checked);
+      final riders = c.transit.riders(_r);
+      String waits(Person p) => '${p.name} waits. Let them on';
+      expect(find.bySemanticsLabel(waits(riders[2])), findsNothing);
+      await tester.tap(find.bySemanticsLabel(waits(riders[1])));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(c.transit.trip(_r).onBoard, {riders[1].id});
+      expect(find.bySemanticsLabel('${riders[1].name} gets on'), findsOneWidget, reason: 'on the way to the door');
+      await settle(tester, const Duration(seconds: 3));
+      expect(find.bySemanticsLabel('${riders[1].name} gets on'), findsNothing);
+      expect(find.bySemanticsLabel(waits(riders[2])), findsOneWidget, reason: 'the next one has come up');
+      await tester.tap(find.text('Turn the key for me'));
+      for (var i = 0; i < 60 && c.transit.trip(_r).status == TripStatus.parked; i++) {
+        await settle(tester, const Duration(milliseconds: 100));
+      }
+      await settle(tester);
+      expect(find.bySemanticsLabel(waits(riders[0])), findsOneWidget);
+      await settle(tester, const Duration(seconds: 30));
+      expect(find.bySemanticsLabel(waits(riders[0])), findsNothing, reason: 'the Bus Bay is far behind');
+    });
+
+    testWidgets('rain that was reported is seen', (tester) async {
+      final c = await _open(tester, Role.transport, const TripView(_r), before: (c) => c.transit.start(_r));
+      expect(find.bySemanticsLabel(RegExp('in the rain')), findsNothing);
+      c.transit.reportDelay(_r, 10, 'Rain, driving slowly');
+      await settle(tester);
+      expect(find.bySemanticsLabel('GU 07 on the way to Banyan Gate, in the rain'), findsOneWidget);
+    });
+
+    test('a shower brings its clouds and takes them away', () {
+      final w = Weather()..step(20, wet: false, showers: true, still: false);
+      expect(w.rain, 0);
+      var wettest = 0.0;
+      for (var t = 20.0; t < 130; t += .1) {
+        w.step(t, wet: false, showers: true, still: false);
+        expect(w.rain == 0 || w.cover > .6, isTrue, reason: 'no rain from a clear sky, at $t');
+        wettest = math.max(wettest, w.rain);
+      }
+      expect(wettest, closeTo(1, .001));
+      expect((w.rain, w.cover), (0, 0));
+      for (var t = 130.0; t < 160; t += .1) {
+        w.step(t, wet: true, showers: false, still: false);
+      }
+      expect(w.rain, closeTo(1, .001), reason: 'as long as the driver says so');
+      expect((Weather()..step(11, wet: true, showers: false, still: true)).rain, closeTo(1, .001), reason: 'a still picture does not wait');
+    });
+
     testWidgets('riders hop on and off', (tester) async {
       final c = await _open(tester, Role.transport, const RidersPage());
       final riders = c.transit.riders(_r);
@@ -213,6 +263,28 @@ void main() {
       expect(job.fixNote, 'New capacitor. Used 1 fan capacitor.');
       expect(c.jobs.parts['Fan capacitor'], stock - 1);
       expect(find.byType(Handoff), findsOneWidget);
+    });
+
+    testWidgets('a drawer knows where its parts went', (tester) async {
+      final links = <AppLink>[];
+      final used = {'Tap washer': 2, 'Bolts, box': 1, 'Door hinge': 0};
+      expect(usedLine(used), 'Used 2 tap washers and 1 box of bolts.');
+      expect(usedLine(const {'LED tube': 0}), '');
+      await _open(tester, Role.facilities, const StorePage(), links: links, before: (c) {
+        c.jobs
+          ..finish('jb-1', note: 'New washer. ${usedLine(used)}', used: used)
+          ..finish('jb-4', note: 'Thermostat reset.');
+      });
+      await tester.tap(find.bySemanticsLabel(RegExp('^Tap washer')).first);
+      await settle(tester);
+      expect(find.text('2 for Kaveri 304'), findsOneWidget);
+      await tester.tap(find.text('2 for Kaveri 304'));
+      expect(links.single, const AppLink(LinkKind.job, 'jb-1'));
+      await tester.tap(find.text('Shut it'));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel(RegExp('^Door hinge')).first);
+      await settle(tester);
+      expect(find.text('Where they went'), findsNothing);
     });
 
     for (final calm in [false, true]) {

@@ -50,16 +50,18 @@ void main() {
     await settle(tester, const Duration(milliseconds: 1500));
   }
 
-  testWidgets('pulling the kite sends one thought, and only one', (tester) async {
-    final c = await open(tester, const IraPage());
-    await tug(tester, const Offset(278, 160));
-    await settle(tester, const Duration(seconds: 3));
-    expect(toIra(c), ['Thinking of you.']);
-    await tug(tester, const Offset(278, 160));
-    expect(toIra(c), hasLength(1));
-    expect(find.textContaining('Let the string rest'), findsOneWidget);
-    await settle(tester, const Duration(seconds: 5));
-  });
+  for (final calm in [false, true]) {
+    testWidgets('pulling the kite sends one thought, and only one${calm ? ', calmly' : ''}', (tester) async {
+      final c = await open(tester, const IraPage(), calm: calm);
+      await tug(tester, const Offset(278, 160));
+      await settle(tester, const Duration(seconds: 3));
+      expect(toIra(c), ['Thinking of you.']);
+      await tug(tester, const Offset(278, 160));
+      expect(toIra(c), hasLength(1));
+      expect(find.textContaining('Let the string rest'), findsOneWidget);
+      await settle(tester, const Duration(seconds: 5));
+    });
+  }
 
   testWidgets('the button does the same, and says good night at night', (tester) async {
     final c = await open(tester, const IraPage(), at: DateTime(2026, 7, 14, 22, 10), set: (c) => c.hostel.setPresence(Cast.student, Presence.room));
@@ -80,6 +82,32 @@ void main() {
     await tester.tap(find.text(warden.styled));
     await settle(tester, const Duration(seconds: 1));
     expect(link, AppLink(LinkKind.write, warden.id));
+  });
+
+  testWidgets('a visit is booked from the page', (tester) async {
+    await open(tester, const IraPage());
+    expect(find.text('Your visit'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Visit Ira'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -160));
+    await settle(tester);
+    await tester.tap(find.text('Visit Ira'));
+    await settle(tester);
+    expect(find.text('What brings you?'), findsOneWidget);
+  });
+
+  testWidgets('the pass for a visit is found on the page', (tester) async {
+    AppLink? link;
+    final c = await open(
+      tester,
+      const IraPage(),
+      onLink: (_, l) => link = l,
+      set: (c) => c.gate.invite(name: c.people.byId(Cast.guardian).name, phone: '9845012345', purpose: 'Coming to see Ira', hostId: Cast.student, expectedAt: DateTime(2026, 7, 18, 11), by: Cast.guardian),
+    );
+    final v = c.gate.visitors.first;
+    expect(find.text('Show ${v.code} at ${University.mainGate}'), findsOneWidget);
+    await tester.tap(find.text('Show ${v.code} at ${University.mainGate}'));
+    await settle(tester);
+    expect(link, AppLink(LinkKind.visitor, v.id));
   });
 
   testWidgets('a pass is signed with a finger', (tester) async {
@@ -109,14 +137,17 @@ void main() {
     expect(find.byType(Handoff), findsOneWidget);
   });
 
-  testWidgets('the name can be written for them', (tester) async {
-    final c = await open(tester, const PassPage('op-2'), size: const Size(360, 690), scale: 1.3);
-    await tester.tap(find.text('Sign for me'));
-    await settle(tester, const Duration(seconds: 3));
-    await tester.tap(find.text('Sign'));
-    await settle(tester, const Duration(seconds: 4));
-    expect(c.outpass.byId('op-2').status, PassStatus.consented);
-  });
+  for (final calm in [false, true]) {
+    testWidgets('the name can be written for them${calm ? ', calmly' : ''}', (tester) async {
+      final c = await open(tester, const PassPage('op-2'), size: const Size(360, 690), scale: 1.3, calm: calm);
+      await tester.tap(find.text('Sign for me'));
+      await settle(tester, const Duration(seconds: 3));
+      await tester.tap(find.text('Sign'));
+      await settle(tester, const Duration(seconds: 4));
+      expect(c.outpass.byId('op-2').status, PassStatus.consented);
+      expect(find.text('Signed'), findsWidgets);
+    });
+  }
 
   testWidgets('a pass goes back with a reason', (tester) async {
     final c = await open(tester, const PassPage('op-2'));
@@ -162,6 +193,20 @@ void main() {
     });
   }
 
+  testWidgets('a note let go in the air above the pot falls in', (tester) async {
+    await open(tester, const MoneyPage());
+    final scene = tester.getRect(find.byType(PotScene));
+    final g = await tester.startGesture(Offset(195, scene.bottom - 40));
+    for (var i = 1; i <= 10; i++) {
+      await g.moveTo(Offset.lerp(Offset(195, scene.bottom - 40), Offset(scene.width * .725, 150), i / 10)!);
+      await settle(tester, const Duration(milliseconds: 32));
+    }
+    await settle(tester);
+    await g.up();
+    await settle(tester, const Duration(seconds: 4));
+    expect(find.text('Send ₹200 to Ira'), findsOneWidget);
+  });
+
   testWidgets('the pot takes ₹5,000 at most, and money can be taken out', (tester) async {
     final c = await open(tester, const MoneyPage(), calm: true);
     final before = c.wallet.balance(Cast.student);
@@ -200,17 +245,24 @@ void main() {
     expect(find.text('No limit'), findsOneWidget);
   });
 
-  testWidgets('a bill is paid by sliding, and prints a receipt', (tester) async {
-    final c = await open(tester, const BillPage('iv-2'));
-    await tester.tap(find.text('Card'));
-    await settle(tester);
-    await tester.drag(find.byIcon(Icons.currency_rupee_rounded), const Offset(330, 0));
-    await settle(tester, const Duration(seconds: 6));
-    final bill = c.finance.byId('iv-2');
-    expect(bill.status, InvoiceStatus.paid);
-    expect(bill.method, 'Card');
-    expect(find.text('Receipt'), findsOneWidget);
-  });
+  for (final calm in [false, true]) {
+    testWidgets('a bill is paid by sliding, and prints a receipt${calm ? ', calmly' : ''}', (tester) async {
+      final c = await open(tester, Builder(builder: (context) => Press(onTap: () => context.push(const BillPage('iv-2')), child: const Text('The bill'))), calm: calm);
+      await tester.tap(find.text('The bill'));
+      await settle(tester);
+      await tester.tap(find.text('Card'));
+      await settle(tester);
+      await tester.drag(find.byIcon(Icons.currency_rupee_rounded), const Offset(330, 0));
+      await settle(tester, const Duration(seconds: 6));
+      final bill = c.finance.byId('iv-2');
+      expect(bill.status, InvoiceStatus.paid);
+      expect(bill.method, 'Card');
+      expect(find.text('Receipt').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await settle(tester);
+      expect(find.text('The bill').hitTestable(), findsOneWidget);
+    });
+  }
 
   testWidgets('leaving while the bank is asked does nothing bad', (tester) async {
     await open(tester, const BillPage('iv-2'));

@@ -108,11 +108,11 @@ class TrainPainter extends CustomPainter {
   }
 
   void _plate(Canvas canvas, Wheel w, Offset at, double k) {
-    final figure = look.shown[w.part] ?? look.readings[w.part]!.figure;
+    final reading = look.readings[w.part]!, figure = look.shown[w.part] ?? reading.figure, name = reading.of ?? w.part.label;
     // On a wheel that is cut off by the edge the plate stays on the screen.
-    final half = plateSize(look.ink, figure, w.part.label, k).width / 2 + 5;
+    final half = plateSize(look.ink, figure, name, k).width / 2 + 5;
     final x = at.dx.clamp(half, math.max(half, look.plan.size.width - half)).toDouble();
-    paintPlate(canvas, Offset(x, at.dy), look.ink, figure, w.part.label, look.light, k: k, flip: look.flips[w.part] ?? 0);
+    paintPlate(canvas, Offset(x, at.dy), look.ink, figure, name, look.light, k: k, flip: look.flips[w.part] ?? 0);
   }
 
   /// Far too fast, and red.

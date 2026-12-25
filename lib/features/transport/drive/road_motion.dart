@@ -6,14 +6,16 @@ import '../../../core/core.dart';
 
 /// A stop sign somewhere along the road.
 class Milestone {
-  Milestone(this.stop, this.at);
+  Milestone(this.stop, this.at, {this.takes = 1.7});
   final BusStop stop;
 
   /// The distance at which the door of the bus is beside it.
   final double at;
 
-  /// How far the people who waited here have got on, 0 to 1.
-  double boarded = 0;
+  /// Seconds until everybody here has got on or off, and how far they are,
+  /// 0 to 1.
+  final double takes;
+  double through = 0;
 }
 
 enum _Gear { still, driving, pullingIn, doorsOpen }
@@ -46,8 +48,15 @@ class RoadMotion extends ChangeNotifier {
   bool _stays = false;
   double _held = 0;
 
+  /// Where the Bus Bay is, or was, if the trip has been there.
+  double? bay;
+
+  /// Drives slowly while it rains.
+  bool slow = false;
+
   /// Speed on the open road, how it pulls away and how it brakes.
   static const cruise = 165.0, _pull = 62.0, _brake = 78.0;
+  double get _top => slow ? cruise * .62 : cruise;
 
   /// How far ahead a sign is put up, so that it is still off the screen.
   static const ahead = 330.0;
@@ -66,10 +75,11 @@ class RoadMotion extends ChangeNotifier {
     _gear = _Gear.still;
     _opens = _stays = false;
     door = trip.status == TripStatus.running ? 0 : 1;
+    bay = at == route.stops.first ? s : null;
     if (at != null) {
-      stops.add(Milestone(at, s));
+      stops.add(Milestone(at, s)..through = 1);
     } else if (!still) {
-      v = cruise;
+      v = _top;
       _gear = _Gear.driving;
       _wake();
     }
@@ -87,7 +97,6 @@ class RoadMotion extends ChangeNotifier {
   /// The engine has just started.
   void start() {
     shudder = 1;
-    _held = 0;
     _opens = true;
     _stays = false;
     _gear = _Gear.doorsOpen;
@@ -96,17 +105,25 @@ class RoadMotion extends ChangeNotifier {
   }
 
   /// Heads for [stop] and brakes beside it. With [open] the door opens there
-  /// and, unless it [stays], the bus goes on by itself.
-  void pullIn(BusStop stop, {bool open = false, bool stays = false}) {
+  /// for as long as it [takes] and, unless it [stays], the bus goes on by
+  /// itself.
+  void pullIn(BusStop stop, {bool open = false, bool stays = false, double takes = 1.7, double after = ahead + 40}) {
     _opens = open || _opens;
     _stays = stays;
     if (sign?.stop == stop && (_gear == _Gear.pullingIn || _gear == _Gear.still)) {
       if (_gear == _Gear.still && _opens) _open();
     } else {
-      stops.add(Milestone(stop, s + ahead + 40));
+      stops.add(Milestone(stop, s + after, takes: takes));
       _gear = _Gear.pullingIn;
     }
     _wake();
+  }
+
+  /// The run is over: back to [stop], where the next one begins, [after] that
+  /// distance.
+  void goHome(BusStop stop, {required double after}) {
+    bay = s + after;
+    pullIn(stop, open: true, stays: true, after: after);
   }
 
   void _open() {
@@ -120,6 +137,9 @@ class RoadMotion extends ChangeNotifier {
     _ticker.start();
   }
 
+  /// Up to the speed it likes today, or down to it.
+  double _faster(double dt) => v > _top ? math.max(_top, v - _pull * dt) : math.min(_top, v + _pull * dt);
+
   void _tick(Duration at) {
     final dt = math.min(.034, (at - _last).inMicroseconds / 1e6);
     _last = at;
@@ -131,12 +151,15 @@ class RoadMotion extends ChangeNotifier {
   void step(double dt) {
     final before = v;
     switch (_gear) {
+      case _Gear.driving || _Gear.pullingIn when door > 0:
+        // Nobody drives off with an open door.
+        door = math.max(0, door - dt * 2.6);
       case _Gear.driving:
-        v = math.min(cruise, v + _pull * dt);
+        v = _faster(dt);
       case _Gear.pullingIn:
         final left = sign!.at - s;
         final top = math.sqrt(2 * _brake * math.max(0, left - .2));
-        v = math.min(math.min(cruise, v + _pull * dt), top);
+        v = math.min(_faster(dt), top);
         if (left < .7) {
           s = sign!.at;
           v = 0;
@@ -147,8 +170,8 @@ class RoadMotion extends ChangeNotifier {
         _held += dt;
         final shut = !_stays && _held > 2;
         door = shut ? math.max(0, door - dt * 2.6) : math.min(1, door + dt * 2.6);
-        sign?.boarded = math.min(1, _held / 1.7);
-        if (_stays && door == 1) _gear = _Gear.still;
+        if (sign case final sign?) sign.through = math.max(sign.through, math.min(1, _held / sign.takes));
+        if (_stays && door == 1 && (sign?.through ?? 1) == 1) _gear = _Gear.still;
         if (shut && door == 0) {
           _opens = false;
           _gear = _Gear.driving;

@@ -123,6 +123,9 @@ class _BranchPainter extends CustomPainter {
   final ValueNotifier<double> time;
   final Animation<double> gust;
 
+  /// What is near catches the moon, or it would sink into the night behind it.
+  late final _near = SkyTone(tone.top, tone.middle, tone.low, tone.night * .62, glow: tone.glow);
+
   static const _green = [Color(0xFF3F8A52), Color(0xFF5BA764), Color(0xFF2F7549)];
   static const _gold = Color(0xFFF2B21E);
   static const _brown = Color(0xFFB9713E);
@@ -134,6 +137,7 @@ class _BranchPainter extends CustomPainter {
     final scene = branch.hour != null;
     final ground = size.height - (scene ? 42 : 14);
     if (scene) _garden(canvas, size, ground, t);
+    final tone = _near;
 
     final sway = math.sin(t * .8) * .05 + gust.value;
     final dip = sway * 9;
@@ -223,6 +227,7 @@ class _BranchPainter extends CustomPainter {
   void _garden(Canvas canvas, Size size, double ground, double t) {
     final w = size.width;
     paintHills(canvas, size, tone, y: ground - 34, seed: 7);
+    final near = _near;
     paintTree(canvas, Offset(w * .93, ground - 4), 58, tone, far: .3, seed: 3);
     paintTree(canvas, Offset(w * .8, ground - 6), 40, tone, far: .4, seed: 5);
     canvas.drawPath(
@@ -238,7 +243,7 @@ class _BranchPainter extends CustomPainter {
       ..save()
       ..translate(w * .1, ground + 12);
     final wood = Paint()
-      ..color = tone.on(const Color(0xFFB87545))
+      ..color = near.on(const Color(0xFFB87545))
       ..strokeWidth = 4.4
       ..strokeCap = StrokeCap.round;
     canvas
@@ -254,17 +259,17 @@ class _BranchPainter extends CustomPainter {
       ..quadraticBezierTo(16, -16, 2, -68)
       ..close();
     canvas
-      ..drawPath(cloth, Paint()..color = tone.on(const Color(0xFFE4602A)))
+      ..drawPath(cloth, Paint()..color = near.on(const Color(0xFFE4602A)))
       ..drawPath(Path()..moveTo(8, -72)..quadraticBezierTo(22, -26, 34, -20)..quadraticBezierTo(46, -18, 56, -38), Paint()
-        ..color = tone.on(const Color(0xFFFFF4E2))
+        ..color = near.on(const Color(0xFFFFF4E2))
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.6)
       // Tea on a stool, still hot.
-      ..drawRRect(RRect.fromLTRBR(74, -20, 96, -16, const Radius.circular(2)), Paint()..color = tone.on(const Color(0xFFB87545)))
+      ..drawRRect(RRect.fromLTRBR(74, -20, 96, -16, const Radius.circular(2)), Paint()..color = near.on(const Color(0xFFB87545)))
       ..drawLine(const Offset(78, -16), const Offset(76, 1), wood..strokeWidth = 3)
       ..drawLine(const Offset(92, -16), const Offset(94, 1), wood)
-      ..drawPath(Path()..moveTo(80, -31)..lineTo(90, -31)..lineTo(88.4, -20)..lineTo(81.6, -20)..close(), Paint()..color = tone.on(const Color(0xFFFFF4E2)))
-      ..drawRect(const Rect.fromLTRB(80.4, -29, 89.6, -26), Paint()..color = tone.on(const Color(0xFFB5743B)));
+      ..drawPath(Path()..moveTo(80, -31)..lineTo(90, -31)..lineTo(88.4, -20)..lineTo(81.6, -20)..close(), Paint()..color = near.on(const Color(0xFFFFF4E2)))
+      ..drawRect(const Rect.fromLTRB(80.4, -29, 89.6, -26), Paint()..color = near.on(const Color(0xFFB5743B)));
     final steam = Paint()
       ..color = const Color(0x88FFFFFF)
       ..style = PaintingStyle.stroke

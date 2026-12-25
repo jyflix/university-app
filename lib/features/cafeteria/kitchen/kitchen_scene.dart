@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 
@@ -10,16 +8,22 @@ import 'kitchen_life_painter.dart';
 import 'kitchen_light.dart';
 import 'kitchen_room_painter.dart';
 import 'kitchen_world.dart';
+import 'leftovers.dart';
+import 'ticket.dart';
 import 'ticket_art.dart';
 
 /// The Annapurna kitchen as Joseph sees it. Tickets hang on the rail under the
 /// hood and swing. Pull one down and it is cooked, pull it off the stove and it
 /// is ready, pull it off the counter and it is gone.
 class KitchenScene extends StatefulWidget {
-  const KitchenScene({super.key, required this.orders, required this.clear, required this.hour, required this.now, required this.served, required this.onStep, this.onOpen, this.scroll, this.hint = false});
+  const KitchenScene({super.key, required this.orders, this.through, required this.clear, required this.hour, required this.now, required this.served, required this.onStep, this.onOpen, this.scroll, this.hint = false});
 
   /// Live orders. More than one may be in any place.
   final List<Order> orders;
+
+  /// An order that is handed over or cancelled. What is left of it stands on
+  /// the counter.
+  final Order? through;
 
   /// Where the headline ends. The rail hangs below it.
   final double clear;
@@ -48,11 +52,14 @@ class KitchenScene extends StatefulWidget {
 enum _Drag { none, undecided, rail, ticket, page }
 
 class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderStateMixin {
-  late final KitchenWorld _world = KitchenWorld(this, onLand: _landed);
+  late final KitchenWorld _world = KitchenWorld(this, onLand: _landed, onRest: _rested);
   final _ink = TicketInk();
   final _plates = PlateSheet();
   KitchenLayout? _layout;
   bool _begun = false;
+
+  /// How far this page has come in, and how far another one covers it.
+  ModalRoute<void>? _route;
 
   _Drag _drag = _Drag.none;
   Offset _from = Offset.zero;
@@ -63,6 +70,14 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != _route) {
+      _leaveRoute();
+      _route = route;
+      route?.animation?.addStatusListener(_look);
+      route?.secondaryAnimation?.addStatusListener(_look);
+      _look();
+    }
     _world.sync(widget.orders, calm: context.calm);
     if (!_begun && !context.calm) afterFrame(this, _world.stir);
     _begun = true;
@@ -78,10 +93,20 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
 
   @override
   void dispose() {
+    _leaveRoute();
     _world.dispose();
     _ink.dispose();
     _plates.dispose();
     super.dispose();
+  }
+
+  /// While pages change hardly anything is seen. The tickets wait until this
+  /// one stands still and on top.
+  void _look([AnimationStatus? _]) => _world.waits = !(_route?.animation?.isCompleted ?? true) || !(_route?.secondaryAnimation?.isDismissed ?? true);
+
+  void _leaveRoute() {
+    _route?.animation?.removeStatusListener(_look);
+    _route?.secondaryAnimation?.removeStatusListener(_look);
   }
 
   void _landed(Ticket t) {
@@ -94,14 +119,32 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
     }
   }
 
+  /// What screen readers are told follows the tickets once they are still.
+  void _rested() => setState(() {});
+
   bool _catches(Offset at) {
     final l = _layout;
     if (l == null) return false;
     final band = at.dy > l.rail - 14 && at.dy < l.rail + l.ticket.height && widget.orders.any((o) => o.status == OrderStatus.placed);
-    return band || _onBell(at) || _world.ticketAt(at) != null;
+    return band || _onBell(at) || _onSign(at) != null || _world.ticketAt(at) != null;
   }
 
   bool _onBell(Offset at) => (at - _layout!.bell + const Offset(0, 12)).distance < 30;
+
+  /// Which sign was touched, the right one or the left one.
+  bool? _onSign(Offset at) {
+    final beyond = _world.beyond, l = _layout!;
+    if (beyond.right > 0 && l.sign(right: true).inflate(11).contains(at)) return true;
+    if (beyond.left > 0 && l.sign(right: false).inflate(11).contains(at)) return false;
+    return null;
+  }
+
+  void _turn(bool right) {
+    Buzz.tick(context);
+    _world.turn(right: right);
+    // Without motion everything is there at once.
+    if (context.calm) setState(() {});
+  }
 
   void _start(Offset at) {
     _from = _finger = at;
@@ -145,7 +188,9 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
     _under = null;
     switch (drag) {
       case _Drag.undecided:
-        if (_onBell(_from)) {
+        if (_onSign(_from) case final right?) {
+          _turn(right);
+        } else if (_onBell(_from)) {
           _world.ring();
           Buzz.thud(context);
         } else if (t != null) {
@@ -153,6 +198,7 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
         }
       case _Drag.rail:
         _world.fling(speed.dx);
+        if (context.calm) setState(() {});
       case _Drag.page:
         _page?.end(DragEndDetails(velocity: Velocity(pixelsPerSecond: Offset(0, speed.dy)), primaryVelocity: speed.dy));
         _page = null;
@@ -161,7 +207,7 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
         // Changing your mind means carrying it back up.
         final far = (_finger - _from).dy > (t.hangs ? _layout!.ticket.height * .55 : 20);
         final through = t.loose && (far || speed.dy > 500) && speed.dy > -500;
-        _world.drop(speed);
+        _world.drop(speed, through: through);
         if (through) widget.onStep(t.order);
       case _Drag.none:
     }
@@ -193,25 +239,29 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
             ),
           ),
         ),
-        for (final (i, o) in widget.orders.indexed) _spoken(context, o, i, layout),
+        if (widget.through case final o?) Leftovers(o, key: ValueKey(o.id), layout: layout, light: light, ink: _ink, late: _world.tickets.isNotEmpty),
+        for (final t in _world.tickets)
+          if (t.order.live) _spoken(context, t),
+        for (final (right, n) in [(false, _world.beyond.left), (true, _world.beyond.right)])
+          if (n > 0)
+            Positioned.fromRect(
+              rect: layout.sign(right: right).inflate(11),
+              child: IgnorePointer(
+                child: Semantics(button: true, label: '$n more on the ${right ? 'right' : 'left'}', hint: 'Pushes the rail along', onTap: () => _turn(right), child: const SizedBox.expand()),
+              ),
+            ),
       ]);
     });
   }
 
   /// The same three actions for screen readers, where each ticket hangs.
-  Widget _spoken(BuildContext context, Order o, int i, KitchenLayout l) {
-    final same = [for (final x in widget.orders) if (x.status == o.status) x]..sort(oldestFirst);
-    final k = same.indexOf(o), n = math.max(3, same.length);
-    final at = switch (o.status) {
-      OrderStatus.placed => Rect.fromCenter(center: Offset(l.slot(k, same.length), l.rail + l.ticket.height / 2), width: l.ticket.width, height: l.ticket.height),
-      OrderStatus.cooking => Rect.fromCenter(center: Offset(l.burner(k, n), l.stove), width: 56, height: 56),
-      _ => Rect.fromCenter(center: Offset(l.place(k, n), l.counter + 12), width: 56, height: 48),
-    };
+  Widget _spoken(BuildContext context, Ticket t) {
+    final o = t.order;
     final canteen = context.campus.canteen;
     final what = [for (final e in o.lines.entries) '${e.value} ${canteen.dish(e.key).name}'].join(', ');
     return Positioned.fromRect(
       key: ValueKey(o.id),
-      rect: at,
+      rect: _world.spot(t),
       child: IgnorePointer(
         child: Semantics(
           button: true,

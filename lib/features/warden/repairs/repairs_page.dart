@@ -6,7 +6,7 @@ import 'job_card.dart';
 import 'job_deck.dart';
 
 /// Repairs of the house: new cards to give out, the ones being worked on, and
-/// how the finished ones were rated.
+/// how the finished ones were rated. The other buildings come last.
 class RepairsPage extends StatefulWidget {
   const RepairsPage({super.key});
 
@@ -22,35 +22,45 @@ class _RepairsPageState extends State<RepairsPage> {
   Widget build(BuildContext context) {
     final jobs = context.watch<JobStore>();
     final crew = crewOf(context.campus);
-    final raised = [...jobs.withStatus(JobStatus.raised)]..sort((a, b) => a.urgent != b.urgent ? (a.urgent ? -1 : 1) : a.raisedAt.compareTo(b.raisedAt));
-    final going = [for (final j in jobs.all) if (j.status == JobStatus.assigned || j.status == JobStatus.started) j];
-    final fixed = [for (final j in jobs.all) if (j.status == JobStatus.done) j];
+    final raised = toGive(jobs);
+    final house = [for (final j in jobs.all) if (inHouse(j)) j];
+    final going = [for (final j in house) if (j.status == JobStatus.assigned || j.status == JobStatus.started) j];
+    final fixed = [for (final j in house) if (j.status == JobStatus.done) j];
     final n = raised.length;
     final headline = SceneTitle(
       switch (n) { 0 => 'All given out', 1 => 'One new card', _ => '$n new cards' },
       above: 'Repairs',
-      below: n == 0 ? (going.isEmpty ? 'Nothing is broken right now' : '${going.length} being worked on') : 'Pull a card up to whoever should fix it',
+      below: switch (n) {
+        0 => going.isEmpty ? 'Nothing is broken in the house' : '${going.length} being worked on in the house',
+        1 => 'Pull it up to whoever should fix it',
+        _ => 'Pull a card up to whoever should fix it',
+      },
       ink: Colors.white,
       oneLine: true,
     );
     final children = [
       const SizedBox(height: 16),
-      if (n > 0)
-        JobDeck(
-          jobs: raised,
-          crew: crew,
-          over: (at) => _layout(context, headline, crew.length)?.at(_local(at)),
-          onOver: (i) => setState(() => _over = i),
-          handOf: (i) => _global(_layout(context, headline, crew.length)!.hand(i)),
-          onGive: (job, to, urgent) => _give(context, job, to, urgent),
-        )
-      else
-        Text('Nobody has reported anything new. When they do, the card lies here.', style: T.body.size(16.5).tint(context.hues.inkSoft)),
+      Resize(
+        child: Swap(
+          child: n > 0
+              ? JobDeck(
+                  jobs: raised,
+                  crew: crew,
+                  over: (at) => _layout(context, headline, crew.length)?.at(_local(at)),
+                  onOver: (i) => setState(() => _over = i),
+                  handOf: (i) => _global(_layout(context, headline, crew.length)!.hand(i)),
+                  nailOf: (i) => _global(_layout(context, headline, crew.length)!.sheet(i)),
+                  onGive: (job, to, urgent) => _give(context, job, to, urgent),
+                )
+              : Text('Nobody has reported anything new. When they do, the card lies here.', style: T.body.size(16.5).tint(context.hues.inkSoft)),
+        ),
+      ),
       SlipList(LinkKind.job, title: 'Being fixed', [for (final j in going) (j.id, JobSlip(j, compact: true))]),
       SlipList(LinkKind.job, title: 'Fixed, not checked yet', [for (final j in fixed) (j.id, JobSlip(j, compact: true))]),
       const SectionHead('The crew'),
       for (final (i, p) in crew.indexed) _CrewRow(p, rule: i < crew.length - 1),
-      _Rated([for (final j in jobs.all) if (j.rating != null) j]),
+      _Elsewhere([for (final j in jobs.all) if (!inHouse(j) && j.status != JobStatus.raised && j.status != JobStatus.confirmed) j]),
+      _Rated([for (final j in house) if (j.rating != null) j]),
       const SizedBox(height: 26),
       Builder(builder: (sheet) => CampusButton('Report something broken', icon: Icons.handyman_rounded, tone: Tone.quiet, onTap: () => sheet.pushPaper(const JobForm(after: GivePage.new), paper: Paper.buff))),
     ];
@@ -102,6 +112,31 @@ class _CrewRow extends StatelessWidget {
       onTap: () => context.showPerson(person),
       rule: rule,
     );
+  }
+}
+
+/// What the crew does in the other buildings, so that nobody is given a card
+/// who has both hands full.
+class _Elsewhere extends StatelessWidget {
+  const _Elsewhere(this.jobs);
+  final List<Job> jobs;
+
+  @override
+  Widget build(BuildContext context) {
+    if (jobs.isEmpty) return const SizedBox.shrink();
+    String who(Job j) => context.campus.people.find(j.assigneeId)?.first ?? 'The crew';
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SectionHead('Elsewhere on campus'),
+      for (final (i, j) in jobs.indexed)
+        CampusRow(
+          leading: SizedBox(width: 56, child: Center(child: ThingPicture(j, height: j.kind.wide > 120 ? 36 : 44))),
+          title: j.title,
+          sub: '${j.place}. ${switch (j.status) { JobStatus.started => '${who(j)} is on it', JobStatus.done => '${who(j)} fixed it', _ => '${who(j)} has the card' }}',
+          trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
+          onTap: () => context.openLink(AppLink(LinkKind.job, j.id)),
+          rule: i < jobs.length - 1,
+        ),
+    ]);
   }
 }
 

@@ -30,7 +30,7 @@ PlaceNow placeNow(Campus c, Place place) {
       final best = c.canteen.bestSellers.firstOrNull?.$1.name;
       return (
         line: open ? 'Food in ${c.canteen.waitMinutes} min' : 'Kitchen is closed',
-        below: open ? (rail == 0 ? 'Nothing on the rail, so order now' : '${Fmt.plural(rail, 'token')} on the rail') : 'Breakfast from 7:30',
+        below: open ? (rail == 0 ? 'Nothing on the rail, so order now' : '${Fmt.plural(rail, 'token')} on the rail') : 'Breakfast from ${Fmt.time(DateTime(now.year, now.month, now.day, 0, (Meal.breakfast.from * 60).round()))}',
         facts: [
           if (open && best != null) (Icons.restaurant_rounded, 'Most asked for today: ${best.toLowerCase()}'),
           if (open && gone.isNotEmpty) (Icons.remove_shopping_cart_rounded, 'Sold out: ${gone.join(', ').toLowerCase()}'),
@@ -54,9 +54,10 @@ PlaceNow placeNow(Campus c, Place place) {
     case 'clinic':
       final q = c.health.queue.length;
       final busy = c.health.inRoom != null;
+      final doctor = c.people.persona(Role.health).styled;
       return (
         line: q == 0 ? 'Nobody is waiting' : '${Fmt.plural(q, 'person', 'people')} waiting',
-        below: busy ? 'Dr. Ao is with someone now' : (q == 0 ? 'Walk straight in' : 'Dr. Ao calls the next one soon'),
+        below: busy ? '$doctor is with someone now' : (q == 0 ? 'Walk straight in' : '$doctor calls the next one soon'),
         facts: [
           (Icons.healing_rounded, '${Fmt.plural(c.health.seenToday, 'person', 'people')} seen today'),
           (Icons.nights_stay_rounded, 'Open all night'),

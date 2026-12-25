@@ -26,6 +26,9 @@ class _StampPageState extends State<StampPage> with SingleTickerProviderStateMix
   final _tool = GlobalKey<StampToolState>();
   bool _wet = false;
 
+  /// The stamp has done its work and stands on its pad again.
+  bool _put = false;
+
   /// Pushed to this side when the stamp hit away from the middle.
   double _side = 0;
 
@@ -78,19 +81,29 @@ class _StampPageState extends State<StampPage> with SingleTickerProviderStateMix
           title: done ? '${who.first} may go' : '${who.first} asks to go out',
           controller: _scroll,
           footer: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _Bench(hint: done ? 'Stamped ${Fmt.dayTimeIn(pass.approvedAt!, context.watchNow())}' : (_dragged ? 'Anywhere on the slip will do' : 'Drag the stamp onto the slip and let go'), tool: StampTool(key: _tool, lands: _lands, used: done, onHit: (at, angle) {
-              _dragged = true;
-              _hit(at, angle);
-            })),
-            const SizedBox(height: 14),
+            _Bench(
+              hint: done ? 'Stamped ${Fmt.dayTimeIn(pass.approvedAt!, context.watchNow())}' : (_dragged ? 'Anywhere on the slip will do' : 'Drag the stamp onto the slip and let go'),
+              put: _put,
+              tool: StampTool(
+                key: _tool,
+                lands: _lands,
+                used: done,
+                onHit: (at, angle) {
+                  _dragged = true;
+                  _hit(at, angle);
+                },
+                onPut: () => setState(() => _put = true),
+              ),
+            ),
             Swap(
               alignment: Alignment.center,
               child: done
                   ? CampusButton('Done', key: const ValueKey('done'), tone: Tone.quiet, onTap: () => Navigator.of(context).maybePop())
                   : Row(key: const ValueKey('ask'), children: [
-                      Expanded(child: CampusButton('Not this time', tone: Tone.ghost, onTap: () => declinePass(context, pass))),
+                      // The longer words get more of the row, so large letters stay on one line.
+                      Expanded(flex: 13, child: CampusButton('Not this time', tone: Tone.ghost, onTap: () => declinePass(context, pass))),
                       const SizedBox(width: 10),
-                      Expanded(child: CampusButton('Stamp it', onTap: _stamp)),
+                      Expanded(flex: 11, child: CampusButton('Stamp it', onTap: _stamp)),
                     ]),
             ),
           ]),
@@ -134,20 +147,36 @@ class _StampPageState extends State<StampPage> with SingleTickerProviderStateMix
   }
 }
 
-/// The strip of the desk where the stamp stands on its pad.
+/// The strip of the desk where the stamp stands on its pad. It goes into the
+/// drawer once the stamp is [put] back, and makes room for who is next.
 class _Bench extends StatelessWidget {
-  const _Bench({required this.hint, required this.tool});
+  const _Bench({required this.hint, required this.tool, required this.put});
   final String hint;
   final Widget tool;
+  final bool put;
 
   @override
-  Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, children: [
+  Widget build(BuildContext context) {
+    final bench = Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Stack(clipBehavior: Clip.none, children: [
         Positioned(
           left: 0,
           bottom: 14,
-          width: math.max(120, MediaQuery.sizeOf(context).width - 2 * Gap.page - 160),
+          width: math.max(120, MediaQuery.sizeOf(context).width - 2 * Gap.page - 156 * StampTool.scaleOf(context)),
           child: ExcludeSemantics(child: Swap(alignment: Alignment.bottomLeft, child: Text(hint, key: ValueKey(hint), maxLines: 4, style: T.body.size(16).tint(context.hues.inkSoft)))),
         ),
         tool,
-      ]);
+      ]),
+    );
+    // Clipped only now: in the hand the stamp leaves its strip.
+    if (!put) return bench;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 1, end: 0),
+      duration: context.motion(const Duration(milliseconds: 640)),
+      curve: const Interval(.2, 1, curve: Moves.inOut),
+      builder: (_, open, child) => open == 0 ? const SizedBox(width: double.infinity) : ClipRect(child: Align(alignment: Alignment.topCenter, heightFactor: open, child: child)),
+      child: bench,
+    );
+  }
 }

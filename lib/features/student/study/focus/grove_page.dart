@@ -1,20 +1,68 @@
 import 'package:flutter/services.dart';
 
 import '../../../../core/core.dart';
+import '../../today/day_scene.dart' show DayScene;
+import '../arrives.dart';
 import 'focus_page.dart';
 import 'grove_field.dart';
 
 /// Every tree ever planted, in a field that scrolls. Tap one to hear what it
 /// was for.
 class GrovePage extends StatefulWidget {
-  const GrovePage({super.key});
+  const GrovePage({super.key, this.latest = false});
+
+  /// Tells about the newest tree at once, because it was planted just now.
+  final bool latest;
 
   @override
   State<GrovePage> createState() => _GrovePageState();
 }
 
-class _GrovePageState extends State<GrovePage> {
-  int? _chosen;
+class _GrovePageState extends State<GrovePage> with TickerProviderStateMixin, Arrives {
+  late final _rise = AnimationController(vsync: this, duration: const Duration(milliseconds: 1050));
+  late final _move = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+
+  /// The tree spoken of, if any, and where its pin is or was.
+  late int? _chosen = widget.latest && context.campus.grove.trees.isNotEmpty ? context.campus.grove.trees.length - 1 : null;
+  GrovePin? _pin;
+
+  @override
+  void arrived() {
+    if (context.calm) {
+      _rise.value = 1;
+      _show();
+    } else {
+      _rise.forward().orCancel.then((_) => setState(_show), onError: (_) {});
+    }
+  }
+
+  @override
+  void dispose() {
+    _rise.dispose();
+    _move.dispose();
+    super.dispose();
+  }
+
+  void _choose(int? tree) {
+    if (tree == _chosen) tree = null;
+    Buzz.tick(context);
+    setState(() {
+      _chosen = tree;
+      _show();
+    });
+  }
+
+  /// Sends the pin to the chosen tree, or up and away.
+  void _show() {
+    final at = _chosen, before = _move.isDismissed || _move.status == AnimationStatus.reverse ? null : _pin?.tree;
+    if (at == null) {
+      if (_pin != null) _pin = GrovePin(_pin!.tree, _move);
+      context.calm ? _move.value = 0 : _move.reverse();
+      return;
+    }
+    _pin = GrovePin(at, _move, from: before);
+    context.calm ? _move.value = 1 : _move.forward(from: 0);
+  }
 
   void _tap(Offset at, List<GroveSpot> spots) {
     int? hit;
@@ -22,8 +70,7 @@ class _GrovePageState extends State<GrovePage> {
     for (final s in spots) {
       if ((at.dx - s.base.dx).abs() < s.height * .36 && at.dy < s.base.dy + 14 && at.dy > s.base.dy - s.height * .95) hit = s.index;
     }
-    Buzz.tick(context);
-    setState(() => _chosen = hit == _chosen ? null : hit);
+    if (hit != null || _chosen != null) _choose(hit);
   }
 
   @override
@@ -37,8 +84,12 @@ class _GrovePageState extends State<GrovePage> {
     final dim = h.dark ? .22 : 0.0;
     final tone = SkyTone.at(hour, dim: dim);
     final pad = MediaQuery.paddingOf(context);
-    final time = Ambient.of(context);
     final picked = _chosen == null || _chosen! >= trees.length ? null : trees[_chosen!];
+    final (line, more) = switch (picked) {
+      final t? => (table.course(t.$3).name, _when(t, now)),
+      _ when trees.isEmpty => ('Tall trees took longer', 'Every course has a colour of its own'),
+      _ => ('Tall trees took longer', 'Tap one to see what it was for'),
+    };
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlayFor(onDark: tone.darkSky),
       child: Scaffold(
@@ -66,7 +117,7 @@ class _GrovePageState extends State<GrovePage> {
                         Positioned.fill(
                           child: RepaintBoundary(
                             child: CustomPaint(
-                              painter: GroveField(trees: trees, spots: spots, tone: tone, time: time, colorOf: (c) => Hues.toneSolid(table.course(c).tone), ground: ground, chosen: _chosen),
+                              painter: GroveField(trees: trees, spots: spots, tone: tone, time: Ambient.of(context), colorOf: (c) => Hues.toneSolid(table.course(c).tone), ground: ground, rise: _rise, pin: _pin),
                             ),
                           ),
                         ),
@@ -75,8 +126,9 @@ class _GrovePageState extends State<GrovePage> {
                             rect: Rect.fromLTWH(s.base.dx - 24, s.base.dy - s.height * .9, 48, s.height * .9),
                             child: Semantics(
                               button: true,
-                              label: _about(trees[s.index], table, now),
-                              onTap: () => setState(() => _chosen = s.index),
+                              selected: s.index == _chosen,
+                              label: '${table.course(trees[s.index].$3).name}, ${_when(trees[s.index], now)}',
+                              onTap: () => _choose(s.index),
                               child: const SizedBox.expand(),
                             ),
                           ),
@@ -98,7 +150,7 @@ class _GrovePageState extends State<GrovePage> {
                       trees.isEmpty ? 'An empty field' : Fmt.plural(trees.length, 'tree'),
                       above: 'Focus grove',
                       below: trees.isEmpty ? 'The first tree takes 25 minutes' : '${Fmt.span(Duration(minutes: grove.minutesTotal))} of quiet work, ${Fmt.plural(grove.streak, 'day')} in a row',
-                      ink: tone.ink,
+                      ink: DayScene.inkAt(hour, dim),
                     ),
                   ),
                 ),
@@ -109,14 +161,11 @@ class _GrovePageState extends State<GrovePage> {
             padding: EdgeInsets.fromLTRB(Gap.page, 16, Gap.page, pad.bottom < 14 ? 14 : pad.bottom),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Swap(
-                child: SizedBox(
-                  key: ValueKey(_chosen),
-                  width: double.infinity,
-                  child: Text(
-                    picked == null ? (trees.isEmpty ? 'Tall trees took longer. Colours are courses.' : 'Tall trees took longer. Tap one to see what it was for.') : _about(picked, table, now),
-                    style: T.lead.tint(h.ink),
-                  ),
-                ),
+                child: Column(key: ValueKey(_chosen), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead.tint(h.ink)),
+                  const SizedBox(height: 2),
+                  Text(more, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body.tint(h.inkSoft)),
+                ]),
               ),
               const SizedBox(height: 14),
               CampusButton('Plant a tree', icon: Icons.park_rounded, onTap: () => context.push(const FocusPage())),
@@ -127,7 +176,7 @@ class _GrovePageState extends State<GrovePage> {
     );
   }
 
-  static String _about((int, DateTime, String) t, TimetableStore table, DateTime now) => '${table.course(t.$3).name}, ${t.$1} minutes, ${Fmt.dayTimeIn(t.$2, now)}';
+  static String _when((int, DateTime, String) t, DateTime now) => '${t.$1} minutes, ${Fmt.dayTimeIn(t.$2, now)}';
 }
 
 /// Hills behind the grove. They stay put while the field scrolls.

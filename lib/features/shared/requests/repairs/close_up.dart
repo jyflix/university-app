@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
+import '../point_at.dart';
 
 /// The six things to choose from, each drawn on its own piece of wall.
 class ThingGrid extends StatelessWidget {
@@ -19,7 +20,7 @@ class ThingGrid extends StatelessWidget {
             tilt: true,
             label: kind.thing,
             child: Column(children: [
-              AspectRatio(aspectRatio: 1.06, child: _Wall(light, child: LivePaint(of: (kind, light), (canvas, size, time) => _fit(canvas, size, kind, light, time)))),
+              AspectRatio(aspectRatio: 1.06, child: _Wall(light, child: LivePaint(of: (kind, light), (canvas, size, time) => _draw(canvas, _place(size, kind, size.width * .08, size.width * .08), kind, light, time)))),
               const SizedBox(height: 7),
               Text(kind == JobKind.other ? 'Door, other' : kind.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.tint(context.hues.ink)),
             ]),
@@ -36,23 +37,23 @@ class ThingGrid extends StatelessWidget {
   }
 }
 
-/// Draws [kind] as large as [size] allows, standing on the floor of [_Wall].
-void _fit(Canvas canvas, Size size, JobKind kind, IndoorLight light, double time, {Fault? fault}) {
-  final r = _box(size, kind);
-  canvas
-    ..save()
-    ..translate(r.left, r.top)
-    ..scale(r.height / 100);
+void _draw(Canvas canvas, Placement at, JobKind kind, IndoorLight light, double time, {Fault? fault}) {
+  canvas.save();
+  at.apply(canvas);
   paintThing(canvas, kind, light, time, fault: fault);
   canvas.restore();
 }
 
-Rect _box(Size size, JobKind kind) {
-  final u = math.min(size.height * .84 / 100, size.width * (size.width > 200 ? .56 : .84) / kind.wide);
-  // Names need room beside a large picture. Things on a shelf hang higher than things on the floor.
-  final base = size.height * .92 + (kind == JobKind.network ? 14 * u : 0);
-  return Rect.fromLTWH((size.width - kind.wide * u) / 2, base - 100 * u, kind.wide * u, 100 * u);
-}
+/// On the floor of [_Wall], as large as the room between the names allows. The
+/// router hangs on its shelf, so its cable may end above the floor.
+Placement _place(Size size, JobKind kind, double left, double right) => Placement.fit(
+      size,
+      kind == JobKind.power ? const Rect.fromLTRB(8, 0, 98, 100) : Rect.fromLTRB(0, 0, kind.wide, kind == JobKind.network ? 86 : 100),
+      left: left,
+      right: right,
+      foot: size.height * .92,
+      tallest: size.height * .84,
+    );
 
 class _Wall extends StatelessWidget {
   const _Wall(this.light, {required this.child});
@@ -91,21 +92,22 @@ class PartPicker extends StatelessWidget {
   final Fault? fault;
   final ValueChanged<Fault> onPick;
 
+  /// The others have their name on the right.
+  static const _left = {Fault.dry, Fault.drain, Fault.fan, Fault.web, Fault.floor, Fault.hinge};
+
   @override
   Widget build(BuildContext context) {
     final light = IndoorLight.of(context);
     return SizedBox(
-      height: 252,
+      height: math.min(252, MediaQuery.sizeOf(context).height * .33),
       child: _Wall(
         light,
-        child: Callouts<Fault>(
+        child: PointAt<Fault>(
+          parts: [for (final f in Fault.of(kind)) (value: f, name: f.short, at: f.at, left: _left.contains(f))],
           picked: fault,
           onPick: onPick,
-          spots: (size) {
-            final r = _box(size, kind);
-            return [for (final f in Fault.of(kind)) (value: f, label: f.short, at: r.topLeft + f.at * (r.height / 100))];
-          },
-          picture: LivePaint(of: (kind, light, fault), (canvas, size, time) => _fit(canvas, size, kind, light, time, fault: fault)),
+          place: (size, left, right) => _place(size, kind, left, right),
+          picture: (at) => LivePaint(of: (kind, light, fault, at), (canvas, size, time) => _draw(canvas, at, kind, light, time, fault: fault)),
         ),
       ),
     );

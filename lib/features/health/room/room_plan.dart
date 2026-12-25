@@ -15,10 +15,10 @@ class RoomPlan {
   bool get small => size.height < 400;
 
   /// The heartbeat runs along the wall here.
-  double get pulse => clear + (small ? 18 : 24);
+  double get pulse => clear + (small ? 17 : 22);
 
   /// The opening of the doorway, with nothing in it.
-  Rect get opening => Rect.fromLTRB(size.width * .13, clear + (small ? 44 : 56), size.width * .87, size.height - (small ? 62 : 92));
+  Rect get opening => Rect.fromLTRB(size.width * .13, clear + (small ? 48 : 58), size.width * .87, size.height - (small ? 58 : 80));
 
   /// The brass rail the doors hang from.
   double get rail => opening.top - 5;
@@ -28,7 +28,7 @@ class RoomPlan {
   double get desk => size.height - (small ? 44 : 58);
 
   /// Height of somebody on the veranda.
-  double get person => opening.height * .66;
+  double get person => opening.height * .7;
 
   /// Where feet stand on the veranda.
   double get porch => opening.bottom - opening.height * .1;
@@ -37,7 +37,10 @@ class RoomPlan {
   double get bench => porch - person * .267;
 
   /// The seat of the [i]th person in the queue.
-  Offset slot(int i) => Offset(opening.left + opening.width * (.36 + .185 * i), bench);
+  Offset slot(int i) => Offset(opening.left + opening.width * (.35 + .18 * i), bench);
+
+  /// Where somebody who leaves is lost from sight, as a share of the width.
+  double get away => (opening.left - person * .34) / size.width;
 
   /// How many fit on the bench.
   static const seats = 4;

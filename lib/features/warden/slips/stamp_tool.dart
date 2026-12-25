@@ -10,7 +10,7 @@ import 'stamp_art.dart';
 /// slip and let go: it comes down right there. Dropped anywhere else it goes
 /// back to its pad.
 class StampTool extends StatefulWidget {
-  const StampTool({super.key, required this.lands, required this.onHit, required this.used});
+  const StampTool({super.key, required this.lands, required this.onHit, required this.used, this.onPut});
 
   /// Whether the slip is under this point of the screen.
   final bool Function(Offset at) lands;
@@ -21,7 +21,12 @@ class StampTool extends StatefulWidget {
   /// The slip has its stamp. The tool stays on its pad.
   final bool used;
 
-  static const height = 120.0;
+  /// The stamp is back on its pad and no longer needed.
+  final VoidCallback? onPut;
+
+  /// On a short screen the pad is smaller, so that more of the slip can be
+  /// seen. In the hand the stamp always has its full size.
+  static double scaleOf(BuildContext context) => MediaQuery.sizeOf(context).height < 700 ? .78 : 1;
 
   @override
   State<StampTool> createState() => StampToolState();
@@ -63,8 +68,19 @@ class StampToolState extends State<StampTool> with SingleTickerProviderStateMixi
 
   bool get busy => _act != _Act.rest;
 
+  double _small = 1;
+
+  /// How large the stamp is drawn where it is now.
+  double get _size => _small + (1 - _small) * math.min(1, _at.distance / 90);
+
   RenderBox get _box => context.findRenderObject()! as RenderBox;
-  Offset _pad(Size size) => Offset(size.width - 66, size.height - 32);
+  Offset _pad(Size size) => Offset(size.width - 66 * _small, size.height - 32 * _small);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _small = StampTool.scaleOf(context);
+  }
 
   void _wake() {
     if (_ticker.isActive) return;
@@ -111,6 +127,7 @@ class StampToolState extends State<StampTool> with SingleTickerProviderStateMixi
     if (context.calm) {
       Buzz.thud(context);
       widget.onHit(screen, -.12);
+      widget.onPut?.call();
       return;
     }
     Buzz.tap(context);
@@ -170,6 +187,7 @@ class StampToolState extends State<StampTool> with SingleTickerProviderStateMixi
           _lift = _turn = 0;
           _act = _Act.rest;
           Buzz.tick(context);
+          if (widget.used) widget.onPut?.call();
         }
     }
     _frame.value++;
@@ -184,11 +202,12 @@ class StampToolState extends State<StampTool> with SingleTickerProviderStateMixi
   Widget build(BuildContext context) => Semantics(
         label: widget.used ? 'The stamp, back on its pad' : 'The rubber stamp on its ink pad',
         child: SizedBox(
-          height: StampTool.height,
+          // The handle ends just below the line above, clear of what is written there.
+          height: 142 * _small,
           child: LayoutBuilder(builder: (context, box) {
             final pad = _pad(box.biggest);
             return EagerDrag(
-              catches: (at) => !widget.used && Rect.fromLTRB(pad.dx - 52, pad.dy - 118, pad.dx + 58, pad.dy + 34).contains(at),
+              catches: (at) => !widget.used && Rect.fromLTRB(-52, -118, 58, 34).contains((at - pad) / _small),
               onStart: _take,
               onMove: _move,
               onEnd: _drop,
@@ -206,10 +225,16 @@ class _ToolPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    paintInkPad(canvas, Rect.fromCenter(center: pad + const Offset(0, 2), width: 126, height: 64));
     canvas
       ..save()
-      ..translate(pad.dx + tool._at.dx, pad.dy + tool._at.dy);
+      ..translate(pad.dx, pad.dy)
+      ..scale(tool._small);
+    paintInkPad(canvas, Rect.fromCenter(center: const Offset(0, 2), width: 126, height: 64));
+    canvas
+      ..restore()
+      ..save()
+      ..translate(pad.dx + tool._at.dx, pad.dy + tool._at.dy)
+      ..scale(tool._size);
     paintStamp(canvas, lift: tool._lift, turn: tool._turn, squash: tool._squash);
     canvas.restore();
   }

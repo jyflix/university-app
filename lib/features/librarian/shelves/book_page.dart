@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../core/core.dart';
+import '../lend/find_reader.dart';
 import '../lend/lend_page.dart';
 import '../library_words.dart';
 import '../scene/desk_job.dart';
@@ -11,6 +12,35 @@ import 'book_stand.dart';
 class BookPage extends StatelessWidget {
   const BookPage(this.id, {super.key});
   final String id;
+
+  /// Somebody wants it and no copy is free, so they get a place in the queue.
+  void _add(BuildContext context, Book book) => unawaited(showCampusSheet<void>(
+        context,
+        title: 'Who wants it next?',
+        lead: 'They get a message when a copy is back.',
+        builder: (sheet) => FindReader(onPick: (p) {
+          final library = context.campus.library;
+          final no = switch (p) {
+            _ when library.held(book.id, p.id) => '${p.first} is in the queue already',
+            _ when library.openLoansOf(p.id).any((l) => l.bookId == book.id) => '${p.first} has a copy at home',
+            _ when !p.active => '${p.first}’s card is paused',
+            _ => null,
+          };
+          if (no == null) library.reserve(book.id, p.id);
+          Buzz.tap(context);
+          Navigator.of(sheet).pop();
+          say(context, no ?? '${p.first} is in the queue', icon: Icons.hourglass_top_rounded, paper: Paper.mint);
+        }),
+      ));
+
+  /// They have changed their mind, or never came for it.
+  Future<void> _drop(BuildContext context, Book book, Person who) async {
+    if (!await confirm(context, title: 'Take ${who.first} off the queue?', line: 'They lose their place, and the next person moves up.', yes: 'Take them off', no: 'Keep the place')) return;
+    if (!context.mounted) return;
+    context.campus.library.unreserve(book.id, who.id);
+    Buzz.tap(context);
+    say(context, '${who.first} is off the queue', icon: Icons.person_remove_outlined, paper: Paper.mint);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +63,11 @@ class BookPage extends StatelessWidget {
       edge: SceneEdge.flat,
       headline: title,
       scene: (context, clear) => BookStand(book, clear: clear, copiesIn: free),
-      footer: CampusButton(ready.isNotEmpty ? 'Hand it to ${campus.people.byId(ready.first.personId).first}' : 'Lend it', icon: Icons.approval_rounded, onTap: ready.isNotEmpty ? () => lend(campus.people.byId(ready.first.personId)) : (free > 0 ? lend : null)),
+      footer: switch (ready.firstOrNull) {
+        final next? => CampusButton('Hand it to ${campus.people.byId(next.personId).first}', icon: Icons.approval_rounded, onTap: () => lend(campus.people.byId(next.personId))),
+        _ when free > 0 => CampusButton('Lend it', icon: Icons.approval_rounded, onTap: lend),
+        _ => CampusButton('Put somebody in the queue', icon: Icons.hourglass_top_rounded, onTap: () => _add(context, book)),
+      },
       children: [
         const SizedBox(height: 20),
         Text(switch (free) { 0 => 'Every copy is out', final n when n == book.copies => 'All ${book.copies} copies are in', _ => '$free of ${book.copies} copies are in' }, style: T.title.size(23)),
@@ -51,17 +85,22 @@ class BookPage extends StatelessWidget {
               onTap: () => context.openLink(AppLink(LinkKind.loan, l.id)),
             ),
         ],
-        if (queue.isNotEmpty) ...[
-          const SectionHead('Waiting'),
-          for (final o in queue)
-            CampusRow(
-              leading: FaceAvatar.of(campus.people.byId(o.personId)),
-              title: campus.people.byId(o.personId).name,
-              sub: '${holdLine(campus, o)}. Asked ${Fmt.dayIn(o.at, now)}.',
-              rule: o != queue.last,
-              onTap: () => context.showPerson(campus.people.byId(o.personId)),
-            ),
-        ],
+        Resize(
+          child: Column(children: [
+            if (queue.isEmpty) const SizedBox(width: double.infinity) else SectionHead('Waiting', action: ready.isEmpty ? null : 'Add somebody', onAction: () => _add(context, book)),
+            for (final o in queue)
+              if (campus.people.byId(o.personId) case final who)
+                CampusRow(
+                  key: ValueKey(who.id),
+                  leading: FaceAvatar.of(who),
+                  title: who.name,
+                  sub: '${holdLine(campus, o)}. Asked ${Fmt.dayIn(o.at, now)}.',
+                  trailing: RoundButton(Icons.close_rounded, label: 'Take ${who.first} off the queue', fill: Colors.transparent, onTap: () => unawaited(_drop(context, book, who))),
+                  rule: o != queue.last,
+                  onTap: () => context.showPerson(who),
+                ),
+          ]),
+        ),
         if (out.isEmpty && queue.isEmpty) Padding(padding: const EdgeInsets.only(top: 18), child: Text(before == 0 ? 'Nobody has taken it home yet.' : 'Nobody has it now. It has been lent ${before == 1 ? 'once' : '$before times'} before.', style: T.body.tint(h.inkSoft))),
       ],
     );

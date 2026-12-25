@@ -68,9 +68,15 @@ class _BillPageState extends State<BillPage> {
     if (!_printed) WidgetsBinding.instance.addPostFrameCallback(_follow);
   }
 
-  void _done() {
+  void _out() {
     _printed = true;
-    if (_fresh && _scroll.hasClients) unawaited(_scroll.animateTo(_scroll.position.maxScrollExtent, duration: context.motion(Moves.brisk), curve: Moves.ease));
+    if (!_fresh) return;
+    // The last line of the receipt is only measured after this frame.
+    afterFrame(this, () {
+      if (!_scroll.hasClients) return;
+      final end = _scroll.position.maxScrollExtent;
+      context.calm ? _scroll.jumpTo(end) : unawaited(_scroll.animateTo(end, duration: Moves.brisk, curve: Moves.ease));
+    });
   }
 
   @override
@@ -84,41 +90,47 @@ class _BillPageState extends State<BillPage> {
     return CampusPage(
       title: due ? (bill.overdue(now) ? 'Overdue' : 'To pay') : (paid ? 'Paid' : 'Nothing to pay'),
       controller: _scroll,
-      footer: due
-          ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(_asking ? 'Asking your bank' : 'A trial payment. No real money moves.', textAlign: TextAlign.center, style: T.small.tint(context.hues.inkSoft)),
-              const SizedBox(height: 8),
-              SlideToAct(label: _asking ? 'Paying ${Fmt.rupees(bill.amount)}' : 'Slide to pay ${Fmt.rupees(bill.amount)}', icon: Icons.currency_rupee_rounded, enabled: !_asking, reset: false, onDone: _pay),
-            ])
-          : null,
+      footer: due || _fresh ? Resize(alignment: Alignment.bottomCenter, child: Swap(child: _action(bill))) : null,
       children: [
         const SizedBox(height: 6),
-        SlipHero(id: '${LinkKind.invoice}-${bill.id}', child: InvoiceSlip(bill)),
-        if (due) ...[
-          const SectionHead('Pay with'),
-          IgnorePointer(ignoring: _asking, child: ChoiceBar<String>(options: _ways, value: _way, onChanged: (v) => setState(() => _way = v))),
-          const SizedBox(height: 12),
-          Swap(
-            child: Text(
-              key: ValueKey(_way),
-              switch (_way) {
-                'UPI' => 'Your UPI app would open and ask for your PIN.',
-                'Card' => 'Your bank would send a code to your phone.',
-                _ => 'Your bank’s own page would open.',
-              },
-              style: T.body.tint(context.hues.inkSoft),
-            ),
+        Resize(child: SlipHero(id: '${LinkKind.invoice}-${bill.id}', child: InvoiceSlip(bill))),
+        if (due || _fresh)
+          Fold(
+            open: due && !_asking,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const SectionHead('Pay with'),
+              ChoiceBar<String>(options: _ways, value: _way, onChanged: (v) => setState(() => _way = v)),
+              const SizedBox(height: 12),
+              Swap(
+                child: Text(
+                  key: ValueKey(_way),
+                  switch (_way) {
+                    'UPI' => 'Your UPI app would open and ask for your PIN.',
+                    'Card' => 'Your bank would send a code to your phone.',
+                    _ => 'Your bank’s own page would open.',
+                  },
+                  style: T.body.tint(context.hues.inkSoft),
+                ),
+              ),
+            ]),
           ),
-        ],
-        if (paid && (!_fresh || _printing)) ...[
-          const SizedBox(height: 26),
-          const _Slot(),
-          PrintOut(onDone: _done, duration: _fresh ? const Duration(milliseconds: 1700) : const Duration(milliseconds: 700), child: _Receipt(bill)),
-        ],
+        if (paid || _asking) Fold(open: paid, child: const Padding(padding: EdgeInsets.only(top: 26), child: _Slot())),
+        if (paid && (!_fresh || _printing)) PrintOut(onDone: _out, duration: _fresh ? const Duration(milliseconds: 1700) : const Duration(milliseconds: 700), child: _Receipt(bill)),
         const SizedBox(height: 22),
         CampusButton('Ask ${accounts.first} in accounts', tone: Tone.ghost, icon: Icons.chat_bubble_rounded, onTap: () => context.writeTo(accounts)),
       ],
     );
+  }
+
+  /// The knob to slide, then the bank at work, then the way out.
+  Widget _action(Invoice bill) {
+    if (_fresh) return CampusButton('Done', key: const ValueKey('done'), tone: Tone.quiet, onTap: () => Navigator.of(context).maybePop());
+    final sum = Fmt.rupees(bill.amount);
+    return Column(key: ValueKey(_asking), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(_asking ? 'Asking your bank' : 'A trial payment. No real money moves.', textAlign: TextAlign.center, style: T.small.tint(context.hues.inkSoft)),
+      const SizedBox(height: 8),
+      _asking ? CampusButton('Paying $sum', busy: true, onTap: null) : SlideToAct(label: 'Slide to pay $sum', icon: Icons.currency_rupee_rounded, reset: false, onDone: _pay),
+    ]);
   }
 }
 

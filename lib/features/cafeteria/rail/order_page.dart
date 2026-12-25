@@ -28,7 +28,7 @@ class OrderPage extends StatelessWidget {
       ink: ink,
       edge: SceneEdge.flat,
       headline: headline,
-      scene: (context, clear) => KitchenScene(orders: [if (o.live) o], clear: clear, hour: hour, now: now, served: canteen.servedToday, hint: o.status == OrderStatus.placed, onStep: (_) => step()),
+      scene: (context, clear) => KitchenScene(orders: [if (o.live) o], through: o.live ? null : o, clear: clear, hour: hour, now: now, served: canteen.servedToday, hint: o.status == OrderStatus.placed, onStep: (_) => step()),
       footer: o.live ? CampusButton(o.status.step, icon: o.status.stepIcon, onTap: step) : null,
       children: [
         const SizedBox(height: 22),

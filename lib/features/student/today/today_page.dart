@@ -12,47 +12,76 @@ class TodayPage extends StatefulWidget {
 }
 
 class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMixin {
-  /// Carries the sun back to where it belongs.
-  late final _return = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..addListener(_glide);
+  /// Carries the sun to where it was sent, and back to where it belongs.
+  late final _trip = AnimationController(vsync: this, animationBehavior: AnimationBehavior.preserve)..addListener(_travel);
 
   /// The hour being looked at. Null follows the clock.
   final _looking = ValueNotifier<double?>(null);
-  double _left = 0;
+
+  /// Where the trip starts, and where it stops for a while.
+  double _from = 0;
+  double? _stop;
   bool _held = false;
   bool _learned = false;
   int _bead = -1;
 
   static const _first = 5.4, _last = 23.4;
 
+  /// The share of a trip after which the sun heads home.
+  static const _leave = .75;
+  static const _height = 432.0, _picture = 190.0;
+
   @override
   void dispose() {
-    _return.dispose();
+    _trip.dispose();
     _looking.dispose();
     super.dispose();
   }
 
   double get _now => context.campus.clock.hour;
 
-  void _glide() {
+  void _travel() {
     if (_held) return;
-    if (_return.isCompleted) {
+    final t = _trip.value, stop = _stop;
+    if (_trip.isCompleted) {
       _looking.value = null;
       setState(() {});
-      return;
+    } else if (context.calm) {
+      _looking.value = t < _leave ? stop : null;
+    } else if (stop == null) {
+      _looking.value = _from + (_now - _from) * Moves.spring.transform(t);
+    } else if (t < _leave) {
+      _looking.value = _from + (stop - _from) * Moves.calm.transform((t / .22).clamp(0, 1));
+    } else {
+      _looking.value = stop + (_now - stop) * Moves.calm.transform((t - _leave) / (1 - _leave));
     }
-    _looking.value = _left + (_now - _left) * Moves.spring.transform(_return.value);
+  }
+
+  /// The hour the headline speaks of. On a trip that is where the sun is going,
+  /// not every class it passes. Null speaks of now.
+  double? get _spoken => !_trip.isAnimating
+      ? _looking.value
+      : _trip.value < _leave
+          ? _stop
+          : null;
+
+  void _send(double? stop) {
+    _from = _looking.value ?? _now;
+    _stop = stop;
+    _trip
+      ..duration = Duration(milliseconds: stop == null ? 900 : 3900)
+      ..forward(from: 0);
   }
 
   void _grab() {
-    _return.stop();
+    _trip.stop();
     _looking.value ??= _now.clamp(_first, _last);
     _bead = -1;
     setState(() => _held = _learned = true);
   }
 
   void _drag(double dx, List<ClassSession> classes) {
-    final perPixel = (sunset - sunrise) / (MediaQuery.sizeOf(context).width * .86);
-    final h = (_looking.value! + dx * perPixel).clamp(_first, _last);
+    final h = (_looking.value! + dx / MediaQuery.sizeOf(context).width * DayScene.perWidth(_looking.value!)).clamp(_first, _last);
     _looking.value = h;
     final bead = classes.indexWhere((c) => h >= _of(c.start) && h < _of(c.end));
     if (bead != _bead) {
@@ -62,17 +91,33 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
   }
 
   void _release() {
-    _left = _looking.value ?? _now;
+    // Taps and scrolls that begin on the scene end here too.
+    if (!_held) return;
     setState(() => _held = false);
     if (context.calm) {
       _looking.value = null;
     } else {
-      _return.forward(from: 0);
+      _send(null);
     }
+  }
+
+  /// A tap on the path sends the sun there for a moment. A tap on the headline
+  /// opens the class it speaks of.
+  void _tap(Offset at, List<ClassSession> classes, {required double clear, required String? id}) {
+    if (at.dy < clear) {
+      if (id != null) context.openLink(AppLink(LinkKind.register, id));
+      return;
+    }
+    final h = DayScene.hourAt(at.dx / MediaQuery.sizeOf(context).width);
+    final near = classes.where((c) => h > _of(c.start) - .2 && h < _of(c.end) + .2).firstOrNull;
+    Buzz.tick(context);
+    setState(() => _learned = true);
+    _send(near == null ? h : (_of(near.start) + _of(near.end)) / 2);
   }
 
   /// For screen readers: jumps from class to class.
   void _step(int by, List<ClassSession> classes) {
+    _trip.stop();
     final h = _looking.value ?? _now;
     final next = by > 0 ? classes.where((c) => _of(c.start) > h + .02).firstOrNull : classes.where((c) => _of(c.start) < h - .02).lastOrNull;
     _looking.value = next == null ? null : _of(next.start);
@@ -90,14 +135,21 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
     return ValueListenableBuilder<double?>(
       valueListenable: _looking,
       builder: (context, looking, _) {
-        final hour = looking ?? _of(now);
-        final at = looking == null ? now : dateOnly(now).add(Duration(minutes: (hour * 60).round()));
-        final say = _say(context, classes, at, now, looking == null);
-        final usual = looking == null ? say : _say(context, classes, now, now, true);
-        final ink = SkyTone.at(hour, dim: dim).ink;
+        final hour = looking ?? _of(now), spoken = _spoken;
+        final at = spoken == null ? now : dateOnly(now).add(Duration(minutes: (spoken * 60).round()));
+        final usual = _say(context, classes, now, now, true);
+        final say = spoken == null ? usual : _say(context, classes, at, now, false);
+        final ink = DayScene.inkAt(hour, dim);
+        final headline = SceneHeadline(
+          // The picture keeps its height while the sun is moved.
+          like: SceneTitle(usual.line, above: usual.above, below: usual.below, ink: ink),
+          child: SceneTitle(say.line, above: say.above, below: say.below, ink: ink, oneLine: spoken != null),
+        );
+        final clear = SceneTitle.clearOf(context, headline);
         return SceneHome(
           title: 'Today',
-          height: 432,
+          height: _height,
+          picture: _picture,
           ink: ink,
           scene: Semantics(
             slider: true,
@@ -109,18 +161,16 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
             onDecrease: () => _step(-1, classes),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTapUp: (d) => _tap(d.localPosition, classes, clear: clear, id: say.id),
               onHorizontalDragStart: (_) => _grab(),
               onHorizontalDragUpdate: (d) => _drag(d.delta.dx, classes),
               onHorizontalDragEnd: (_) => _release(),
               onHorizontalDragCancel: _release,
-              child: DayScene(hour: hour, classes: classes, held: _held, hint: !_learned),
+              child: DayScene(hour: hour, classes: classes, held: _held, hint: !_learned, room: SceneHome.heightOf(context, height: _height, picture: _picture, headline: headline) - clear),
             ),
           ),
-          headline: SceneHeadline(
-            // The picture keeps its height while the sun is moved.
-            like: SceneTitle(usual.line, above: usual.above, below: usual.below, ink: ink),
-            child: SceneTitle(say.line, above: say.above, below: say.below, ink: ink),
-          ),
+          headline: headline,
           children: _below,
         );
       },
@@ -138,28 +188,29 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
   ];
 }
 
-typedef _Say = ({String above, String line, String below});
+/// The [id] is that of the class it speaks of.
+typedef _Say = ({String above, String line, String below, String? id});
 
 /// What to say about the day at [at].
 _Say _say(BuildContext context, List<ClassSession> classes, DateTime at, DateTime now, bool live) {
   final above = live ? '${Fmt.greeting(at.hour + at.minute / 60)}, ${context.me.first}' : 'At ${Fmt.time(at)}';
   final on = classes.where((c) => !c.cancelled).toList();
   final current = on.where((c) => c.phase(at) == SessionPhase.live).firstOrNull;
-  if (current != null) return (above: above, line: current.course.name, below: '${current.room}, until ${Fmt.time(current.end)}');
+  if (current != null) return (above: above, line: current.course.name, below: '${current.room}, until ${Fmt.time(current.end)}', id: current.id);
   final next = on.where((c) => c.start.isAfter(at)).firstOrNull;
   if (next != null) {
     final wait = next.start.difference(at).inMinutes;
-    if (live && wait <= 45) return (above: above, line: '${next.course.name} in ${wait < 1 ? 'a moment' : '$wait min'}', below: '${next.room}, at ${Fmt.time(next.start)}');
+    if (live && wait <= 45) return (above: above, line: '${next.course.name} in ${wait < 1 ? 'a moment' : '$wait min'}', below: '${next.room}, at ${Fmt.time(next.start)}', id: next.id);
     final early = next == on.first;
-    return (above: above, line: early ? 'First class at ${Fmt.timeShort(next.start)}' : 'Free until ${Fmt.timeShort(next.start)}', below: '${next.course.name}, ${next.room}');
+    return (above: above, line: early ? 'First class at ${Fmt.timeShort(next.start)}' : 'Free until ${Fmt.timeShort(next.start)}', below: '${next.course.name}, ${next.room}', id: next.id);
   }
   if (on.isNotEmpty) {
     final meal = Meal.around(at.hour + at.minute / 60);
     final food = CanteenStore.mess[at.weekday]?[meal] ?? const [];
-    return (above: above, line: 'Classes are over', below: '${meal.label} next: ${food.take(2).join(' and ').toLowerCase()}');
+    return (above: above, line: 'Classes are over', below: '${meal.label} next: ${food.take(2).join(' and ').toLowerCase()}', id: null);
   }
   final then = context.campus.timetable.nowOrNext(context.me.section!, at);
-  return (above: above, line: 'No classes today', below: then == null ? 'Enjoy it' : '${then.course.name} ${Fmt.onDay(then.start, now)}, ${Fmt.time(then.start)}');
+  return (above: above, line: 'No classes today', below: then == null ? 'Enjoy it' : '${then.course.name} ${Fmt.onDay(then.start, now)}, ${Fmt.time(then.start)}', id: then?.id);
 }
 
 /// Today's classes, or the next day that has any.
@@ -218,9 +269,9 @@ class _ClassRow extends StatelessWidget {
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(c.course.name, style: T.lead.tint(over ? h.inkSoft : h.ink).copyWith(decoration: c.cancelled ? TextDecoration.lineThrough : null)),
+                    Text(c.course.name, style: T.lead.tint(over ? h.inkSoft : h.ink)),
                     const SizedBox(height: 2),
-                    Text(live ? '${c.room}. ${c.end.difference(now).inMinutes + 1} min left' : '${c.room}, ${who.styled}', maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.tint(h.inkSoft)),
+                    Text(live ? '${c.room}. ${(c.end.difference(now).inSeconds / 60).ceil()} min left' : '${c.room}, ${who.styled}', maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.tint(h.inkSoft)),
                   ]),
                 ),
                 const SizedBox(width: 10),
@@ -326,13 +377,24 @@ class _Tonight extends StatelessWidget {
     final coming = canteen.coming(meal, me.id);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHead('${meal.label} at the mess'),
-      Text(food.join(', '), style: T.lead.size(18).weight(560)),
+      Text(_listed(food), style: T.lead.size(18).weight(560)),
       const SizedBox(height: 4),
       Text('Served ${_clock(meal.from)} to ${_clock(meal.to)}. ${canteen.headcount(meal)} are coming.', style: T.small.tint(context.hues.inkSoft)),
       const SizedBox(height: 14),
       ChoiceBar<bool?>(options: const {true: 'I’ll eat', false: 'Skip it'}, value: coming, onChanged: (v) => canteen.rsvp(meal, me.id, yes: v!)),
     ]);
   }
+
+  /// "Idli, sambar, coconut chutney and coffee". The last two words stay on
+  /// one line.
+  static String _listed(List<String> food) => [
+        for (final (i, dish) in food.indexed)
+          switch (i) {
+            0 => dish,
+            _ when i < food.length - 1 => ', ${dish[0].toLowerCase()}${dish.substring(1)}',
+            _ => ' and ${dish[0].toLowerCase()}${dish.substring(1)}'.replaceAll(' ', '\u00A0').replaceFirst('\u00A0', ' '),
+          },
+      ].join();
 
   static String _clock(double h) => Fmt.time(DateTime(2000, 1, 1, h.floor(), ((h % 1) * 60).round()));
 }

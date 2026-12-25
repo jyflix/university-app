@@ -1,5 +1,4 @@
 import '../../../../core/core.dart';
-import '../course_look.dart';
 import '../work/work_list.dart';
 import 'branch.dart';
 
@@ -50,7 +49,7 @@ class ClassPage extends StatelessWidget {
 
   static String _lead(ClassSession c, DateTime now) => switch (c.phase(now)) {
         SessionPhase.cancelled => 'Cancelled. The hour is yours.',
-        SessionPhase.live => 'On now, ${Fmt.span(c.end.difference(now))} left',
+        SessionPhase.live => 'On now, ${Fmt.span(Duration(minutes: (c.end.difference(now).inSeconds / 60).ceil()))} left',
         SessionPhase.before when c.start.difference(now).inHours < 12 => 'Starts ${Fmt.until(c.start, now)}',
         SessionPhase.before => Fmt.dayTime(c.start, now),
         SessionPhase.after => 'Over since ${Fmt.dayTimeIn(c.end, now)}',
@@ -146,7 +145,7 @@ class _Teacher extends StatelessWidget {
         ]),
       ),
       const SizedBox(width: 8),
-      CampusButton('Write', icon: Icons.chat_bubble_rounded, tone: Tone.quiet, small: true, wide: false, onTap: () => writeTo(context, who.id)),
+      CampusButton('Write', icon: Icons.chat_bubble_rounded, tone: Tone.quiet, small: true, wide: false, onTap: () => context.writeTo(who)),
     ]);
   }
 }
@@ -164,12 +163,12 @@ class _Attendance extends StatelessWidget {
       const SectionHead('Your attendance'),
       LeafBranch(tally: t, tone: tone),
       const SizedBox(height: 12),
-      Text('${t.present} on the branch, $missed on the ground', style: T.lead.size(18)),
+      Text('${t.present} on the branch, $missed\u00A0on\u00A0the\u00A0ground', style: T.lead.size(18)),
       const SizedBox(height: 3),
       Text(
         switch (t) {
           Tally(mustAttend: > 0) => 'That is ${Fmt.percent(t.rate)}. Come to the next ${t.mustAttend} to get back to 75%.',
-          Tally(canMiss: 0) => 'That is ${Fmt.percent(t.rate)}. Not one more can be missed.',
+          Tally(canMiss: 0) => 'That is ${Fmt.percent(t.rate)}. Not one more can\u00A0be\u00A0missed.',
           _ => 'That is ${Fmt.percent(t.rate)}. You can still miss ${t.canMiss}.',
         },
         style: T.body.tint(t.mustAttend > 0 ? h.bad : h.inkSoft),

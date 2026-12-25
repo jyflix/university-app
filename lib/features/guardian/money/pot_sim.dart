@@ -28,7 +28,6 @@ class PotPlan {
   /// Height of the pot without its knob.
   late final double pot = math.min(size.width * .35, (shelf - top) * .72);
   late final Offset slot = foot - Offset(0, pot * .79);
-  late final Rect body = Rect.fromLTRB(foot.dx - pot * .62, foot.dy - pot * 1.1, foot.dx + pot * .62, foot.dy);
   late final Rect niche = Rect.fromLTRB(foot.dx - pot * .71, math.max(top, foot.dy - pot * 1.7), foot.dx + pot * .71, shelf);
 
   Offset home(int worth) {
@@ -89,7 +88,8 @@ class PotSim extends ChangeNotifier {
 
   /// Whether the piece in hand would go in if it were let go here.
   bool get over => switch (_held) { final p? => _hits(p.at), null => false };
-  bool _hits(Offset at) => plan.body.inflate(26).contains(at);
+  /// On the pot or anywhere above it: from there it falls in.
+  bool _hits(Offset at) => (at.dx - plan.foot.dx).abs() < plan.pot * .62 + 26 && at.dy < plan.foot.dy + 26;
 
   void _wake() {
     if (_ticker.isActive) return;

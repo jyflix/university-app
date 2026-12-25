@@ -6,27 +6,37 @@ import 'tree.dart';
 /// Where one tree of the grove stands.
 typedef GroveSpot = ({int index, Offset base, double height});
 
-/// Places [trees] in a field of [size]: oldest at the back, newest in front.
-/// [scale] sizes the trees, [ground] is the line the back row stands on.
+/// Places [trees] in a field of [size], oldest on the left. The newest stands
+/// in front, and neighbours in time stand in different rows. [scale] sizes the
+/// trees, [ground] is the line the back row stands on.
 List<GroveSpot> plantOut(List<(int, DateTime, String)> trees, Size size, {required double ground, double scale = 1}) {
   final n = trees.length;
   final rows = n < 4 ? 1 : (n < 9 ? 2 : 3);
   final depth = size.height - ground - 14;
   final out = <GroveSpot>[];
   for (var i = 0; i < n; i++) {
-    // Neighbours in time stand in different rows.
-    final row = i % rows;
+    final row = rows - 1 - (n - 1 - i) % rows;
     final near = rows == 1 ? .6 : (row + .6) / rows;
     final d = Dice(i * 31 + 7);
-    final x = (i + .5) / n * (size.width - 70) + 35 + (d.unit() - .5) * 14;
+    final x = (i + .5) / n * (size.width - 84) + 42 + (d.unit() - .5) * 14;
     out.add((index: i, base: Offset(x, ground + depth * near), height: treeHeight(trees[i].$1) * scale * (.74 + .3 * near)));
   }
   return out..sort((a, b) => a.base.dy.compareTo(b.base.dy));
 }
 
+/// A pin over the tree that is spoken of. It drops in from above, or glides
+/// over [from] the tree that had it before.
+@immutable
+class GrovePin {
+  const GrovePin(this.tree, this.move, {this.from});
+  final int tree;
+  final int? from;
+  final Animation<double> move;
+}
+
 /// The trees planted so far, on grass, in the light of the hour.
 class GroveField extends CustomPainter {
-  GroveField({required this.trees, required this.spots, required this.tone, required this.time, required this.colorOf, required this.ground, this.chosen, this.hole}) : super(repaint: time);
+  GroveField({required this.trees, required this.spots, required this.tone, required this.time, required this.colorOf, required this.ground, this.rise, this.pin, this.hole}) : super(repaint: Listenable.merge([time, rise, pin?.move]));
   final List<(int, DateTime, String)> trees;
   final List<GroveSpot> spots;
   final SkyTone tone;
@@ -34,8 +44,9 @@ class GroveField extends CustomPainter {
   final Color Function(String code) colorOf;
   final double ground;
 
-  /// Tree with a pin over it.
-  final int? chosen;
+  /// The trees come up one after the other while this runs, the newest last.
+  final Animation<double>? rise;
+  final GrovePin? pin;
 
   /// An empty place for the next one.
   final Offset? hole;
@@ -49,16 +60,33 @@ class GroveField extends CustomPainter {
         ..drawOval(Rect.fromCenter(center: o + const Offset(0, 1.5), width: 24, height: 6), Paint()..color = tone.on(const Color(0xFF3F2A26)));
     }
     for (final s in spots) {
-      final (_, _, code) = trees[s.index];
-      paintGroveTree(canvas, s.base, s.height, tone, growth: 1, flower: colorOf(code), time: time.value, seed: s.index + 2);
+      final up = _up(s.index);
+      if (up <= 0) continue;
+      paintGroveTree(canvas, s.base, s.height * up, tone, growth: (.3 + .7 * up).clamp(0, 1), flower: colorOf(trees[s.index].$3), time: time.value, seed: s.index + 2);
     }
-    for (final s in spots) {
-      if (s.index == chosen) _pin(canvas, s.base - Offset(0, s.height * .98 + 6 + 3 * math.sin(time.value * 3)), colorOf(trees[s.index].$3));
-    }
+    _pin(canvas);
+  }
+
+  /// How far tree [i] has come up. Only the latest ones are in view when the
+  /// grove opens, so the older ones do not make anybody wait.
+  double _up(int i) {
+    final t = rise?.value ?? 1;
+    if (t >= 1) return 1;
+    const shown = 9, each = .06;
+    final turn = math.max(0, i - (trees.length - shown)) * each;
+    return Moves.spring.transform(((t - turn) / (1 - (shown - 1) * each)).clamp(0, 1));
   }
 
   /// Hangs over the crown, where no other tree can hide it.
-  static void _pin(Canvas canvas, Offset tip, Color color) {
+  void _pin(Canvas canvas) {
+    final pin = this.pin;
+    final to = spots.where((s) => s.index == pin?.tree).firstOrNull;
+    if (pin == null || to == null || pin.move.value == 0) return;
+    final from = spots.where((s) => s.index == pin.from).firstOrNull, t = Moves.spring.transform(pin.move.value);
+    Offset over(GroveSpot s) => s.base - Offset(0, s.height * .98 + 6);
+    final tip = Offset.lerp(from == null ? over(to) - const Offset(0, 44) : over(from), over(to), t)! - Offset(0, 3 * math.sin(time.value * 3));
+    final alpha = from == null ? (pin.move.value * 3).clamp(0.0, 1.0) : 1.0;
+    final color = Color.lerp(from == null ? null : colorOf(trees[from.index].$3), colorOf(trees[to.index].$3), from == null ? 1 : t.clamp(0, 1))!;
     final drop = Path()
       ..moveTo(tip.dx, tip.dy)
       ..cubicTo(tip.dx - 5, tip.dy - 9, tip.dx - 12, tip.dy - 13, tip.dx - 12, tip.dy - 22)
@@ -68,14 +96,14 @@ class GroveField extends CustomPainter {
       ..drawPath(
           drop.shift(const Offset(0, 2)),
           Paint()
-            ..color = const Color(0xFF1C1030).withValues(alpha: .3)
+            ..color = const Color(0xFF1C1030).withValues(alpha: .3 * alpha)
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3))
-      ..drawPath(drop, Paint()..color = const Color(0xFFFFF4E2))
-      ..drawCircle(tip - const Offset(0, 22), 5.5, Paint()..color = color);
+      ..drawPath(drop, Paint()..color = const Color(0xFFFFF4E2).withValues(alpha: alpha))
+      ..drawCircle(tip - const Offset(0, 22), 5.5, Paint()..color = color.withValues(alpha: alpha));
   }
 
   @override
-  bool shouldRepaint(GroveField old) => old.chosen != chosen || old.trees.length != trees.length || old.tone != tone || old.spots.length != spots.length || old.ground != ground;
+  bool shouldRepaint(GroveField old) => old.pin != pin || old.spots.length != spots.length || old.tone != tone || old.ground != ground;
 }
 
 /// Grass with a soft back edge, tufts and a few flowers.

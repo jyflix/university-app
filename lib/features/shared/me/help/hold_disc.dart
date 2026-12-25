@@ -167,7 +167,7 @@ class FloodPainter extends CustomPainter {
     final c = from();
     if (t <= 0 || c == null) return;
     final far = math.max(c.dy, size.height - c.dy) + size.width / 2;
-    canvas.drawCircle(c, 90 + (far - 90) * Curves.easeInOut.transform(math.min(1, t * 2.4)), Paint()..color = alarmRed);
+    canvas.drawCircle(c, 90 + (far - 90) * Curves.easeInOut.transform(math.min(1, t * 3.4)), Paint()..color = alarmRed);
   }
 
   @override

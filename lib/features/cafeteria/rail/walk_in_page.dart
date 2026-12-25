@@ -1,6 +1,6 @@
 import '../../../core/core.dart';
-import '../kitchen/kitchen_light.dart';
 import '../orders.dart';
+import 'token_page.dart';
 import 'who_sheet.dart';
 
 /// Somebody stands at the counter and says what they want. Dishes are tapped
@@ -16,13 +16,9 @@ class _WalkInPageState extends State<WalkInPage> {
   final _lines = <String, int>{};
   Person? _who;
 
-  /// Set once the money is taken.
-  Order? _order;
-  bool _out = false;
-
   void _change(Dish d, int by) {
     final n = (_lines[d.id] ?? 0) + by;
-    if (n > d.stock) return say(context, 'Only ${d.stock} ${d.name} left', icon: Icons.warning_rounded, paper: Paper.pink);
+    if (n > d.stock) return say(context, 'Only ${d.stock} ${dishInside(d)} left', icon: Icons.warning_rounded, paper: Paper.pink);
     Buzz.tap(context);
     setState(() => n <= 0 ? _lines.remove(d.id) : _lines[d.id] = n);
   }
@@ -35,13 +31,13 @@ class _WalkInPageState extends State<WalkInPage> {
   void _take() {
     final o = context.campus.canteen.walkIn(_who?.id ?? walkInId, _lines);
     Buzz.thud(context);
-    setState(() => _order = o);
+    // The page comes in alive and not as a still, because it prints already.
+    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(allowSnapshotting: false, builder: (_) => TokenPage(o.id)));
   }
 
   @override
   Widget build(BuildContext context) {
     final canteen = context.watch<CanteenStore>();
-    if (_order case final o?) return _printed(o);
     final h = context.hues;
     final total = canteen.priceOf(_lines);
     final dangers = dangersIn(context.campus, _lines.keys, _who?.id ?? walkInId);
@@ -55,7 +51,7 @@ class _WalkInPageState extends State<WalkInPage> {
               ? const SizedBox(width: double.infinity)
               : Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: Text([for (final e in _lines.entries) '${e.value} ${canteen.dish(e.key).name}'].join(', '), maxLines: 2, overflow: TextOverflow.ellipsis, style: T.label.tint(h.inkSoft)),
+                  child: Text([for (final e in _lines.entries) '${e.value} ${dishInside(canteen.dish(e.key))}'].join(', '), maxLines: 2, overflow: TextOverflow.ellipsis, style: T.label.tint(h.inkSoft)),
                 ),
         ),
         CampusButton(_lines.isEmpty ? 'Nothing on it yet' : 'Take ${Fmt.rupees(total)} and print', icon: Icons.print_rounded, onTap: _lines.isEmpty ? null : _take),
@@ -100,20 +96,6 @@ class _WalkInPageState extends State<WalkInPage> {
       ],
     );
   }
-
-  Widget _printed(Order o) => CampusPage(
-        title: 'Token ${o.token}',
-        lead: 'Tear it off and give them the number.',
-        footer: CampusButton('Clip it on the rail', icon: Icons.attach_file_rounded, busy: !_out, onTap: () => Navigator.pop(context)),
-        children: [
-          const SizedBox(height: 10),
-          const _Printer(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: PrintOut(onDone: () => afterFrame(this, () => setState(() => _out = true)), child: TokenSlip(o, showName: true)),
-          ),
-        ],
-      );
 }
 
 /// One dish to tap, with how many are on the order.
@@ -168,22 +150,5 @@ class _DishTile extends StatelessWidget {
           ),
         ),
     ]);
-  }
-}
-
-/// The slot the token comes out of.
-class _Printer extends StatelessWidget {
-  const _Printer();
-
-  @override
-  Widget build(BuildContext context) {
-    final light = KitchenLight(12, dark: context.hues.dark);
-    return Container(
-      height: 38,
-      decoration: BoxDecoration(color: light.on(KitchenLight.iron), borderRadius: BorderRadius.circular(10)),
-      alignment: const Alignment(0, .9),
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 5),
-      child: Container(height: 8, decoration: BoxDecoration(color: const Color(0xFF120D1C), borderRadius: BorderRadius.circular(4))),
-    );
   }
 }

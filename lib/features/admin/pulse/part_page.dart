@@ -146,7 +146,7 @@ class _WheelPictureState extends State<_WheelPicture> {
             final rest = lean + math.pi - math.pi / mate.teeth + (lean - wheel.rest) * wheel.teeth / mate.teeth;
             paintWheel(canvas, mate, at + toward, rest + mate.turned(beat), 0, light, metal: widget.part == Part.fees ? metalOf(Part.hostel) : metalOf(Part.fees));
             paintWheel(canvas, wheel, at, wheel.turned(beat), widget.reading.polished(wheel.teeth), light);
-            paintPlate(canvas, at, _ink, widget.reading.figure, widget.part.label, light, k: 1.35);
+            paintPlate(canvas, at, _ink, widget.reading.figure, widget.reading.of ?? widget.part.label, light, k: 1.35);
           }, of: (widget.reading, light, at, _built)),
         ]);
       });

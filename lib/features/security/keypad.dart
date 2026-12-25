@@ -13,7 +13,8 @@ class Keypad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = context.hues;
-    final high = math.min(74.0, math.max(54.0, MediaQuery.sizeOf(context).height * .083));
+    final tall = MediaQuery.sizeOf(context).height;
+    final high = tall < 700 ? 50.0 : math.min(74.0, tall * .083);
     Widget key(Widget child, String label, VoidCallback? onTap, {bool bare = false}) => Expanded(
           child: Padding(
             padding: const EdgeInsets.all(5),
@@ -75,6 +76,7 @@ class DigitBoxesState extends State<DigitBoxes> with SingleTickerProviderStateMi
   @override
   Widget build(BuildContext context) {
     final h = context.hues;
+    final high = MediaQuery.sizeOf(context).height < 700 ? 60.0 : 74.0;
     return Semantics(
       liveRegion: true,
       label: widget.text.isEmpty ? 'No digits yet' : 'Typed ${widget.text.split('').join(' ')}',
@@ -91,7 +93,7 @@ class DigitBoxesState extends State<DigitBoxes> with SingleTickerProviderStateMi
                   padding: EdgeInsets.only(left: i == 0 ? 0 : 10),
                   child: AnimatedContainer(
                     duration: context.motion(Moves.quick),
-                    height: 74,
+                    height: high,
                     alignment: Alignment.center,
                     decoration: ShapeDecoration(
                       color: widget.good ? h.goodWash : (i < widget.text.length ? h.bloomWash : h.paper),

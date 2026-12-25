@@ -62,8 +62,16 @@ void main() {
     await tester.tap(find.byWidgetPredicate((w) => w is CampusButton && (w.label == 'Keep it for me' || w.label == 'Join the queue')));
     await settle(tester);
     expect(t.campus.library.held(book.id, Cast.student), isTrue);
+    // It was pulled down by hand, and goes home to its own gap.
+    final gap = tester.getCenter(spine(book));
     await tester.tap(find.text('Put it back'));
-    await settle(tester);
+    await tester.pump();
+    var last = Offset.zero;
+    while (find.byType(Book3D).evaluate().isNotEmpty) {
+      last = tester.getCenter(find.byType(Book3D));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect((last - gap).distance, lessThan(12));
     expect(find.text('Put it back'), findsNothing);
   });
 
@@ -107,9 +115,17 @@ void main() {
     final loan = all.loans.firstWhere((l) => l.personId == Cast.student && l.returnedAt == null && l.renewals == 0 && l.daysLate(DateTime(2026, 7, 14, 10, 20)) <= 0 && !all.holds.any((h) => h.bookId == l.bookId));
     final due = loan.dueAt;
     final t = await open(tester, AppLink(LinkKind.loan, loan.id));
+    // The second tap comes while the stamp is still falling.
+    await tester.tap(find.textContaining('Renew until'));
+    await tester.pump(const Duration(milliseconds: 90));
     await tester.tap(find.textContaining('Renew until'));
     await settle(tester);
+    expect(t.campus.library.loan(loan.id).renewals, 1);
     expect(t.campus.library.loan(loan.id).dueAt.isAfter(due), isTrue);
+    await tester.tap(find.textContaining('Renew until'));
+    await settle(tester);
+    expect(t.campus.library.loan(loan.id).renewals, 2);
+    expect(find.textContaining('Renew until'), findsNothing);
   });
 
   testWidgets('the road can be pushed away and comes back to the bus', (tester) async {
@@ -171,6 +187,36 @@ void main() {
     await tester.tap(find.text('Tear off and send'));
     await settle(tester, const Duration(seconds: 3));
     expect(t.campus.papers.of(Cast.student).first.why, 'It should read Ira Senn, as on the passport.');
+  });
+
+  testWidgets('a refused paper is asked for again with what was written', (tester) async {
+    for (final (kind, why, seen) in const [
+      (PaperKind.transcript, 'An internship', ['An internship']),
+      (PaperKind.nameChange, 'It should read Ira Senn, as on the passport.', ['Ira Senn']),
+    ]) {
+      late PaperRequest paper;
+      final t = await open(tester, const AppLink(LinkKind.paper), size: const Size(390, 1200), before: (c) {
+        paper = c.papers.ask(Cast.student, kind, why);
+        c.papers.decide(paper.id, seal: false, reason: 'The bank needs a date on it.');
+      });
+      await tester.tap(find.text(why).last);
+      await settle(tester);
+      expect(find.textContaining('The bank needs a date on it.'), findsOneWidget);
+      await tester.tap(find.text('Ask again'));
+      await settle(tester);
+      for (final words in seen) {
+        expect(find.text(words), findsWidgets, reason: words);
+      }
+      while (find.text('Next').evaluate().isNotEmpty || find.text('Done').evaluate().isNotEmpty) {
+        await tester.tap(find.text('Next').evaluate().isNotEmpty ? find.text('Next') : find.text('Done'));
+        await settle(tester);
+      }
+      await tester.tap(find.text('Tear off and send'));
+      await settle(tester, const Duration(seconds: 3));
+      final again = t.campus.papers.of(Cast.student).first;
+      expect((again.id != paper.id, again.kind, again.why, again.status), (true, kind, why, PaperStatus.asked));
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('a sealed paper tilts under the finger and springs back', (tester) async {

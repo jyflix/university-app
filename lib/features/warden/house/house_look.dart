@@ -1,4 +1,5 @@
 import '../../../core/core.dart';
+import '../repairs/job_card.dart';
 
 /// What the house is doing.
 enum HouseMood {
@@ -94,7 +95,7 @@ RoomSight _sight(Campus c, HouseMood mood, int floor, int index, List<Person> pe
 bool roomChecked(HostelStore hostel, List<Person> people) => people.every((p) => hostel.rollOf(p.id) != null || hostel.presenceOf(p.id) == Presence.out);
 
 /// The room of Kaveri House a job card is about, if it is about one.
-String? roomOfJob(Job j) => j.placeId == 'kaveri' ? RegExp(r'\b[1-5]0[1-8]\b').firstMatch(j.place)?.group(0) : null;
+String? roomOfJob(Job j) => inHouse(j) ? RegExp(r'\b[1-5]0[1-8]\b').firstMatch(j.place)?.group(0) : null;
 
 /// `Third floor`
 String floorName(int floor) => '${const ['Ground', 'First', 'Second', 'Third', 'Fourth', 'Fifth'][floor]} floor';

@@ -25,7 +25,7 @@ class BanyanCrown extends CustomPainter {
       for (var x = -10.0; x < w + 24; x += 19) {
         final k = x / w;
         final r = 15 + d.unit() * 9;
-        canvas.drawCircle(Offset(x + d.unit() * 6, gate.leaves(k) + drop - r * .8 + (d.unit() - .5) * 8), r, p);
+        canvas.drawCircle(Offset(x + d.unit() * 6, gate.leaves(k) + drop * gate.leafy - r * .8 + (d.unit() - .5) * 8), r, p);
         canvas.drawCircle(Offset(x + 8, gate.leaves(k) + drop - r * 1.7), r * 1.2, p);
       }
     }
@@ -45,7 +45,7 @@ class BanyanCrown extends CustomPainter {
     for (var i = 0; i < 40; i++) {
       final k = i / 39;
       final at = Offset(w * k + (d.unit() - .5) * 12, gate.leaves(k) + 5 - d.unit() * 13);
-      leaf(canvas, at, 8 + d.unit() * 5, 1.57 + (d.unit() - .5) * 1.7, tone.on(d.pick(const [Color(0xFF5BA55F), Color(0xFF7ABB68), Color(0xFF4A9660), Color(0xFF3E8A57)])), tone.on(const Color(0xFFC6DE93)));
+      leaf(canvas, at, (8 + d.unit() * 5) * gate.leafy, 1.57 + (d.unit() - .5) * 1.7, tone.on(d.pick(const [Color(0xFF5BA55F), Color(0xFF7ABB68), Color(0xFF4A9660), Color(0xFF3E8A57)])), tone.on(const Color(0xFFC6DE93)));
     }
   }
 

@@ -9,7 +9,7 @@ class _Air {
   const _Air(this.x, this.y, this.size, {this.sway = 7, this.pace = 1, this.slack = 1.035, this.wind = 150});
   final double x;
 
-  /// 0 is as high as it goes, 1 just over the roofs.
+  /// 0 is as high as it goes, 1 as low as leaves the tail some sky.
   final double y;
   final double size;
   final double sway;
@@ -53,15 +53,26 @@ class KiteFlight extends ChangeNotifier {
 
   /// Height of the wall the kite leans on at night.
   double wall = 0;
+
+  /// Height of the roofs the tail stays clear of.
+  double roofs = 0;
   Spot spot = Spot.campus;
 
   /// Lines of the headline, which the kite flies beside or below.
   List<Rect> _words = const [];
 
-  Offset kite = Offset.zero;
+  /// The weight on the spring. The kite is there too, unless it loops.
+  Offset _body = Offset.zero;
   Offset _speed = Offset.zero;
-  double tilt = 0;
+  double _lean = 0;
   double scale = 1;
+
+  /// How far through a loop the kite is, or null. It flies one for joy.
+  double? _loop;
+  double get _turned => _loop == null ? 0 : 2 * math.pi * Curves.easeInOut.transform(_loop!);
+
+  Offset get kite => _body + Offset(1 - math.cos(_turned), -math.sin(_turned)) * (24 * scale);
+  double get tilt => _lean + _turned;
 
   static const _links = 16;
   final string = List.filled(_links + 1, Offset.zero);
@@ -70,6 +81,10 @@ class KiteFlight extends ChangeNotifier {
   /// Two joints for every bow.
   List<Offset> tail = [];
   List<Offset> _tailBefore = [];
+
+  /// Distance between two joints, and the wind that carries them.
+  double _gap = 12, _wind = 0;
+  double _gapGoal = 12, _windGoal = 0;
 
   /// How far the paper message has climbed, or null.
   double? note;
@@ -115,20 +130,28 @@ class KiteFlight extends ChangeNotifier {
       final higher = ceiling(other);
       if (top - higher > (other - x) * .6 + 12) (x, top) = (other, higher);
     }
-    final low = math.max(top, wall - r * 2.1);
+    final low = math.max(top, roofs - r * 1.12 - 42 * _fit);
     return Offset(x, top + (low - top) * _air.y);
   }
 
-  /// The wind the tail flies in. Close to the edge it drops, so the day stays
-  /// in the picture.
-  double get _wind {
-    final long = _gap * (tail.length - 1);
-    final room = math.max(12, size.width - _heel.dx - 16);
-    if (room >= long) return _air.wind;
-    return math.min(_air.wind, _tailWeight * room / math.sqrt(long * long - room * room));
-  }
-
   static const _tailWeight = 125.0;
+
+  /// Cuts the tail and picks the wind so that the whole day flies between the
+  /// roofs and the edge of the picture. With little sky below the kite it
+  /// blows harder, near the edge it drops.
+  void _trim() {
+    final links = tail.length - 1;
+    final s = _air.size * _fit;
+    final right = math.max(30.0, size.width - anchor.dx - 34);
+    final down = math.max(9.0, roofs - anchor.dy - radius * 1.12 * s);
+    final gap = math.min(12, 160 / tail.length) * (.45 + .55 * s) * _fit;
+    _gapGoal = math.min(gap, math.sqrt(right * right + down * down) / links);
+    if (this.down) return;
+    final long = _gapGoal * links;
+    final steep = math.acos(math.min(1.0, right / long)), flat = math.asin(math.min(1.0, down / long));
+    final angle = math.min(math.max(math.atan2(_tailWeight, _air.wind), steep), math.max(steep, flat));
+    _windGoal = _tailWeight / math.tan(angle);
+  }
 
   /// How far the kite is pulled below its place.
   double get pull => kite.dy - anchor.dy;
@@ -136,32 +159,35 @@ class KiteFlight extends ChangeNotifier {
   /// Bottom corner of the kite, where the tail is tied.
   Offset get _heel => down ? Offset(kite.dx + 6, wall - 7) : kite + Offset.fromDirection(tilt + math.pi / 2, radius * 1.12 * scale);
 
-  double get _gap => math.min(12, 160 / tail.length) * (.45 + .55 * scale) * _fit;
-
-  void setUp({required Size size, required List<Rect> words, required double wall, required Offset hand, required Spot spot, required int bows, required bool still}) {
+  void setUp({required Size size, required List<Rect> words, required double wall, required double roofs, required Offset hand, required Spot spot, required int bows, required bool still}) {
     final fresh = this.size != size || tail.isEmpty;
-    final moved = this.spot != spot;
+    final joints = math.max(bows * 2 + 2, 6);
+    final changed = this.spot != spot || joints != tail.length;
     this
       ..size = size
       ..hand = hand
       ..wall = wall
+      ..roofs = roofs
       ..spot = spot
       .._words = words;
     anchor = _findAnchor();
-    final joints = math.max(bows * 2 + 2, 6);
     if (joints != tail.length) {
       final from = tail.isEmpty ? anchor : tail.last;
       tail = [for (var i = 0; i < joints; i++) i < tail.length ? tail[i] : from + Offset(4.0 * i, 6.0 * i)];
       _tailBefore = [...tail];
     }
-    if (fresh || (moved && still)) settle();
+    _trim();
+    if (fresh || (changed && still)) settle();
   }
 
   /// Runs the weather until everything hangs where it wants to.
   void settle() {
-    kite = anchor;
+    _body = anchor;
     scale = _air.size * _fit;
+    _gap = _gapGoal;
+    _wind = _windGoal;
     _speed = Offset.zero;
+    _loop = null;
     aloft = 9;
     for (var i = 0; i <= _links; i++) {
       string[i] = _stringBefore[i] = Offset.lerp(hand, kite, i / _links)!;
@@ -185,12 +211,15 @@ class KiteFlight extends ChangeNotifier {
       _advance(dt, time.value - passed + passed * (i + 1) / n);
     }
     aloft += passed;
-    final climb = note;
-    if (climb != null) {
+    if (_loop case final was?) {
+      final on = was + passed / .85;
+      _loop = on < 1 ? on : null;
+    }
+    if (note case final climb?) {
       final up = climb + passed * (.55 + climb * .9);
       note = up >= 1 ? null : up;
       if (up >= 1) {
-        _speed += const Offset(70, -330);
+        _loop = 0;
         onDelivered?.call();
       }
     }
@@ -199,12 +228,15 @@ class KiteFlight extends ChangeNotifier {
 
   void _advance(double dt, double t) {
     final air = _air;
-    scale += (air.size * _fit - scale) * math.min(1, dt * 1.8);
+    final ease = math.min(1.0, dt * 1.8);
+    scale += (air.size * _fit - scale) * ease;
+    _gap += (_gapGoal - _gap) * ease;
+    _wind += (_windGoal - _wind) * ease;
     final finger = _finger;
     if (finger != null && _heldLink == null) {
       final to = finger + _grip;
-      _speed = Offset.lerp(_speed, (to - kite) / dt * .2, .4)!;
-      kite = to;
+      _speed = Offset.lerp(_speed, (to - _body) / dt * .2, .4)!;
+      _body = to;
     } else {
       final w = t * air.pace;
       final drift = Offset(math.sin(w * .9) * air.sway + math.sin(w * 2.3 + 1) * air.sway * .35, math.cos(w * 1.27) * air.sway * .6);
@@ -213,11 +245,11 @@ class KiteFlight extends ChangeNotifier {
       if (finger != null) goal += (finger - _grip) * .85;
       final k = finger != null ? 90.0 : 26.0;
       final drag = finger != null ? 12.0 : 2.6;
-      _speed += ((goal - kite) * k - _speed * drag) * dt;
-      kite += _speed * dt;
+      _speed += ((goal - _body) * k - _speed * drag) * dt;
+      _body += _speed * dt;
     }
     final lean = down ? .16 : -.16 + math.sin(t * air.pace * 1.1) * .035 * (air.sway / 6) + (_speed.dx * .0022).clamp(-.7, .7);
-    tilt += (lean - tilt) * math.min(1, dt * 9);
+    _lean += (lean - _lean) * math.min(1, dt * 9);
 
     _swing(string, _stringBefore, dt, gravity: 130, wind: down ? 0 : 26 * math.sin(t * 1.4), keep: .985);
     string
@@ -231,8 +263,9 @@ class KiteFlight extends ChangeNotifier {
       if (finger != null && _heldLink != null) string[_heldLink!] = finger;
     }
 
-    final gust = _wind * (1 + .4 * math.sin(t * 1.7 * math.sqrt(air.pace)) + .22 * math.sin(t * 4.1 * math.sqrt(air.pace)));
-    _swing(tail, _tailBefore, dt, gravity: down ? 420 : _tailWeight, wind: gust, keep: down ? .93 : .972, ripple: down ? 0 : 70, t: t * math.sqrt(air.pace));
+    final beat = t * math.sqrt(air.pace);
+    final gust = down ? 0.0 : _wind + math.min(_wind, air.wind) * (.2 + .3 * math.sin(beat * 1.7) + .18 * math.sin(beat * 4.1));
+    _swing(tail, _tailBefore, dt, gravity: down ? 420 : _tailWeight, wind: gust, keep: down ? .93 : .972, ripple: down ? 0 : 70 * (_wind / 150).clamp(1, 2.6), t: beat);
     tail[0] = _heel;
     for (var pass = 0; pass < 6; pass++) {
       for (var i = 0; i + 1 < tail.length; i++) {

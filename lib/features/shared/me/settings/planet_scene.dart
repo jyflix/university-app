@@ -16,6 +16,14 @@ class PlanetPlan {
 
   /// Noon is up, and the day runs clockwise.
   static double angleAt(double hour) => (hour - 12) / 24 * 2 * math.pi;
+
+  /// 1 while the sun is up, 0 at night, and on the way between them for a
+  /// good hour at both ends of the day.
+  static double dayAt(double hour) {
+    double ramp(double from) => Curves.easeInOut.transform(((hour - from) / 1.2).clamp(0.0, 1.0));
+    return ramp(sunrise - 1.1) * (1 - ramp(sunset - .1));
+  }
+
   Offset at(double hour, [double? r]) {
     final a = angleAt(hour);
     return centre + Offset(math.sin(a), -math.cos(a)) * (r ?? orbit);
@@ -32,7 +40,10 @@ class PlanetScene extends StatelessWidget {
 
   /// Hour on the phone, marked on the path when it differs.
   final double phoneHour;
-  final bool held;
+
+  /// What a finger carries: 0 for the sun, 12 for the moon, which is always
+  /// that many hours away from it. Null while nobody holds either.
+  final double? held;
 
   /// Shows that the sun can be moved.
   final bool hint;
@@ -77,9 +88,21 @@ class _PlanetPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final plan = PlanetPlan(size, top);
-    final tone = SkyTone.at(hour, dim: dim);
+    final sky = SkyTone.at(hour, dim: dim);
+    // A planet this small has its lamps close to everything, so it never gets
+    // as dark as the sky around it.
+    final tone = SkyTone(sky.top, sky.middle, sky.low, sky.night * .62, glow: sky.glow);
     final t = time.value;
     final r = plan.ground;
+    if (sky.night > 0) {
+      const lamp = Color(0xFFFFC46B);
+      canvas.drawCircle(
+          plan.centre,
+          r * 2.1,
+          Paint()
+            ..shader = ui.Gradient.radial(
+                plan.centre, r * 2.1, [for (final a in const [.4, .2, .06, .0]) lamp.withValues(alpha: a * sky.night)], const [.42, .6, .8, 1]));
+    }
     // Things are drawn for a planet of 74 and scaled with it.
     final k = r / 74;
     canvas
@@ -111,12 +134,13 @@ class _PlanetPainter extends CustomPainter {
     stand(92, () => paintGulmohar(canvas, Offset.zero, 54, tone, time: t, seed: 7));
     stand(-90, () => paintGulmohar(canvas, Offset.zero, 50, tone, time: t, seed: 3));
 
-    final a = PlanetPlan.angleAt(hour);
+    // The light falls from the sun, or from the moon on the other side.
+    final a = PlanetPlan.angleAt(hour), day = PlanetPlan.dayAt(hour);
     canvas
       ..drawCircle(Offset.zero, 74, Paint()..color = tone.on(const Color(0xFF5E9C57)))
       ..save()
       ..clipPath(Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: 74)))
-      ..drawCircle(Offset(math.sin(a), -math.cos(a)) * 26, 82, Paint()..color = tone.on(const Color(0xFF6FAE62)))
+      ..drawCircle(Offset(math.sin(a), -math.cos(a)) * 26 * (2 * day - 1), 82 - 6 * (1 - day), Paint()..color = tone.on(const Color(0xFF6FAE62)))
       ..restore()
       ..drawCircle(Offset.zero, 55, Paint()..color = tone.on(const Color(0xFF3F7748)));
     // Petals on the grass, thickest under the trees.
@@ -141,13 +165,13 @@ class _PlanetPainter extends CustomPainter {
 
 /// The path with its hours, the sun and the moon.
 class _PathPainter extends CustomPainter {
-  _PathPainter(this.hour, this.phoneHour, this.dim, this.top, this.time, {required this.held, required this.hint}) : super(repaint: held || hint ? time : null);
+  _PathPainter(this.hour, this.phoneHour, this.dim, this.top, this.time, {required this.held, required this.hint}) : super(repaint: hint ? time : null);
   final double hour;
   final double phoneHour;
   final double dim;
   final double top;
   final ValueNotifier<double> time;
-  final bool held;
+  final double? held;
   final bool hint;
 
   @override
@@ -179,13 +203,15 @@ class _PathPainter extends CustomPainter {
         ..drawCircle(plan.at(phoneHour), 6.5, Paint()..color = ink);
     }
 
-    final up = hour > sunrise - .5 && hour < sunset + .5;
-    _moon(canvas, plan.at(hour + 12), up ? .5 : 1);
-    if (up) _sun(canvas, plan.at(hour), tone);
-    if (held || hint) {
-      final wave = held ? 1.0 : .5 + .5 * math.sin(time.value * 2.4);
-      final c = plan.at(up ? hour : hour + 12);
-      final a = PlanetPlan.angleAt(up ? hour : hour + 12);
+    // One fades as the other takes over, except under a finger that holds it.
+    final day = PlanetPlan.dayAt(hour);
+    _moon(canvas, plan.at(hour + 12), held == 12 ? 1 : 1 - .5 * day);
+    _sun(canvas, plan.at(hour), tone, held == 0 ? .45 + .55 * day : day);
+    if (held != null || hint) {
+      final wave = held != null ? 1.0 : .5 + .5 * math.sin(time.value * 2.4);
+      final body = hour + (held ?? (day > .5 ? 0 : 12));
+      final c = plan.at(body);
+      final a = PlanetPlan.angleAt(body);
       final line = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.6
@@ -209,18 +235,19 @@ class _PathPainter extends CustomPainter {
     }
   }
 
-  void _sun(Canvas canvas, Offset c, SkyTone tone) {
+  void _sun(Canvas canvas, Offset c, SkyTone tone, double bright) {
+    if (bright == 0) return;
     final core = Color.lerp(const Color(0xFFFFF3C4), const Color(0xFFFFB05C), tone.glow)!;
     canvas
-      ..drawCircle(c, 62, Paint()..shader = ui.Gradient.radial(c, 62, [core.withValues(alpha: .6), core.withValues(alpha: 0)]))
-      ..drawCircle(c, 21, Paint()..color = core)
-      ..drawCircle(c, 16.5, Paint()..color = Color.lerp(const Color(0xFFFFFFFF), const Color(0xFFFFD27E), tone.glow)!.withValues(alpha: .85));
+      ..drawCircle(c, 62, Paint()..shader = ui.Gradient.radial(c, 62, [core.withValues(alpha: .6 * bright), core.withValues(alpha: 0)]))
+      ..drawCircle(c, 21, Paint()..color = core.withValues(alpha: bright))
+      ..drawCircle(c, 16.5, Paint()..color = Color.lerp(const Color(0xFFFFFFFF), const Color(0xFFFFD27E), tone.glow)!.withValues(alpha: .85 * bright));
   }
 
   void _moon(Canvas canvas, Offset c, double bright) {
     const pale = Color(0xFFF6EFD9);
     final r = 19 * (.6 + .4 * bright);
-    if (bright == 1) canvas.drawCircle(c, 54, Paint()..shader = ui.Gradient.radial(c, 54, [pale.withValues(alpha: .32), pale.withValues(alpha: 0)]));
+    canvas.drawCircle(c, 54, Paint()..shader = ui.Gradient.radial(c, 54, [pale.withValues(alpha: .32 * (2 * bright - 1)), pale.withValues(alpha: 0)]));
     canvas.drawPath(
         Path.combine(PathOperation.difference, Path()..addOval(Rect.fromCircle(center: c, radius: r)), Path()..addOval(Rect.fromCircle(center: c + Offset(r * .5, -r * .3), radius: r * .84))),
         Paint()..color = pale.withValues(alpha: bright));

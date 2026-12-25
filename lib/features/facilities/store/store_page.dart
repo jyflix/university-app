@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/physics.dart';
 
 import '../../../core/core.dart';
@@ -96,7 +98,7 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
           AnimatedBuilder(
             animation: _pull,
             builder: (context, child) => ClipRect(child: Align(alignment: Alignment.topCenter, heightFactor: _pull.value.clamp(0.0, 1.0), child: Opacity(opacity: _pull.value.clamp(0.0, 1.0), child: child))),
-            child: _Handling(part: open, count: parts[open] ?? 0, onChanged: (n) => store.restock(open, n - (parts[open] ?? 0)), onShut: () => _toggle(open)),
+            child: _Handling(part: open, count: parts[open] ?? 0, went: wentTo(open, store.all), onChanged: (n) => store.restock(open, n - (parts[open] ?? 0)), onShut: () => _toggle(open)),
           ),
         ],
         SectionHead('All drawers', top: open == null ? 22 : Gap.section),
@@ -104,7 +106,7 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
           CampusRow(
             title: e.key,
             sub: stockWord(e.value),
-            leading: _PartIcon(e.key),
+            leading: PartPicture(e.key),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               if (e.value <= lowMark) Padding(padding: const EdgeInsets.only(right: 10), child: Icon(Icons.error_rounded, size: 21, color: context.hues.bad)),
               RollingNumber(e.value, style: T.figure.size(25)),
@@ -122,11 +124,13 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
   }
 }
 
-/// Under the open drawer: how many there are, take out, put in.
+/// Under the open drawer: how many there are, take out, put in, and where the
+/// last ones went.
 class _Handling extends StatelessWidget {
-  const _Handling({required this.part, required this.count, required this.onChanged, required this.onShut});
+  const _Handling({required this.part, required this.count, required this.went, required this.onChanged, required this.onShut});
   final String part;
   final int count;
+  final List<({Job job, int n})> went;
   final ValueChanged<int> onChanged;
   final VoidCallback onShut;
 
@@ -162,36 +166,16 @@ class _Handling extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(child: CampusButton('Shut it', icon: Icons.keyboard_arrow_up_rounded, tone: Tone.quiet, onTap: onShut)),
       ]),
+      if (went.isNotEmpty) ...[
+        const SectionHead('Where they went'),
+        for (final (i, (:job, :n)) in went.take(3).indexed)
+          CampusRow(
+            title: '$n for ${job.place}',
+            sub: '${job.title}, ${Fmt.day(job.doneAt!, context.watchNow()).toLowerCase()}',
+            onTap: () => context.openLink(AppLink(LinkKind.job, job.id)),
+            rule: i < math.min(3, went.length) - 1,
+          ),
+      ],
     ]);
   }
-}
-
-class _PartIcon extends StatelessWidget {
-  const _PartIcon(this.part);
-  final String part;
-
-  @override
-  Widget build(BuildContext context) => CustomPaint(size: const Size.square(48), painter: _PartIconPainter(PartLook.of(part), IndoorLight.of(context), context.hues.well));
-}
-
-class _PartIconPainter extends CustomPainter {
-  _PartIconPainter(this.look, this.light, this.back);
-  final PartLook look;
-  final IndoorLight light;
-  final Color back;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final long = look.size.longestSide;
-    canvas
-      ..save()
-      ..clipRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(9)))
-      ..drawRect(Offset.zero & size, Paint()..color = back);
-    // A tube only fits across the corner, and not all of it.
-    paintPart(canvas, look, size.center(Offset.zero), light, scale: (look == PartLook.tube ? 60 : 36) / long, turn: look == PartLook.tube ? -.78 : 0);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_PartIconPainter old) => old.look != look || old.light != light || old.back != back;
 }

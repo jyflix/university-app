@@ -40,7 +40,7 @@ class _JobPageState extends State<JobPage> {
     final ink = IndoorLight.of(context).ink;
     final trying = mine && job.status == JobStatus.done;
     final (line, below) = switch (job.status) {
-      JobStatus.raised => (job.title, 'Asked ${Fmt.ago(job.raisedAt, now)}. ${people.persona(Role.warden).first} finds someone for it.'),
+      JobStatus.raised => (job.title, 'Asked ${Fmt.ago(job.raisedAt, now)}. ${people.persona(Role.warden).first} finds someone.'),
       JobStatus.assigned => ('$name has the card', 'Not started yet. Raised ${Fmt.ago(job.raisedAt, now)}.'),
       JobStatus.started => ('$name is on it', 'Since ${job.startedAt == null ? 'a moment' : Fmt.time(job.startedAt!)}, in ${job.place}.'),
       JobStatus.done => (mine ? 'Does it work?' : 'Fixed', mine ? 'Touch it and see.' : 'Waiting for ${people.byId(job.raisedBy).first} to try it.'),

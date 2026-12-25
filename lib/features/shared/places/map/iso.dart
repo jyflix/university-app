@@ -12,9 +12,6 @@ const planSize = 300.0;
 /// `q` to the lower left.
 Offset iso(double p, double q, [double z = 0]) => Offset(p - q, (p + q) / 2 - z);
 
-/// The plan point on the ground under a point of the drawing.
-Offset planAt(Offset o) => Offset(o.dy + o.dx / 2, o.dy - o.dx / 2);
-
 /// Paints solids seen from the hill. Light comes from the left: south walls are
 /// bright, east walls are in shade.
 class IsoBrush {

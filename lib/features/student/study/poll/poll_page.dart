@@ -52,7 +52,7 @@ class PollPage extends StatelessWidget {
         !poll.open
             ? 'The poll is closed.'
             : mine == null
-                ? 'You see the others once you have picked.'
+                ? 'Once you answer, you see what the others said.'
                 : 'You can change your mind until it closes.',
         style: T.body.tint(h.inkSoft),
       ),

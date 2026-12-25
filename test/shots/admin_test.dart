@@ -31,7 +31,7 @@ void main() {
     ('noon', DateTime(2026, 7, 14, 12), Brightness.light, const Size(390, 844), 1.0),
     ('dusk', DateTime(2026, 7, 14, 18, 20), Brightness.light, const Size(390, 844), 1.0),
     ('night', DateTime(2026, 7, 14, 23), Brightness.dark, const Size(390, 844), 1.0),
-    ('small', DateTime(2026, 7, 14, 10, 20), Brightness.light, const Size(360, 690), 1.3),
+    ('small', DateTime(2026, 7, 14, 10, 20), Brightness.light, const Size(360, 640), 1.3),
   ]) {
     testWidgets('pulse $name', (tester) async {
       usePhone(tester, size: size);
@@ -107,6 +107,7 @@ void main() {
   }
 
   pages('long_pulse', (_) => const PulsePage(), tall: 1900);
+  pages('part_hostel', (_) => const PartPage(Part.hostel));
   pages('part_fees', (_) => const PartPage(Part.fees));
   pages('part_repairs', (_) => const PartPage(Part.repairs));
   pages('part_library', (_) => const PartPage(Part.library));

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../../core/core.dart';
 import 'roll_call.dart';
 
@@ -35,9 +37,9 @@ class RoundFooter extends StatelessWidget {
       child: Column(key: ValueKey(step), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: switch (step) {
         'count' => [CampusButton('Everyone who is in', icon: Icons.done_all_rounded, tone: Tone.quiet, onTap: () => _everyone(context))],
         'rest' => [
-            Text('${namesOf(waiting)} did not answer', textAlign: TextAlign.center, maxLines: 2, style: T.body.weight(560).tint(Colors.white)),
+            Center(child: _NoAnswer(waiting)),
             const SizedBox(height: 10),
-            CampusButton(waiting.length == 1 ? 'Mark as not in' : 'Mark all ${waiting.length} as not in', tone: Tone.quiet, onTap: () => _rest(context)),
+            CampusButton(switch (waiting.length) { 1 => 'Mark ${waiting.first.first} as not in', 2 => 'Mark both as not in', final n => 'Mark all $n as not in' }, tone: Tone.quiet, onTap: () => _rest(context)),
           ],
         'done' => [
             if (roll.missing.isNotEmpty) ...[MissingSlip(roll.missing), const SizedBox(height: 12)],
@@ -53,6 +55,26 @@ class RoundFooter extends StatelessWidget {
       }),
     );
   }
+}
+
+/// The doors that stayed shut, on a plate, because the lawn is in flower.
+class _NoAnswer extends StatelessWidget {
+  const _NoAnswer(this.people);
+  final List<Person> people;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: ShapeDecoration(color: context.hues.paper, shape: Corners.soft(18)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(9, 8, 16, 8),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            // Close together, like people who are out together.
+            for (final (i, p) in people.take(3).indexed) Align(widthFactor: i == math.min(3, people.length) - 1 ? 1 : .68, alignment: Alignment.centerLeft, child: FaceAvatar.of(p, size: 34)),
+            const SizedBox(width: 10),
+            Flexible(child: Text('${namesOf(people)} did not answer', maxLines: 3, overflow: TextOverflow.ellipsis, style: T.body.weight(560).copyWith(height: 1.2).tint(context.hues.ink))),
+          ]),
+        ),
+      );
 }
 
 /// Who did not answer, with a way to reach each of them before the lights go

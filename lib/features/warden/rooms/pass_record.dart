@@ -9,14 +9,15 @@ class PassRecord {
 
   int get late => trips.where((p) => p.inAt!.isAfter(p.backBy)).length;
 
-  /// `Out 3 times before, always back in time`
+  /// `Out twice before, always back in time`
   String get line => switch ((trips.length, late)) {
         (0, _) => 'No trips on record yet',
         (1, 0) => 'Out once before, back in time',
         (1, _) => 'Out once before, and back late',
-        (final n, 0) => 'Out $n times before, always back in time',
-        (final n, final l) when l == n => 'Out $n times before, late every time',
-        (final n, 1) => 'Out $n times before, late once',
-        (final n, final l) => 'Out $n times before, late $l times',
+        (final n, 0) => 'Out ${_times(n)} before, always back in time',
+        (final n, final l) when l == n => 'Out ${_times(n)} before, late every time',
+        (final n, final l) => 'Out ${_times(n)} before, late ${_times(l)}',
       };
+
+  static String _times(int n) => switch (n) { 1 => 'once', 2 => 'twice', _ => '$n times' };
 }

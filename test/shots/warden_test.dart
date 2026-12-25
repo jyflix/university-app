@@ -101,6 +101,61 @@ void main() {
     await shoot(tester, 'round_night_b');
   });
 
+  testWidgets('round on a small phone', (tester) async {
+    await open(tester, const HousePage(), hour: 21.1, small: true);
+    await tester.tap(find.text('Start roll call'));
+    await settle(tester);
+    await shoot(tester, 'round_small_0');
+    await tester.tap(find.text('Everyone who is in'));
+    await settle(tester);
+    await shoot(tester, 'round_small_1');
+    // The first knock counts the room, the second asks for the sheet.
+    for (var i = 0; i < 2; i++) {
+      await tester.tapAt(window(tester, 2, 7));
+      await settle(tester);
+    }
+    await shoot(tester, 'round_small_room');
+    await tester.tapAt(const Offset(180, 30));
+    await settle(tester);
+    await tester.tap(find.textContaining('as not in'));
+    await settle(tester);
+    await shoot(tester, 'round_small_2');
+    await tester.tap(find.text('Good night'));
+    await settle(tester, const Duration(seconds: 4));
+    await shoot(tester, 'round_small_3');
+  });
+
+  testWidgets('sheets of the roll call', (tester) async {
+    await open(tester, const HousePage(), hour: 21.1);
+    await tester.tap(find.text('Start roll call'));
+    await settle(tester);
+    await tester.tap(find.text('Everyone who is in'));
+    await settle(tester);
+    // Somebody missing, and somebody excused with a pass.
+    for (final (i, (floor, index)) in [(2, 7), (3, 0)].indexed) {
+      for (var knock = 0; knock < 2; knock++) {
+        await tester.tapAt(window(tester, floor, index));
+        await settle(tester);
+      }
+      await shoot(tester, 'round_room_$i');
+      await tester.tapAt(const Offset(195, 30));
+      await settle(tester);
+    }
+    await tester.tap(find.bySemanticsLabel('As a list'));
+    await settle(tester);
+    await shoot(tester, 'round_list');
+  });
+
+  testWidgets('declining', (tester) async {
+    for (final small in [false, true]) {
+      await open(tester, PassPage('op-3', key: ValueKey(small)), dark: small, small: small);
+      await tester.tap(find.text('Not this time'));
+      await settle(tester);
+      await shoot(tester, 'decline_${small ? 'small' : 'sheet'}');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('slips', (tester) async {
     await open(tester, const SlipsPage());
     await shoot(tester, 'slips');

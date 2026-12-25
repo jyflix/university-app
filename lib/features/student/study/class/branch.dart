@@ -1,38 +1,52 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
+import '../arrives.dart';
 
 /// Attendance in one course as a branch. Every class you came to is a leaf on
 /// it, every one you missed lies on the ground.
-class LeafBranch extends StatelessWidget {
+class LeafBranch extends StatefulWidget {
   const LeafBranch({super.key, required this.tally, required this.tone});
   final Tally tally;
   final Color tone;
 
   @override
+  State<LeafBranch> createState() => _LeafBranchState();
+}
+
+class _LeafBranchState extends State<LeafBranch> with SingleTickerProviderStateMixin, Arrives {
+  late final _grown = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
+
+  @override
+  void arrived() => context.calm ? _grown.value = 1 : _grown.forward();
+
+  @override
+  void dispose() {
+    _grown.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => Semantics(
-        label: '${tally.present} of ${tally.held} classes attended',
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: 1),
-          duration: context.motion(const Duration(milliseconds: 1500)),
-          builder: (context, t, _) => RepaintBoundary(
-            child: CustomPaint(size: const Size(double.infinity, 148), painter: _BranchPainter(tally.held, tally.present, tone, t, Ambient.of(context), dark: context.hues.dark)),
-          ),
+        label: '${widget.tally.present} of ${widget.tally.held} classes attended',
+        child: RepaintBoundary(
+          child: CustomPaint(size: const Size(double.infinity, 148), painter: _BranchPainter(widget.tally.held, widget.tally.present, widget.tone, _grown, Ambient.of(context), dark: context.hues.dark)),
         ),
       );
 }
 
 class _BranchPainter extends CustomPainter {
-  _BranchPainter(this.held, this.present, this.tone, this.grown, this.time, {required this.dark}) : super(repaint: time);
+  _BranchPainter(this.held, this.present, this.tone, this.growth, this.time, {required this.dark}) : super(repaint: Listenable.merge([growth, time]));
   final int held;
   final int present;
   final Color tone;
-  final double grown;
+  final Animation<double> growth;
   final ValueNotifier<double> time;
   final bool dark;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final grown = growth.value;
     final w = size.width;
     final floor = size.height - 12;
     final bark = dark ? const Color(0xFF8A6A5C) : const Color(0xFF6B4A3E);
@@ -106,5 +120,5 @@ class _BranchPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BranchPainter old) => old.grown != grown || old.present != present || old.held != held || old.tone != tone || old.dark != dark;
+  bool shouldRepaint(_BranchPainter old) => old.present != present || old.held != held || old.tone != tone || old.dark != dark;
 }

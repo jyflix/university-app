@@ -6,26 +6,29 @@ import '../words.dart';
 /// The whole season in one line: how many files stand at each stage. Touch one
 /// to walk there.
 class GrowthRail extends StatelessWidget {
-  const GrowthRail({super.key, required this.counts, required this.here, required this.onGo});
+  const GrowthRail({super.key, required this.counts, required this.here, required this.onGo, this.short = false});
   final Map<Stage, int> counts;
 
   /// The part of the bench on screen.
   final Stage here;
   final ValueChanged<Stage> onGo;
 
+  /// Smaller plants, for a screen with little room below the greenhouse.
+  final bool short;
+
   @override
   Widget build(BuildContext context) {
-    final h = context.hues;
+    final h = context.hues, plant = short ? 34.0 : 47.0;
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
       child: SizedBox(
-        height: 47 + MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15).scale(45),
+        height: plant + MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15).scale(45),
         child: Stack(children: [
-          Positioned(left: 0, right: 0, top: 47, height: 1.5, child: ColoredBox(color: h.line)),
+          Positioned(left: 0, right: 0, top: plant, height: 1.5, child: ColoredBox(color: h.line)),
           Positioned(
             left: 0,
             right: 0,
-            top: 46,
+            top: plant - 1,
             height: 3.5,
             child: AnimatedAlign(
               duration: context.motion(Moves.brisk),
@@ -46,7 +49,7 @@ class GrowthRail extends StatelessWidget {
                   selected: s == here,
                   label: '${counts[s]} ${s.many.toLowerCase()}. ${s.means}',
                   child: Column(children: [
-                    SizedBox(height: 47, width: double.infinity, child: CustomPaint(painter: _SprigPainter(s, h.dark))),
+                    SizedBox(height: plant, width: double.infinity, child: CustomPaint(painter: _SprigPainter(s, h.dark))),
                     const SizedBox(height: 7),
                     RollingNumber(counts[s]!, style: T.figure.size(18).tint(h.ink)),
                     const SizedBox(height: 2),
@@ -71,7 +74,9 @@ class _SprigPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.translate(size.width / 2, size.height);
+    canvas
+      ..translate(size.width / 2, size.height)
+      ..scale(size.height / 47);
     const unit = [.95, .8, .56, .43, .36];
     paintPlant(canvas, PlantLook.seeded(_kinds[stage.index], 40 + stage.index * 3), stage.level, unit: unit[stage.index], light: (c) => dark ? Color.lerp(c, const Color(0xFF17122E), .08)! : c);
   }

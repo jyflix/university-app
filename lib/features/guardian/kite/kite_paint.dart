@@ -8,7 +8,8 @@ const _cream = Color(0xFFFFF4E2);
 
 /// A cloth bow of half-width [r], knotted at the origin. A missed class is a
 /// bow with one side torn off; something still ahead is a pale one, of [cloth].
-void paintBow(Canvas canvas, double r, Color color, MarkState state, {Color cloth = _cream}) {
+/// A [rim] keeps the pale parts apart from what is behind them.
+void paintBow(Canvas canvas, double r, Color color, MarkState state, {Color cloth = _cream, Color? rim}) {
   final fill = switch (state) {
     MarkState.ahead || MarkState.off => cloth.withValues(alpha: state == MarkState.off ? .5 : .96),
     MarkState.missed => const Color(0xFFC9302A),
@@ -33,6 +34,13 @@ void paintBow(Canvas canvas, double r, Color color, MarkState state, {Color clot
     ..lineTo(s * r * .26, r * .34)
     ..close();
   final missed = state == MarkState.missed;
+  final edge = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeJoin = StrokeJoin.round
+    ..color = rim ?? const Color(0x00000000);
+  if (rim != null && state == MarkState.ahead) {
+    canvas.drawPath(Path()..addPath(wing(-1), Offset.zero)..addPath(wing(1), Offset.zero), edge..strokeWidth = r * .24);
+  }
   canvas
     ..drawPath(wing(-1), p..color = fill)
     ..drawPath(missed ? torn(1) : wing(1), p..color = shade)
@@ -44,11 +52,11 @@ void paintBow(Canvas canvas, double r, Color color, MarkState state, {Color clot
         p..color = Color.lerp(fill, _cream, .5)!.withValues(alpha: fill.a))
     ..drawOval(Rect.fromCenter(center: Offset.zero, width: r * .5, height: r * .72), p..color = Color.lerp(fill, const Color(0xFF2A1A3E), state == MarkState.ahead ? .28 : .4)!.withValues(alpha: math.max(fill.a, .8)));
   if (state == MarkState.now) {
+    if (rim != null) canvas.drawCircle(Offset.zero, r * 1.38, edge..strokeWidth = r * .36);
     canvas.drawCircle(
         Offset.zero,
         r * 1.38,
-        Paint()
-          ..style = PaintingStyle.stroke
+        edge
           ..strokeWidth = r * .17
           ..color = _cream);
   }
@@ -126,7 +134,7 @@ class KitePainter extends CustomPainter {
         ..translate(at.dx, at.dy)
         ..rotate(along + math.pi / 2);
       if (i == picked) canvas.drawCircle(Offset.zero, 16 * s, Paint()..color = _cream.withValues(alpha: .5));
-      paintBow(canvas, 10.6 * s * tied * (i == picked ? 1.22 : 1), tone.on(m.color, .7), m.state);
+      paintBow(canvas, 10.6 * s * tied * (i == picked ? 1.22 : 1), tone.on(m.color, .7), m.state, rim: const Color(0x592A1A3E));
       canvas.restore();
     }
   }

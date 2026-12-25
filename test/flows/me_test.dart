@@ -2,6 +2,7 @@ import 'package:campus/core/core.dart';
 import 'package:campus/features/shared/me/emergency.dart';
 import 'package:campus/features/shared/me/me.dart';
 import 'package:campus/features/shared/me/messages/talks.dart';
+import 'package:campus/features/shared/me/takeover/slab_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
@@ -256,6 +257,9 @@ void main() {
       final alert = t.campus.safety.alerts.first;
       expect((alert.personId, alert.place, alert.what), (t.session.me.id, 'Clock Tower', 'I feel unsafe'));
       expect(find.text('Help is called'), findsWidgets);
+      // The page carries the name of the alert, so the app keeps news about it
+      // from dropping in over it.
+      expect(ModalRoute.of(tester.element(find.text('I am safe now')))!.settings.name, '${AppLink(LinkKind.alert, alert.id)}');
       t.campus.safety.respond(alert.id, Cast.guard);
       await settle(tester);
       expect(find.text('${t.campus.people.byId(Cast.guard).first} is coming'), findsWidgets);
@@ -311,6 +315,34 @@ void main() {
       await settle(tester, const Duration(seconds: 3));
       expect(find.text('All clear'), findsNothing);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a long message comes round in the bar, or stands there in full', (tester) async {
+      final t = await _app(tester);
+      t.campus.safety.broadcast('Leave Banyan Block now. Smoke on the third floor, and the lift does not work. Meet at Palash Grounds.', Cast.guard);
+      await settle(tester);
+      await tester.drag(find.text('I am safe'), const Offset(330, 0));
+      await settle(tester);
+      await tester.tap(find.text('Put it aside'));
+      await settle(tester, const Duration(seconds: 1));
+      final seen = <String>{};
+      for (var i = 0; i < 12; i++) {
+        seen.addAll([for (final w in tester.widgetList<Text>(find.descendant(of: find.byType(SlabBar), matching: find.byType(Text)))) w.data ?? '']);
+        await settle(tester, const Duration(seconds: 1));
+      }
+      expect(seen, containsAll(['Leave Banyan Block now.', 'Meet at Palash Grounds.']));
+      expect(seen.join(' '), contains('lift does not work.'));
+      t.session.calm = true;
+      await settle(tester);
+      expect(find.text(t.campus.safety.emergency!.message), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    test('the bar keeps sentences whole while they fit', () {
+      bool fits(String s) => s.length <= 30;
+      expect(SlabBar.split('Fire. Leave the building. Meet at the gate.', fits), ['Fire. Leave the building.', 'Meet at the gate.']);
+      expect(SlabBar.split('The roads on campus are not safe at all until tonight. Stay in.', fits), ['The roads on campus are not', 'safe at all until tonight.', 'Stay in.']);
+      expect(SlabBar.split('Stay', fits), ['Stay']);
     });
 
     testWidgets('it covers the next person too, and the sender ends it', (tester) async {

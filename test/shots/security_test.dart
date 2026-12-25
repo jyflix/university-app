@@ -23,7 +23,7 @@ import '../support/stage.dart';
 /// Renders [page] on a phone and saves it. [small] is a short phone with large
 /// text, the hardest case.
 Future<void> snap(WidgetTester tester, String name, Widget page, {int hour = 10, int minute = 20, bool dark = false, bool small = false, bool tall = false, void Function(Campus c)? before, Future<void> Function(Campus c)? after}) async {
-  usePhone(tester, size: small ? const Size(360, 690) : (tall ? const Size(390, 1700) : const Size(390, 844)));
+  usePhone(tester, size: small ? const Size(360, 640) : (tall ? const Size(390, 1700) : const Size(390, 844)));
   final t = testCampus(role: Role.security, at: DateTime(2026, 7, 14, hour, minute));
   before?.call(t.campus);
   await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: dark ? Brightness.dark : Brightness.light, textScale: small ? 1.3 : 1, child: page));
@@ -67,7 +67,14 @@ void main() {
     await snap(tester, 'shelf', const ShelfPage());
     await snap(tester, 'parcel', const ParcelPage('pc-1'));
     await snap(tester, 'parcel_done', const ParcelPage('pc-5'), dark: true);
-    await snap(tester, 'parcel_small', const ParcelPage('pc-2'), small: true);
+    await snap(tester, 'parcel_small', const ParcelPage('pc-2'), small: true, after: (_) async {
+      // A wrong code: the reason has to be in sight above the keys.
+      for (final d in '0000'.split('')) {
+        await tester.tap(find.bySemanticsLabel(d).last);
+        await settle(tester, const Duration(milliseconds: 200));
+      }
+      await settle(tester, const Duration(seconds: 1));
+    });
     await snap(tester, 'receive', const ReceiveForm());
   });
   testWidgets('rounds', (tester) async {
@@ -75,7 +82,7 @@ void main() {
     await snap(tester, 'round_day', const RoundsPage());
     await snap(tester, 'round_small', const RoundsPage(), small: true, hour: 21, dark: true);
     await snap(tester, 'round_long', const RoundsPage(), tall: true, hour: 23, dark: true);
-    await snap(tester, 'round_done', const RoundsPage(), hour: 23, before: (c) {
+    await snap(tester, 'rounds_done', const RoundsPage(), hour: 23, before: (c) {
       for (final p in c.safety.patrol) {
         c.safety.tag(p.id);
       }
@@ -96,6 +103,12 @@ void main() {
       c.safety.respond(c.safety.alerts.first.id, Cast.guard);
     });
     await snap(tester, 'sos_old', const AlertPage('so-1'));
+    void away(Campus c) => c.safety.raise(personId: 's-14', place: 'Station Road, by the pharmacy', what: 'I feel unsafe');
+    await snap(tester, 'sos_off_plan', const RoundsPage(), before: away);
+    await snap(tester, 'sos_off_plan_way', const RoundsPage(), small: true, dark: true, hour: 22, before: (c) {
+      away(c);
+      c.safety.respond(c.safety.alerts.first.id, Cast.guard);
+    });
     await snap(tester, 'sos_gate', const GatePage(), before: sos);
     await snap(tester, 'warn', const BroadcastPage());
     await snap(tester, 'warn_small', const BroadcastPage(), small: true, dark: true);
@@ -136,11 +149,19 @@ void main() {
         c.gate.receive(personId: 's-${30 + i}', carrier: 'India Post', note: 'Small box');
       }
     }, tall: true);
-    await snap(tester, 'busy_gate', const GatePage(), before: (c) {
+    void crowded(Campus c) {
       for (var i = 0; i < 5; i++) {
         c.gate.invite(name: 'Venkataraghavan Subramaniam $i', phone: '98450 55500', purpose: 'Meeting', hostId: Cast.warden, expectedAt: c.clock.now.subtract(Duration(minutes: 25 + i)));
       }
-    });
+    }
+
+    await snap(tester, 'busy_gate', const GatePage(), before: crowded);
+    for (final small in [false, true]) {
+      await snap(tester, 'queue${small ? '_small' : ''}', const GatePage(), small: small, dark: small, before: crowded, after: (_) async {
+        await tester.tap(find.bySemanticsLabel('5 more people wait at the gate'));
+        await settle(tester, const Duration(seconds: 1));
+      });
+    }
   });
   testWidgets('traffic', (tester) async {
     for (final (name, hour) in [('traffic_night', 22), ('traffic_noon', 12)]) {

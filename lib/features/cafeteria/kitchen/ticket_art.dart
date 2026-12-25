@@ -56,39 +56,39 @@ void paintTicket(Canvas canvas, TicketWords words, TicketInk ink, KitchenLight l
   if (age > .12) _scorch(canvas, body, w, h, age);
   _curl(canvas, w, h, age, bend, paper);
 
-  final big = ink.of(words.number, T.figureLarge.size((full.height * .37).clamp(25, 37)).tint(Hues.slipInk));
-  final k = mix(stub.height * .74 / big.height, 1, whole);
-  final bigTop = mix((stub.height - big.height * k) / 2 + 1, 9, whole);
+  final big = ink.of(words.number, T.figureLarge.size((full.height * .37).clamp(26, 36)).tint(Hues.slipInk));
+  final red = Color.lerp(Hues.stampRed, const Color(0xFF7E1410), words.age)!;
+  final wait = ink.of(words.minutes < 1 ? 'now' : '${words.minutes} min', T.figureSmall.size(13).weight(words.late ? 780 : 640).tint(words.late ? red : Hues.slipInkSoft));
+  // A long number makes room for the minutes beside it.
+  final fit = math.min(1.0, (full.width - 22 - wait.width) / big.width);
+  final k = mix(stub.height * .74 / big.height, fit, whole);
+  final bigTop = mix((stub.height - big.height * k) / 2 + 1, 8, whole);
   canvas
     ..save()
-    ..translate(mix(0, -w / 2 + 9 + big.width / 2, whole), bigTop)
+    ..translate(mix(0, -w / 2 + 9 + big.width * fit / 2, whole), bigTop)
     ..scale(k);
   big.paint(canvas, Offset(-big.width / 2, 0));
   canvas.restore();
 
   // The lines come and go with the size of the paper, not with a fade.
-  if (whole > .75) _lines(canvas, words, ink, full, big);
+  if (whole > .75) _lines(canvas, words, ink, full, wait, 10 + big.height * fit);
   if (clip) paintClip(canvas, light);
   canvas.restore();
 }
 
-/// What is in it and how long it has waited. A small ticket has the minutes
-/// beside its number.
-void _lines(Canvas canvas, TicketWords words, TicketInk ink, Size size, TextPainter big) {
+/// What is in it, and beside the number how long it has waited.
+void _lines(Canvas canvas, TicketWords words, TicketInk ink, Size size, TextPainter wait, double top) {
   const gap = 14.0;
-  final w = size.width, h = size.height, small = h < 84;
-  final red = Color.lerp(Hues.stampRed, const Color(0xFF7E1410), words.age)!;
-  final wait = ink.of(words.minutes < 1 ? 'now' : '${words.minutes} min', T.figureSmall.size(13).weight(words.late ? 780 : 640).tint(words.late ? red : Hues.slipInkSoft));
-  final top = 9 + big.height + (small ? 0 : 3), foot = h - (small ? 5 : wait.height + 6);
-  wait.paint(canvas, small ? Offset(w / 2 - wait.width - 7, 13) : Offset(-w / 2 + 9, foot));
-  final n = math.min(words.lines.length, math.max(1, ((foot - top) / gap).floor()));
+  final w = size.width, h = size.height;
+  wait.paint(canvas, Offset(w / 2 - wait.width - 8, top - wait.height - 5));
+  final n = math.min(words.lines.length, math.max(1, ((h - 5 - top) / gap).floor()));
   for (var i = 0; i < n; i++) {
     final more = i == n - 1 && words.lines.length > n;
     final text = !more ? words.lines[i] : (n == 1 ? '${words.lines.length} dishes' : '+${words.lines.length - n + 1} more');
     ink.of(text, T.style(13, 650, width: 78, height: 1.05).tint(Hues.slipInk)).paint(canvas, Offset(-w / 2 + 9, top + i * gap));
   }
-  if (words.allergy) paintWarning(canvas, small ? Offset(w / 2 - 13, h - 13) : Offset(w / 2 - 16, 9 + big.height * .46), small ? 6.5 : 8);
-  if (words.noted && !(small && words.allergy)) _scribble(canvas, Offset(w / 2 - 28, foot + (small ? -7 : wait.height * .55)), red);
+  if (words.allergy) paintWarning(canvas, Offset(w / 2 - 14, h - 14), 7);
+  if (words.noted && !words.allergy) _scribble(canvas, Offset(w / 2 - 28, h - 11), Hues.stampRed);
 }
 
 double mix(double a, double b, double t) => a + (b - a) * t;

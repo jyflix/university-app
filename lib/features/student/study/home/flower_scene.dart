@@ -11,7 +11,7 @@ import 'forecast.dart';
 /// course. Petals shorten and wilt as classes are missed. Tap one to hold it
 /// up, flick it around to turn the flower.
 class FlowerScene extends StatefulWidget {
-  const FlowerScene({super.key, required this.forecast, required this.missed, required this.picked, required this.onPick});
+  const FlowerScene({super.key, required this.forecast, required this.missed, required this.picked, required this.onPick, required this.clear});
   final Forecast forecast;
 
   /// Classes missed in the forecast, following a finger on the ruler.
@@ -21,17 +21,20 @@ class FlowerScene extends StatefulWidget {
   final String? picked;
   final ValueChanged<String?> onPick;
 
+  /// Where the headline ends, from the top of the scene.
+  final double clear;
+
   @override
   State<FlowerScene> createState() => _FlowerSceneState();
 }
 
 class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin {
-  late final _open = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
+  late final _open = AnimationController(vsync: this, duration: Duration(milliseconds: _opens.round()));
   late final _lift = AnimationController(vsync: this, duration: const Duration(milliseconds: 460), value: 1);
   late final _spin = AnimationController.unbounded(vsync: this)..addListener(_notch);
 
   /// Labels and their pencil lines, which step aside while the flower turns.
-  late final _names = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+  late final _names = AnimationController(vsync: this, duration: const Duration(milliseconds: 520), value: 1);
   late List<double> _liftFrom = List.filled(FlowerPlan.petals, 0);
   bool _begun = false;
   double _grip = 0;
@@ -39,19 +42,22 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
 
   static const _codes = TimetableStore.attended;
 
+  /// Milliseconds the flower takes to open, one petal after the other.
+  static const _opens = 1000.0, _each = 70.0;
+
+  /// How far the opening has come between two moments, in milliseconds.
+  double _since(double from, double to) => ((_open.value * _opens - from) / (to - from)).clamp(0.0, 1.0);
+
+  /// How far the label of petal [i] is written: right behind its petal, so all
+  /// of them can be read before the last one has settled.
+  double _written(int i) => Curves.easeInOut.transform(_since(180 + i * _each, 460 + i * _each) * _names.value);
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_begun) return;
     _begun = true;
-    if (context.calm) {
-      _open.value = 1;
-      _names.value = 1;
-    } else {
-      _open.forward().whenComplete(() {
-        if (mounted) _names.forward();
-      });
-    }
+    context.calm ? _open.value = 1 : _open.forward();
   }
 
   @override
@@ -83,7 +89,7 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
           before: widget.forecast.rate(c, 0),
           tone: context.hues.tone(context.campus.timetable.course(c).tone),
           lift: _liftFrom[i] + (_liftOf(c, widget.picked) - _liftFrom[i]) * t,
-          open: Moves.spring.transform(((_open.value * 1.5) - i * .11).clamp(0.0, 1.0)),
+          open: Moves.spring.transform(_since(i * _each, 700 + i * _each)),
         ),
     ];
   }
@@ -145,8 +151,7 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final look = NotebookLook.of(context);
         final scale = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: box.maxHeight < 400 ? 1.08 : 1.2);
-        final headline = MediaQuery.paddingOf(context).top + 60 + 6 + MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15).scale(88) + 4;
-        final plan = FlowerPlan.fit(box.biggest, top: headline, foot: 20);
+        final plan = FlowerPlan.fit(box.biggest, top: widget.clear + 6, foot: 20, best: _codes.map((c) => widget.forecast.rate(c, 0)).reduce(math.max));
         final label = Size(scale.scale(72), 44);
         final words = [
           for (final c in _codes) (TextPainter(text: TextSpan(text: context.campus.timetable.course(c).nick, style: _Name.style), textDirection: TextDirection.ltr, textScaler: scale)..layout()).width,
@@ -160,7 +165,7 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
             onHorizontalDragStart: (d) => _grab(d.localPosition, plan),
             onHorizontalDragUpdate: (d) => _turn(d.localPosition, plan),
             onHorizontalDragEnd: (d) => _release(d.localPosition, d.velocity.pixelsPerSecond, plan),
-            onHorizontalDragCancel: () => _names.animateTo(1),
+            onHorizontalDragCancel: () => _names.animateTo(1, duration: context.motion(const Duration(milliseconds: 520))),
             child: RepaintBoundary(
               child: CustomPaint(
                 painter: FlowerPainter(
@@ -168,7 +173,7 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
                   look: look,
                   read: _read,
                   spin: () => _spin.value,
-                  leaders: () => Curves.easeInOut.transform(_names.value),
+                  leaders: _written,
                   time: Ambient.of(context),
                   moves: Listenable.merge([_open, _lift, _spin, _names, widget.missed]),
                   labelBox: label,
@@ -182,34 +187,15 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
             builder: (context, _) {
               final missed = widget.missed.value.round();
               final slots = (_spin.value / FlowerPlan.step).round();
-              final show = ((_names.value - .3) / .7).clamp(0.0, 1.0);
               return MediaQuery(
                 data: MediaQuery.of(context).copyWith(textScaler: scale),
                 child: Stack(children: [
-                  for (final (i, code) in _codes.indexed)
-                    Positioned.fromRect(
-                      rect: plan.label((i + slots) % FlowerPlan.petals, label),
-                      child: IgnorePointer(
-                        ignoring: show < .5,
-                        child: Opacity(
-                          opacity: show * (widget.picked == null || widget.picked == code ? 1 : .55),
-                          child: _Name(
-                            course: context.campus.timetable.course(code),
-                            percent: (widget.forecast.after(code, missed).rate * 100).round(),
-                            under: widget.forecast.after(code, missed).rate < University.attendanceBar,
-                            toRight: plan.label((i + slots) % FlowerPlan.petals, label).center.dx > plan.center.dx,
-                            picked: widget.picked == code,
-                            look: look,
-                            onTap: () => widget.onPick(widget.picked == code ? null : code),
-                          ),
-                        ),
-                      ),
-                    ),
+                  for (final (i, code) in _codes.indexed) _name(context, i, code, plan, plan.label((i + slots) % FlowerPlan.petals, label), look, missed),
                   Positioned.fromRect(
                     rect: Rect.fromCircle(center: plan.center, radius: plan.radius * .21),
                     child: IgnorePointer(
                       child: Opacity(
-                        opacity: _open.isCompleted ? 1 : 0,
+                        opacity: _since(140, 340),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Padding(
@@ -227,6 +213,28 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
         ]);
       });
 
+  Widget _name(BuildContext context, int i, String code, FlowerPlan plan, Rect at, NotebookLook look, int missed) {
+    final written = _written(i), after = widget.forecast.after(code, missed), toRight = at.center.dx > plan.center.dx;
+    return Positioned.fromRect(
+      // It comes off the petal, towards the margin.
+      rect: at.translate((toRight ? -12 : 12) * (1 - written), 0),
+      child: IgnorePointer(
+        ignoring: written < .5,
+        child: Opacity(
+          opacity: written * (widget.picked == null || widget.picked == code ? 1 : .55),
+          child: _Name(
+            course: context.campus.timetable.course(code),
+            percent: (after.rate * 100).round(),
+            under: after.rate < University.attendanceBar,
+            toRight: toRight,
+            picked: widget.picked == code,
+            look: look,
+            onTap: () => widget.onPick(widget.picked == code ? null : code),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// A course name and its percentage, written beside its petal.

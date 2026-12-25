@@ -126,7 +126,8 @@ class _TorchWalkState extends State<TorchWalk> with TickerProviderStateMixin {
                   done: [for (final c in widget.patrol) c.taggedAt != null],
                   next: next,
                   face: me,
-                  dark: .56 + .3 * night,
+                  // By day the places still to come lie in shade, by night in the dark.
+                  dark: .38 + .48 * night,
                   here: () => _here,
                   finger: _finger,
                   hold: _hold,
@@ -162,17 +163,46 @@ class _NightPainter extends CustomPainter {
 
   bool get _all => next < 0;
 
+  /// Three steps from full light to full dark. Each one is a flat shape.
   static const _steps = [0.0, 9.0, 20.0];
 
-  /// The light that stays on at every checkpoint that is done, one shape for
-  /// each step of the dark.
-  late final _kept = [
+  /// The dark of every step without the lights that stay on at the checkpoints
+  /// that are done. It only changes with them, so the frames share it.
+  late final _dark = [
     for (final grow in _steps)
-      [
-        for (final (i, on) in done.indexed)
-          if (on) Path()..addOval(Rect.fromCircle(center: plan.at(plan.stops[i]) - Offset(0, plan.unit * .4), radius: plan.unit * .74 + grow * .7)),
-      ].fold(Path(), (all, one) => Path.combine(PathOperation.union, all, one)),
+      Path.combine(
+        PathOperation.difference,
+        Path()..addRect(Offset.zero & plan.size),
+        [
+          for (final (i, on) in done.indexed)
+            if (on) Path()..addOval(Rect.fromCircle(center: plan.at(plan.stops[i]) - Offset(0, plan.unit * .4), radius: plan.unit * .74 + grow * .7)),
+        ].fold(Path(), (all, one) => Path.combine(PathOperation.union, all, one)),
+      ),
   ];
+
+  /// Footprints from one checkpoint to the next, for every stretch with both
+  /// ends done, and how far along the loop each print lies.
+  late final _tracks = [
+    for (var i = 0; i < done.length - 1; i++)
+      if (done[i] && done[i + 1]) _track(plan.marks[i], plan.marks[i + 1]),
+    if (_all) _track(plan.marks.last, plan.length),
+  ];
+
+  ({double from, double to, Path all, List<(double, Path)> each}) _track(double from, double to) {
+    final each = <(double, Path)>[], all = Path();
+    for (var d = from + 9; d < to - 5; d += 8) {
+      final at = plan.along(d);
+      final side = Offset.fromDirection(-at.angle + math.pi / 2, each.length.isEven ? 2.9 : -2.9);
+      final turned = Matrix4.translationValues(at.position.dx + side.dx, at.position.dy + side.dy, 0)..rotateZ(-at.angle);
+      final print = (Path()
+            ..addOval(Rect.fromCenter(center: const Offset(1, 0), width: 5, height: 3))
+            ..addOval(Rect.fromCircle(center: const Offset(-2.8, 0), radius: 1.2)))
+          .transform(turned.storage);
+      each.add((d, print));
+      all.addPath(print, Offset.zero);
+    }
+    return (from: from, to: to, all: all, each: each);
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -208,42 +238,32 @@ class _NightPainter extends CustomPainter {
   }
 
   void _darkness(Canvas canvas, Size size, Offset hand, Offset aim, double reach) {
-    final all = Path()..addRect(Offset.zero & size);
-    // Three steps from full light to full dark. Each one is a flat shape.
-    final step = 1 - math.pow(1 - dark, 1 / 3).toDouble();
+    final p = Paint()..color = _night.withValues(alpha: 1 - math.pow(1 - dark, 1 / 3).toDouble());
     for (final (i, grow) in _steps.indexed) {
-      var lit = plan.beam(hand, aim, reach + grow);
-      lit = Path.combine(PathOperation.union, lit, _kept[i]);
-      canvas.drawPath(Path.combine(PathOperation.difference, all, lit), Paint()..color = _night.withValues(alpha: step));
+      canvas
+        ..save()
+        // Everywhere but in the beam.
+        ..clipPath(plan.beam(hand, aim, reach + grow)
+          ..addRect(Offset.zero & size)
+          ..fillType = PathFillType.evenOdd)
+        ..drawPath(_dark[i], p)
+        ..restore();
     }
   }
 
   /// Footprints between checkpoints that are both done, and behind the guard.
   void _prints(Canvas canvas, double s) {
     final p = Paint()..color = _all ? const Color(0xFFB07A45) : const Color(0xFFFFE9B8);
-    void run(double from, double to) {
-      var left = true;
-      for (var d = from + 9; d < to - 5; d += 8) {
-        final at = plan.along(d);
-        final side = Offset.fromDirection(-at.angle + math.pi / 2, left ? 2.9 : -2.9);
-        left = !left;
-        canvas
-          ..save()
-          ..translate(at.position.dx + side.dx, at.position.dy + side.dy)
-          ..rotate(-at.angle)
-          ..drawOval(Rect.fromCenter(center: const Offset(1, 0), width: 5, height: 3), p)
-          ..drawCircle(const Offset(-2.8, 0), 1.2, p)
-          ..restore();
+    for (final track in _tracks) {
+      if (walk.value == 1 || s <= track.from || s >= track.to) {
+        canvas.drawPath(track.all, p);
+        continue;
+      }
+      // While they are still on this stretch, only what lies behind them.
+      for (final (d, print) in track.each) {
+        if (d < s - 5) canvas.drawPath(print, p);
       }
     }
-
-    for (var i = 0; i < done.length - 1; i++) {
-      if (!done[i] || !done[i + 1]) continue;
-      final a = plan.marks[i], b = plan.marks[i + 1];
-      // While they are still on this stretch, only what lies behind them.
-      run(a, walk.value < 1 && s > a && s < b ? s : b);
-    }
-    if (_all) run(plan.marks.last, plan.length);
   }
 
   void _pins(Canvas canvas, double t) {

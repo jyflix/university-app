@@ -81,20 +81,26 @@ class LeaveRow extends StatelessWidget {
     final store = context.watch<LeaveStore>();
     final me = context.me;
     final now = context.watchNow();
-    final next = store.of(me.id).where((l) => l.status == LeaveStatus.approved && l.to.isAfter(dateOnly(now).subtract(const Duration(days: 1)))).firstOrNull;
-    final asked = store.of(me.id).where((l) => l.status == LeaveStatus.pending).length;
+    final mine = store.of(me.id);
+    bool ahead(Leave l) => !l.to.isBefore(dateOnly(now));
+    final next = mine.where((l) => l.status == LeaveStatus.approved && ahead(l)).firstOrNull;
+    // The newest request says most.
+    final turnedDown = mine.firstOrNull?.status == LeaveStatus.declined && ahead(mine.first) ? mine.first : null;
+    final asked = mine.where((l) => l.status == LeaveStatus.pending).length;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SectionHead('Leave'),
       CampusRow(
         leading: const GlyphDisc(Icons.beach_access_rounded),
         title: '${Fmt.plural(store.balance(me.id), 'day')} left this year',
-        sub: next != null
-            ? 'Away ${next.days == 1 ? Fmt.onDay(next.from, now) : 'from ${Fmt.date(next.from)} to ${Fmt.date(next.to)}'}'
-            : asked > 0
-                ? 'One request is with the registrar'
-                : 'Ask the registrar, and name who takes your classes',
+        sub: turnedDown != null
+            ? 'Declined for ${Fmt.dayMonth(turnedDown.from)}${turnedDown.declineReason == null ? '' : '. ${turnedDown.declineReason}'}'
+            : next != null
+                ? 'Away ${next.days == 1 ? Fmt.onDay(next.from, now) : 'from ${Fmt.date(next.from)} to ${Fmt.date(next.to)}'}'
+                : asked > 0
+                    ? '${asked == 1 ? 'One request is' : '$asked requests are'} with the registrar'
+                    : 'Ask, and name who takes your classes',
         trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
-        onTap: () => context.openLink(const AppLink(LinkKind.leave)),
+        onTap: () => context.openLink(AppLink(LinkKind.leave, turnedDown?.id)),
         rule: false,
       ),
     ]);

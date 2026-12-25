@@ -37,8 +37,9 @@ class PotsPainter extends CustomPainter {
     _rain(canvas, dx, size, t);
     _gecko(canvas, t);
     final seen = [for (final e in motion.pots.entries) if (e.value.at.dx > from && e.value.at.dx < to) e];
-    // The back row first, and whoever is walking in front of everybody.
-    double order(MapEntry<String, MovingPot> e) => e.value.held || !e.value.grown || e.value.lift > 1 ? 9999 : e.value.at.dy;
+    // The back row first, and in front of everybody whoever has the longest way
+    // to walk.
+    double order(MapEntry<String, MovingPot> e) => e.value.held || !e.value.grown || e.value.lift > 1 ? 9999 + (e.value.goal - e.value.at).distance : e.value.at.dy;
     seen.sort((a, b) => order(a).compareTo(order(b)));
     final brush = PotBrush(canvas, light.on, t);
     for (final MapEntry(key: id, value: pot) in seen) {

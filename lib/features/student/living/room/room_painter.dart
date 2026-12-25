@@ -1,15 +1,13 @@
-import 'dart:math' as math;
-
 import '../../../../core/core.dart';
 import 'room_look.dart';
 
 /// The still parts of the room: walls, floor and furniture. The window is left
 /// open for the sky behind it.
 class RoomPainter extends CustomPainter {
-  RoomPainter(this.look, this.light, this.inset);
+  RoomPainter(this.look, this.light, this.plan);
   final RoomLook look;
   final RoomLight light;
-  final double inset;
+  final RoomPlan plan;
 
   static const _wood = Color(0xFF9A5B36), _woodDark = Color(0xFF74402A), _woodLight = Color(0xFFBE7A4B);
   static const _teal = Color(0xFF23857E), _tealDark = Color(0xFF17635F);
@@ -17,7 +15,6 @@ class RoomPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final plan = RoomPlan(size, inset);
     _walls(canvas, plan);
     _window(canvas, plan);
     _door(canvas, plan);
@@ -149,12 +146,11 @@ class RoomPainter extends CustomPainter {
   /// A print of a gulmohar, where the bill hangs when there is one.
   void _print(Canvas canvas, RoomPlan p) {
     final u = p.u;
-    final r = p.bill;
     canvas
       ..save()
-      ..translate(r.center.dx, r.center.dy)
+      ..translate(p.pin.dx, p.pin.dy + 19 * u)
       ..rotate(-.035)
-      ..drawRect(Rect.fromCenter(center: Offset.zero, width: r.width, height: r.height), Paint()..color = light.on(const Color(0xFFFFF4E2), .1))
+      ..drawRect(Rect.fromCenter(center: Offset.zero, width: 36 * u, height: 43 * u), Paint()..color = light.on(const Color(0xFFFFF4E2), .1))
       ..drawCircle(Offset(0, -4 * u), 11 * u, Paint()..color = light.on(const Color(0xFFE5391C), .1))
       ..drawCircle(Offset(7 * u, -1 * u), 7 * u, Paint()..color = light.on(const Color(0xFFF2663A), .1))
       ..drawRect(Rect.fromLTWH(-1.2 * u, 2 * u, 2.4 * u, 12 * u), Paint()..color = light.on(const Color(0xFF6B4A3E), .1))
@@ -173,9 +169,6 @@ class RoomPainter extends CustomPainter {
       ..drawRect(Rect.fromLTRB(0, p.lowerBed + 16 * u, x, p.floor), Paint()..color = const Color(0xFF2A1A3E).withValues(alpha: .34));
     _suitcase(canvas, p);
     if (look.bills == 0) _print(canvas, p);
-    for (var i = math.min(look.bills, 3) - 1; i >= 0; i--) {
-      _bill(canvas, p, i);
-    }
 
     _mattress(canvas, p, p.lowerBed, const Color(0xFFE0452A), const Color(0xFFFFD9A0));
     _mattress(canvas, p, p.upperBed, const Color(0xFF4F7FD0), const Color(0xFFD7E5FA));
@@ -342,31 +335,6 @@ class RoomPainter extends CustomPainter {
     one(11, 26, 5, .1, pale);
   }
 
-  void _bill(Canvas canvas, RoomPlan p, int i) {
-    final u = p.u, r = p.bill;
-    canvas
-      ..save()
-      ..translate(r.center.dx + i * 9 * u, r.top + i * 3.0 * u)
-      ..rotate(i.isEven ? -.05 : .09);
-    final page = Rect.fromLTWH(-r.width / 2, 0, r.width, r.height);
-    canvas
-      ..drawRect(page.shift(const Offset(1.5, 2.5)), Paint()..color = const Color(0xFF2A1A3E).withValues(alpha: .18))
-      ..drawRect(page, Paint()..color = light.on(i == 0 ? Paper.sky.day : const Color(0xFFA9CBEF), .5));
-    final line = Paint()
-      ..strokeWidth = 1.8 * u
-      ..strokeCap = StrokeCap.round
-      ..color = light.on(const Color(0xFF3E5F8C), .4);
-    final l = page.left + 6 * u, e = page.right - 6 * u;
-    canvas.drawLine(Offset(l, 12 * u), Offset(l + (e - l) * .7, 12 * u), line..strokeWidth = 3 * u);
-    for (final (y, t) in const [(19.0, 1.0), (24.5, .85), (30.0, 1.0)]) {
-      canvas.drawLine(Offset(l, y * u), Offset(l + (e - l) * t, y * u), line..strokeWidth = 1.4 * u);
-    }
-    canvas
-      ..drawCircle(Offset(0, 4 * u), 3 * u, Paint()..color = light.on(const Color(0xFFD42A1C), .5))
-      ..drawCircle(Offset(-1 * u, 3.2 * u), 1 * u, Paint()..color = light.on(const Color(0xFFFFB4A6), .5))
-      ..restore();
-  }
-
   @override
-  bool shouldRepaint(RoomPainter old) => old.look.still != look.still || old.light != light || old.inset != inset;
+  bool shouldRepaint(RoomPainter old) => old.look.still != look.still || old.light != light || old.plan != plan;
 }

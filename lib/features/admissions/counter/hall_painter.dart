@@ -26,7 +26,7 @@ class HallPlan {
   late final double counterLeft = size.width * .6;
 
   /// Behind the counter, a little further back.
-  late final Offset clerk = Offset(size.width * .845, floor - person * .1);
+  late final Offset clerk = Offset(size.width * .88, floor - person * .08);
 
   /// In front of the counter.
   late final Offset served = Offset(size.width * .505, floor);
@@ -38,8 +38,10 @@ class HallPlan {
     return Offset(size.width * .345 - i * gap, floor - (i.isOdd ? person * .055 : 0));
   }
 
+  /// The board with the number hangs between the clock and the clerk, where no
+  /// head comes in front of it.
   late final double boardHeight = math.min(room * .34, 96);
-  late final Offset board = Offset(size.width * .79, clear + 18 + boardHeight / 2 + 14);
+  late final Offset board = Offset(size.width * .69, clear + 18 + boardHeight / 2 + 14);
   late final double dial = math.min(room * .27, size.width * .23);
   late final Offset dialAt = Offset(size.width * .27, clear + room * .05 + dial);
   late final Offset bell = Offset(counterLeft + size.width * .075, counterTop);
@@ -135,7 +137,7 @@ class HallPainter extends CustomPainter {
       ..color = light.wall(const Color(0xFF7A5A48));
     // They go up to a beam just under the words, not through them.
     final beam = plan.clear + 6;
-    canvas.drawRect(Rect.fromLTRB(plan.size.width * .6, beam - 5, plan.size.width, beam + 3), Paint()..color = light.wall(const Color(0xFF9C5A3A)));
+    canvas.drawRect(Rect.fromLTRB(b.dx - h, beam - 5, plan.size.width, beam + 3), Paint()..color = light.wall(const Color(0xFF9C5A3A)));
     for (final x in [-h * .55, h * .55]) {
       canvas.drawLine(Offset(b.dx + x, beam), Offset(b.dx + x, b.dy - h / 2), chain);
     }

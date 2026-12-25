@@ -21,7 +21,7 @@ enum Check {
   tyres('Tyres', Side.door, Offset(48, 85), 'Hard, with tread left on them?', ['Low on air', 'Worn flat', 'A nail in one']),
   lights('Lights and horn', Side.front, Offset(44, 66), 'Do both lamps light up, and is the horn loud?', ['One lamp is out', 'The horn is silent', 'An indicator is dead']),
   brakes('Brakes', Side.driver, Offset(39, 66), 'Is the pedal firm after one push?', ['The pedal is soft', 'They squeal', 'It pulls to one side']),
-  extinguisher('Fire extinguisher', Side.back, Offset(65, 60), 'Is the needle in the green?', ['The needle is in the red', 'The seal is broken', 'It is gone']);
+  extinguisher('Fire extinguisher', Side.back, Offset(69, 60), 'Is the needle in the green?', ['The needle is in the red', 'The seal is broken', 'It is gone']);
 
   const Check(this.name, this.side, this.at, this.question, this.faults);
 

@@ -10,8 +10,7 @@ class PassPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pass = context.watch<OutpassStore>().byId(id);
-    return AnimatedSwitcher(
-      duration: context.motion(Moves.brisk),
+    return PageSwap(
       child: pass.status == PassStatus.requested ? SignPage(pass, key: const ValueKey('sign')) : _Follow(pass, key: const ValueKey('follow')),
     );
   }

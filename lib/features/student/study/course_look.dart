@@ -14,6 +14,3 @@ extension CourseLook on Course {
         _ => name.split(' ').first,
       };
 }
-
-/// Opens the conversation with [teacherId].
-void writeTo(BuildContext context, String teacherId) => context.openLink(AppLink(LinkKind.thread, context.campus.chat.between(context.me.id, teacherId).id));

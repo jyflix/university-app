@@ -252,6 +252,22 @@ class _Hello extends StatelessWidget {
       );
 }
 
+/// What somebody is, on one line. Where the whole does not fit it leaves out
+/// what comes after the comma.
+class _Post extends StatelessWidget {
+  const _Post(this.title, this.style);
+  final String title;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final whole = TextPainter(text: TextSpan(text: title, style: style), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context), maxLines: 1)..layout();
+        final fits = whole.width <= box.maxWidth;
+        whole.dispose();
+        return Text(fits ? title : title.split(',').first, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+      });
+}
+
 /// The top of the page belongs to the other person: their colour, their
 /// flower, their face.
 class _Head extends StatelessWidget {
@@ -281,7 +297,7 @@ class _Head extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(other.styled, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.heading.tint(ink)),
                     const SizedBox(height: 1),
-                    Text(typing ? 'Writing back' : other.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.tint(ink)),
+                    typing ? Text('Writing back', style: T.small.tint(ink)) : _Post(other.title, T.small.tint(ink)),
                   ]),
                 ),
                 const SizedBox(width: 56),

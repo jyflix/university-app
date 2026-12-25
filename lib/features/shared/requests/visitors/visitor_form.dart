@@ -14,7 +14,7 @@ class _VisitorFormState extends State<VisitorForm> {
   final _phone = TextEditingController();
   final _why = TextEditingController();
   final _plate = TextEditingController();
-  late DateTime _day = dateOnly(context.campus.clock.now);
+  late DateTime _day = _firstDay();
   DateTime? _at;
 
   /// On foot is an answer too.
@@ -28,13 +28,22 @@ class _VisitorFormState extends State<VisitorForm> {
     super.dispose();
   }
 
-  List<DateTime> get _times {
+  /// Today, unless it is too late for a visit.
+  DateTime _firstDay() {
+    final today = dateOnly(context.campus.clock.now);
+    return _timesOn(today).isEmpty ? DateTime(today.year, today.month, today.day + 1) : today;
+  }
+
+  /// The gate takes visitors from eight in the morning until curfew. The first
+  /// two answers today count from now.
+  List<DateTime> _timesOn(DateTime day) {
     final now = context.campus.clock.now;
+    final from = DateTime(day.year, day.month, day.day, 8), until = DateTime(day.year, day.month, day.day, University.curfewHour);
     return [
-      if (sameDay(_day, now))
-        for (final m in const [30, 60]) now.add(Duration(minutes: m - now.minute % 5)),
-      for (var h = 8; h < 21; h++)
-        if (DateTime(_day.year, _day.month, _day.day, h) case final t when t.isAfter(now.add(const Duration(minutes: 70)))) t,
+      for (final m in const [30, 60])
+        if (now.add(Duration(minutes: m - now.minute % 5)) case final t when !t.isBefore(from) && t.isBefore(until)) t,
+      for (var t = from; t.isBefore(until); t = t.add(const Duration(hours: 1)))
+        if (t.isAfter(now.add(const Duration(minutes: 70)))) t,
     ];
   }
 
@@ -46,10 +55,11 @@ class _VisitorFormState extends State<VisitorForm> {
     final ward = campus.people.find(me.wardId);
     final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
     final name = _name.text.trim(), why = _why.text.trim(), plate = _plate.text.trim().toUpperCase();
+    final times = _timesOn(_day);
     final reasons = ward != null ? ['Coming to see ${ward.first}', 'Bringing something', 'Taking ${ward.first} home', 'Meeting a teacher'] : (me.role == Role.student ? const ['Family visit', 'Friend', 'Bringing something', 'Project work'] : const ['Meeting', 'Guest lecture', 'Interview', 'Delivery']);
     final guest = ward != null ? 'You' : (name.isEmpty ? 'Your guest' : name.split(' ').first);
     return SlipForm(
-      title: ward != null ? 'Visit ${ward.first}' : 'Expect someone',
+      title: ward != null ? 'Visit ${ward.first}' : 'Expect a visitor',
       paper: Paper.lilac,
       form: 'Visitor pass',
       issuer: University.mainGate,
@@ -82,7 +92,7 @@ class _VisitorFormState extends State<VisitorForm> {
             label: 'Visitor',
             question: 'Who is coming?',
             hint: 'The gate calls this number if they do not turn up.',
-            value: name.length < 2 || digits.length < 10 ? null : '$name, ${_phone.text.trim()}',
+            value: name.length < 2 || digits.length < 10 ? null : '$name, ${_phone.text.trim().replaceAll(' ', '\u00A0')}',
             ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               CampusField(label: 'Name', controller: _name, hint: 'As on their ID', maxLength: 40, capitals: TextCapitalization.words, icon: Icons.person_rounded, onChanged: (_) => setState(() {})),
               const SizedBox(height: 14),
@@ -113,17 +123,17 @@ class _VisitorFormState extends State<VisitorForm> {
               }),
             ),
             const SizedBox(height: 18),
-            if (_times.isEmpty)
+            if (times.isEmpty)
               Text('The gate takes no visitors this late. Pick another day.', style: T.body.tint(context.hues.inkSoft))
             else
-              ChoiceWrap<DateTime>(options: {for (final t in _times) t: t.difference(now).inMinutes <= 60 && sameDay(t, now) ? 'In ${t.difference(now).inMinutes > 40 ? 'an hour' : 'half an hour'}' : Fmt.time(t)}, isOn: (t) => t == _at, onTap: (t) => setState(() => _at = t)),
+              ChoiceWrap<DateTime>(options: {for (final t in times) t: t.difference(now).inMinutes <= 60 && sameDay(t, now) ? 'In ${t.difference(now).inMinutes > 40 ? 'an hour' : 'half an hour'}' : Fmt.time(t)}, isOn: (t) => t == _at, onTap: (t) => setState(() => _at = t)),
           ]),
         ),
         SlipStep(
           label: 'Vehicle',
           question: ward != null ? 'Do you come by car?' : 'By car?',
           hint: 'With the number plate, the barrier goes up right away.',
-          value: plate.isNotEmpty ? plate : (_walks ? 'None' : null),
+          value: plate.isNotEmpty ? plate : (_walks ? 'On foot' : null),
           optional: true,
           ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             CampusField(label: 'Number plate', controller: _plate, hint: 'KA 05 MJ 4410', maxLength: 14, capitals: TextCapitalization.characters, icon: Icons.directions_car_rounded, onChanged: (_) => setState(() => _walks = false)),

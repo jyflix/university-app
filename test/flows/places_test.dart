@@ -2,6 +2,8 @@ import 'package:campus/core/core.dart';
 import 'package:campus/features/shared/places/map/campus_view.dart';
 import 'package:campus/features/shared/places/map/layout.dart';
 import 'package:campus/features/shared/places/map/map_page.dart';
+import 'package:campus/features/shared/places/notices/board_page.dart';
+import 'package:campus/features/shared/places/notices/notice_page.dart';
 import 'package:campus/features/shared/places/people/people_page.dart';
 import 'package:campus/features/shared/places/people/person_sheet.dart';
 import 'package:campus/features/shared/places/places.dart';
@@ -239,5 +241,85 @@ void main() {
     await settle(tester, const Duration(milliseconds: 300));
     await _tap(tester, 'Monsoon Raga');
     expect(find.text('Give the ticket back'), findsOneWidget);
+  });
+
+  testWidgets('whatever the search suggests can be found', (tester) async {
+    for (final role in Role.values) {
+      final t = await _open(tester, const SearchPage(), role: role);
+      final ideas = [for (final p in tester.widgetList<ChoicePill>(find.descendant(of: find.byType(ChoiceWrap<String>), matching: find.byType(ChoicePill)))) p.label];
+      expect(ideas, isNotEmpty, reason: '$role');
+      for (final idea in ideas) {
+        await tester.enterText(find.byType(EditableText), idea);
+        await settle(tester, const Duration(milliseconds: 200));
+        expect(find.text('Nothing on campus matches'), findsNothing, reason: '$role looks for $idea');
+        expect(find.byType(SectionHead), findsWidgets, reason: '$role looks for $idea');
+      }
+      expect(t.left, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('every word counts in a search', (tester) async {
+    final t = await _open(tester, const SearchPage());
+    final field = find.byType(EditableText);
+    final person = t.campus.people.persona(Role.teacher);
+    await tester.enterText(field, '${person.name.split(' ').last} ${person.first}'.toLowerCase());
+    await settle(tester, const Duration(milliseconds: 300));
+    expect(find.text(person.styled), findsOneWidget);
+    await tester.enterText(field, 'steel bottle');
+    await settle(tester, const Duration(milliseconds: 300));
+    expect(find.text('Steel water bottle'), findsOneWidget);
+    await tester.enterText(field, 'steel ${person.first}');
+    await settle(tester, const Duration(milliseconds: 300));
+    expect(find.text('Nothing on campus matches'), findsOneWidget);
+  });
+
+  testWidgets('one unread notice leads to the next, and back to the board', (tester) async {
+    final t = await _open(tester, _page(LinkKind.notice));
+    final me = t.session.me.id;
+    final board = t.campus.board;
+    for (final n in board.notices) {
+      if (n.id != 'nt-1' && n.id != 'nt-2' && !n.readBy.contains(me)) board.read(n.id, me);
+    }
+    await settle(tester);
+    await _tap(tester, board.notices.firstWhere((n) => n.id == 'nt-1').title);
+    expect(find.text('Not read yet'), findsOneWidget);
+    await _tap(tester, board.notices.firstWhere((n) => n.id == 'nt-2').title);
+    expect(find.text('Not read yet'), findsNothing);
+    expect(board.noticesFor(Role.student).where((n) => !n.readBy.contains(me)), isEmpty);
+    Navigator.of(tester.element(find.byType(NoticePage))).pop();
+    await settle(tester, const Duration(seconds: 1));
+    expect(find.byType(BoardPage), findsOneWidget);
+    expect(find.byType(NoticePage), findsNothing);
+  });
+
+  testWidgets('what was looked at on the map stays chosen on the tab', (tester) async {
+    await _open(tester, const CampusTab());
+    await tester.tap(find.bySemanticsLabel('Open the map'));
+    await settle(tester, const Duration(seconds: 1));
+    await tester.tapAt(_building(tester, 'library'));
+    await settle(tester, const Duration(seconds: 1));
+    Navigator.of(tester.element(find.byType(MapPage))).pop();
+    await settle(tester, const Duration(seconds: 1));
+    expect(find.byType(MapPage), findsNothing);
+    expect(find.descendant(of: find.byType(SceneHome), matching: find.text(University.library)), findsWidgets);
+  });
+
+  testWidgets('the wrong owner is told, and the thing goes back on the shelf', (tester) async {
+    final t = await _open(tester, _page(LinkKind.found, 'fd-1'), role: Role.security);
+    final board = t.campus.board;
+    board.claim('fd-1', Cast.student);
+    await settle(tester);
+    expect(find.text('Asked for by'), findsOneWidget);
+    await _tap(tester, 'Not Ira’s, back on the shelf');
+    expect(board.found.firstWhere((f) => f.id == 'fd-1').claimedBy, isNull);
+    expect(find.text('Asked for by'), findsNothing);
+    expect(t.campus.inbox.of(Cast.student).first.link, const AppLink(LinkKind.found, 'fd-1'));
+
+    board.claim('fd-1', Cast.student);
+    await settle(tester);
+    await _tap(tester, 'Hand it to Ira');
+    expect(board.found.firstWhere((f) => f.id == 'fd-1').returned, isTrue);
+    expect(find.text('Went home with'), findsOneWidget);
   });
 }

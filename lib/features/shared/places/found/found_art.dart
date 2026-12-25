@@ -14,7 +14,10 @@ enum Thing {
   book('Notebook', ['book', 'notes', 'file']),
   glasses('Glasses', ['glass', 'spectacle']),
   card('ID card', ['card', 'licence']),
-  jacket('Jacket', ['jacket', 'hoodie', 'sweater', 'shawl']),
+  jacket('Jacket', ['jacket', 'hoodie', 'sweater', 'shawl', 'scarf']),
+  bag('Bag', ['bag', 'rucksack', 'backpack']),
+  watch('Watch', ['watch']),
+  ball('Ball', ['ball']),
   other('Something else', []);
 
   const Thing(this.label, this.words);
@@ -29,16 +32,20 @@ enum Thing {
 
 /// Draws a found thing standing on the bottom edge of its box.
 class ThingPicture extends StatelessWidget {
-  const ThingPicture(this.item, {super.key, this.size = 104});
-  final FoundItem item;
+  const ThingPicture(this.what, {super.key, required this.tone, this.size = 104});
+
+  /// Its name, as somebody wrote it down.
+  final String what;
+
+  /// The colour it was filed with, for a name without one.
+  final int tone;
   final double size;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _ThingPainter(Thing.of(item.what), _tint(item)));
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _ThingPainter(Thing.of(what), _tint));
 
-  /// The colour in its name if it has one, otherwise the one it was filed with.
-  static Color _tint(FoundItem item) {
-    final w = item.what.toLowerCase();
+  Color get _tint {
+    final w = what.toLowerCase();
     for (final (name, color) in const [
       ('blue', Color(0xFF2F6FE0)),
       ('red', Color(0xFFDB3515)),
@@ -48,10 +55,12 @@ class ThingPicture extends StatelessWidget {
       ('pink', Color(0xFFE8659B)),
       ('steel', Color(0xFFAEB9C6)),
       ('white', Color(0xFFF1ECE4)),
+      ('cricket', Color(0xFFB8261C)),
+      ('tennis', Color(0xFFC6D83A)),
     ]) {
       if (w.contains(name)) return color;
     }
-    return Hues.toneSolid(item.tone);
+    return Hues.toneSolid(tone);
   }
 }
 
@@ -105,6 +114,12 @@ class _ThingPainter extends CustomPainter {
         _card(canvas);
       case Thing.jacket:
         _jacket(canvas);
+      case Thing.bag:
+        _bag(canvas);
+      case Thing.watch:
+        _watch(canvas);
+      case Thing.ball:
+        _ball(canvas);
       case Thing.other:
         _parcel(canvas);
     }
@@ -356,6 +371,68 @@ class _ThingPainter extends CustomPainter {
       ..drawCircle(const Offset(50, 76), 1.8, _fill(_brass));
   }
 
+  void _bag(Canvas c) => c
+    ..drawArc(const Rect.fromLTRB(38, 12, 60, 40), math.pi, math.pi, false, _line(_dark, 5))
+    ..drawRRect(_r(12, 58, 24, 94, 5), _fill(_dark))
+    ..drawRRect(_r(19, 24, 81, 100, 19), _fill(tint))
+    ..drawPath(Path.combine(PathOperation.intersect, Path()..addRRect(_r(19, 24, 81, 100, 19)), Path()..addRect(const Rect.fromLTRB(65, 20, 90, 100))), _fill(_dark))
+    ..drawPath(
+        Path()
+          ..moveTo(27, 54)
+          ..quadraticBezierTo(48, 34, 72, 54),
+        _line(_light, 2.6))
+    ..drawRRect(_r(27, 62, 71, 94, 8), _fill(_dark))
+    ..drawRRect(_r(27, 62, 71, 77, 7), _fill(_light))
+    ..drawRRect(_r(45, 72, 54, 83, 2), _fill(_brass));
+
+  void _watch(Canvas c) {
+    c
+      ..save()
+      ..translate(50, 100)
+      ..rotate(.08)
+      ..drawRRect(_r(-12, -96, 12, 0, 6), _fill(tint))
+      ..drawRRect(_r(3, -96, 12, 0, 5), _fill(_dark))
+      ..drawRRect(_r(-14, -97, 14, -89, 3), _line(_brass, 3));
+    for (var i = 0; i < 3; i++) {
+      c.drawCircle(Offset(0, -7.0 - i * 6), 1.7, _fill(_ink));
+    }
+    c
+      ..drawRRect(_r(20, -53, 27, -45, 2), _fill(_brass))
+      ..drawCircle(const Offset(0, -49), 23, _fill(_brass))
+      ..drawCircle(const Offset(0, -49), 18, _fill(_cream));
+    for (var i = 0; i < 12; i++) {
+      final d = Offset(math.cos(i * math.pi / 6), math.sin(i * math.pi / 6));
+      c.drawLine(const Offset(0, -49) + d * 14, const Offset(0, -49) + d * 16, _line(_ink, 1.3));
+    }
+    c
+      ..drawLine(const Offset(0, -49), const Offset(0, -60), _line(_ink, 2.4))
+      ..drawLine(const Offset(0, -49), const Offset(7, -44), _line(_ink, 2.4))
+      ..restore();
+  }
+
+  void _ball(Canvas c) {
+    const at = Offset(51, 70);
+    c
+      ..save()
+      ..clipPath(Path()..addOval(Rect.fromCircle(center: at, radius: 30)))
+      ..drawRect(const Rect.fromLTRB(0, 20, 100, 104), _fill(_dark))
+      ..drawCircle(at + const Offset(-7, -7), 30, _fill(tint))
+      ..drawOval(const Rect.fromLTRB(31, 48, 44, 57), _fill(_light));
+    // The seam goes round it, with a stitch on either side.
+    const seam = Offset(84, 44);
+    final thread = tint.computeLuminance() > .5 ? _dark : _cream;
+    for (final r in const [44.0, 51.0]) {
+      c.drawCircle(seam, r, _line(thread, 1.2));
+    }
+    for (var i = 0; i < 22; i++) {
+      final d = Offset(math.cos(1.7 + i * .085), math.sin(1.7 + i * .085));
+      c
+        ..drawLine(seam + d * 39, seam + d * 43, _line(thread, 1.5))
+        ..drawLine(seam + d * 52, seam + d * 56, _line(thread, 1.5));
+    }
+    c.restore();
+  }
+
   void _parcel(Canvas c) => c
     ..drawRRect(_r(16, 40, 86, 100, 3), _fill(const Color(0xFFD9A56A)))
     ..drawRect(const Rect.fromLTRB(70, 40, 86, 100), _fill(const Color(0xFFB98349)))
@@ -367,63 +444,4 @@ class _ThingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ThingPainter old) => old.thing != thing || old.tint != tint;
-}
-
-/// A luggage tag on a string.
-class LuggageTag extends StatelessWidget {
-  const LuggageTag({super.key, required this.child, this.string = 14, this.paper = Paper.buff});
-  final Widget child;
-
-  /// Length of the string it hangs by.
-  final double string;
-  final Paper paper;
-
-  @override
-  Widget build(BuildContext context) => CustomPaint(
-        painter: _TagPainter(paper.of(context), string),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(12, string + 17, 12, 9),
-          child: DefaultTextStyle.merge(style: const TextStyle(color: Hues.slipInk), child: child),
-        ),
-      );
-}
-
-class _TagPainter extends CustomPainter {
-  _TagPainter(this.color, this.string);
-  final Color color;
-  final double string;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, m = w / 2;
-    final cut = math.min(18.0, w * .2);
-    final tag = Path()
-      ..moveTo(cut, string)
-      ..lineTo(w - cut, string)
-      ..lineTo(w, string + 12)
-      ..lineTo(w, size.height - 3)
-      ..quadraticBezierTo(w, size.height, w - 3, size.height)
-      ..lineTo(3, size.height)
-      ..quadraticBezierTo(0, size.height, 0, size.height - 3)
-      ..lineTo(0, string + 12)
-      ..close();
-    final hole = Offset(m, string + 8);
-    canvas
-      ..drawPath(tag.shift(const Offset(0, 3)), Paint()..color = const Color(0x33160E22))
-      ..drawPath(tag, Paint()..color = color)
-      ..drawCircle(hole, 5, Paint()..color = const Color(0xFFB9573A))
-      ..drawCircle(hole, 2.4, Paint()..color = const Color(0xFF3A2430))
-      ..drawPath(
-          Path()
-            ..moveTo(m - 5, 0)
-            ..quadraticBezierTo(m - 2, string * .6, hole.dx, hole.dy)
-            ..quadraticBezierTo(m + 3, string * .5, m + 5, 0),
-          Paint()
-            ..color = const Color(0xFFF3E2C0)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5);
-  }
-
-  @override
-  bool shouldRepaint(_TagPainter old) => old.color != color || old.string != string;
 }

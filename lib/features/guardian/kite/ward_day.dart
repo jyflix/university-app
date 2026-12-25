@@ -34,7 +34,7 @@ class DayMark {
       };
 
   /// [line] with the [word] in front, for places without a label of its own.
-  String get told => word == null ? line : '$word, $line';
+  String get told => word == null ? line : '$word, ${line.toLowerCase()}';
 
   bool get happened => state != MarkState.ahead && state != MarkState.off;
 
@@ -149,7 +149,7 @@ List<DayMark> _marks(Campus c, Person ward, List<ClassSession> classes, DateTime
       _ when mark == Mark.late => (MarkState.late, '$from to $to'),
       _ when mark == Mark.present => (MarkState.good, '$from to $to'),
       _ when mark == Mark.excused => (MarkState.plain, 'Excused, $from to $to'),
-      SessionPhase.live => (MarkState.now, 'until $to'),
+      SessionPhase.live => (MarkState.now, 'Until $to'),
       _ => (MarkState.plain, '$from to $to. Not marked yet'),
     };
     out.add(DayMark(id: s.id, kind: MarkKind.lesson, state: state, at: s.start, title: s.course.name, line: line, tone: s.course.tone, link: AppLink(LinkKind.register, s.id)));

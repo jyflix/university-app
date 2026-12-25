@@ -86,8 +86,8 @@ class _RestockPageState extends State<RestockPage> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    final light = IndoorLight.of(context), unit = _medicine.unit;
-    final asked = _had == 0 ? 'None on the shelf yet' : '${Fmt.plural(_had, unit, _many(unit))} on the shelf';
+    final light = IndoorLight.of(context);
+    final asked = _had == 0 ? 'None on the shelf yet' : '${howMany(_had, widget.name)} on the shelf';
     return ScenePage(
       title: widget.name,
       height: 470,
@@ -113,14 +113,14 @@ class _RestockPageState extends State<RestockPage> with SingleTickerProviderStat
           onMove: (d) => _box.value = (x: (d.localPosition.dx / size.width).clamp(0, 1), pours: _box.value.pours),
           onEnd: (_) => _stop(),
           child: Semantics(
-            label: 'The glass, ${Fmt.plural(_had + _more, unit, _many(unit))}',
+            label: 'The glass, ${howMany(_had + _more, widget.name)}',
             onTapHint: 'Add ten',
             onTap: _room == 0 ? null : _ten,
             child: RepaintBoundary(child: CustomPaint(size: size, painter: _PourPainter(heap, _box, _medicine, glass, light))),
           ),
         );
       }),
-      footer: CampusButton(_more == 0 ? 'Nothing added yet' : 'Put ${Fmt.plural(_more, unit, _many(unit))} on the shelf', icon: _more == 0 ? null : Icons.check_rounded, onTap: _more == 0 ? null : _save),
+      footer: CampusButton(_more == 0 ? 'Nothing added yet' : 'Put ${howMany(_more, widget.name)} on the shelf', icon: _more == 0 ? null : Icons.check_rounded, onTap: _more == 0 ? null : _save),
       children: [
         const SizedBox(height: 18),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -146,8 +146,6 @@ class _RestockPageState extends State<RestockPage> with SingleTickerProviderStat
       ],
     );
   }
-
-  static String _many(String unit) => unit == 'box' ? 'boxes' : '${unit}s';
 }
 
 /// The shelf, the glass and the box that pours into it.
@@ -197,7 +195,7 @@ class _PourPainter extends CustomPainter {
     canvas
       ..translate(0, -h * .5)
       ..drawRRect(RRect.fromLTRBR(0, 0, w, h, const Radius.circular(4)), p..color = light.on(const Color(0xFFFFFBF2)))
-      ..drawRect(const Rect.fromLTRB(0, h * .62, w, h), p..color = light.on(medicine.color == const Color(0xFFFDFCF6) ? const Color(0xFF4E9BD6) : medicine.color))
+      ..drawRect(const Rect.fromLTRB(0, h * .62, w, h), p..color = light.on(boxColor(medicine)))
       ..drawPath(Path()..addPolygon(const [Offset(0, 0), Offset(-12, -7), Offset(-9, 3), Offset(0, 9)], true), p..color = light.on(const Color(0xFFE4DCC8)))
       ..drawRect(const Rect.fromLTRB(w * .62, 9, w * .8, 14), p..color = light.on(const Color(0xFF35A06F)))
       ..drawRect(const Rect.fromLTRB(w * .685, 4, w * .735, 19), p)

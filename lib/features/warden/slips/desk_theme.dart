@@ -8,6 +8,7 @@ ThemeData deskTheme({required bool night}) {
   Color over(double share) => Color.lerp(top, const Color(0xFFFFFFFF), share)!;
   return base.copyWith(
     scaffoldBackgroundColor: top,
+    bottomSheetTheme: base.bottomSheetTheme.copyWith(modalBackgroundColor: over(.05)),
     extensions: [
       Hues(
         ground: top,

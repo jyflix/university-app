@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
-import '../room/life_painter.dart' show paintSteam;
+import '../steam.dart';
 import '../room/room_tag.dart';
 
 /// A token on the kitchen's rail.
@@ -9,7 +9,7 @@ typedef RailToken = ({int number, bool mine, bool cooking});
 
 /// Where the things that move once are. The widget runs them, 0 to 1.
 class KitchenMotion {
-  /// The tray on its way from the menu, through the hatch.
+  /// The tray on its way from the menu to the cook, and then the new token.
   double arrive = 1;
 
   /// Food sliding out onto the ledge.
@@ -34,12 +34,15 @@ class KitchenPainter extends CustomPainter {
 
   static const height = 262.0;
 
+  /// How much of it is ledge and printer, under the opening.
+  static const ledge = 36.0;
+
   static const _steel = Color(0xFFDDE3EA), _steelMid = Color(0xFFB4BEC9), _steelDeep = Color(0xFF7F8B99), _shine = Color(0xFFF8FBFD);
 
   Color _on(Color c) => dark ? Color.lerp(c, const Color(0xFF1B1533), .16)! : c;
 
   /// Bottom of the opening, where the ledge begins.
-  double _sill(Size s) => s.height - 36;
+  double _sill(Size s) => s.height - ledge;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -59,7 +62,6 @@ class KitchenPainter extends CustomPainter {
     _ledge(canvas, size);
     if (motion.serve > 0) _served(canvas, size, t);
     _bell(canvas, size, t);
-    if (motion.arrive < 1) _tray(canvas, size, hole);
   }
 
   void _wall(Canvas canvas, Size s) {
@@ -97,7 +99,7 @@ class KitchenPainter extends CustomPainter {
     canvas
       ..drawRect(Rect.fromLTRB(0, y - 4, s.width, y + 2), Paint()..color = _on(_steelMid))
       ..drawRect(Rect.fromLTRB(0, y - 4, s.width, y - 2), Paint()..color = _on(_shine));
-    final fresh = Curves.easeOutBack.transform(((motion.arrive - .82) / .18).clamp(0.0, 1.0));
+    final fresh = Curves.easeOutBack.transform(((motion.arrive - .86) / .14).clamp(0.0, 1.0));
     var x = 30.0;
     for (final (i, o) in rail.indexed) {
       final w = o.mine ? 40.0 : 27.0, h = o.mine ? 44.0 : 32.0;
@@ -291,37 +293,6 @@ class KitchenPainter extends CustomPainter {
       ..drawRRect(RRect.fromLTRBR(-2.4, -21 + (hit < .08 ? 3 : 0), 2.4, -15, const Radius.circular(1.6)), Paint()..color = _on(const Color(0xFFC4830F)))
       ..drawCircle(const Offset(-6, -11), 2.2, Paint()..color = _on(const Color(0xFFFFE9A8)))
       ..restore();
-  }
-
-  /// Slides up from where the menu left it, lands on the ledge, and goes over
-  /// the counter to the cook.
-  void _tray(Canvas canvas, Size s, RRect hole) {
-    final a = motion.arrive;
-    final glide = Curves.easeInOutCubic.transform((a / .6).clamp(0.0, 1.0));
-    final over = Curves.easeIn.transform(((a - .64) / .22).clamp(0.0, 1.0));
-    if (over >= 1) return;
-    final sill = _sill(s);
-    final w = s.width * (1 - .4 * glide - .2 * over);
-    final h = w * .3;
-    final center = Offset(s.width / 2, sill + 470 * (1 - glide) - h * .5 * glide - 26 * math.sin(over * math.pi) + 74 * over);
-    canvas.save();
-    if (over > 0) canvas.clipRect(Rect.fromLTRB(0, 0, s.width, sill - 12));
-    canvas
-      ..translate(center.dx, center.dy)
-      ..rotate(math.sin(glide * math.pi) * -.04);
-    final body = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: w, height: h), Radius.circular(h * .2));
-    canvas
-      ..drawRRect(body.shift(Offset(0, h * .05)), Paint()..color = _on(_steelDeep))
-      ..drawRRect(body, Paint()..color = _on(_steelMid))
-      ..drawRRect(body.deflate(1.6), Paint()..color = _on(_steel));
-    final n = dishes.length.clamp(3, 6);
-    final cell = (w - 12) / n;
-    for (var i = 0; i < n; i++) {
-      final c = Offset(-w / 2 + 6 + cell * (i + .5), 0);
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: cell - 5, height: h - 12), Radius.circular(h * .14)), Paint()..color = _on(const Color(0xFFC3CDD6)));
-      if (i < dishes.length) paintDish(canvas, dishes[i], c, math.min(cell - 5, h - 8) * .47);
-    }
-    canvas.restore();
   }
 
   @override

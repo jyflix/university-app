@@ -10,7 +10,7 @@ Future<void> callApplicant(BuildContext context, Applicant a) => showCampusSheet
 /// Writes to an applicant with one of the messages the desk sends every day.
 Future<void> writeToApplicant(BuildContext context, Applicant a, {VoidCallback? onReminded}) => showCampusSheet(context, title: 'Write to ${a.first}', lead: 'The message stays on this phone. The file remembers what you sent.', builder: (sheet) => _Write(a, onReminded: onReminded));
 
-void _log(BuildContext context, Applicant a, String verb, String what) => context.campus.admissions.note(a.id, '$verb on ${Fmt.dayMonth(context.campus.clock.now)}: ${what[0].toLowerCase()}${what.substring(1)}.');
+void _log(BuildContext context, Applicant a, String did, String what) => context.campus.admissions.note(a.id, dated(context.campus.clock.now, '${inSentence(what)}.', did: did));
 
 class _Call extends StatefulWidget {
   const _Call(this.a);

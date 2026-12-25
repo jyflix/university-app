@@ -1,5 +1,4 @@
 import '../../../../core/core.dart';
-import '../course_look.dart';
 import 'pens.dart';
 
 /// One assignment on paper. Handing it in folds the sheet into a plane that
@@ -149,7 +148,7 @@ class _Recipient extends StatelessWidget {
             Text(course.name, style: T.small.tint(context.hues.inkSoft)),
           ]),
         ),
-        RoundButton(Icons.chat_bubble_rounded, label: 'Write to ${teacher.styled}', onTap: () => writeTo(context, teacher.id)),
+        RoundButton(Icons.chat_bubble_rounded, label: 'Write to ${teacher.styled}', onTap: () => context.writeTo(teacher)),
       ]);
 }
 

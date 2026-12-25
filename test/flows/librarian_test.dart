@@ -7,6 +7,7 @@ import 'package:campus/features/librarian/room/room_page.dart';
 import 'package:campus/features/librarian/scene/issue_desk.dart';
 import 'package:campus/features/librarian/scene/desk_plan.dart';
 import 'package:campus/features/librarian/shelves/book_case.dart';
+import 'package:campus/features/librarian/shelves/book_page.dart';
 import 'package:campus/features/librarian/shelves/shelves_page.dart';
 import 'package:campus/features/librarian/shelves/spine_maker.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -143,6 +144,25 @@ void main() {
     expect(c.library.held('b4', 's-12'), isTrue);
   });
 
+  testWidgets('when every copy is out, somebody can wait for one, and change their mind', (tester) async {
+    final c = await _open(tester, (_) => const BookPage('b4'), calm: true, first: (c) => c.library.holds.clear());
+    await tester.tap(find.text('Put somebody in the queue'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'Jai Shetty');
+    await settle(tester);
+    await tester.tap(find.text('Jai Shetty').last);
+    await settle(tester);
+    expect(c.library.held('b4', 's-12'), isTrue);
+    await _reach(tester, find.text('Waiting'));
+    expect(find.text('Waiting'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Take Jai off the queue'));
+    await settle(tester);
+    await tester.tap(find.text('Take them off'));
+    await settle(tester);
+    expect(c.library.holds, isEmpty);
+    expect(find.text('Waiting'), findsNothing);
+  });
+
   testWidgets('the last copy stays with whoever it is kept for', (tester) async {
     await _open(tester, (c) => LendPage(who: c.people.byId('s-12'), book: c.library.book('b16')), calm: true);
     expect(find.text('The last copy is kept for Rohan.'), findsOneWidget);
@@ -237,5 +257,11 @@ void main() {
     await settle(tester, const Duration(seconds: 3));
     expect(c.library.seats, isEmpty);
     expect(find.text('Closed for the night.'), findsOneWidget);
+    // Somebody who comes back to the room finds it as they left it.
+    Navigator.of(tester.element(find.byType(RoomPage))).pushReplacement(MaterialPageRoute<void>(builder: (_) => const RoomPage(key: ValueKey('again')))).ignore();
+    await settle(tester);
+    expect(find.text('Closed for the night.'), findsOneWidget);
+    await _press(tester, 'Open the room again');
+    expect(find.text('Lights out'), findsOneWidget);
   });
 }

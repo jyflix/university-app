@@ -69,7 +69,8 @@ class _JobsPageState extends State<JobsPage> {
           );
     return SceneHome(
       title: 'Jobs',
-      height: 456,
+      height: 470,
+      picture: 240,
       ink: ink.line,
       edge: SceneEdge.torn,
       actions: [if (picked != null) SceneAction(Icons.zoom_out_map_rounded, 'Whole campus', () => _pick(null))],

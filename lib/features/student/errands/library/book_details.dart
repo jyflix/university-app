@@ -1,5 +1,4 @@
 import '../../../../core/core.dart';
-import 'loan_page.dart';
 
 /// The sheet under a book in your hands: what it is about, whether you can
 /// have it, and the button that keeps it for you.
@@ -28,61 +27,64 @@ class BookDetails extends StatelessWidget {
         color: h.paper,
         shape: const RoundedSuperellipseBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Corners.sheet))),
         clipBehavior: Clip.antiAlias,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(Gap.page, 22, Gap.page, media.padding.bottom + 12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-            Semantics(header: true, child: Text(book.title, style: T.title.size(24))),
-            const SizedBox(height: 4),
-            Text(book.author, style: T.body.tint(h.inkSoft)),
-            const SizedBox(height: 14),
-            Text(book.about.isEmpty ? 'Nobody has written a note about this one yet.' : book.about, style: T.body.size(16.5)),
-            const SizedBox(height: 18),
-            CopyRow(book, free: free),
-            const SizedBox(height: 18),
-            Swap(
-              child: Column(
-                key: ValueKey((loan?.id, place, ready)),
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (loan != null) ...[
-                    Text('One of them is with you until ${Fmt.date(loan.dueAt)}.', style: T.body.weight(560)),
-                    const SizedBox(height: 14),
-                    CampusButton('Open the slip', icon: Icons.receipt_long_rounded, onTap: () => context.push<void>(LoanPage(loan.id))),
-                  ] else if (place > 0) ...[
-                    Slip(
-                      paper: Paper.mint,
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Text(ready ? 'Kept for ${me.name}' : 'You are number $place in the queue', style: T.lead.weight(700)),
-                        const SizedBox(height: 2),
-                        Text(ready ? 'At the desk until tomorrow. Bring your card.' : 'You get a message the moment a copy is back${back == null ? '' : ', around ${Fmt.dayMonth(back)}'}.', style: T.small.weight(560).tint(Hues.slipInkSoft)),
-                      ]),
-                    ),
-                    if (ready) ...[const SizedBox(height: 12), const Handoff(to: Role.librarian, doing: 'to hand it over', link: AppLink(LinkKind.loan))],
-                    const SizedBox(height: 12),
-                    CampusButton(
-                      ready ? 'Let someone else have it' : 'Leave the queue',
-                      tone: Tone.quiet,
-                      onTap: () {
-                        library.unreserve(book.id, me.id);
-                        say(context, ready ? 'Back on the shelf' : 'You left the queue', paper: Paper.mint);
-                      },
-                    ),
-                  ] else
-                    CampusButton(
-                      free > 0 ? 'Keep it for me' : 'Join the queue',
-                      icon: free > 0 ? Icons.bookmark_add_rounded : Icons.hourglass_empty_rounded,
-                      onTap: () {
-                        Buzz.thud(context);
-                        library.reserve(book.id, me.id);
-                      },
-                    ),
-                ],
+        // It grows and shrinks with what it says, and the book above moves along.
+        child: Resize(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(Gap.page, 22, Gap.page, media.padding.bottom + 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+              Semantics(header: true, child: Text(book.title, style: T.title.size(24))),
+              const SizedBox(height: 4),
+              Text(book.author, style: T.body.tint(h.inkSoft)),
+              const SizedBox(height: 14),
+              Text(book.about.isEmpty ? 'Nobody has written a note about this one yet.' : book.about, style: T.body.size(16.5)),
+              const SizedBox(height: 18),
+              CopyRow(book, free: free),
+              const SizedBox(height: 18),
+              Swap(
+                child: Column(
+                  key: ValueKey((loan?.id, place, ready)),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (loan != null) ...[
+                      Text('One of them is with you until ${Fmt.date(loan.dueAt)}.', style: T.body.weight(560)),
+                      const SizedBox(height: 14),
+                      CampusButton('Open the slip', icon: Icons.receipt_long_rounded, onTap: () => context.openLink(AppLink(LinkKind.loan, loan.id))),
+                    ] else if (place > 0) ...[
+                      Slip(
+                        paper: Paper.mint,
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          Text(ready ? 'Kept for ${me.name}' : 'You are number $place in the queue', style: T.lead.weight(700)),
+                          const SizedBox(height: 2),
+                          Text(ready ? 'At the desk until tomorrow. Bring your card.' : 'You get a message the moment a copy is back${back == null ? '' : ', around ${Fmt.dayMonth(back)}'}.', style: T.small.weight(560).tint(Hues.slipInkSoft)),
+                        ]),
+                      ),
+                      if (ready) ...[const SizedBox(height: 12), const Handoff(to: Role.librarian, doing: 'to hand it over', link: AppLink(LinkKind.loan))],
+                      const SizedBox(height: 12),
+                      CampusButton(
+                        ready ? 'Let someone else have it' : 'Leave the queue',
+                        tone: Tone.quiet,
+                        onTap: () {
+                          library.unreserve(book.id, me.id);
+                          say(context, ready ? 'Back on the shelf' : 'You left the queue', paper: Paper.mint);
+                        },
+                      ),
+                    ] else
+                      CampusButton(
+                        free > 0 ? 'Keep it for me' : 'Join the queue',
+                        icon: free > 0 ? Icons.bookmark_add_rounded : Icons.hourglass_empty_rounded,
+                        onTap: () {
+                          Buzz.thud(context);
+                          library.reserve(book.id, me.id);
+                        },
+                      ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            CampusButton('Put it back', tone: Tone.ghost, onTap: onBack),
-          ]),
+              const SizedBox(height: 4),
+              CampusButton('Put it back', tone: Tone.ghost, onTap: onBack),
+            ]),
+          ),
         ),
       ),
     );
@@ -120,7 +122,7 @@ class CopyRow extends StatelessWidget {
         ]),
       ),
       const SizedBox(width: 12),
-      Expanded(child: Text('$words. Shelf ${book.shelf}.', style: T.body.weight(560))),
+      Expanded(child: Text('$words. Shelf ${book.shelf.replaceAll(' ', '\u00A0')}.', style: T.body.weight(560))),
     ]);
   }
 }

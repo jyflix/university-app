@@ -77,9 +77,12 @@ class _ThermometerState extends State<Thermometer> with SingleTickerProviderStat
           decreasedValue: '${((value ?? 37.1) - .1).toStringAsFixed(1)} degrees',
           onIncrease: () => _set((value ?? 36.9) + .1),
           onDecrease: () => _set((value ?? 37.1) - .1),
-          child: EagerDrag(
-            onStart: (at) => _set(tube.valueAt(at.dx)),
-            onMove: (d) => _set(tube.valueAt(d.localPosition.dx)),
+          // Only sideways: a thumb that scrolls past must not take a temperature.
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTapUp: (d) => _set(tube.valueAt(d.localPosition.dx)),
+            onHorizontalDragUpdate: (d) => _set(tube.valueAt(d.localPosition.dx)),
             child: CustomPaint(size: Size(box.maxWidth, 112), painter: _TubePainter(tube, _mercury, dark: h.dark, ink: h.ink)),
           ),
         );

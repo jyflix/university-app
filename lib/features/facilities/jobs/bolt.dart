@@ -63,11 +63,17 @@ class BoltState extends State<Bolt> with TickerProviderStateMixin {
   }
 
   /// Does it without a finger, for the plain button.
-  void tighten() {
+  void tighten() => _runIn(const Duration(milliseconds: 1500), Curves.easeInOutSine);
+
+  /// The rest of the way by itself, then it seats.
+  void _runIn(Duration time, Curve curve) {
     if (_done || _alone.isAnimating) return;
+    _finger = null;
+    _back.stop();
     if (context.calm) return _seat();
     final from = _turned.value;
-    final ease = CurvedAnimation(parent: _alone, curve: Curves.easeInOutSine);
+    _alone.duration = time;
+    final ease = CurvedAnimation(parent: _alone, curve: curve);
     void step() {
       final depth = from.depth + (1 - from.depth) * ease.value;
       _set(depth, from.arm + (depth - from.depth) * _turns * math.pi * 2);
@@ -97,7 +103,7 @@ class BoltState extends State<Bolt> with TickerProviderStateMixin {
 
   void _drag(Offset at, Offset middle) {
     final was = _finger;
-    if (was == null || _done) return;
+    if (was == null || _done || _alone.isAnimating) return;
     final now = (at - middle).direction;
     var by = now - was;
     if (by > math.pi) by -= math.pi * 2;
@@ -105,16 +111,16 @@ class BoltState extends State<Bolt> with TickerProviderStateMixin {
     _finger = now;
     final t = _turned.value;
     if (by <= 0) return _set(t.depth, t.arm + by);
-    // The last third needs a longer pull.
-    final gives = 1 - .72 * Curves.easeIn.transform(t.depth);
+    // Harder and harder, until it bites and goes home by itself.
+    final gives = 1 - .5 * Curves.easeIn.transform(t.depth);
     final depth = math.min(1.0, t.depth + by * gives / (_turns * math.pi * 2));
     _set(depth, t.arm + by * gives);
-    if (depth >= 1) _seat();
+    if (depth > .94) _runIn(const Duration(milliseconds: 170), Curves.easeInQuad);
   }
 
   void _drop() {
     _finger = null;
-    if (_done || context.calm) return;
+    if (_done || _alone.isAnimating || context.calm) return;
     // The spanner hangs down by its own weight.
     final arm = _turned.value.arm, turn = math.pi * 2;
     final rest = _rest + ((arm - _rest) / turn).round() * turn;

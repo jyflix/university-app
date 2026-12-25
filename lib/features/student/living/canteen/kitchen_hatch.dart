@@ -1,15 +1,20 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import '../../../../core/core.dart';
 import '../room/room_tag.dart';
 import 'kitchen_painter.dart';
+import 'send_route.dart';
 
-/// The kitchen while it works on one order. When [fresh], the tray slides in
-/// first and [onIn] follows. The bell rings once when the food is ready.
+/// The kitchen while it works on one order. With a [tray], that lands on the
+/// ledge first, goes over the counter to the cook, and [onIn] follows. The bell
+/// rings once when the food is ready.
 class KitchenHatch extends StatefulWidget {
-  const KitchenHatch(this.order, {super.key, required this.fresh, required this.onIn});
+  const KitchenHatch(this.order, {super.key, required this.tray, required this.onIn});
   final Order order;
-  final bool fresh;
+
+  /// The size of a tray on its way here from the menu.
+  final Size? tray;
   final VoidCallback onIn;
 
   @override
@@ -25,6 +30,9 @@ class _KitchenHatchState extends State<KitchenHatch> with TickerProviderStateMix
   late final _ring = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400), value: 1);
   final _beats = <Timer>[];
   bool _begun = false;
+
+  /// The tray is with the cook.
+  bool _in = false;
 
   @override
   void initState() {
@@ -48,14 +56,18 @@ class _KitchenHatchState extends State<KitchenHatch> with TickerProviderStateMix
     super.didChangeDependencies();
     if (_begun) return;
     _begun = true;
-    if (!widget.fresh || context.calm) {
+    if (widget.tray == null || context.calm) {
       _arrive.value = 1;
-      if (widget.fresh) WidgetsBinding.instance.addPostFrameCallback((_) => widget.onIn());
+      if (widget.tray != null) WidgetsBinding.instance.addPostFrameCallback((_) => widget.onIn());
       return;
     }
     _motion.arrive = 0;
-    _after(1050, () => Buzz.tap(context));
-    _arrive.forward().whenComplete(widget.onIn);
+    _after(SendRoute.flight.inMilliseconds, () => Buzz.tap(context));
+    _arrive.forward().whenComplete(() {
+      if (!mounted) return;
+      setState(() => _in = true);
+      widget.onIn();
+    });
   }
 
   void _after(int ms, VoidCallback f) => _beats.add(Timer(Duration(milliseconds: ms), () => mounted ? f() : null));
@@ -96,7 +108,7 @@ class _KitchenHatchState extends State<KitchenHatch> with TickerProviderStateMix
     final canteen = context.watch<CanteenStore>();
     final o = widget.order;
     final cook = context.campus.people.persona(Role.cafeteria);
-    return Semantics(
+    final kitchen = Semantics(
       image: true,
       label: switch (o.status) {
         OrderStatus.placed => 'The kitchen. Token ${o.token} hangs on the rail.',
@@ -121,5 +133,46 @@ class _KitchenHatchState extends State<KitchenHatch> with TickerProviderStateMix
         ),
       ),
     );
+    final tray = widget.tray;
+    if (tray == null || _in) return kitchen;
+    return Stack(children: [kitchen, Positioned.fill(child: _over(FlyingTray(child: SentTray(o.lines, size: tray)), tray))]);
   }
+
+  /// The tray hops off the ledge, over the counter and down to the cook.
+  Widget _over(Widget landed, Size tray) => AnimatedBuilder(
+        animation: _arrive,
+        child: landed,
+        builder: (context, landed) {
+          final t = ((_arrive.value - .63) / .24).clamp(0.0, 1.0);
+          final hop = math.sin(math.min(t, .45) / .45 * math.pi / 2), down = Curves.easeInQuad.transform(((t - .45) / .55).clamp(0.0, 1.0));
+          return ClipRect(
+            clipper: const _AboveCounter(),
+            clipBehavior: t > .4 ? Clip.hardEdge : Clip.none,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: KitchenPainter.ledge),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: FractionallySizedBox(
+                  widthFactor: .6,
+                  child: Transform.translate(
+                    offset: Offset(0, -34 * hop + 120 * down),
+                    child: Transform.scale(scale: 1 - .16 * hop, alignment: Alignment.bottomCenter, child: AspectRatio(aspectRatio: tray.aspectRatio, child: landed)),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+}
+
+/// Hides what has gone behind the counter.
+class _AboveCounter extends CustomClipper<Rect> {
+  const _AboveCounter();
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(0, 0, size.width, size.height - KitchenPainter.ledge - 14);
+
+  @override
+  bool shouldReclip(_AboveCounter old) => false;
 }

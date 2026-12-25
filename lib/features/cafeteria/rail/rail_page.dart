@@ -38,12 +38,14 @@ class _RailPageState extends State<RailPage> {
     final hour = now.hour + now.minute / 60;
     final ink = KitchenLight(hour, dark: context.hues.dark).ink;
     final say = kitchenSay(canteen, now);
-    final headline = SceneTitle(say.line, above: University.canteen, below: say.below, ink: ink, oneLine: true);
+    // On a short screen the stove needs the line the name would take.
+    final short = MediaQuery.sizeOf(context).height < 720 || MediaQuery.textScalerOf(context).scale(10) > 12;
+    final headline = SceneTitle(say.line, above: short ? null : University.canteen, below: say.below, ink: ink, oneLine: true);
     final next = nextUp(canteen);
     return SceneHome(
       title: 'Rail',
       height: 470,
-      picture: 200,
+      picture: 214,
       ink: ink,
       edge: SceneEdge.flat,
       controller: _scroll,

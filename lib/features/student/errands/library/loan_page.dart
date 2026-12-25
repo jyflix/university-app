@@ -1,6 +1,5 @@
 import '../../../../core/core.dart';
 import 'book_page.dart';
-import 'renew_slip.dart';
 
 /// Why a loan can or cannot be renewed, in a sentence.
 String renewLine(LibraryStore library, Loan l, DateTime now) {
@@ -10,7 +9,8 @@ String renewLine(LibraryStore library, Loan l, DateTime now) {
   return switch (left) {
     0 => 'Renewed twice, which is as far as it goes.',
     1 => 'You can renew it once more.',
-    _ => 'You can renew it $left times, two weeks each.',
+    2 => 'You can renew it twice, for two weeks each time.',
+    _ => 'You can renew it $left times, for two weeks each time.',
   };
 }
 
@@ -26,12 +26,22 @@ class LoanPage extends StatefulWidget {
 }
 
 class _LoanPageState extends State<LoanPage> {
-  final _slip = GlobalKey<RenewSlipState>();
+  /// While the new date is being stamped. A second tap then is a slip of the
+  /// finger, not another two weeks.
+  bool _stamping = false;
 
   static String _title(Loan l, DateTime now) {
     if (!l.out) return 'Back on the shelf';
     if (l.daysLate(now) > 0) return 'This one is late';
     return 'Due ${Fmt.onDay(l.dueAt, now)}';
+  }
+
+  Future<void> _renew() async {
+    if (_stamping) return;
+    _stamping = true;
+    context.campus.library.renew(widget.id);
+    await Future<void>.delayed(Moves.settle);
+    _stamping = false;
   }
 
   @override
@@ -46,10 +56,10 @@ class _LoanPageState extends State<LoanPage> {
     final until = loan.dueAt.add(const Duration(days: LibraryStore.loanDays));
     return CampusPage(
       title: _title(loan, now),
-      footer: renewable ? CampusButton('Renew until ${Fmt.dayMonth(until)}', icon: Icons.event_repeat_rounded, onTap: () => _slip.currentState?.renew()) : null,
+      footer: renewable ? CampusButton('Renew until ${Fmt.dayMonth(until)}', icon: Icons.event_repeat_rounded, onTap: _renew) : null,
       children: [
         const SizedBox(height: 6),
-        SlipHero(id: '${LinkKind.loan}-${loan.id}', child: RenewSlip(loan, key: _slip)),
+        SlipHero(id: '${LinkKind.loan}-${loan.id}', child: LoanSlip(loan)),
         const SizedBox(height: 22),
         if (loan.out) ...[
           Text(late > 0 ? 'The fine is ${Fmt.rupees(loan.fine(now))} so far' : 'Renewing', style: T.heading),

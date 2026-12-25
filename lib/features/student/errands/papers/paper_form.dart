@@ -1,18 +1,26 @@
+import 'package:flutter/services.dart';
+
 import '../../../../core/core.dart';
 import 'paper_page.dart';
 
 /// Asks the registrar for one kind of paper.
 class PaperForm extends StatefulWidget {
-  const PaperForm(this.kind, {super.key});
+  const PaperForm(this.kind, {super.key, this.like});
   final PaperKind kind;
+
+  /// A request that was refused, to put right.
+  final PaperRequest? like;
 
   @override
   State<PaperForm> createState() => _PaperFormState();
 }
 
 class _PaperFormState extends State<PaperForm> {
-  final _text = TextEditingController();
-  String? _proof;
+  late final _text = TextEditingController(text: widget.kind == PaperKind.nameChange ? _name?.group(1) : widget.like?.why);
+  late String? _proof = _proofs.where((p) => p.toLowerCase() == _name?.group(2)?.toLowerCase()).firstOrNull;
+
+  /// What a name correction asked for, read back out of its sentence.
+  late final _name = RegExp(r'^It should read (.+), as on the (.+)\.$').firstMatch(widget.like?.why ?? '');
 
   static const _uses = ['Education loan', 'Student rail pass', 'Passport', 'Scholarship', 'Renting a room'];
   static const _goals = ['Applying for a job', 'An internship', 'Studying abroad', 'Scholarship'];
@@ -45,7 +53,7 @@ class _PaperFormState extends State<PaperForm> {
       onSend: (context) {
         final why = kind == PaperKind.nameChange ? 'It should read $_written, as on the ${_proof!.toLowerCase().replaceFirst('aadhaar', 'Aadhaar')}.' : _written;
         final paper = campus.papers.ask(me.id, kind, why);
-        Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => PaperPage(id: paper.id)));
+        Navigator.of(context).pushReplacement(MaterialPageRoute<void>(settings: RouteSettings(name: '${AppLink(LinkKind.paper, paper.id)}'), builder: (_) => PaperPage(id: paper.id)));
       },
       ready: (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('Ready to go', style: T.title.size(23)),
@@ -69,10 +77,10 @@ class _PaperFormState extends State<PaperForm> {
               question: 'How is it spelled?',
               hint: 'On record now: ${me.name}',
               value: _written.isEmpty || _written == me.name ? null : _written,
-              ask: (_) => CampusField(label: 'Correct name', controller: _text, hint: 'Your full name', maxLength: 48, onChanged: (_) => setState(() {})),
+              ask: (_) => CampusField(label: 'Correct name', controller: _text, hint: 'Your full name', formatters: [LengthLimitingTextInputFormatter(48)], onChanged: (_) => setState(() {})),
             ),
             SlipStep(
-              label: 'As on',
+              label: 'Written on',
               question: 'Which paper shows it?',
               hint: 'Bring it along when the office asks for it.',
               value: _proof,
@@ -93,7 +101,7 @@ class _PaperFormState extends State<PaperForm> {
         ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           ChoiceWrap(options: {for (final u in usual) u: u}, isOn: (u) => _text.text == u, onTap: (u) => setState(() => _text.text = u)),
           const SizedBox(height: 14),
-          CampusField(label: 'Or in your words', controller: _text, hint: 'One line is enough', maxLength: 80, onChanged: (_) => setState(() {})),
+          CampusField(label: 'Or in your words', controller: _text, hint: 'One line is enough', formatters: [LengthLimitingTextInputFormatter(80)], onChanged: (_) => setState(() {})),
         ]),
       );
 }

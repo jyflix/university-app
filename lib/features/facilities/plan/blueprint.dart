@@ -92,12 +92,15 @@ class _BlueprintState extends State<Blueprint> with TickerProviderStateMixin {
 
   PlanArt _prepare(Size size, PlanInk ink, String date, String count) {
     final area = Rect.fromLTRB(9, widget.clear + (size.height - widget.clear < 220 ? 20 : 10), size.width - 9, size.height - 27);
-    final busy = {for (final j in widget.jobs) j.placeId};
-    final key = '$area $date $count ${ink.hashCode} $busy';
+    final pins = <String, int>{};
+    for (final j in widget.jobs) {
+      pins.update(j.placeId, (n) => n + 1, ifAbsent: () => 1);
+    }
+    final key = '$area $date $count ${ink.hashCode} $pins';
     if (key != _made) {
       _made = key;
       _art?.dispose();
-      _art = PlanArt(PlanSheet(area), ink, date: date, count: count, busy: busy);
+      _art = PlanArt(PlanSheet(area), ink, date: date, count: count, pins: pins);
       // The sheet may have moved while the camera was close.
       if (_to case final to?) {
         final focus = _focus;
@@ -144,10 +147,8 @@ class _BlueprintState extends State<Blueprint> with TickerProviderStateMixin {
   Widget _pin(PlanArt art, PlanCamera camera, PlanInk ink, ValueNotifier<double> time, Job job, int index, double shown) {
     final b = art.buildings[job.placeId] ?? art.buildings['admin']!;
     final same = [for (final j in widget.jobs) if (j.placeId == job.placeId) j];
-    final i = same.indexOf(job), n = math.min(3, same.length);
     // Together on the roof from afar; each at its own door from close by.
-    final far = Offset((i % 3 - (n - 1) / 2) * (art.sheet.k < .8 ? 27 : 33), -4 - (i ~/ 3) * 30);
-    final top = art.sheet.toScreen(art.sheet.walks.at(b.place) - Offset(0, b.size.height / 2), camera) + far;
+    final top = art.sheet.roof(b, same.indexOf(job), same.length, camera);
     final room = b.room(job.place);
     final at = room == null ? top : Offset.lerp(top, art.sheet.toScreen(art.sheet.walks.at(b.place) + room.center, camera) + const Offset(0, 12), _near)!;
     final mine = job.assigneeId == context.me.id;

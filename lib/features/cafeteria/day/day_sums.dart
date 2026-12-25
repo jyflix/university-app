@@ -16,7 +16,8 @@ double? averageWait(CanteenStore canteen, DateTime now) {
   return waits.isEmpty ? null : waits.reduce((a, b) => a + b) / waits.length;
 }
 
-int ratingsToday(CanteenStore canteen, DateTime now) => canteen.orders.where((o) => o.rating != null && sameDay(o.placedAt, now)).length;
+/// What people gave for their food today, in petals.
+List<int> marksToday(CanteenStore canteen, DateTime now) => [for (final o in canteen.orders) if (o.rating != null && sameDay(o.placedAt, now)) o.rating!];
 
 /// The day that threw away most.
 int worstDay(List<double> waste) {

@@ -78,15 +78,6 @@ class NichePainter extends CustomPainter {
       ..drawOval(Rect.fromCenter(center: plan.foot, width: plan.pot * 1.5, height: 20), p..color = light.near(const Color(0xFFD08C2A)))
       ..restore();
     _garland(canvas, niche);
-    if (light.night > 0) {
-      // A lamp in the niche spills onto the wall and the shelf.
-      final glow = Rect.fromCircle(center: niche.center, radius: niche.width * 1.15);
-      canvas.drawRect(
-          Offset.zero & size,
-          Paint()
-            ..shader = RadialGradient(colors: [const Color(0xFFFFC15C).withValues(alpha: .34 * light.night), const Color(0x00FFC15C)]).createShader(glow));
-    }
-
     // The shelf, and its front where the notes lie.
     canvas
       ..drawRect(Rect.fromLTRB(0, plan.shelf, size.width, size.height), p..color = light(const Color(0xFFB4713F)))
@@ -103,6 +94,14 @@ class NichePainter extends CustomPainter {
             ..quadraticBezierTo(size.width * (from + to) / 2, gy + 4, size.width * to, gy),
           grain);
     }
+    if (light.night > 0) {
+      // A lamp in the niche spills onto the wall, the shelf and the money.
+      final glow = Rect.fromCircle(center: Offset(niche.center.dx, plan.shelf - niche.height * .3), radius: math.max(size.width * .8, niche.width * 1.3));
+      canvas.drawRect(
+          Offset.zero & size,
+          Paint()
+            ..shader = RadialGradient(colors: [const Color(0xFFFFC15C).withValues(alpha: .3 * light.night), const Color(0x00FFC15C)]).createShader(glow));
+    }
   }
 
   /// Marigolds strung across the arch, stirring a little.
@@ -110,8 +109,8 @@ class NichePainter extends CustomPainter {
     final p = Paint();
     final left = Offset(niche.left - 6, niche.top + niche.width * .4), right = Offset(niche.right + 6, left.dy);
     void flower(Offset at, double r, bool deep) => canvas
-      ..drawCircle(at, r, p..color = light(deep ? _marigoldDeep : _marigold))
-      ..drawCircle(at - Offset(r * .2, r * .25), r * .55, p..color = light(deep ? const Color(0xFFFF9440) : const Color(0xFFFFC95C)));
+      ..drawCircle(at, r, p..color = light.near(deep ? _marigoldDeep : _marigold))
+      ..drawCircle(at - Offset(r * .2, r * .25), r * .55, p..color = light.near(deep ? const Color(0xFFFF9440) : const Color(0xFFFFC95C)));
     const n = 15;
     for (var i = 0; i <= n; i++) {
       final x = i / n;
@@ -155,7 +154,7 @@ class PotPainter extends CustomPainter {
           ..translate(home.dx + dx, home.dy + dy)
           ..rotate(turn);
         if (note) canvas.drawRect(Rect.fromCenter(center: const Offset(1, 3), width: plan.noteWide, height: plan.noteTall), Paint()..color = const Color(0xFF3A1D10).withValues(alpha: .16));
-        paintPiece(canvas, worth, plan, light.call);
+        paintPiece(canvas, worth, plan, light.near);
         canvas.restore();
       }
     }

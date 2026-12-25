@@ -17,8 +17,12 @@ class CrewLayout {
   double get person => (floor - clear - 26).clamp(84.0, 176.0);
   Offset feet(int i) => Offset(size.width * (crew == 1 ? .4 : (i + .5) / crew - .03), floor + 6);
 
-  /// Where a card is taken from the hand that brings it.
-  Offset hand(int i) => feet(i) + Offset(person * .3, -person * .6);
+  /// The hand of somebody who reaches out for a card.
+  Offset hand(int i) => feet(i) + Offset(person * .3, -person * .62);
+
+  /// Where the cards of each of them hang, and the middle of the first sheet.
+  Rect nail(int i) => Rect.fromLTWH(feet(i).dx + person * .36, math.max(clear + 16, feet(i).dy - person * .95), 44, 48);
+  Offset sheet(int i) => nail(i).topCenter + const Offset(0, 22);
 
   /// Whom somebody at [at] means, or null below the bench.
   int? at(Offset at) => at.dy > size.height + 6 || at.dy < 0 ? null : (at.dx / size.width * crew).floor().clamp(0, crew - 1);
@@ -42,13 +46,7 @@ class CrewScene extends StatelessWidget {
         return Stack(fit: StackFit.expand, children: [
           RepaintBoundary(child: CustomPaint(painter: CrewPainter(light: light, clear: clear, floor: l.floor, crew: crew.length))),
           for (final (i, p) in crew.indexed) ...[
-            Positioned(
-              left: l.feet(i).dx + l.person * .36,
-              top: math.max(clear + 16, l.feet(i).dy - l.person * .95),
-              width: 44,
-              height: 48,
-              child: _Nail(jobs.assignedTo(p.id).where((j) => j.open).length),
-            ),
+            Positioned.fromRect(rect: l.nail(i), child: _Nail(jobs.assignedTo(p.id).where((j) => j.open).length)),
             SceneFigure(
               p.face,
               key: ValueKey(p.id),
@@ -63,7 +61,7 @@ class CrewScene extends StatelessWidget {
               left: l.feet(i).dx - 60,
               width: 120,
               top: l.feet(i).dy - 24,
-              child: IgnorePointer(child: Center(child: _Name(p.first, on: reaching == i))),
+              child: IgnorePointer(child: ExcludeSemantics(child: Center(child: _Name(p.first, on: reaching == i)))),
             ),
           ],
         ]);

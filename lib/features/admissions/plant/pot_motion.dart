@@ -35,8 +35,12 @@ class MovingPot {
   /// Seconds left of being watered.
   double water = 0;
 
-  /// It has nothing more to do in this stage and may walk to the next.
   bool get grown => !held && (growth - goalGrowth).abs() < .03;
+
+  /// It is as good as grown, so it may walk to the next stage. The spring that
+  /// still swings in it does not hold it up.
+  bool get _walks => !held && (growth - goalGrowth).abs() < _nearly;
+  static const _nearly = .12;
 
   /// Height above the bench while it changes places.
   double get lift => math.min(1, (goal - at).distance / 46) * 26;
@@ -62,7 +66,7 @@ class MovingPot {
     final near = 1 - math.exp(-dt * 6);
     droop += (goalDroop - droop) * near * .6;
     unit += (goalUnit - unit) * near;
-    if (grown) {
+    if (_walks) {
       // Glides off, and comes to rest without a bump.
       final way = goal - at;
       if (way.distance > .4) {
@@ -93,8 +97,16 @@ class PotMotion extends ChangeNotifier {
   late final Ticker _ticker;
   Duration _last = Duration.zero;
 
+  /// Nothing grows while nobody can see it.
+  bool _waits = false;
+  set waits(bool v) {
+    if (v == _waits) return;
+    _waits = v;
+    v ? _ticker.stop() : wake();
+  }
+
   void wake() {
-    if (!_ticker.isActive) {
+    if (!_ticker.isActive && !_waits) {
       _last = Duration.zero;
       _ticker.start();
     }
@@ -108,7 +120,7 @@ class PotMotion extends ChangeNotifier {
     }
     notifyListeners();
     for (final id in _waiting.toList()) {
-      if (pots[id] == null || pots[id]!.growth >= pots[id]!.goalGrowth - .12) {
+      if (pots[id] == null || pots[id]!._walks) {
         _waiting.remove(id);
         if (pots[id] != null) onGrown(id);
       }

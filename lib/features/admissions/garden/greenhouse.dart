@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/semantics.dart';
 
 import '../../../core/core.dart';
+import '../plant/in_view.dart';
 import '../plant/plant_brush.dart';
 import '../plant/plant_look.dart';
 import '../plant/pot_motion.dart';
@@ -43,8 +45,8 @@ class Greenhouse extends StatefulWidget {
   State<Greenhouse> createState() => GreenhouseState();
 }
 
-class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMixin {
-  late final _motion = PotMotion(this, onGrown: _grown);
+class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMixin, InView {
+  late final _motion = PotMotion(this, onGrown: _grown)..addListener(_along);
   final _names = <String, TextPainter>{};
   Map<Stage, TextPainter> _signs = const {};
   ScrollController? _walk;
@@ -55,6 +57,12 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
   (String, String)? _tag;
   Timer? _hideTag;
   Pull? _finger;
+
+  /// A pot that is changing places, and how far the view has to go with it.
+  ({String id, double from, double to, double view, double end})? _ride;
+
+  @override
+  void inView(bool on) => _motion.waits = !on;
 
   @override
   void didChangeDependencies() {
@@ -98,6 +106,15 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
     final far = (to - _walk!.offset).abs();
     if (far < 2) return;
     _walk!.animateTo(to, duration: Duration(milliseconds: (380 + far * .7).round().clamp(380, 1100)), curve: Curves.easeInOutCubic);
+  }
+
+  /// The view goes along with the pot, so that it never leaves the picture.
+  void _along() {
+    final ride = _ride, pot = _motion.pots[ride?.id];
+    if (ride == null || pot == null) return;
+    final f = ((pot.at.dx - ride.from) / (ride.to - ride.from)).clamp(0.0, 1.0);
+    if (f == 1) _ride = null;
+    _walk!.jumpTo(ui.lerpDouble(ride.view, ride.end, f)!);
   }
 
   void _walked() {
@@ -145,7 +162,8 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
     widget.onLearned();
     if (!widget.onMoveOn(id)) return _refuse(a);
     if (context.calm) {
-      _grown(id);
+      // Once it stands in its new place.
+      afterFrame(this, () => _grown(id));
     } else {
       setState(() => _tag = null);
     }
@@ -173,7 +191,9 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
     } else {
       Buzz.tap(context);
     }
-    show(id);
+    final from = _motion.pots[id]!.at.dx, to = _plan!.spots[id]!.at.dx;
+    if ((to - from).abs() < 40) return show(id);
+    _ride = (id: id, from: from, to: to, view: _walk!.offset, end: _plan!.walkTo(to));
   }
 
   @override
@@ -203,20 +223,23 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
             painter: PotsPainter(plan, light, _motion, walk, time, {for (final a in all) a.id: _name(a)}, picked: widget.picked, ready: ready, hint: widget.hint && !context.calm && _of(widget.picked ?? '')?.holds(now) == null),
           ),
         ),
-        SingleChildScrollView(
-          controller: walk,
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          child: SizedBox(
-            width: plan.width,
-            height: plan.size.height,
-            child: Stack(clipBehavior: Clip.none, children: [
-              for (final back in const [true, false])
-                for (final a in all)
-                  if (plan.spots[a.id]!.back == back) _target(plan, a, now),
-              if (_tag case (final id, final text)?)
-                if (plan.spots[id] case final spot?) _tagOver(plan, id, text, spot),
-            ]),
+        Listener(
+          onPointerDown: (_) => _ride = null,
+          child: SingleChildScrollView(
+            controller: walk,
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            child: SizedBox(
+              width: plan.width,
+              height: plan.size.height,
+              child: Stack(clipBehavior: Clip.none, children: [
+                for (final back in const [true, false])
+                  for (final a in all)
+                    if (plan.spots[a.id]!.back == back) _target(plan, a, now),
+                if (_tag case (final id, final text)?)
+                  if (plan.spots[id] case final spot?) _tagOver(plan, id, text, spot),
+              ]),
+            ),
           ),
         ),
       ]);

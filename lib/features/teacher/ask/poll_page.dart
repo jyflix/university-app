@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../../core/core.dart';
 import '../hall/chalk.dart';
 import '../hall/hall_palette.dart';
+import 'answered.dart';
 import 'ask_page.dart';
 import 'poll_bars.dart';
 
@@ -36,6 +37,7 @@ class _PollPageState extends State<PollPage> {
     final best = poll.open ? null : leader(poll);
     final ira = poll.open && poll.section == context.campus.people.persona(Role.student).section && !poll.votes.containsKey(Cast.student);
     final chip = HallPalette.chalk.withValues(alpha: .16);
+    final small = media.size.height < 720;
     return Scaffold(
       backgroundColor: look.frameLight,
       body: Column(children: [
@@ -71,15 +73,23 @@ class _PollPageState extends State<PollPage> {
                   ]),
                   Expanded(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.only(top: 16, bottom: 20),
+                      padding: const EdgeInsets.only(top: 10, bottom: 8),
                       child: MediaQuery.withClampedTextScaling(
                         maxScaleFactor: 1.2,
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          Semantics(header: true, child: ChalkText(poll.question, size: 33, weight: 700, width: 102, lines: 5)),
-                          const SizedBox(height: 22),
-                          for (var i = 0; i < poll.options.length; i++) _Option(poll, i, covered: _covered, best: best == i),
+                          Semantics(header: true, child: ChalkText(poll.question, size: small || poll.question.length > 60 ? 27 : 33, weight: 700, width: 102, lines: 5)),
+                          const SizedBox(height: 5),
+                          ChalkText(whoAnswers(context, poll), size: 15, lines: 2),
+                          const SizedBox(height: 14),
+                          for (var i = 0; i < poll.options.length; i++) _Option(poll, i, covered: _covered, best: best),
                           const SizedBox(height: 6),
-                          _Count(poll, people, now),
+                          Row(children: [
+                            Expanded(child: ChalkText('${poll.votes.length} of ${people.length} answered', size: 18, weight: 640, shrink: true)),
+                            const SizedBox(width: 12),
+                            ChalkText('Asked ${Fmt.ago(poll.at, now)}', size: 15),
+                          ]),
+                          const SizedBox(height: 2),
+                          WhoAnswered(people, done: poll.votes.keys.toSet(), pitch: small || poll.options.length > 3 ? 27 : 36),
                         ]),
                       ),
                     ),
@@ -97,7 +107,11 @@ class _PollPageState extends State<PollPage> {
             Padding(
               padding: EdgeInsets.fromLTRB(Gap.page, 12, Gap.page, math.max(14, media.padding.bottom)),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                if (ira) ...[Handoff(to: Role.student, doing: 'to answer', link: AppLink(LinkKind.poll, poll.id)), const SizedBox(height: 10)],
+                Resize(
+                  child: ira
+                      ? Padding(padding: const EdgeInsets.only(bottom: 10), child: Handoff(to: Role.student, doing: 'to answer', link: AppLink(LinkKind.poll, poll.id)))
+                      : const SizedBox(width: double.infinity),
+                ),
                 poll.open
                     ? CampusButton('Stop and show the result', icon: Icons.front_hand_rounded, onTap: _stop)
                     : CampusButton('Ask something else', icon: Icons.edit_rounded, onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => AskPage(section: poll.section)))),
@@ -115,50 +129,44 @@ class _Option extends StatelessWidget {
   final Poll poll;
   final int i;
   final bool covered;
-  final bool best;
+
+  /// The answer most people gave, once the question is closed.
+  final int? best;
 
   @override
   Widget build(BuildContext context) {
-    final color = best ? HallPalette.yellowChalk : HallPalette.chalk;
+    final won = best == i;
     final n = poll.countFor(i);
     return Semantics(
-      label: covered ? poll.options[i] : '${poll.options[i]}: $n, ${Fmt.percent(poll.share(i))}',
+      label: covered ? poll.options[i] : '${poll.options[i]}: $n, ${Fmt.percent(poll.share(i))}${won ? ', most answers' : ''}',
       child: ExcludeSemantics(
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 20),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Expanded(child: ChalkText(poll.options[i], size: 22, weight: best ? 720 : 600, lines: 2, color: color)),
-              const SizedBox(width: 12),
-              if (!covered) RollingNumber(n, style: T.figure.size(30).tint(color)),
+          padding: const EdgeInsets.only(bottom: 11),
+          child: TweenAnimationBuilder<Color?>(
+            tween: ColorTween(end: won ? HallPalette.yellowChalk : HallPalette.chalk.withValues(alpha: best == null ? 1 : .72)),
+            duration: context.motion(Moves.settle),
+            builder: (context, color, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Expanded(child: ChalkText(poll.options[i], size: 21, weight: 620, lines: 2, color: color!)),
+                const SizedBox(width: 18),
+                if (!covered)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 7),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: won ? 1 : 0),
+                      duration: context.motion(const Duration(milliseconds: 1100)),
+                      curve: const Interval(.4, 1, curve: Moves.inOut),
+                      builder: (_, t, child) => CustomPaint(foregroundPainter: ChalkRing(t, HallPalette.yellowChalk), child: child),
+                      child: RollingNumber(n, style: T.figure.size(29).tint(color)),
+                    ),
+                  ),
+              ]),
+              const SizedBox(height: 4),
+              ChalkBar(covered ? 0 : poll.share(i), height: 30, seed: i + 1, color: color),
             ]),
-            const SizedBox(height: 6),
-            ChalkBar(covered ? 0 : poll.share(i), height: 40, seed: i + 1, color: color),
-          ]),
+          ),
         ),
       ),
     );
-  }
-}
-
-/// How many answered, and the faces of the last ones who did.
-class _Count extends StatelessWidget {
-  const _Count(this.poll, this.people, this.now);
-  final Poll poll;
-  final List<Person> people;
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context) {
-    final latest = [for (final id in poll.votes.keys.toList().reversed.take(5)) context.campus.people.byId(id)];
-    return Row(children: [
-      if (latest.isNotEmpty) ...[FaceStack(latest, size: 34, max: 5, edge: HallPalette.of(context).board), const SizedBox(width: 12)],
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          ChalkText('${poll.votes.length} of ${people.length} answered', size: 18, weight: 640),
-          ChalkText('${poll.section}, asked ${Fmt.ago(poll.at, now)}', size: 15),
-        ]),
-      ),
-    ]);
   }
 }

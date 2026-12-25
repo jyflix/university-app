@@ -91,7 +91,8 @@ class Item {
       LinkKind.paper => _in(context.watch<PaperStore>().all, (p) => p.id == id, (p) => Item(
             what: p.kind.label.toLowerCase(),
             whose: people.byId(p.studentId),
-            slip: PaperSlip(p),
+            // A whole page of text. Any larger, and the seal at its foot is far out of sight.
+            slip: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.12, child: PaperSlip(p)),
             line: switch (p.status) { PaperStatus.asked => 'It is not sealed yet, so it proves nothing.', PaperStatus.sealed => 'It is sealed and valid.', PaperStatus.refused => 'The office refused it.' },
             next: p.status == PaperStatus.asked ? Role.admin : null,
             doing: 'to seal it',

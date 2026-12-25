@@ -5,68 +5,34 @@ import 'package:flutter/scheduler.dart';
 import '../../../core/core.dart';
 import '../orders.dart';
 import 'kitchen_layout.dart';
-
-/// One order as a thing in the kitchen: a ticket on a clip, then a stub on the
-/// stove, then a stub beside a plate.
-class Ticket {
-  Ticket(this.order) : at = order.status;
-  Order order;
-
-  /// Where the picture has it. It follows the order.
-  OrderStatus at;
-
-  /// The point it hangs from, and how fast that moves.
-  Offset p = Offset.zero;
-  Offset v = Offset.zero;
-
-  /// How far it swings, clockwise in radians.
-  double angle = 0;
-  double spin = 0;
-
-  /// 1 is a whole ticket, 0 the stub that is left of it on the stove.
-  double whole = 1;
-
-  /// Pulled out of its clip.
-  bool loose = false;
-
-  /// Has come to rest in the pan or on the counter.
-  bool landed = true;
-
-  /// Which burner and which place on the counter it has.
-  int burner = 0;
-  int place = 0;
-
-  /// How much of each is there, 0 to 1.
-  double pan = 0;
-  double heat = 0;
-  double plate = 0;
-
-  /// Runs down from 1 after it drops into the pan or onto the counter.
-  double knock = 0;
-
-  /// 0 to 1 while it is torn off and carried away, or swept off the rail.
-  double leaving = 0;
-
-  bool get hangs => at == OrderStatus.placed;
-  bool get goes => at == OrderStatus.collected || at == OrderStatus.cancelled;
-}
+import 'ticket.dart';
 
 /// Moves the tickets. Each hangs from its clip as a pendulum, so whatever
 /// moves the clip (a finger, a push along the rail, a neighbour) swings it.
 class KitchenWorld extends ChangeNotifier {
-  KitchenWorld(TickerProvider vsync, {required this.onLand}) {
+  KitchenWorld(TickerProvider vsync, {required this.onLand, required this.onRest}) {
     _ticker = vsync.createTicker(_tick);
   }
 
   /// A ticket dropped into its pan or arrived on the counter.
   final void Function(Ticket t) onLand;
 
+  /// The rail, or everything, has come to rest after a while of moving.
+  final VoidCallback onRest;
+
   late final Ticker _ticker;
   Duration _before = Duration.zero;
   final List<Ticket> tickets = [];
   KitchenLayout? _layout;
   bool _calm = false;
-  bool _begun = false;
+
+  /// Nothing moves while another page is on top.
+  bool _waits = false;
+  set waits(bool v) {
+    if (v == _waits) return;
+    _waits = v;
+    v ? _ticker.stop() : wake();
+  }
 
   /// The ticket under a finger, and where the finger wants it.
   Ticket? held;
@@ -77,6 +43,18 @@ class KitchenWorld extends ChangeNotifier {
   double _pushSpeed = 0;
   double _pushBefore = 0;
   bool pushing = false;
+  bool _glides = false;
+
+  /// Where the rail runs by itself after a tap on one of its signs.
+  double? _runsTo;
+  final signs = (left: RailSign(), right: RailSign());
+
+  /// How brightly the spot that would take the held ticket is lit. Keys are
+  /// whether it is a burner, and its number.
+  final _lit = <(bool, int), double>{};
+
+  /// 1 while there is nothing at all to cook.
+  double idle = 0;
 
   /// Seconds since the bell was struck.
   double rang = 9;
@@ -84,20 +62,73 @@ class KitchenWorld extends ChangeNotifier {
   /// Gravity in this kitchen, in pixels. A ticket swings about once a second.
   static const _gravity = 3300.0;
 
+  /// How much of its own way along the rail a ticket feels. All of it would
+  /// throw the paper up whenever a neighbour leaves.
+  static const _eased = .5;
+
   List<Ticket> get _hanging => [for (final t in tickets) if (t.hangs) t]..sort((a, b) => oldestFirst(a.order, b.order));
-  int _most(int Function(Ticket) of, bool Function(Ticket) here) => tickets.where(here).fold(3, (n, t) => math.max(n, of(t) + 1));
+  int _most(int Function(Ticket) of, bool Function(Ticket) here) => tickets.where(here).fold(_layout?.least ?? 3, (n, t) => math.max(n, of(t) + 1));
   int get burners => _most((t) => t.burner, _usesBurner);
   int get places => _most((t) => t.place, _usesPlace);
   static bool _usesBurner(Ticket t) => t.at == OrderStatus.cooking || t.pan > .02;
   static bool _usesPlace(Ticket t) => t.at == OrderStatus.ready || t.plate > .02;
 
-  int _free(int Function(Ticket) of, bool Function(Ticket) here) {
-    final taken = {for (final t in tickets) if (here(t)) of(t)};
-    var i = 0;
-    while (taken.contains(i)) {
-      i++;
+  /// The free burner, or place on the counter, nearest to [x]. One more is
+  /// made when all are taken. Without an [x] they fill up from [from].
+  int _free(Ticket who, {required bool stove, double? x, int from = 0}) {
+    final n = stove ? burners : places, l = _layout;
+    final taken = {for (final t in tickets) if (t != who && (stove ? _usesBurner(t) : _usesPlace(t))) stove ? t.burner : t.place};
+    final free = [for (var i = 0; i < n; i++) if (!taken.contains((from + i) % n)) (from + i) % n];
+    if (free.isEmpty) return n;
+    if (x == null || l == null) return free.first;
+    double off(int i) => ((stove ? l.burner(i, n) : l.place(i, n)) - x).abs();
+    return free.reduce((a, b) => off(b) < off(a) ? b : a);
+  }
+
+  /// The spot under the held ticket: where it goes if the finger lets go now.
+  (bool, int)? get _aim {
+    final t = held;
+    if (t == null || !t.loose || t.goes || t.at == OrderStatus.ready) return null;
+    return (t.hangs, _free(t, stove: t.hangs, x: t.p.dx));
+  }
+
+  /// How far burner [i], or place [i] on the counter, is lit for the ticket
+  /// that hangs over it.
+  double lit(int i, {required bool stove}) => _calm ? (_aim == (stove, i) ? 1 : 0) : _lit[(stove, i)] ?? 0;
+
+  /// How many tickets hang mostly beyond the left and the right edge.
+  ({int left, int right}) get beyond {
+    final l = _layout;
+    if (l == null) return (left: 0, right: 0);
+    final all = _hanging, give = l.ticket.width * .1;
+    final at = [for (var i = 0; i < all.length; i++) if (all[i] != held) l.slot(i, all.length) + push];
+    return (left: at.where((x) => x < give).length, right: at.where((x) => x > l.size.width - give).length);
+  }
+
+  /// Brings the signs and the towel [much] closer to where they belong now.
+  /// Says whether they are still on their way.
+  bool _show(double much) {
+    double towards(double x, double to) => (to - x).abs() < .01 ? to : x + (to - x) * much;
+    final now = beyond, rest = tickets.isEmpty ? 1.0 : 0.0;
+    var busy = false;
+    for (final (sign, n) in [(signs.left, now.left), (signs.right, now.right)]) {
+      if (n > 0) sign.count = n;
+      final to = n > 0 ? 1.0 : 0.0;
+      sign.out = towards(sign.out, to);
+      busy = busy || sign.out != to;
     }
-    return i;
+    idle = towards(idle, rest);
+    return busy || idle != rest;
+  }
+
+  /// What a screen reader or a finger finds of [t] when everything rests.
+  Rect spot(Ticket t) {
+    final l = _layout!;
+    return switch (t.at) {
+      OrderStatus.placed => _home(t) - Offset(l.ticket.width / 2, 0) & l.ticket,
+      OrderStatus.cooking => Rect.fromCenter(center: Offset(l.burner(t.burner, burners), l.stove), width: 56, height: 56),
+      _ => Rect.fromCenter(center: Offset(l.place(t.place, places), l.counter + 12), width: 56, height: 48),
+    };
   }
 
   Offset _home(Ticket t) {
@@ -127,15 +158,14 @@ class KitchenWorld extends ChangeNotifier {
         t.p += _home(t) - was![t]!;
       }
     }
+    _show(1);
   }
 
-  /// Brings the picture in line with the orders. New tickets run in along the
-  /// rail; the ones that moved on fly to their next place from wherever they
-  /// are.
+  /// Brings the picture in line with the orders. What is there before the first
+  /// [fit] simply hangs in its place. Later tickets run in along the rail; the
+  /// ones that moved on fly to their next place from wherever they are.
   void sync(List<Order> orders, {required bool calm}) {
     _calm = calm;
-    final fresh = !_begun;
-    _begun = true;
     final ids = {for (final o in orders) o.id};
     tickets.removeWhere((t) => !ids.contains(t.order.id) && t.order.live);
     for (final o in orders) {
@@ -145,15 +175,15 @@ class KitchenWorld extends ChangeNotifier {
         continue;
       }
       final n = Ticket(o);
-      if (o.status == OrderStatus.cooking) n.burner = _free((t) => t.burner, _usesBurner);
-      if (o.status == OrderStatus.ready) n.place = _free((t) => t.place, _usesPlace);
+      // One alone stands in the middle. More fill up from the left.
+      final from = orders.length == 1 ? (_layout?.least ?? 3) ~/ 2 : 0;
+      if (o.status == OrderStatus.cooking) n.burner = _free(n, stove: true, from: from);
+      if (o.status == OrderStatus.ready) n.place = _free(n, stove: false, from: from);
       tickets.add(n);
-      if (_layout == null || fresh || calm) {
-        if (_layout != null) _settle(n);
-      } else {
+      if (_layout case final l? when !calm) {
         final home = _home(n);
         n
-          ..p = Offset(math.max(home.dx, _layout!.size.width) + _layout!.ticket.width, home.dy)
+          ..p = Offset(math.max(home.dx, l.size.width) + l.ticket.width, home.dy)
           ..landed = n.hangs;
       }
     }
@@ -164,12 +194,18 @@ class KitchenWorld extends ChangeNotifier {
     wake();
   }
 
+  /// It goes straight down from where it is: to the burner it hung over, or to
+  /// the one the finger let go of it at.
   void _moveOn(Ticket t) {
     if (held == t) held = null;
     t.at = t.order.status;
     t.loose = false;
-    if (t.at == OrderStatus.cooking) t.burner = _free((o) => o.burner, (o) => o != t && _usesBurner(o));
-    if (t.at == OrderStatus.ready) t.place = _free((o) => o.place, (o) => o != t && _usesPlace(o));
+    if (t.at == OrderStatus.cooking) {
+      t.burner = _free(t, stove: true, x: t.p.dx);
+      // The gas was lit for it already, and stays on.
+      t.heat = math.max(t.heat, .7 * (_lit[(true, t.burner)] ?? 0));
+    }
+    if (t.at == OrderStatus.ready) t.place = _free(t, stove: false, x: t.p.dx);
     t.landed = t.goes;
     if (!_calm) return;
     _settle(t);
@@ -192,8 +228,15 @@ class KitchenWorld extends ChangeNotifier {
 
   void wake() {
     if (_calm) {
+      // Nothing travels: what is not held is where it belongs.
+      if (_layout != null) {
+        for (final t in tickets) {
+          if (t != held) _settle(t);
+        }
+        _show(1);
+      }
       notifyListeners();
-    } else if (!_ticker.isActive) {
+    } else if (!_ticker.isActive && !_waits) {
       _before = Duration.zero;
       _ticker.start();
     }
@@ -244,21 +287,32 @@ class KitchenWorld extends ChangeNotifier {
     return t.loose;
   }
 
-  /// Lets go of whatever is held, with the speed of the finger.
-  void drop(Offset speed) {
+  /// Lets go of whatever is held, with the speed of the finger. With [through]
+  /// it stays where it is until its order has moved on, which happens next.
+  void drop(Offset speed, {required bool through}) {
     final t = held;
     held = null;
     if (t == null) return;
     t
       ..loose = false
       ..v = Offset(speed.dx.clamp(-1400, 1400), speed.dy.clamp(-1400, 1400));
-    if (_calm) _settle(t);
+    if (!_calm || !through) wake();
+  }
+
+  /// Runs the rail on towards one end, as far as there is a new screen of
+  /// tickets to see.
+  void turn({required bool right}) {
+    final l = _layout!;
+    final screen = math.max(1, (l.size.width - 28) ~/ l.pitch) * l.pitch;
+    final to = (push + (right ? -screen : screen)).clamp(-l.overhang(_hanging.length), 0.0);
+    _calm ? push = to : _runsTo = to;
     wake();
   }
 
   /// Slides the rail under the finger. What it passes is brushed along.
   void slide(double dx, Offset finger) {
     final l = _layout!;
+    _runsTo = null;
     final over = l.overhang(_hanging.length);
     push += push > 0 || push < -over ? dx * .35 : dx;
     for (final t in _hanging) {
@@ -289,7 +343,11 @@ class KitchenWorld extends ChangeNotifier {
       busy = _step(whole / 2);
     }
     notifyListeners();
+    // The tickets swing on for a while after the rail has arrived.
+    final glides = pushing || _runsTo != null || _pushSpeed.abs() > 8, arrived = _glides && !glides;
+    _glides = glides;
     if (!busy) _ticker.stop();
+    if (!busy || arrived) onRest();
   }
 
   bool _step(double dt) {
@@ -301,6 +359,16 @@ class KitchenWorld extends ChangeNotifier {
     // The rail glides on and comes back from beyond its ends.
     if (pushing) {
       _pushSpeed += ((push - _pushBefore) / dt - _pushSpeed) * .25;
+    } else if (_runsTo case final to?) {
+      // A hand that pushes steadily and slows down in time.
+      _pushSpeed += ((to - push) * 5.5 - _pushSpeed).clamp(-2200 * dt, 2200 * dt);
+      push += _pushSpeed * dt;
+      if ((to - push).abs() < .5) {
+        push = to;
+        _pushSpeed = 0;
+        _runsTo = null;
+      }
+      busy = true;
     } else {
       final over = l.overhang(hanging.length);
       final beyond = push > 0 ? push : (push < -over ? push + over : 0.0);
@@ -328,16 +396,18 @@ class KitchenWorld extends ChangeNotifier {
       if (t.hangs && t != held) t.p += Offset(carried, 0);
       final goal = t == held ? _want : _home(t);
       final (stiff, damp) = t == held ? (2500.0, 100.0) : (t.hangs ? (150.0, 15.0) : (120.0, 17.0));
+      final (stiffX, dampX) = t.hangs && t != held ? (76.0, 16.0) : (stiff, damp);
       t
-        ..v += ((goal - t.p) * stiff - t.v * damp) * dt
+        ..v += Offset((goal.dx - t.p.dx) * stiffX - t.v.dx * dampX, (goal.dy - t.p.dy) * stiff - t.v.dy * damp) * dt
         ..p += t.v * dt;
       final off = (goal - t.p).distance;
 
       final swings = t.hangs || t == held || !t.landed;
       if (swings) {
         // The clip gives the paper what it gets: its own speed-up and the rail's.
-        final pull = ((t.v.dx - before.dx) / dt).clamp(-6500.0, 6500.0) + (t.hangs ? (_pushSpeed - _lastPush) / dt : 0).clamp(-6500.0, 6500.0);
-        t.spin += (-_gravity / long * math.sin(t.angle) + pull / long * math.cos(t.angle) - 2.3 * t.spin) * dt;
+        final own = (t.v.dx - before.dx) / dt * (t == held ? 1 : _eased);
+        final pull = own.clamp(-6500.0, 6500.0) + (t.hangs ? (_pushSpeed - _lastPush) / dt : 0).clamp(-6500.0, 6500.0);
+        t.spin += (-_gravity / long * math.sin(t.angle) + pull / long * math.cos(t.angle) - 2.7 * t.spin) * dt;
       } else {
         t.spin += (260 * (_lean(t) - t.angle) - 20 * t.spin) * dt;
       }
@@ -349,7 +419,7 @@ class KitchenWorld extends ChangeNotifier {
       t
         ..whole = towards(t.whole, t.hangs || t == held ? 1 : 0, t == held ? 12 : 6)
         ..pan = towards(t.pan, cooking ? 1 : 0, 9)
-        ..heat = towards(t.heat, cooking && t.landed ? 1 : 0, 4)
+        ..heat = towards(t.heat, cooking ? (t.landed ? 1 : .6) : 0, 4)
         ..plate = towards(t.plate, t.at == OrderStatus.ready && t.landed ? 1 : 0, 9)
         ..knock = math.max(0, t.knock - dt * 1.8);
       if (!t.landed && off < 16) {
@@ -363,13 +433,23 @@ class KitchenWorld extends ChangeNotifier {
     _lastPush = _pushSpeed;
     tickets.removeWhere((t) => t.leaving >= 1);
 
+    // The spot under the held ticket lights up, and the one before goes out.
+    final aim = _aim;
+    for (final spot in {..._lit.keys, ?aim}) {
+      final v = (_lit[spot] ?? 0) + ((spot == aim ? 1 : 0) - (_lit[spot] ?? 0)) * math.min(1, 13 * dt);
+      _lit[spot] = v;
+    }
+    _lit.removeWhere((spot, v) => spot != aim && v < .02);
+    busy = _show(math.min(1, 9 * dt)) || _lit.isNotEmpty || busy;
+
     // Neighbours knock into each other.
     for (var i = 0; i + 1 < hanging.length; i++) {
       final a = hanging[i], b = hanging[i + 1];
       if (a == held || b == held) continue;
       final gap = b.p.dx - a.p.dx - l.ticket.width - (math.sin(b.angle) - math.sin(a.angle)) * l.ticket.height;
       if (gap >= 0) continue;
-      final shove = math.min(12.0, -gap) * 26 * dt;
+      // Paper is soft: it gives way and takes the speed out of the knock.
+      final shove = (math.min(12.0, -gap) * 12 - (a.spin - b.spin) * 14) * dt;
       a.spin += shove;
       b.spin -= shove;
     }

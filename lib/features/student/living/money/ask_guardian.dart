@@ -17,7 +17,7 @@ Future<bool> askForMoney(BuildContext context, {int amount = 500}) async {
   final picked = await showCampusSheet<int>(
     context,
     title: 'Ask ${to.first} for money',
-    lead: 'They get a message, and can add it to your wallet from there.',
+    lead: '${to.first} gets a message, and can add it to your wallet from there.',
     builder: (_) => _Amounts(amount: amount, verb: 'Ask for'),
   );
   if (picked == null || !context.mounted) return false;

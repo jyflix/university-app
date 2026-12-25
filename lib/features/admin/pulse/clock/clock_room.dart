@@ -30,7 +30,7 @@ class ClockRoom extends StatefulWidget {
   final Part? front;
   final ValueChanged<Part?> onFront;
   final ValueChanged<Part> onOpen;
-  final void Function(BuildContext sheet, Decision decision) onPull;
+  final Future<void> Function(BuildContext sheet, Decision decision) onPull;
 
   /// The works were turned by hand.
   final VoidCallback onTurned;
@@ -38,6 +38,9 @@ class ClockRoom extends StatefulWidget {
   /// What is written on the red wheel. Null while nobody needs help.
   final String? help;
   final VoidCallback? onHelp;
+
+  /// There is room for this many slips between the wheels.
+  static const most = 5;
 
   @override
   State<ClockRoom> createState() => _ClockRoomState();
@@ -244,8 +247,8 @@ class _ClockRoomState extends State<ClockRoom> with SingleTickerProviderStateMix
       if (plan == null || plan.top != widget.top || plan.clear != widget.clear || plan.size.width != box.maxWidth || (plan.size.height - box.maxHeight).abs() > .5) {
         plan = _plan = TrainPlan(box.biggest, widget.top, widget.clear);
       }
-      final caught = widget.waiting.take(_order.length).toList();
-      final look = TrainLook(plan: plan, light: light, readings: widget.readings, ink: _ink, works: _works, flips: _flips, shown: _shown, help: widget.help, caught: _order.take(caught.length).toList());
+      final caught = _caught();
+      final look = TrainLook(plan: plan, light: light, readings: widget.readings, ink: _ink, works: _works, flips: _flips, shown: _shown, help: widget.help, caught: caught.keys.toList());
       final moves = Listenable.merge([_time, _moved]);
       Widget train(TrainLayer layer) => IgnorePointer(child: RepaintBoundary(child: CustomPaint(size: Size.infinite, painter: TrainPainter(look, layer, _time, moves))));
       return GestureDetector(
@@ -257,7 +260,7 @@ class _ClockRoomState extends State<ClockRoom> with SingleTickerProviderStateMix
           RepaintBoundary(child: CustomPaint(painter: GlassPainter(plan, light, _time))),
           RepaintBoundary(child: CustomPaint(painter: DialPainter(plan, light))),
           EagerDrag(catches: (at) => _wheelAt(at) != null, onStart: _grab, onMove: _turn, onEnd: _letGo, child: train(TrainLayer.wheels)),
-          for (final (i, d) in caught.indexed) _slip(plan, _order[i], d),
+          for (final MapEntry(key: mesh, value: d) in caught.entries) _slip(plan, mesh, d),
           train(TrainLayer.grip),
           train(TrainLayer.front),
           if (widget.help != null) _helpTarget(plan),
@@ -273,15 +276,36 @@ class _ClockRoomState extends State<ClockRoom> with SingleTickerProviderStateMix
   static const _order = [4, 3, 0, 2, 1];
   static const _leans = [.36, -.3, .26, .5, -.26];
 
+  /// Between which teeth each slip is. It stays there when another one is
+  /// decided, and a free place goes to the next in line.
+  final _places = <AppLink, int>{};
+
+  Map<int, Decision> _caught() {
+    _places.removeWhere((link, _) => !widget.waiting.any((d) => d.link == link));
+    for (final d in widget.waiting) {
+      if (_places.length == ClockRoom.most) break;
+      _places.putIfAbsent(d.link, () => _order.firstWhere((m) => !_places.containsValue(m)));
+    }
+    return {for (final d in widget.waiting) ?_places[d.link]: d};
+  }
+
+  /// The teeth on both sides jerk when a slip gets loose.
+  void _jerk(bool free) {
+    if (context.calm || !_works.jammed) return;
+    _works.push(free ? 26 : -12);
+    _wake();
+  }
+
   Widget _slip(TrainPlan plan, int mesh, Decision d) {
-    final at = plan.mesh(mesh);
     const s = CaughtSlip.size;
+    // Clear of the plates, so that every face can be seen.
+    final at = plan.mesh(mesh) + switch (mesh) { 0 => const Offset(10, 7), 3 => Offset(s.width * .62, s.height * .5), _ => Offset.zero };
     return Positioned(
-      left: at.dx - s.width / 2 + (mesh == 3 ? s.width * .62 : 0),
-      top: at.dy - s.height * (mesh == 3 ? .34 : .84),
+      left: at.dx - s.width / 2,
+      top: at.dy - s.height * .84,
       width: s.width,
       height: s.height,
-      child: IgnorePointer(ignoring: widget.front != null, child: CaughtSlip(d, key: ValueKey(d.link), works: _works, lean: _leans[mesh], onPull: (sheet) => widget.onPull(sheet, d))),
+      child: IgnorePointer(ignoring: widget.front != null, child: CaughtSlip(d, key: ValueKey(d.link), works: _works, lean: _leans[mesh], onFree: _jerk, onPull: (sheet) => widget.onPull(sheet, d))),
     );
   }
 

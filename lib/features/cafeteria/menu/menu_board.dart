@@ -1,4 +1,5 @@
 import '../../../core/core.dart';
+import '../orders.dart';
 import 'chalk.dart';
 import 'dish_line.dart';
 import 'dish_sheet.dart';
@@ -48,7 +49,7 @@ class _SlateState extends State<_Slate> {
     final low = canteen.menu.where((d) => !d.soldOut && d.stock <= lowStock).toList();
     return [
       if (out > 0) '$out sold out.',
-      if (low.length == 1) 'Only ${low.first.stock} ${low.first.name} left.' else if (low.length > 1) '${low.length} are running low.',
+      if (low.length == 1) 'Only ${low.first.stock} ${dishInside(low.first)} left.' else if (low.length > 1) '${low.length} are running low.',
       if (out == 0 && low.isEmpty) 'Everything is on.',
     ].join(' ');
   }

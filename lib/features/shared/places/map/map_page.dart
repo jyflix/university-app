@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
@@ -9,30 +10,37 @@ import 'layout.dart';
 import 'place_panel.dart';
 import 'place_springs.dart';
 
-/// Opens the map out of the scene on the Campus tab: it starts from exactly
-/// the same view and flies in from there.
+/// The scene the map opens out of: its place on the page, and the view it has
+/// of the campus.
+typedef MapWindow = ({Rect rect, Camera view});
+
+/// Opens the map out of the scene on the Campus tab. The land grows down over
+/// the page while the camera flies in from exactly the same view, and goes
+/// back the same way.
 class MapRoute extends PageRouteBuilder<void> {
-  MapRoute({String? open, required Camera from})
+  MapRoute({String? open, required MapWindow Function() window, ValueChanged<String?>? onChoose})
       : super(
           settings: RouteSettings(name: '${AppLink(LinkKind.map, open)}'),
-          transitionDuration: const Duration(milliseconds: 760),
-          reverseTransitionDuration: const Duration(milliseconds: 460),
-          pageBuilder: (context, animation, _) => MapPage(open: open, from: from, arrival: animation),
-          transitionsBuilder: (context, animation, _, child) => FadeTransition(opacity: CurvedAnimation(parent: animation, curve: const Interval(0, .3), reverseCurve: const Interval(0, .55)), child: child),
+          transitionDuration: const Duration(milliseconds: 820),
+          reverseTransitionDuration: const Duration(milliseconds: 560),
+          pageBuilder: (context, animation, _) => MapPage(open: open, window: window, arrival: animation, onChoose: onChoose),
         );
 }
 
 /// The campus at two to three times the size of the scene. Drag, pinch, tap a
 /// place, walk there.
 class MapPage extends StatefulWidget {
-  const MapPage({super.key, this.open, this.from, this.arrival});
+  const MapPage({super.key, this.open, this.window, this.arrival, this.onChoose});
 
   /// Place to open first.
   final String? open;
 
-  /// The view to fly in from while [arrival] runs.
-  final Camera? from;
+  /// The scene to grow out of while [arrival] runs.
+  final MapWindow Function()? window;
   final Animation<double>? arrival;
+
+  /// Told which place is open now, or null for none.
+  final ValueChanged<String?>? onChoose;
 
   @override
   State<MapPage> createState() => _MapPageState();
@@ -42,10 +50,21 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   late final _springs = PlaceSprings(this);
   late final _mover = CameraMover(this)..addListener(_look);
   late final _stroll = AnimationController(vsync: this)..addListener(_step);
+  late final _arrival = widget.arrival ?? kAlwaysCompleteAnimation;
+
+  /// 0 the scene on the tab, 1 the whole screen.
+  late final _grown = CurvedAnimation(parent: _arrival, curve: const Interval(.1, 1, curve: Cubic(.42, 0, .14, 1)), reverseCurve: const Interval(.12, 1, curve: Curves.easeInOutCubic));
+
+  /// The picture is the same at first, so only words and buttons fade.
+  late final _shown = CurvedAnimation(parent: _arrival, curve: const Interval(0, .13));
+
+  /// The panel springs up by itself and only leaves with the page.
+  late final _panel = CurvedAnimation(parent: _arrival, curve: const Threshold(0), reverseCurve: const Interval(.4, 1, curve: Curves.easeIn));
   final _camera = ValueNotifier(const Camera(Offset.zero, 1));
   final _walk = ValueNotifier<Walk?>(null);
   Track? _track;
   String? _chosen;
+  Timer? _greet;
   bool _ready = false;
 
   /// Where the last walk ended. The campus is entered by the gate.
@@ -54,7 +73,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    widget.arrival?.addListener(_look);
+    _arrival.addListener(_look);
   }
 
   @override
@@ -70,19 +89,24 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
       _look();
       return;
     }
-    if (widget.from != null) {
-      final to = _view(open);
-      _mover.place(to.$1, to.$2);
+    if (widget.window != null) {
+      // Its flag flies already, back there.
+      final (eye, zoom) = _view(open);
+      _mover.place(eye, zoom);
+      _springs.choose(open, calm: true);
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _choose(open);
-    });
+    // The land moves first, then the panel comes up.
+    _greet = Timer(context.motion(const Duration(milliseconds: 150)), () => _choose(open));
     _look();
   }
 
   @override
   void dispose() {
-    widget.arrival?.removeListener(_look);
+    _greet?.cancel();
+    _arrival.removeListener(_look);
+    for (final c in [_grown, _shown, _panel]) {
+      c.dispose();
+    }
     _springs.dispose();
     _mover.dispose();
     _stroll.dispose();
@@ -91,11 +115,13 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  void _look() {
-    final t = widget.arrival?.value ?? 1;
-    final from = widget.from;
-    _camera.value = from == null || t == 1 ? _mover.camera : Camera.lerp(from, _mover.camera, Moves.inOut.transform(t));
-  }
+  /// Where the page grows out of. Null once it is there, or when it just appears.
+  MapWindow? get _window => _grown.value == 1 || context.calm ? null : widget.window?.call();
+
+  void _look() => _camera.value = switch (_window) {
+        null => _mover.camera,
+        (:final view, rect: _) => Camera.between(view, _mover.camera, _grown.value),
+      };
 
   /// Where to look from so that a place sits above the panel.
   (Offset, double) _view(String id) {
@@ -110,6 +136,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     if (id != null) Buzz.tap(context);
     _springs.choose(id, calm: context.calm);
     setState(() => _chosen = id);
+    widget.onChoose?.call(id);
     if (id == null) return;
     final (eye, zoom) = _view(id);
     _mover.flyTo(eye, zoom, calm: context.calm);
@@ -175,52 +202,79 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     final tone = SkyTone.at(life.hour, dim: dim);
     final top = MediaQuery.paddingOf(context).top;
     Widget round(IconData icon, String label, VoidCallback onTap) => RoundButton(icon, label: label, onTap: onTap, fill: h.paper, ink: h.ink);
+    final land = Stack(fit: StackFit.expand, children: [
+      AnimatedBuilder(
+        animation: _grown,
+        child: Sky(hour: life.hour, dim: dim, sun: life.sunOrMoon, horizon: .52, peak: .08, seed: 9),
+        // The same sky as on the tab, drawn out to the size of the screen.
+        builder: (context, sky) => switch (_window) {
+          null => sky!,
+          (:final rect, view: _) => Stack(children: [Positioned.fromRect(rect: Rect.lerp(rect, Offset.zero & _mover.size, _grown.value)!, child: sky!)]),
+        },
+      ),
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onScaleStart: (_) => _mover.grab(),
+        onScaleUpdate: (d) {
+          _mover.drag(d.localFocalPoint, d.focalPointDelta, d.scale / _spread);
+          _spread = d.scale;
+        },
+        onScaleEnd: (d) {
+          _spread = 1;
+          _mover.release(d.velocity.pixelsPerSecond);
+        },
+        onTapUp: (d) => _tap(d.localPosition),
+        onDoubleTapDown: (d) => _twice = d.localPosition,
+        onDoubleTap: () => _mover.step(_twice, calm: context.calm),
+        child: CampusView(life: life, camera: _camera, springs: _springs, walk: _walk, names: true, covered: [Rect.fromLTWH(14, top + 6, 44, 44), Rect.fromLTWH(_mover.size.width - 110, top + 6, 96, 44)], onOpen: _choose),
+      ),
+    ]);
     return AnnotatedRegion(
       value: overlayFor(onDark: tone.darkSky),
       child: Material(
         type: MaterialType.transparency,
         child: Stack(fit: StackFit.expand, children: [
-          Sky(hour: life.hour, dim: dim, horizon: .5, peak: .1),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            excludeFromSemantics: true,
-            onScaleStart: (_) => _mover.grab(),
-            onScaleUpdate: (d) {
-              _mover.drag(d.localFocalPoint, d.focalPointDelta, d.scale / _spread);
-              _spread = d.scale;
-            },
-            onScaleEnd: (d) {
-              _spread = 1;
-              _mover.release(d.velocity.pixelsPerSecond);
-            },
-            onTapUp: (d) => _tap(d.localPosition),
-            onDoubleTapDown: (d) => _twice = d.localPosition,
-            onDoubleTap: () => _mover.step(_twice, calm: context.calm),
-            child: CampusView(life: life, camera: _camera, springs: _springs, walk: _walk, names: true, onOpen: _choose),
+          FadeTransition(
+            opacity: _shown,
+            child: AnimatedBuilder(
+              animation: _grown,
+              child: land,
+              builder: (context, land) {
+                final window = _window;
+                return ClipPath(clipper: window == null ? null : _LandClipper(window.rect, _grown.value), clipBehavior: window == null ? Clip.none : Clip.antiAlias, child: land);
+              },
+            ),
           ),
           Positioned(
             left: 14,
             right: 14,
             top: top + 6,
-            child: Row(children: [
-              round(Icons.arrow_back_rounded, 'Back', () => Navigator.of(context).maybePop()),
-              const Spacer(),
-              round(Icons.search_rounded, 'Search', () => context.push(const SearchPage())),
-              const SizedBox(width: 8),
-              round(Icons.zoom_out_map_rounded, 'See all of it', () {
-                _choose(null);
-                _mover.flyTo(const Offset(24, 140), _mover.size.width / 500, calm: context.calm);
-              }),
-            ]),
+            child: FadeTransition(
+              opacity: _shown,
+              child: Row(children: [
+                round(Icons.arrow_back_rounded, 'Back', () => Navigator.of(context).maybePop()),
+                const Spacer(),
+                round(Icons.search_rounded, 'Search', () => context.push(const SearchPage())),
+                const SizedBox(width: 8),
+                round(Icons.zoom_out_map_rounded, 'See all of it', () {
+                  _choose(null);
+                  _mover.flyTo(const Offset(24, 140), _mover.size.width / 500, calm: context.calm);
+                }),
+              ]),
+            ),
           ),
           Align(
             alignment: Alignment.bottomCenter,
-            child: PlacePanel(
-              place: _chosen == null ? null : University.place(_chosen!),
-              from: University.place(_here),
-              walk: _walk,
-              onWalk: _setOff,
-              onClose: () => _choose(null),
+            child: SlideTransition(
+              position: Tween(begin: const Offset(0, 1.15), end: Offset.zero).animate(_panel),
+              child: PlacePanel(
+                place: _chosen == null ? null : University.place(_chosen!),
+                from: University.place(_here),
+                walk: _walk,
+                onWalk: _setOff,
+                onClose: () => _choose(null),
+              ),
             ),
           ),
         ]),
@@ -230,4 +284,29 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
 
   double _spread = 1;
   Offset _twice = Offset.zero;
+}
+
+/// The land as far as it has grown: from the [scene] on the tab down to the
+/// foot of the screen. Its edge is the lawn that ends every scene.
+class _LandClipper extends CustomClipper<Path> {
+  _LandClipper(this.scene, this.t);
+  final Rect scene;
+  final double t;
+
+  @override
+  Path getClip(Size size) {
+    const b = 36.0;
+    final w = size.width;
+    final y = scene.bottom + 1 + (size.height + b - scene.bottom) * t - b;
+    return Path()
+      ..moveTo(0, y + b * .5)
+      ..cubicTo(w * .18, y + b * .04, w * .38, y + b * .2, w * .55, y + b * .5)
+      ..cubicTo(w * .72, y + b * .8, w * .88, y + b * .66, w, y + b * .3)
+      ..lineTo(w, 0)
+      ..lineTo(0, 0)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(_LandClipper old) => old.t != t || old.scene != scene;
 }

@@ -7,6 +7,7 @@ import 'gate_words.dart';
 import 'late.dart';
 import 'ledger.dart';
 import 'punch_tool.dart';
+import 'queue.dart';
 import 'read_page.dart';
 import 'scene/banyan.dart';
 import 'scene/gate_scene.dart';
@@ -52,10 +53,19 @@ class _GatePageState extends State<GatePage> {
     }
   }
 
-  void _through(Caller _) => setState(() {
+  void _through(Caller c) => setState(() {
         _passing = null;
-        _picked = null;
+        // Somebody else may have been called up in the meantime.
+        if (_picked == c.key) _picked = null;
       });
+
+  /// The picture has room for one at the bar and two behind.
+  static const _seen = 3;
+
+  Future<void> _everybody(List<Caller> waiting) async {
+    final next = await showQueue(context, waiting);
+    if (next != null && mounted) setState(() => _picked = next.key);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -68,16 +78,19 @@ class _GatePageState extends State<GatePage> {
     if (first > 0) waiting.insert(0, waiting.removeAt(first));
     final at = _passing ?? waiting.firstOrNull;
     final (words, stuck) = _say(context, at, now);
-    final headline = SceneTitle(words.line, above: '${University.mainGate}, ${Fmt.time(now)}', below: words.below, ink: BanyanCrown.ink, oneLine: true);
+    final tiny = MediaQuery.sizeOf(context).height < 700;
+    final headline = SceneTitle(words.line, above: tiny ? null : '${University.mainGate}, ${Fmt.time(now)}', below: words.below, ink: BanyanCrown.ink, oneLine: true);
     return SceneHome(
       title: 'Gate',
-      height: 455,
+      height: 438,
+      picture: tiny ? 150 : (_short(context) ? 162 : 176),
       controller: _scroll,
       ink: headline.ink,
       headline: headline,
       scene: GateScene(
         clear: SceneTitle.clearOf(context, headline),
-        callers: waiting.take(3).toList(),
+        callers: waiting.take(_seen).toList(),
+        more: waiting.length - _seen,
         passing: _passing,
         alarm: stuck,
         entry: gate.book.firstOrNull,
@@ -86,6 +99,7 @@ class _GatePageState extends State<GatePage> {
           Buzz.tap(context);
           setState(() => _picked = c.key);
         },
+        onMore: () => _everybody(waiting),
         onRattle: () => say(context, at == null ? 'Nobody is waiting' : 'The bar opens when you ${at.paper == Paper.canary ? 'punch the pass' : 'let them in'}', icon: Icons.lock_rounded),
       ),
       children: [
@@ -141,9 +155,10 @@ class _Next extends StatelessWidget {
     }
     final p = campus.outpass.byId(id);
     final who = campus.people.byId(p.studentId);
-    final locked = !busy && snagOf(p, who, now) != null;
+    final locked = !busy && snagOf(p, who, now) != null, short = _short(context);
     return PunchDesk(
-      pass: Press(onTap: () => context.openLink(caller.link), give: .985, hint: 'Opens the whole pass', child: GateTicket(p)),
+      small: short,
+      pass: Press(onTap: () => context.openLink(caller.link), give: .985, hint: 'Opens the whole pass', child: GateTicket(p, short: short)),
       idle: busy,
       hole: (slip) => GateTicket.holeOf(context, slip, out: caller.out),
       locked: locked,
@@ -154,6 +169,10 @@ class _Next extends StatelessWidget {
     );
   }
 }
+
+/// The punch has to be in sight without scrolling, so the pass says less where
+/// the screen is short or the letters are large.
+bool _short(BuildContext context) => MediaQuery.sizeOf(context).height < 660 + 130 * MediaQuery.textScalerOf(context).scale(1);
 
 class _Quiet extends StatelessWidget {
   const _Quiet();
@@ -170,11 +189,13 @@ class _Codes extends StatelessWidget {
   const _Codes();
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-        Expanded(child: CampusButton('Type code', icon: Icons.dialpad_rounded, tone: Tone.quiet, onTap: () => context.push(const ReadPage()))),
-        const SizedBox(width: 10),
-        Expanded(child: CampusButton('Scan pass', icon: Icons.qr_code_scanner_rounded, tone: Tone.quiet, onTap: () => context.push(const ReadPage(scan: true)))),
-      ]);
+  Widget build(BuildContext context) {
+    final type = CampusButton('Type code', icon: Icons.dialpad_rounded, tone: Tone.quiet, onTap: () => context.push(const ReadPage()));
+    final scan = CampusButton('Scan pass', icon: Icons.qr_code_scanner_rounded, tone: Tone.quiet, onTap: () => context.push(const ReadPage(scan: true)));
+    // Large letters need a line for each.
+    if (MediaQuery.textScalerOf(context).scale(10) > 11.5) return Column(children: [type, const SizedBox(height: 10), scan]);
+    return Row(children: [Expanded(child: type), const SizedBox(width: 10), Expanded(child: scan)]);
+  }
 }
 
 class _OutNow extends StatelessWidget {

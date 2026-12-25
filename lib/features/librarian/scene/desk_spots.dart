@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../../core/core.dart';
 import 'desk_job.dart';
 import 'desk_plan.dart';
@@ -20,7 +22,7 @@ class DeskSpots extends StatelessWidget {
   Widget build(BuildContext context) => Stack(children: [
         if (job case LendJob(:final ready)) _spot(Rect.fromLTWH(plan.pad.dx - 46, plan.pad.dy - 98, 92, 104), 'Date stamp', ready ? onAct : null, hint: 'Stamps the slip'),
         if (job case BackJob(:final book?)) _spot(Rect.fromCenter(center: plan.book, width: 70, height: 70), book.title, onAct, hint: 'Pushes it through the returns slit'),
-        if (onBell case final ring?) _spot(Rect.fromCenter(center: plan.bell, width: 44, height: 44), 'Bell', ring, hint: 'Calls the next reader'),
+        if (onBell case final ring?) _spot(Rect.fromCenter(center: plan.bell, width: math.max(44, 46 / plan.u), height: math.max(44, 46 / plan.u)), 'Bell', ring, hint: 'Calls the next reader'),
         if (onGap case final open?)
           for (final s in shelf.slots)
             if (s.loan case final loan?) _spot(s.box, '${s.book.title}, ${s.late ? '${Fmt.plural(s.days, 'day')} late' : 'out'}', () => open(loan)),

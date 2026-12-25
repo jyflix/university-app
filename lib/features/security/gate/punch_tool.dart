@@ -5,7 +5,7 @@ import '../../../core/core.dart';
 /// A pass on the desk with the ticket punch below it. Push the punch up into
 /// the paper and it bites. A tap does the same in one go.
 class PunchDesk extends StatefulWidget {
-  const PunchDesk({super.key, required this.pass, required this.hole, required this.onBite, required this.hint, this.idle = false, this.locked = false, this.onLocked, this.label = 'Punch the pass'});
+  const PunchDesk({super.key, required this.pass, required this.hole, required this.onBite, required this.hint, this.idle = false, this.locked = false, this.small = false, this.onLocked, this.label = 'Punch the pass'});
 
   /// The slip, and where its next hole goes, counted from its lower left
   /// corner. Null once there is nothing left to punch.
@@ -21,6 +21,9 @@ class PunchDesk extends StatefulWidget {
 
   /// The jaws do not close on a pass that is not good.
   final bool locked;
+
+  /// Three quarters of the size, for short screens.
+  final bool small;
   final VoidCallback? onLocked;
   final String label;
 
@@ -35,6 +38,7 @@ class PunchDeskState extends State<PunchDesk> with TickerProviderStateMixin {
   late final _squeeze = AnimationController(vsync: this, duration: const Duration(milliseconds: 110), reverseDuration: const Duration(milliseconds: 260));
   bool _busy = false;
   double _way = 80;
+  double get _k => widget.small ? .76 : 1;
 
   @override
   void dispose() {
@@ -81,10 +85,11 @@ class PunchDeskState extends State<PunchDesk> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) => _Desk(
         slip: widget.pass,
+        scale: _k,
         tool: (slip) {
           final hole = widget.hole?.call(slip);
           if (hole == null) return null;
-          _way = hole.dy + _rise;
+          _way = hole.dy + _rise * _k;
           return AnimatedBuilder(
             animation: Listenable.merge([_push, _squeeze]),
             builder: (context, _) => Transform.translate(
@@ -106,7 +111,7 @@ class PunchDeskState extends State<PunchDesk> with TickerProviderStateMixin {
                       _rest();
                     }
                   },
-                  child: CustomPaint(size: _toolSize, painter: _ToolPainter(_squeeze.value, context.hues.bloom, locked: widget.locked)),
+                  child: CustomPaint(size: _toolSize * _k, painter: _ToolPainter(_squeeze.value, context.hues.bloom, scale: _k, locked: widget.locked)),
                 ),
               ),
             ),
@@ -122,43 +127,39 @@ const _toolSize = Size(92, 124);
 /// From the lower edge of the slip to the middle of the jaws at rest.
 const _rise = 30.0;
 
-class _Desk extends StatefulWidget {
-  const _Desk({required this.slip, required this.tool, required this.hole, required this.hint});
+class _Desk extends StatelessWidget {
+  const _Desk({required this.slip, required this.tool, required this.hole, required this.hint, required this.scale});
   final Widget slip;
   final Widget? Function(Size slip) tool;
   final Offset Function(Size slip)? hole;
   final String hint;
+  final double scale;
 
-  @override
-  State<_Desk> createState() => _DeskState();
-}
-
-class _DeskState extends State<_Desk> {
-  static const _room = 122.0;
+  double get _room => 122 * scale;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final at = widget.hole?.call(Size(box.maxWidth, 0));
+        final at = hole?.call(Size(box.maxWidth, 0));
         final wide = MediaQuery.textScalerOf(context).scale(10) / 10;
         // The words go to whichever side of the tool has more room.
         final right = at == null || at.dx < box.maxWidth / 2 - 10;
         return Stack(clipBehavior: Clip.none, children: [
           Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            widget.slip,
+            slip,
             Resize(child: SizedBox(height: at == null ? 0 : _room)),
           ]),
           if (at != null) ...[
             Positioned(
-              left: right ? at.dx + 48 : 0,
-              right: right ? 0 : box.maxWidth - at.dx + 48,
+              left: right ? at.dx + 48 * scale : 0,
+              right: right ? 0 : box.maxWidth - at.dx + 48 * scale,
               bottom: 0,
               height: _room,
               child: Align(
                 alignment: const Alignment(-1, .1),
-                child: Swap(child: Text(widget.hint, key: ValueKey(widget.hint), maxLines: wide > 1.2 ? 4 : 3, overflow: TextOverflow.ellipsis, style: T.body.size(16).tint(context.hues.inkSoft))),
+                child: Swap(child: Text(hint, key: ValueKey(hint), maxLines: wide > 1.2 ? 4 : 3, overflow: TextOverflow.ellipsis, style: T.body.size(16).tint(context.hues.inkSoft))),
               ),
             ),
-            Positioned(left: at.dx - _toolSize.width / 2, bottom: _room - _rise - _toolSize.height + _ToolPainter.jaw, child: widget.tool(Size(box.maxWidth, 0))!),
+            Positioned(left: at.dx - _toolSize.width * scale / 2, bottom: _room - (_rise + _toolSize.height - _ToolPainter.jaw) * scale, child: tool(Size(box.maxWidth, 0))!),
           ],
         ]);
       });
@@ -166,16 +167,19 @@ class _DeskState extends State<_Desk> {
 
 /// A conductor's ticket punch, jaws up, seen from the front.
 class _ToolPainter extends CustomPainter {
-  _ToolPainter(this.squeeze, this.grip, {required this.locked});
+  _ToolPainter(this.squeeze, this.grip, {required this.scale, required this.locked});
   final double squeeze;
   final Color grip;
+  final double scale;
   final bool locked;
 
   /// The middle of the jaws, from the top of the box.
   static const jaw = 19.0;
 
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(Canvas canvas, Size box) {
+    canvas.scale(scale);
+    const size = _toolSize;
     const steel = Color(0xFFC9D0DA), light = Color(0xFFF1F4F8), dark = Color(0xFF8A95A5), deep = Color(0xFF566070);
     final p = Paint();
     final x = size.width / 2;
@@ -228,5 +232,5 @@ class _ToolPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ToolPainter old) => old.squeeze != squeeze || old.grip != grip || old.locked != locked;
+  bool shouldRepaint(_ToolPainter old) => old.squeeze != squeeze || old.grip != grip || old.scale != scale || old.locked != locked;
 }

@@ -61,13 +61,13 @@ RoomLook lookAtRoom(BuildContext context, DateTime now) {
 /// The student's repair that is still open.
 Job? openRepair(JobStore jobs, Person me) => jobs.raisedBy(me.id).where((j) => j.open).lastOrNull;
 
-int _days(DateTime to, DateTime now) => dateOnly(to).difference(dateOnly(now)).inHours ~/ 23;
+int _days(DateTime to, DateTime now) => (dateOnly(to).difference(dateOnly(now)).inHours / 24).round();
 
 String _dueTag(Invoice bill, DateTime now) => switch (_days(bill.due, now)) {
       < 0 => 'Overdue',
-      0 => 'Today',
+      0 => 'Due today',
       1 => 'Tomorrow',
-      final d => '$d days',
+      final d => '$d days left',
     };
 
 /// The one thing that matters most right now. The line has to fit on one row

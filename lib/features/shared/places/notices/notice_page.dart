@@ -54,6 +54,10 @@ class _NoticePageState extends State<NoticePage> {
     board.removeNotice(n.id);
   }
 
+  /// The next one takes the place of this one, so that the way back stays
+  /// short.
+  void _next(Notice n) => Navigator.of(context).pushReplacement(MaterialPageRoute<void>(settings: RouteSettings(name: '${AppLink(LinkKind.notice, n.id)}'), builder: (_) => NoticePage(n.id)));
+
   @override
   Widget build(BuildContext context) {
     final board = context.watch<BoardStore>();
@@ -61,10 +65,12 @@ class _NoticePageState extends State<NoticePage> {
     if (n == null) return const GonePage(title: 'Taken down', line: 'This notice is no longer on the board.', action: 'See the board', link: AppLink(LinkKind.notice));
     final h = context.hues;
     final now = context.watchNow();
-    final by = context.campus.people.byId(n.byId);
+    final people = context.campus.people;
+    final by = people.byId(n.byId);
     final me = context.me;
     final admin = me.role == Role.admin;
     final readers = n.readBy.where((id) => id != n.byId).length;
+    final unread = [for (final x in board.noticesFor(me.role)) if (x.id != n.id && !x.readBy.contains(me.id)) x];
     return CampusPage(
       title: switch (n.kind) {
         NoticeKind.general => 'Notice',
@@ -117,6 +123,18 @@ class _NoticePageState extends State<NoticePage> {
         if (admin || me.id == n.byId) ...[
           const SizedBox(height: 16),
           Text(readers == 0 ? 'Nobody else has opened it yet.' : 'Opened by ${Fmt.plural(readers, 'other person', 'other people')} so far.', style: T.body.tint(h.inkSoft)),
+        ],
+        if (unread.isNotEmpty) ...[
+          const SectionHead('Not read yet'),
+          for (final (i, x) in unread.take(3).indexed)
+            CampusRow(
+              leading: SizedBox(width: 34, child: Center(child: NoticePin(people.byId(x.byId).role, size: 30))),
+              title: x.title,
+              sub: '${people.byId(x.byId).first}, ${Fmt.ago(x.at, now)}',
+              trailing: Icon(Icons.chevron_right_rounded, color: h.inkFaint),
+              onTap: () => _next(x),
+              rule: i < unread.length - 1 && i < 2,
+            ),
         ],
       ],
     );

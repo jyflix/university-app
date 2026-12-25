@@ -292,7 +292,8 @@ class _PlantBrush {
 const potWide = 46.0, potTall = 34.0;
 
 /// A clay pot whose soil is at the origin. The rim is glazed in the colour the
-/// plant will flower in. [name] is laid out by the caller, who keeps it.
+/// plant will flower in. [name] is laid out by the caller, who keeps it. It
+/// stays large enough to read when the pot is small.
 void paintPot(Canvas canvas, PlantLook look, {double unit = 1, TextPainter? name, bool picked = false, required Color Function(Color) light}) {
   final fill = Paint();
   const clay = Color(0xFFD77B4B), deep = Color(0xFFB4582F);
@@ -322,8 +323,9 @@ void paintPot(Canvas canvas, PlantLook look, {double unit = 1, TextPainter? name
     ..drawRRect(RRect.fromLTRBAndCorners(7, 0, 22, 8.5, topRight: const Radius.circular(3), bottomRight: const Radius.circular(3)), fill..color = light(Color.lerp(glaze, const Color(0xFF2A1038), .2)!))
     ..drawRRect(RRect.fromLTRBR(-18, 1.8, -6, 3.6, const Radius.circular(1)), fill..color = light(const Color(0xFFFFF4E2)).withValues(alpha: .6));
   if (name != null) {
-    final fit = math.min(1.0, 37 / name.width);
-    final w = name.width * fit + 5, h = 13.5;
+    final grow = math.max(1.0, .92 / unit);
+    final fit = math.min(grow, (grow > 1 ? 47 : 37) / name.width);
+    final w = name.width * fit + 5, h = 13.5 * math.max(1, fit);
     final label = RRect.fromRectAndRadius(Rect.fromCenter(center: const Offset(0, 19.5), width: w, height: h), const Radius.circular(2));
     canvas
       ..drawRRect(label.shift(const Offset(.6, 1)), fill..color = const Color(0x332A1038))

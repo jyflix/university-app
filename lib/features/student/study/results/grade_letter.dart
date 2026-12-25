@@ -3,16 +3,22 @@ import '../../../../core/core.dart';
 /// The statement of grades. When [fresh], it prints itself line by line, rolls
 /// up the average and throws petals once.
 class GradeLetter extends StatefulWidget {
-  const GradeLetter(this.term, {super.key, required this.fresh});
+  const GradeLetter(this.term, {super.key, required this.fresh, this.waits = false, this.onRead});
   final Term term;
   final bool fresh;
+
+  /// Nothing is printed yet, because the letter is still in its envelope.
+  final bool waits;
+
+  /// Called once the average stands there.
+  final VoidCallback? onRead;
 
   @override
   State<GradeLetter> createState() => _GradeLetterState();
 }
 
 class _GradeLetterState extends State<GradeLetter> with SingleTickerProviderStateMixin {
-  late final _print = AnimationController(vsync: this, duration: Duration(milliseconds: 500 + widget.term.grades.length * 330))..addListener(_line);
+  late final _print = AnimationController(vsync: this, duration: Duration(milliseconds: 200 + widget.term.grades.length * 330))..addListener(_line);
   final _figure = GlobalKey();
   int _printed = 0;
   bool _summed = false;
@@ -23,14 +29,25 @@ class _GradeLetterState extends State<GradeLetter> with SingleTickerProviderStat
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_begun) return;
+    _begin();
+  }
+
+  @override
+  void didUpdateWidget(GradeLetter old) {
+    super.didUpdateWidget(old);
+    _begin();
+  }
+
+  void _begin() {
+    if (_begun || widget.waits) return;
     _begun = true;
     if (!widget.fresh || context.calm) {
       _print.value = 1;
       _summed = true;
+      afterFrame(this, () => widget.onRead?.call());
       return;
     }
-    _print.forward().whenComplete(_sum);
+    _print.forward().orCancel.then((_) => _sum(), onError: (_) {});
   }
 
   /// One tick per printed line.
@@ -46,6 +63,7 @@ class _GradeLetterState extends State<GradeLetter> with SingleTickerProviderStat
     setState(() => _summed = true);
     await Future<void>.delayed(const Duration(milliseconds: 760));
     if (!mounted || _figure.currentContext == null) return;
+    widget.onRead?.call();
     Buzz.thud(context);
     PetalBurst.fire(_figure.currentContext!, Flowers.gulmohar, count: 34);
   }
@@ -63,7 +81,11 @@ class _GradeLetterState extends State<GradeLetter> with SingleTickerProviderStat
       paper: Paper.white,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SlipHead(title: 'Statement of grades', number: context.me.cardNo, issuer: '${University.name}, ${context.me.name}'),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Blossom(Flowers.gulmohar, size: 38),
+          const SizedBox(width: 11),
+          Expanded(child: SlipHead(title: 'Statement of grades', number: context.me.cardNo, issuer: '${University.name}, ${context.me.name}')),
+        ]),
         const SizedBox(height: 12),
         AnimatedBuilder(
           animation: _print,
@@ -121,7 +143,8 @@ class _GradeLine extends StatelessWidget {
                 ]),
               ),
               const SizedBox(width: 12),
-              SizedBox(width: 44, child: Text(g.letter, textAlign: TextAlign.right, style: T.figure.size(27).tint(Hues.slipInk))),
+              // Not in the narrow figures, where an O is a zero.
+              SizedBox(width: 48, child: Text(g.letter, textAlign: TextAlign.right, style: T.title.size(24).tint(Hues.slipInk))),
             ]),
           ),
         ]),

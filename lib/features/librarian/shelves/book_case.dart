@@ -95,7 +95,8 @@ class _ArrivingState extends State<_Arriving> with SingleTickerProviderStateMixi
   @override
   void initState() {
     super.initState();
-    _wait = Timer(const Duration(milliseconds: 380), () async {
+    // The page it was written on has to be gone first.
+    _wait = Timer(const Duration(milliseconds: 480), () async {
       if (!mounted) return;
       if (context.calm) {
         _c.value = 1;

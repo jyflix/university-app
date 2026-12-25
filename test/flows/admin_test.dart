@@ -10,6 +10,8 @@ import 'package:campus/features/admin/people/people_page.dart';
 import 'package:campus/features/admin/people/person_page.dart';
 import 'package:campus/features/admin/people/pond.dart';
 import 'package:campus/features/admin/pulse/clock/caught_slip.dart';
+import 'package:campus/features/admin/pulse/part_page.dart';
+import 'package:campus/features/admin/pulse/parts.dart';
 import 'package:campus/features/admin/pulse/pulse_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,7 +31,7 @@ void main() {
   }
 
   Future<void> tap(WidgetTester tester, Finder what) async {
-    await tester.ensureVisible(what);
+    await Scrollable.ensureVisible(what.evaluate().first, alignment: .5);
     await settle(tester, const Duration(milliseconds: 400));
     await tester.tap(what);
     await settle(tester, const Duration(seconds: 1));
@@ -57,6 +59,44 @@ void main() {
       await settle(tester, const Duration(seconds: 2));
       expect(find.byType(LeaveDeskPage).evaluate().length + find.byType(SealPage).evaluate().length, 1);
     });
+  });
+
+  testWidgets('a slip that is looked at but not decided goes back between its teeth', (tester) async {
+    final c = await open(tester, const PulsePage());
+    final slip = find.byType(CaughtSlip).first, home = tester.getCenter(slip), key = tester.widget(slip).key;
+    final finger = await tester.startGesture(home);
+    for (var i = 0; i < 24; i++) {
+      await finger.moveBy(const Offset(-6, -9));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await finger.up();
+    await settle(tester, const Duration(seconds: 2));
+    expect(find.byType(CaughtSlip).hitTestable(), findsNothing);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Back')).hitTestable().first);
+    await settle(tester, const Duration(seconds: 3));
+    expect((tester.getCenter(find.byKey(key!)) - home).distance, lessThan(3));
+    expect(c.leave.pending.length + c.papers.pending.length, 4);
+  });
+
+  testWidgets('more slips than the works hold wait on the desk', (tester) async {
+    await open(tester, const PulsePage(), set: (c) {
+      for (var i = 0; i < 4; i++) {
+        c.papers.ask('s-${30 + i}', PaperKind.bonafide, 'For the bank');
+      }
+    });
+    expect(find.text('8 slips in the works'), findsWidgets);
+    expect(find.byType(CaughtSlip), findsNWidgets(5));
+    expect(find.textContaining('3 more lie on your desk.'), findsWidgets);
+  });
+
+  testWidgets('the hostel wheel says what the warden sees', (tester) async {
+    final c = await open(tester, const PartPage(Part.hostel));
+    final inside = c.hostel.countOf(Presence.room), about = c.hostel.countOf(Presence.campus);
+    final late = c.hostel.countOf(Presence.late), out = c.hostel.countOf(Presence.out) + late;
+    expect(inside + about + out, c.hostel.residents.length);
+    expect(find.text('$inside of ${c.hostel.residents.length} at ${University.hostel} are in'), findsWidgets);
+    expect(find.text('$about elsewhere on campus, $out out on a pass, $late of them late.'), findsWidgets);
+    expect(find.text('Out on a pass, $out'), findsOneWidget);
   });
 
   testWidgets('a quick flick that starts on a slip scrolls the page', (tester) async {
@@ -221,6 +261,20 @@ void main() {
       await tester.tap(find.text('Harpreet Singh'));
       await settle(tester, const Duration(seconds: 1));
       expect(find.byType(PersonPage), findsOneWidget);
+    });
+
+    testWidgets('a page says what somebody did lately, but never that they saw the doctor', (tester) async {
+      final opened = <AppLink>[];
+      final c = await open(tester, const PersonPage(Cast.student), size: const Size(390, 2600), onLink: (_, link) => opened.add(link));
+      expect(c.health.visits.where((v) => v.personId == Cast.student), isNotEmpty);
+      await tester.tap(find.textContaining('Outpass to').first);
+      expect(opened.single.kind, LinkKind.outpass);
+      expect(find.text('Bonafide certificate'), findsOneWidget);
+      expect(find.text('Fan makes a grinding noise'), findsOneWidget);
+      expect(find.textContaining('are private. You cannot see them here.'), findsOneWidget);
+      for (final v in c.health.visits.where((v) => v.personId == Cast.student)) {
+        expect(find.textContaining(v.reason), findsNothing);
+      }
     });
 
     testWidgets('access is paused and given back', (tester) async {

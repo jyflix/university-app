@@ -11,7 +11,7 @@ class BusSides {
     _number = _word(bus, 12, const Color(0xFFFFF4E2), 760);
     _plate = _word(bus, 9, Hues.slipInk, 760);
     _board = _word(route, 9, const Color(0xFFFFC94D), 720);
-    _horn = _word('Horn please', 7.4, const Color(0xFF1D5B8F), 720);
+    _horn = _word('Horn please', 6.8, const Color(0xFF1D5B8F), 720);
   }
   final String bus;
   final String route;
@@ -66,7 +66,6 @@ class BusSides {
     final p = Paint();
     canvas.save();
     if (mirrored) canvas.transform((Matrix4.identity()..translateByDouble(busLength, 0, 0, 1)..scaleByDouble(-1, 1, 1, 1)).storage);
-    _rack(canvas, tone);
     canvas
       ..drawPath(_flank, p..color = _yellow(tone))
       ..save()
@@ -106,22 +105,6 @@ class BusSides {
     double u(double x) => mirrored ? busLength - x : x;
     _centred(canvas, _campus, Offset(u(112), 60));
     _centred(canvas, _number, Offset(u(112), 78.5));
-  }
-
-  /// Luggage on the roof, behind a rail.
-  static void _rack(Canvas canvas, SkyTone tone) {
-    final p = Paint();
-    final rail = Paint()
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round
-      ..color = _dark(tone);
-    canvas
-      ..drawRRect(RRect.fromLTRBR(62, -9, 98, 0, const Radius.circular(4)), p..color = tone.on(const Color(0xFF2B7A63)))
-      ..drawRRect(RRect.fromLTRBR(104, -7, 124, 0, const Radius.circular(2.4)), p..color = tone.on(const Color(0xFFC2542D)))
-      ..drawLine(const Offset(48, -5), const Offset(158, -5), rail);
-    for (var x = 48.0; x <= 158; x += 27.5) {
-      canvas.drawLine(Offset(x, -5), Offset(x, 0), rail);
-    }
   }
 
   static void _aidBox(Canvas canvas, SkyTone tone, double open) {
@@ -258,27 +241,20 @@ class BusSides {
       ..drawRRect(pane.inflate(1.6), p..color = _cream(tone))
       ..drawRRect(pane, p..color = _glass(tone))
       ..drawRect(const Rect.fromLTRB(43.3, 13, 44.7, 40), p..color = _cream(tone));
-    _centred(canvas, _horn, const Offset(37, 60));
-    // The ladder to the roof.
-    final rail = Paint()
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.round
-      ..color = _dark(tone);
-    for (final x in const [8.0, 15.0]) {
-      canvas.drawLine(Offset(x, -5), Offset(x, 76), rail);
-    }
-    for (var y = 6.0; y < 76; y += 11) {
-      canvas.drawLine(Offset(8, y), Offset(15, y), rail);
-    }
+    _centred(canvas, _horn, const Offset(36, 60));
     for (final x in const [5.0, 83.0]) {
       canvas
         ..drawRRect(RRect.fromLTRBR(x - 3, 68, x + 3, 78, const Radius.circular(2)), p..color = braking ? const Color(0xFFFF4634) : tone.on(const Color(0xFFB3261C)))
         ..drawRRect(RRect.fromLTRBR(x - 3, 45, x + 3, 52, const Radius.circular(2)), p..color = tone.on(const Color(0xFFD9822B)));
     }
     // The extinguisher in its bracket.
+    final rail = Paint()
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..color = _dark(tone);
     canvas
       ..save()
-      ..translate(65, 43)
+      ..translate(69, 43)
       ..rotate(math.sin(swing * 10) * .16)
       ..drawRRect(RRect.fromLTRBAndCorners(-6, 5, 6, 31, topLeft: const Radius.circular(6), topRight: const Radius.circular(6), bottomLeft: const Radius.circular(2), bottomRight: const Radius.circular(2)), p..color = tone.on(const Color(0xFFD8301F), .7))
       ..drawRect(const Rect.fromLTRB(-6, 14, 6, 21), p..color = _cream(tone))

@@ -13,10 +13,22 @@ class ResidentsPage extends StatefulWidget {
 }
 
 class _ResidentsPageState extends State<ResidentsPage> {
-  String _query = '';
+  final _search = TextEditingController();
+  String get _query => _search.text;
 
   /// 0 is the whole house.
   int _floor = 0;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _everyone() => setState(() {
+        _search.clear();
+        _floor = 0;
+      });
 
   bool _fits(Person p, String? guardian) {
     if (_floor > 0 && !p.room!.startsWith('$_floor')) return false;
@@ -40,7 +52,7 @@ class _ResidentsPageState extends State<ResidentsPage> {
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: Gap.page),
           sliver: SliverList.list(children: [
-            SearchField(hint: 'Name, room or phone', onChanged: (q) => setState(() => _query = q)),
+            SearchField(hint: 'Name, room or phone', controller: _search, onChanged: (_) => setState(() {})),
             const SizedBox(height: 14),
             ChoiceWrap(
               scroll: true,
@@ -48,7 +60,7 @@ class _ResidentsPageState extends State<ResidentsPage> {
               isOn: (f) => f == _floor,
               onTap: (f) => setState(() => _floor = f),
             ),
-            if (floors.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyState(title: 'Nobody by that name', line: 'Try a room number, like 304, or fewer letters.', action: 'Show everyone', onAction: () => setState(() => _floor = 0))),
+            if (floors.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyState(title: 'Nobody by that name', line: 'Try a room number, like 304, or fewer letters.', action: 'Show everyone', onAction: _everyone)),
           ]),
         ),
         for (final MapEntry(key: floor, value: people) in floors.entries)

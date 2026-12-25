@@ -125,14 +125,16 @@ class _BadgeState extends State<_Badge> with SingleTickerProviderStateMixin {
                       padding: const EdgeInsets.fromLTRB(6, 13, 6, 4),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: SizedBox(
-                          width: 82,
-                          child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            FaceAvatar(v.face, size: face, seed: seed),
-                            const SizedBox(height: 4),
-                            Text(v.short, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.size(14).tint(Hues.slipInk)),
-                            Text(Fmt.time(v.expectedAt), maxLines: 1, style: T.figureSmall.size(14).tint(late ? Hues.stampRed : Hues.slipInkSoft)),
-                          ]),
+                        child: ExcludeSemantics(
+                          child: SizedBox(
+                            width: 82,
+                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              FaceAvatar(v.face, size: face, seed: seed),
+                              const SizedBox(height: 4),
+                              Text(v.short, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.size(14).tint(Hues.slipInk)),
+                              Text(Fmt.time(v.expectedAt), maxLines: 1, style: T.figureSmall.size(14).tint(late ? Hues.stampRed : Hues.slipInkSoft)),
+                            ]),
+                          ),
                         ),
                       ),
                     ),

@@ -78,8 +78,9 @@ class BusArt {
     ..lineTo(229, 49)
     ..close();
 
-  /// Paints with the back of the bus at the origin and the roof at y 0.
-  void paint(Canvas canvas, SkyTone tone, BusState s, {Face? driver, List<Face> riders = const [], double time = 0}) {
+  /// Paints with the back of the bus at the origin and the roof at y 0. A
+  /// null among the [riders] is an empty seat.
+  void paint(Canvas canvas, SkyTone tone, BusState s, {Face? driver, List<Face?> riders = const [], double time = 0}) {
     final p = Paint();
     final yellow = tone.on(busYellow, .55);
     final cream = tone.on(const Color(0xFFFFF4E2), .55);
@@ -100,16 +101,20 @@ class BusArt {
       ..drawRect(const Rect.fromLTRB(0, 54, 252, 66), p..color = cream)
       ..drawRect(const Rect.fromLTRB(0, 71, 252, 90), p..color = Color.lerp(yellow, const Color(0xFF16143A), .24)!)
       ..restore();
-    // The rack on the roof, with a spare wheel under a sheet.
+    // The rack on the roof, and what is tied to it.
     final rail = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.6
       ..strokeCap = StrokeCap.round
       ..color = dark;
-    canvas
-      ..drawPath(Path()..moveTo(34, 0)..lineTo(34, -7)..lineTo(136, -7)..lineTo(136, 0)..moveTo(68, -7)..lineTo(68, 0)..moveTo(102, -7)..lineTo(102, 0), rail)
-      ..drawRRect(RRect.fromLTRBAndCorners(44, -11, 78, -1, topLeft: const Radius.circular(6), topRight: const Radius.circular(6)), p..color = tone.on(const Color(0xFF2F7D6B)))
-      ..drawRRect(RRect.fromLTRBR(84, -9, 104, -1, const Radius.circular(2)), p..color = tone.on(const Color(0xFFB8552F)));
+    for (final (left, right, tall, color) in const [(58.0, 92.0, 14.0, Color(0xFF2B7A63)), (98.0, 120.0, 10.0, Color(0xFFC2542D)), (128.0, 150.0, 12.0, Color(0xFF7A5FB8))]) {
+      final cloth = tone.on(color), strap = Color.lerp(cloth, Colors.white, .34)!;
+      canvas.drawRRect(RRect.fromLTRBAndCorners(left, -tall, right, 0, topLeft: const Radius.circular(3), topRight: const Radius.circular(3)), p..color = cloth);
+      for (final x in [left + (right - left) * .28, left + (right - left) * .72]) {
+        canvas.drawRect(Rect.fromLTRB(x - .8, -tall, x + .8, 0), p..color = strap);
+      }
+    }
+    canvas.drawPath(Path()..moveTo(48, 0)..lineTo(48, -6)..lineTo(160, -6)..lineTo(160, 0)..moveTo(85.3, -6)..lineTo(85.3, 0)..moveTo(122.6, -6)..lineTo(122.6, 0), rail);
 
     _windows(canvas, tone, glass, cream, riders, time);
     _cab(canvas, tone, glass, cream, dark, driver, time);
@@ -159,7 +164,7 @@ class BusArt {
     }
   }
 
-  void _windows(Canvas canvas, SkyTone tone, Color glass, Color cream, List<Face> riders, double time) {
+  void _windows(Canvas canvas, SkyTone tone, Color glass, Color cream, List<Face?> riders, double time) {
     final p = Paint();
     const left = 10.0, wide = 36.6;
     for (var i = 0; i < 5; i++) {
@@ -175,14 +180,15 @@ class BusArt {
         canvas.drawRRect(RRect.fromLTRBR(x - 7.4, 34, x + 7.4, 60, const Radius.circular(4)), p..color = tone.on(const Color(0xFF3E7FA6)).withValues(alpha: .55));
         // The seats at the front fill first, so faces are near the driver.
         final who = (4 - i) * 2 + (1 - k);
-        if (who >= riders.length) continue;
+        final face = riders.elementAtOrNull(who);
+        if (face == null) continue;
         canvas
           ..save()
           ..translate(x, 52 + math.sin(time * 2.1 + who * 1.7) * .35)
           ..scale(.36)
           ..translate(-50, -100);
         final blink = (time + who * .83) % 4.1;
-        paintFace(canvas, riders[who], fine: false, lids: blink < .15 ? 1 : 0);
+        paintFace(canvas, face, fine: false, lids: blink < .15 ? 1 : 0);
         canvas.restore();
       }
       // Two bars, and a streak of sky on the glass.

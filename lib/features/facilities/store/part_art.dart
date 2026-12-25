@@ -23,6 +23,40 @@ enum PartLook {
   static PartLook of(String part) => values.firstWhere((v) => part.toLowerCase().contains(v._word));
 }
 
+/// One part on the pale paper that lines the drawers, for the start of a row.
+class PartPicture extends StatelessWidget {
+  const PartPicture(this.part, {super.key, this.size = 48});
+  final String part;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _PicturePainter(PartLook.of(part), IndoorLight.of(context)));
+}
+
+class _PicturePainter extends CustomPainter {
+  _PicturePainter(this.look, this.light);
+  final PartLook look;
+  final IndoorLight light;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tube = look == PartLook.tube, all = Offset.zero & size;
+    canvas
+      ..save()
+      ..clipRRect(RRect.fromRectAndRadius(all, const Radius.circular(9)))
+      ..drawRect(all, Paint()..color = light.on(drawerPaper));
+    // A tube only fits across the corner, and not all of it.
+    paintPart(canvas, look, all.center, light, scale: size.width / 48 * (tube ? 60 : 36) / look.size.longestSide, turn: tube ? -.78 : 0);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PicturePainter old) => old.look != look || old.light != light;
+}
+
+/// What the drawers are lined with.
+const drawerPaper = Color(0xFFF3DDB4);
+
 /// Paints one part around [c], [scale] times its natural size.
 void paintPart(Canvas canvas, PartLook look, Offset c, IndoorLight light, {double scale = 1, double turn = 0}) {
   final p = Paint();

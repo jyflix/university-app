@@ -1,4 +1,6 @@
 import '../../../core/core.dart';
+import '../../shared/requests/visitors/guests.dart';
+import '../../shared/requests/visitors/visitor_form.dart';
 import '../kite/kite_scene.dart';
 import '../kite/ward_day.dart';
 import 'day_line.dart';
@@ -16,6 +18,9 @@ class IraPage extends StatefulWidget {
 
 class _IraPageState extends State<IraPage> {
   final _string = KiteString();
+
+  /// More sky than most pages give their picture, for the tail to fly in.
+  static const _height = 470.0, _share = .575, _sky = 196.0;
 
   void _tug() {
     final campus = context.campus;
@@ -36,13 +41,16 @@ class _IraPageState extends State<IraPage> {
     final title = SceneTitle(day.line, above: '${Fmt.greeting(hour)}, ${context.me.first}', below: day.below, ink: ink, size: MediaQuery.sizeOf(context).height < 740 ? 28 : 34);
     return SceneHome(
       title: day.ward.first,
-      height: 470,
+      height: _height,
+      share: _share,
+      picture: _sky,
       ink: ink,
       edge: SceneEdge.flat,
-      scene: KiteScene(height: SceneHome.heightOf(context, height: 470, headline: title), day: day, hour: hour, string: _string, headline: title, hint: tug.ready, onTug: _tug),
+      scene: KiteScene(height: SceneHome.heightOf(context, height: _height, share: _share, picture: _sky, headline: title), day: day, hour: hour, string: _string, headline: title, hint: tug.ready, onTug: _tug),
       headline: title,
       children: [
         const _ToSign(),
+        const _Visit(),
         _TugLine(day: day, tug: tug, onTug: _tug),
         SectionHead('${day.ward.first}’s day', top: 22),
         DayLine(day.marks),
@@ -52,7 +60,7 @@ class _IraPageState extends State<IraPage> {
         const SectionHead('Write to'),
         const PeopleToAsk(),
         const SizedBox(height: 18),
-        CampusButton('I am coming to visit', tone: Tone.quiet, icon: Icons.directions_car_filled_rounded, onTap: () => context.openLink(const AppLink(LinkKind.visitor))),
+        Builder(builder: (button) => CampusButton('Visit ${day.ward.first}', tone: Tone.quiet, icon: Icons.directions_car_filled_rounded, onTap: () => button.pushPaper(const VisitorForm(), paper: Paper.lilac))),
       ],
     );
   }
@@ -72,6 +80,37 @@ class _ToSign extends StatelessWidget {
       SectionHead(mine ? 'Needs your signature' : 'Outpass', top: 22, action: 'All passes', onAction: () => context.openLink(const AppLink(LinkKind.outpass))),
       Press(onTap: open, give: .98, child: SlipHero(id: '${LinkKind.outpass}-${pass.id}', child: OutpassSlip(pass, compact: true))),
       if (mine) ...[const SizedBox(height: 12), CampusButton('Read and sign', icon: Icons.draw_rounded, onTap: open)],
+    ]);
+  }
+}
+
+/// The pass for a visit that is booked, with the code to show at the gate.
+class _Visit extends StatelessWidget {
+  const _Visit();
+
+  @override
+  Widget build(BuildContext context) {
+    final now = context.watchNow();
+    final me = context.me;
+    final v = context.watch<GateStore>().visitors.where((v) => v.isOf(me) && (v.status == VisitorStatus.expected || v.status == VisitorStatus.inside)).firstOrNull;
+    if (v == null) return const SizedBox.shrink();
+    final link = AppLink(LinkKind.visitor, v.id);
+    final inside = v.status == VisitorStatus.inside;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SectionHead('Your visit', top: 22),
+      Press(
+        onTap: () => context.openLink(link),
+        give: .98,
+        child: SlipHero(
+          id: '${LinkKind.visitor}-${v.id}',
+          child: SlipNote(
+            paper: Paper.lilac,
+            icon: Icons.directions_car_filled_rounded,
+            title: inside ? 'You are on campus' : Fmt.dayTime(v.expectedAt, now),
+            line: inside ? 'Since ${Fmt.time(v.inAt!)}' : 'Show ${v.code} at ${University.mainGate}',
+          ),
+        ),
+      ),
     ]);
   }
 }
@@ -124,7 +163,7 @@ class _Standing extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHead('Attendance', action: 'All of it', onAction: () => context.openLink(const AppLink(LinkKind.register))),
       Text(
-        low == 0 ? '${Fmt.percent(store.overall(ward.id))} in all, and every course is over the $bar an exam asks for.' : '${Fmt.percent(store.overall(ward.id))} in all. ${low == 1 ? 'One course is' : '$low courses are'} under the $bar an exam asks for.',
+        '${Fmt.percent(store.overall(ward.id))} in all. An exam asks for $bar${low == 0 ? ', and every course has it' : ''}.',
         style: T.body.tint(context.hues.inkSoft),
       ),
       const SizedBox(height: 8),
@@ -174,7 +213,7 @@ class _ExamRow extends StatelessWidget {
           ]),
         ),
         title: context.campus.timetable.course(e.code).name,
-        sub: '${Fmt.weekday(e.start)} ${Fmt.time(e.start)}, ${e.hall}, seat ${e.seat}',
+        sub: '${Fmt.weekdayShort(e.start)} ${Fmt.time(e.start)}, ${e.hall.replaceAll(' ', '\u00A0')}, seat\u00A0${e.seat}',
         trailing: Text(Fmt.until(e.start, now), style: T.small.tint(context.hues.inkSoft)),
         rule: rule,
       );
@@ -196,7 +235,7 @@ class _Results extends StatelessWidget {
         CampusRow(
           leading: const _Envelope(),
           title: '${sealed.name} is out',
-          sub: '$name has not opened it yet. You will see it once they do.',
+          sub: '$name opens it first. Then you can.',
           rule: last != null,
           onTap: () => context.openLink(AppLink(LinkKind.result, sealed.id)),
         ),

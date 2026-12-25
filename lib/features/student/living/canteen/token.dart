@@ -39,7 +39,14 @@ class CounterToken extends StatelessWidget {
         stub: Row(children: [
           Text('${order.token}', style: T.figureLarge.size(34)),
           const SizedBox(width: 14),
-          Expanded(child: BarStrip('${order.id}-${order.token}', height: 30)),
+          // A cancelled one is no good at the counter, and the stamp goes here.
+          Expanded(
+            child: AnimatedOpacity(
+              opacity: order.status == OrderStatus.cancelled ? .14 : 1,
+              duration: context.motion(Moves.quick),
+              child: BarStrip('${order.id}-${order.token}', height: 30),
+            ),
+          ),
         ]),
       ),
     );

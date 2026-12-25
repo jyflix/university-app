@@ -99,7 +99,7 @@ List<Widget> _facts(BuildContext context, SosAlert a) {
     CampusRow(
       leading: SizedBox(width: 34, child: Icon(Icons.place_rounded, color: h.bloomText)),
       title: a.place,
-      sub: 'The place the phone gave, at ${Fmt.time(a.at)}',
+      sub: place == null && a.status != AlertStatus.resolved ? 'This is not on the plan. Call ${who.first} and ask for the way.' : 'The place the phone gave, at ${Fmt.time(a.at)}',
       onTap: place == null ? null : () => context.openLink(AppLink(LinkKind.map, place.id)),
       trailing: place == null ? null : Icon(Icons.chevron_right_rounded, color: h.inkFaint),
       pad: 11,

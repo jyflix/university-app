@@ -1,6 +1,7 @@
 import '../../../core/core.dart';
 import '../../shared/requests/repairs/job_form.dart';
 import '../repairs/give_page.dart';
+import '../repairs/job_card.dart';
 import '../rooms/residents_page.dart';
 import '../round/roll_call.dart';
 import '../word/word_form.dart';
@@ -121,7 +122,7 @@ class DeskPile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stamp = context.watch<OutpassStore>().withStatus(PassStatus.consented);
-    final give = [...context.watch<JobStore>().withStatus(JobStatus.raised)]..sort((a, b) => a.urgent == b.urgent ? 0 : (a.urgent ? -1 : 1));
+    final give = toGive(context.watch<JobStore>());
     Widget slip(String kind, String id, Widget child) => Press(key: ValueKey('$kind-$id'), onTap: () => context.openLink(AppLink(kind, id)), give: .98, child: SlipHero(id: '$kind-$id', child: child));
     if (stamp.isEmpty && give.isEmpty) return const SizedBox.shrink();
     return SlipPile(title: 'On your desk', slips: [

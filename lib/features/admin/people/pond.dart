@@ -23,8 +23,8 @@ class _PondState extends State<Pond> with SingleTickerProviderStateMixin {
   /// Where each flower floats, as a share of the width and height.
   static const _homes = {
     Role.student: Offset(.29, .37),
-    Role.teacher: Offset(.68, .13),
-    Role.guardian: Offset(.89, .1),
+    Role.teacher: Offset(.667, .13),
+    Role.guardian: Offset(.875, .1),
     Role.security: Offset(.88, .29),
     Role.transport: Offset(.66, .355),
     Role.warden: Offset(.87, .49),
@@ -164,10 +164,16 @@ class _Floating extends StatelessWidget {
           maxScaleFactor: 1.1,
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text.rich(
-              TextSpan(text: '${groupOf(role)} ', children: [TextSpan(text: '$count', style: T.label.tint(_Water.foam))]),
-              maxLines: 1,
-              style: T.small.weight(560).tint(_Water.foam),
+            child: DefaultTextStyle.merge(
+              // Keeps the fish off the letters.
+              style: TextStyle(shadows: [Shadow(color: water._deep, blurRadius: 5)]),
+              child: ExcludeSemantics(
+                child: Text.rich(
+                  TextSpan(text: '${groupOf(role)} ', children: [TextSpan(text: '$count', style: T.label.tint(_Water.foam))]),
+                  maxLines: 1,
+                  style: T.small.weight(560).tint(_Water.foam),
+                ),
+              ),
             ),
           ),
         ),
@@ -251,7 +257,7 @@ class _Water {
       ..save()
       ..translate(here.dx, here.dy)
       ..rotate(way.direction);
-    final p = Paint()..color = color.withValues(alpha: .5);
+    final p = Paint()..color = color.withValues(alpha: .4);
     canvas
       ..drawPath(
           Path()

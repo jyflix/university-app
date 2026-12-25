@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import '../../../core/core.dart';
 
@@ -26,13 +25,18 @@ class Country {
 
   static const _pace = 82.0, _field = 128.0;
 
+  /// Where the land ends, above the far edge of the [road].
+  static double horizonOf(Size size, double road) => road - size.height * .17;
+
   /// Paints everything behind the bus. [road] is the far edge of the road,
-  /// [s] how far the bus has come in pixels.
-  void paintBehind(Canvas canvas, Size size, SkyTone tone, {required double road, required double clear, required double s, required Land land, required double time, required double hour}) {
-    final horizon = road - size.height * .17;
+  /// [s] how far the bus has come in pixels, and [home] where the Bus Bay is
+  /// on that way, if it is known. The clock tower stands there and nowhere
+  /// else.
+  void paintBehind(Canvas canvas, Size size, SkyTone tone, {required double road, required double clear, required double s, required double? home, required Land land, required double time, required double hour}) {
+    final horizon = horizonOf(size, road);
     _paintHills(canvas, size, tone, horizon, s);
     _paintFields(canvas, size, tone, horizon, road, s * .24, land);
-    _paintMiddle(canvas, size, tone, road, clear, s * .5, land, time, hour);
+    _paintMiddle(canvas, size, tone, road, clear, s * .5, home == null ? null : (home * .5 / _pace).round() + 1, land, time, hour);
     _paintPoles(canvas, size, tone, road, math.min(size.height * .33, road - clear - 8), s * .8);
   }
 
@@ -112,18 +116,18 @@ class Country {
       ..drawPath(Path()..moveTo(at.dx - h * .42, at.dy)..lineTo(at.dx + h * .52, at.dy)..lineTo(at.dx + h * .34, at.dy + h * .2)..lineTo(at.dx - h * .28, at.dy + h * .2)..close(), p..color = tone.haze(const Color(0xFF8A5335), .1));
   }
 
-  void _paintMiddle(Canvas canvas, Size size, SkyTone tone, double road, double clear, double s, Land land, double time, double hour) {
+  void _paintMiddle(Canvas canvas, Size size, SkyTone tone, double road, double clear, double s, int? tower, Land land, double time, double hour) {
     final first = (s / _pace).floor() - 2, last = ((s + size.width) / _pace).ceil() + 1;
     _middle.removeWhere((i, _) => i < first - 1);
     // Nothing grows into the headline.
     final h = math.min(size.height * .27, (road - clear - 4) / 1.12);
     for (var i = first; i < last; i++) {
-      final here = _middle.putIfAbsent(i, () => land);
+      final here = i == tower ? Land.campus : _middle.putIfAbsent(i, () => land);
       final d = Dice(i * 31 + 7);
       final kind = d.next(4);
       final base = Offset(i * _pace - s + _pace / 2, road + 1);
       switch (here) {
-        case Land.campus when i % 5 == 1:
+        case Land.campus when i == tower:
           paintClockTower(canvas, base, math.min(h * 1.34, (road - clear - 4) / 1.1), tone, hour: hour, far: .06);
         case Land.campus when i.isOdd:
           paintGulmohar(canvas, base, h * (.8 + d.unit() * .2), tone, time: time, seed: i);
@@ -289,8 +293,9 @@ class Country {
     }
   }
 
-  /// The road itself. [near] is its edge on this side.
-  void paintRoad(Canvas canvas, Size size, SkyTone tone, {required double road, required double near, required double s, required bool paved}) {
+  /// The road, and the ground on this side of it from [near] on: grass, with
+  /// stretches [paved] for people to wait on. [v] is the speed.
+  void paintRoad(Canvas canvas, Size size, SkyTone tone, {required double road, required double near, required double s, required double v, required List<(double, double)> paved}) {
     final p = Paint();
     canvas
       ..drawRect(Rect.fromLTRB(0, road - 1, size.width, road + 5), p..color = tone.on(const Color(0xFFD9C3A0)))
@@ -301,13 +306,18 @@ class Country {
     for (var x = -(s % apart) - apart; x < size.width + apart; x += apart) {
       canvas.drawPath(Path()..moveTo(x + 2, y)..lineTo(x + 34, y)..lineTo(x + 32, y + 3.4)..lineTo(x, y + 3.4)..close(), p..color = tone.on(const Color(0xFFFFF4E2)));
     }
-    canvas
-      ..drawRect(Rect.fromLTRB(0, near, size.width, size.height), p..color = tone.on(paved ? const Color(0xFFDCC7A6) : const Color(0xFF6FA85C)))
-      ..drawRect(Rect.fromLTRB(0, near, size.width, near + 3.5), p..color = tone.on(const Color(0xFFFFF4E2)));
+    canvas.drawRect(Rect.fromLTRB(0, near, size.width, size.height), p..color = tone.on(const Color(0xFF6FA85C)));
+    for (final (from, to) in paved) {
+      if (to < -20 || from > size.width) continue;
+      final left = math.max(-20.0, from), right = math.min(size.width + 40, to);
+      canvas.drawPath(Path()..moveTo(left, near)..lineTo(right, near)..lineTo(right + 16, size.height)..lineTo(left - 16, size.height)..close(), p..color = tone.on(const Color(0xFFDCC7A6)));
+    }
+    canvas.drawRect(Rect.fromLTRB(0, near, size.width, near + 3.5), p..color = tone.on(const Color(0xFFFFF4E2)));
+    _paintGrass(canvas, size, tone, near, s, v, paved);
   }
 
-  /// Grass and stones on this side of the road, which rush past.
-  void paintNear(Canvas canvas, Size size, SkyTone tone, {required double near, required double s, required double v}) {
+  /// Tufts and stones that rush past.
+  void _paintGrass(Canvas canvas, Size size, SkyTone tone, double near, double s, double v, List<(double, double)> paved) {
     const apart = 41.0;
     final first = (s / apart).floor() - 1, last = ((s + size.width) / apart).ceil() + 1;
     final blade = Paint()
@@ -318,6 +328,7 @@ class Country {
       final d = Dice(i * 13 + 5);
       final x = i * apart - s + d.unit() * 30, y = near + 10 + d.unit() * 20;
       final long = v * .055;
+      if (paved.any((stretch) => x > stretch.$1 - 24 && x < stretch.$2 + 24)) continue;
       if (d.chance(.24)) {
         canvas.drawOval(Rect.fromLTWH(x, y - 4, 11 + long, 6), Paint()..color = tone.on(const Color(0xFFB9AC97)));
         continue;
@@ -328,25 +339,5 @@ class Country {
       }
       if (d.chance(.3)) canvas.drawCircle(Offset(x - long * .5, y - 13), 2.6, Paint()..color = tone.on(const Color(0xFFFFD23F)));
     }
-  }
-
-  /// A shower that passes. [amount] runs from 0 to 1.
-  static void paintRain(Canvas canvas, Size size, SkyTone tone, double time, double amount, double v) {
-    if (amount <= 0) return;
-    final lean = -6 - v * .07;
-    final p = Paint()
-      ..strokeWidth = 1.3
-      ..strokeCap = StrokeCap.round
-      ..color = Color.lerp(tone.low, Colors.white, .55)!.withValues(alpha: .62 * amount);
-    final points = <Offset>[];
-    for (var i = 0; i < 90; i++) {
-      final d = Dice(i * 7 + 1);
-      final fall = (d.unit() + time * (1.25 + d.unit() * .5)) % 1;
-      final x = d.unit() * (size.width + 80), y = fall * (size.height + 30) - 20;
-      points
-        ..add(Offset(x + lean * fall * 4, y))
-        ..add(Offset(x + lean * fall * 4 + lean, y + 14));
-    }
-    canvas.drawPoints(ui.PointMode.lines, points, p);
   }
 }

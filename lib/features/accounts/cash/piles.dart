@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../../../core/core.dart';
 import '../jar/jar_plan.dart';
+import '../jar/nudge.dart';
 import 'cash_count.dart';
 import 'note_art.dart';
 
@@ -16,7 +17,6 @@ class CashPiles extends StatefulWidget {
 
   /// Hangs on the wall behind the money.
   final Widget behind;
-
 
   /// Where the headline ends.
   final double clear;
@@ -139,6 +139,8 @@ class _CashPilesState extends State<CashPiles> with SingleTickerProviderStateMix
           Positioned.fill(child: CustomPaint(painter: _CounterPainter(table, light))),
           widget.behind,
           Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _PilesPainter(widget.count, _fall, table, light, _frame)))),
+          if (widget.count.total == 0 && !context.calm)
+            for (var i = 0; i < 2; i++) Positioned(left: table.slot * (i + .5) - 11, top: table.front - table.deep - 26, child: Nudge(way: const Offset(0, -1), color: light.cream)),
           for (final (i, v) in CashCount.values.indexed)
             Positioned(
               left: table.slot * i,
@@ -191,8 +193,9 @@ class _CounterPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint();
+    canvas.drawRect(Offset.zero & size, p..color = light.wall);
+    _shelf(canvas, size);
     canvas
-      ..drawRect(Offset.zero & size, p..color = light.wall)
       ..drawRect(Rect.fromLTRB(0, table.counter - 22, size.width, table.counter), p..color = light.wallDeep)
       ..drawRect(Rect.fromLTRB(0, table.counter - 26, size.width, table.counter - 22), p..color = Color.lerp(light.wall, light.cream, .16)!)
       ..drawRect(Rect.fromLTRB(0, table.counter, size.width, size.height), p..color = light.wood)
@@ -201,8 +204,35 @@ class _CounterPainter extends CustomPainter {
       ..drawRect(Rect.fromLTRB(0, size.height - 12, size.width, size.height), p..color = light.woodDark);
   }
 
+  /// The ledgers of other years, in the half dark behind the money.
+  void _shelf(Canvas canvas, Size size) {
+    final foot = table.clear + (table.counter - 26 - table.clear) * .74, high = math.min(62.0, foot - table.clear - 10), wide = size.width * .53;
+    if (high < 24) return;
+    final p = Paint();
+    Color faint(int argb, [double by = .3]) => Color.lerp(light.wall, light.on(Color(argb)), by)!;
+    var x = 18.0;
+    final d = Dice(31);
+    for (var i = 0; x < wide - 34; i++) {
+      final w = 11 + d.unit() * 9, h = high * (.7 + d.unit() * .3);
+      // Every sixth has fallen against the others.
+      final leans = i % 6 == 5;
+      canvas
+        ..save()
+        ..translate(x, foot)
+        ..rotate(leans ? -.2 : 0)
+        ..drawRRect(RRect.fromLTRBR(0, -h, w, 0, const Radius.circular(1.5)), p..color = faint(const [0xFFE05A2B, 0xFF2F6DA8, 0xFFE9B949, 0xFF1E7A6C, 0xFFFFF4E2][d.next(5)]))
+        ..drawRect(Rect.fromLTRB(2.6, -h * .78, w - 2.6, -h * .62), p..color = faint(0xFFFFF4E2, .4))
+        ..drawRect(Rect.fromLTRB(0, -h * .18, w, -h * .14), p..color = faint(0xFF241C30, .3))
+        ..restore();
+      x += w + (leans ? 12 : 1.6);
+    }
+    canvas
+      ..drawRect(Rect.fromLTRB(0, foot, wide, foot + 6), p..color = faint(0xFFC87A45, .5))
+      ..drawRect(Rect.fromLTRB(0, foot + 6, wide - 4, foot + 9), p..color = light.wallDeep);
+  }
+
   @override
-  bool shouldRepaint(_CounterPainter old) => old.light != light || old.table.size != table.size;
+  bool shouldRepaint(_CounterPainter old) => old.light != light || old.table.size != table.size || old.table.clear != table.clear;
 }
 
 class _PilesPainter extends CustomPainter {

@@ -3,8 +3,11 @@ import '../../../core/core.dart';
 /// The lower half of an outpass, as it lies on the desk while somebody waits:
 /// who, until when, and the two places for the punch.
 class GateTicket extends StatelessWidget {
-  const GateTicket(this.pass, {super.key});
+  const GateTicket(this.pass, {super.key, this.short = false});
   final Outpass pass;
+
+  /// Only the name, the code and the places for the punch.
+  final bool short;
 
   static const _pad = 18.0, _foot = 14.0;
 
@@ -26,33 +29,37 @@ class GateTicket extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(_pad, 20, _pad, 12),
+          padding: EdgeInsets.fromLTRB(_pad, short ? 16 : 20, _pad, short ? 9 : 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(who.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.heading.size(20)),
-                  const SizedBox(height: 1),
-                  Text('Room ${who.room ?? 'off campus'}, ${pass.destination}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.weight(540).tint(Hues.slipInkSoft)),
+                  if (!short) ...[
+                    const SizedBox(height: 1),
+                    Text('Room ${who.room ?? 'off campus'}, ${pass.destination}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.weight(540).tint(Hues.slipInkSoft)),
+                  ],
                 ]),
               ),
               const SizedBox(width: 10),
               Text(pass.code, style: T.figureSmall.size(17).tint(Hues.stampRed)),
             ]),
-            const SizedBox(height: 11),
-            Row(children: [
-              Expanded(child: _Mark(done: pass.consentAt != null, yes: 'Signed', no: 'Not signed')),
-              const SizedBox(width: 12),
-              Expanded(child: _Mark(done: pass.approvedAt != null, yes: 'Stamped', no: 'No stamp')),
-            ]),
+            if (!short) ...[
+              const SizedBox(height: 11),
+              Row(children: [
+                Expanded(child: _Mark(done: pass.consentAt != null, yes: 'Signed', no: 'Not signed')),
+                const SizedBox(width: 12),
+                Expanded(child: _Mark(done: pass.approvedAt != null, yes: 'Stamped', no: 'No stamp')),
+              ]),
+            ],
           ]),
         ),
         const Padding(padding: EdgeInsets.symmetric(horizontal: 7), child: DottedRule()),
         Padding(
-          padding: const EdgeInsets.fromLTRB(_pad, 11, _pad, _foot),
+          padding: EdgeInsets.fromLTRB(_pad, short ? 9 : 11, _pad, _foot),
           child: Row(children: [
             Expanded(child: Punch(label: 'Out', time: pass.outAt == null ? null : Fmt.time(pass.outAt!), through: context.hues.ground)),
-            Expanded(child: Punch(label: pass.inAt == null ? 'In, by ${Fmt.time(pass.backBy)}' : (late ? 'In, late' : 'In'), time: pass.inAt == null ? null : Fmt.time(pass.inAt!), through: context.hues.ground)),
+            Expanded(child: Punch(label: pass.inAt == null ? 'In, by ${sameDay(pass.backBy, now) ? Fmt.time(pass.backBy) : Fmt.dayIn(pass.backBy, now)}' : (late ? 'In, late' : 'In'), time: pass.inAt == null ? null : Fmt.time(pass.inAt!), through: context.hues.ground)),
           ]),
         ),
       ]),

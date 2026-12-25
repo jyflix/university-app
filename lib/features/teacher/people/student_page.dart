@@ -39,7 +39,7 @@ class StudentPage extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Roll ${p.roll}, ${p.section}', style: T.lead),
               const SizedBox(height: 3),
-              Text(p.room == null ? 'Comes in from town' : 'Lives in ${University.hostel}, room ${p.room}', style: T.small.tint(h.inkSoft)),
+              Text(p.room == null ? 'Comes in from town' : 'Lives in ${University.hostel}, room\u00A0${p.room}', style: T.small.tint(h.inkSoft)),
               const SizedBox(height: 3),
               Text(guardian == null ? 'No guardian in the app yet' : 'Guardian: ${guardian.name}', style: T.small.tint(h.inkSoft)),
             ]),

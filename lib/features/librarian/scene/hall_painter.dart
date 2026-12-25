@@ -118,10 +118,21 @@ class HallPainter extends CustomPainter {
         ..drawRect(Rect.fromLTWH(card.left, card.top + 4, card.width, 1.6), p..color = light.on(const Color(0xFF6FB892)));
       return;
     }
-    // A hole goes deeper than the back of the case.
+    // Late: a hole between its neighbours, deeper than the back of the case,
+    // and a red label on the board.
+    final hole = Rect.fromLTRB(b.left, b.top - 2, b.right, b.bottom);
     canvas
-      ..drawRect(Rect.fromLTRB(b.left, b.bottom - DeskPlan.row, b.right, b.bottom), p..color = const Color(0xFF12070C))
-      ..drawRect(Rect.fromLTRB(b.left, b.bottom, b.right, b.bottom + 6), p..color = light.on(const Color(0xFFD8301F)));
+      ..drawRect(hole, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B0B10), Color(0xFF2E1514)]).createShader(hole))
+      ..drawPath(
+          Path()
+            ..moveTo(hole.left, hole.bottom)
+            ..lineTo(hole.right, hole.bottom)
+            ..lineTo(hole.right - 1.8, hole.bottom - 4.4)
+            ..lineTo(hole.left + 1.8, hole.bottom - 4.4)
+            ..close(),
+          p..color = light.woodDark)
+      ..drawRRect(RRect.fromLTRBR(b.left + .6, b.bottom + .9, b.right - .6, b.bottom + 5.4, const Radius.circular(1)), p..color = light.on(const Color(0xFFD8301F)))
+      ..drawRect(Rect.fromLTRB(b.left + 2, b.bottom + 2.7, b.right - 2, b.bottom + 3.6), p..color = light.on(light.cream));
   }
 
   void _ladder(Canvas canvas, double x) {

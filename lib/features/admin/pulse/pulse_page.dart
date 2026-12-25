@@ -73,7 +73,7 @@ class _PulsePageState extends State<PulsePage> {
     }
     final hello = '${Fmt.greeting(hour)}, ${context.me.first}';
     if (emergency != null) return (above: hello, line: 'The alarm is on', below: '${emergency.safe.length} people are safe so far.');
-    if (waiting.isNotEmpty) return (above: hello, line: waiting.length == 1 ? 'One slip in the works' : '${waiting.length} slips in the works', below: 'Pull one out to decide it.');
+    if (waiting.isNotEmpty) return (above: hello, line: waiting.length == 1 ? 'One slip in the works' : '${waiting.length} slips in the works', below: waiting.length > ClockRoom.most ? 'Pull one out to decide it. ${waiting.length - ClockRoom.most} more lie on your desk.' : 'Pull one out to decide it.');
     return (above: hello, line: 'The works run free', below: _learned ? 'Nothing waits for you.' : 'Give a wheel a push.');
   }
 }

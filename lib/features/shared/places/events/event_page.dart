@@ -74,10 +74,12 @@ class _EventPageState extends State<EventPage> {
     final faces = [for (final id in e.going) ?people.find(id)];
     final left = math.max(0, e.seats - e.count);
     final place = placeOf(e.place);
-    final over = e.start.add(Duration(minutes: (e.hours * 60).round())).isBefore(now);
+    final end = e.start.add(Duration(minutes: (e.hours * 60).round()));
+    final over = end.isBefore(now);
     final width = math.min(300.0, MediaQuery.sizeOf(context).width * .7);
     return CampusPage(
-      title: mainTitle(e.title),
+      // The poster says what it is, large enough.
+      title: over ? 'This is over' : (e.start.isAfter(now) ? Fmt.day(e.start, now) : 'On right now'),
       controller: _scroll,
       footer: switch (_ticket) {
         _ when over => null,

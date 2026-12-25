@@ -12,8 +12,11 @@ import 'room_tag.dart';
 /// Ira's room, cut open like a doll's house, at the present hour. Everything
 /// in it is a real thing on campus, and a door to its page.
 class RoomScene extends StatefulWidget {
-  const RoomScene({super.key, required this.look, required this.lamp, required this.onLamp, required this.onOpen});
+  const RoomScene({super.key, required this.look, this.clear, required this.lamp, required this.onLamp, required this.onOpen});
   final RoomLook look;
+
+  /// Where the headline over the room ends.
+  final double? clear;
   final bool lamp;
   final ValueChanged<bool> onLamp;
   final ValueChanged<RoomThing> onOpen;
@@ -144,8 +147,7 @@ class RoomSceneState extends State<RoomScene> with TickerProviderStateMixin {
     final inset = MediaQuery.paddingOf(context).top;
     final time = Ambient.of(context);
     return LayoutBuilder(builder: (context, box) {
-      final size = box.biggest;
-      final plan = RoomPlan(size, inset);
+      final plan = RoomPlan(box.biggest, inset, clear: widget.clear);
       final bead = plan.cord + Offset(0, 20 * plan.u);
       return Stack(fit: StackFit.expand, children: [
         Positioned.fromRect(rect: plan.window, child: RepaintBoundary(child: CustomPaint(painter: _OutsidePainter(look.hour, look.dark ? .2 : 0, time)))),
@@ -154,8 +156,8 @@ class RoomSceneState extends State<RoomScene> with TickerProviderStateMixin {
           builder: (context, _) {
             final light = RoomLight(look.hour, dark: look.dark, lamp: _lamp.value);
             return Stack(fit: StackFit.expand, children: [
-              RepaintBoundary(child: CustomPaint(painter: RoomPainter(look, light, inset))),
-              RepaintBoundary(child: CustomPaint(painter: RoomLifePainter(look, light, inset, time, _motion, _tags, moved: _moved))),
+              RepaintBoundary(child: CustomPaint(painter: RoomPainter(look, light, plan))),
+              RepaintBoundary(child: CustomPaint(painter: RoomLifePainter(look, light, plan, time, _motion, _tags, moved: _moved))),
             ]);
           },
         ),

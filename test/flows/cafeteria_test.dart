@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:campus/app/app.dart';
 import 'package:campus/core/core.dart';
 import 'package:campus/features/cafeteria/cafeteria_module.dart';
 import 'package:campus/features/cafeteria/day/day_page.dart';
 import 'package:campus/features/cafeteria/day/day_sums.dart';
+import 'package:campus/features/cafeteria/kitchen/leftovers.dart';
 import 'package:campus/features/cafeteria/menu/dish_line.dart';
 import 'package:campus/features/cafeteria/menu/menu_board.dart';
 import 'package:campus/features/cafeteria/mess/mess_page.dart';
@@ -10,6 +13,7 @@ import 'package:campus/features/cafeteria/mess/needs.dart';
 import 'package:campus/features/cafeteria/orders.dart';
 import 'package:campus/features/cafeteria/rail/order_page.dart';
 import 'package:campus/features/cafeteria/rail/rail_page.dart';
+import 'package:campus/features/cafeteria/rail/token_page.dart';
 import 'package:campus/features/cafeteria/rail/walk_in_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,11 +42,13 @@ Order _token(Campus c, int token) => c.canteen.orders.firstWhere((o) => o.token 
 /// Where a ticket is, from what a screen reader is told.
 Offset _ticket(WidgetTester tester, int token) => tester.getCenter(find.byWidgetPredicate((w) => w is Semantics && (w.properties.label ?? '').startsWith('Token $token.')).first);
 
-Future<void> _pull(WidgetTester tester, Offset from, Offset by) async {
+Future<void> _pull(WidgetTester tester, Offset from, Offset by, {Offset then = Offset.zero}) async {
   final g = await tester.startGesture(from);
-  for (var i = 0; i < 10; i++) {
-    await g.moveBy(by / 10);
-    await tester.pump(const Duration(milliseconds: 16));
+  for (final way in [by, if (then != Offset.zero) then]) {
+    for (var i = 0; i < 10; i++) {
+      await g.moveBy(way / 10);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
   }
   await g.up();
   await settle(tester);
@@ -84,6 +90,45 @@ void main() {
       expect(c.canteen.servedToday, served + 1);
     });
   }
+
+  testWidgets('a ticket goes to the burner it is let go over', (tester) async {
+    final c = await _open(tester, const RailPage());
+    // 45 hangs over the first burner, which 43 has. It is carried to the last.
+    final from = _ticket(tester, 45), last = _ticket(tester, 47).dx;
+    await _pull(tester, from, const Offset(0, 110), then: Offset(last - from.dx, 0));
+    expect(_token(c, 45).status, OrderStatus.cooking);
+    expect(_ticket(tester, 45).dx, closeTo(last, 40));
+  });
+
+  for (final calm in [false, true]) {
+    testWidgets('more tickets than fit hang beyond the edge, and a sign brings them in${calm ? ' with motion off' : ''}', (tester) async {
+      final c = await _open(tester, const RailPage(), calm: calm);
+      for (var i = 0; i < 4; i++) {
+        c.canteen.walkIn(Cast.student, {'chai': 1});
+      }
+      await settle(tester, const Duration(seconds: 3));
+      expect(_ticket(tester, 51).dx, greaterThan(390), reason: 'seven tickets do not fit');
+      final sign = find.bySemanticsLabel(RegExp(r'^\d more on the right$'));
+      expect(sign, findsOneWidget);
+      await tester.tapAt(tester.getCenter(sign));
+      await settle(tester, const Duration(seconds: 5));
+      expect(_ticket(tester, 51).dx, lessThan(390));
+      expect(find.bySemanticsLabel(RegExp(r'^\d more on the left$')), findsOneWidget);
+    });
+  }
+
+  testWidgets('an order that is through still has its picture and its words', (tester) async {
+    final c = await _open(tester, const OrderPage('or-l41'));
+    c.canteen.advance('or-l41');
+    await settle(tester, const Duration(seconds: 3));
+    expect(find.byType(Leftovers), findsOneWidget);
+    expect(find.text('Handed over'), findsWidgets);
+
+    final d = await _open(tester, const OrderPage('or-l45'));
+    d.canteen.cancel('or-l45');
+    await settle(tester, const Duration(seconds: 3));
+    expect(find.byType(Leftovers), findsOneWidget);
+  });
 
   testWidgets('a ticket let go early goes back to its clip, and pushing the rail cooks nothing', (tester) async {
     final c = await _open(tester, const RailPage());
@@ -150,10 +195,35 @@ void main() {
     final o = c.canteen.orders.first;
     expect(o.lines, {'dosa': 2});
     expect(o.status, OrderStatus.placed);
-    await settle(tester);
-    await _press(tester, 'Clip it on the rail');
     expect(find.byType(WalkInPage), findsNothing);
+    await settle(tester, const Duration(seconds: 2));
+    expect(find.textContaining('orders before theirs'), findsNothing);
+
+    // Half a pull is not enough, a whole one tears the stub off.
+    Offset stub() => tester.getCenter(find.text('We call this number'));
+    await _pull(tester, stub(), const Offset(0, 30));
+    expect(find.bySemanticsLabel('The customer waits at the counter'), findsOneWidget);
+    await _pull(tester, stub(), const Offset(20, 90));
+    expect(find.bySemanticsLabel('The customer has the number'), findsOneWidget);
+    expect(find.text('There are 5 orders before theirs.'), findsOneWidget);
+    await _press(tester, 'Clip it on the rail');
+    await settle(tester);
+    expect(find.byType(TokenPage), findsNothing);
   });
+
+  for (final (name, calm) in const [('', false), (' with motion off', true)]) {
+    testWidgets('the button hands the number over and clips the rest in one go$name', (tester) async {
+      final c = await _open(tester, const RailPage(), calm: calm);
+      final o = c.canteen.walkIn(Cast.student, {'chai': 2});
+      unawaited(Navigator.of(tester.element(find.byType(RailPage))).push(MaterialPageRoute<void>(builder: (_) => TokenPage(o.id))));
+      await settle(tester, const Duration(seconds: 3));
+      expect(find.text('Pull the stub off for Ira.'), findsOneWidget);
+      await _press(tester, 'Clip it on the rail');
+      await settle(tester, const Duration(seconds: 2));
+      expect(find.byType(TokenPage), findsNothing);
+      expect(_ticket(tester, o.token).dx, greaterThan(_ticket(tester, 47).dx));
+    });
+  }
 
   testWidgets('a line through a dish sells it out, and rubbing it brings back what was left', (tester) async {
     final c = await _open(tester, const MenuBoard());

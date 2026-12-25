@@ -13,7 +13,7 @@ class SendLine extends StatelessWidget {
     campus.wallet.topUp(ward.id, sum, byId: context.me.id);
     Buzz.thud(context);
     fill.empty();
-    say(context, '${Fmt.rupees(sum)} is in ${ward.first}’s pot. ${ward.first} knows it came from you.', icon: Icons.savings_rounded);
+    say(context, '${ward.first} knows the ${Fmt.rupees(sum)} came from you.', icon: Icons.savings_rounded);
   }
 
   @override
@@ -42,7 +42,8 @@ String? lasts(WalletStore wallet, String id, DateTime now) {
   if (pace < 5) return null;
   final left = (wallet.balance(id) / pace).floor();
   if (left < 1) return 'Less than a day of spending';
-  return left > 60 ? 'Enough for two months and more' : 'Lasts about ${Fmt.plural(left, 'day')}';
+  // The number stays with its word when the line has to turn.
+  return left > 60 ? 'Enough for two months and more' : 'Lasts about ${Fmt.plural(left, 'day').replaceAll(' ', '\u00A0')}';
 }
 
 /// What was spent on each of the last seven days.

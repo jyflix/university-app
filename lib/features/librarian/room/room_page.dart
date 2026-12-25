@@ -15,14 +15,19 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
   static const _closing = 'Library closes in 15 minutes';
   static const _tables = LibraryStore.seatRows ~/ 2, _seats = LibraryStore.seatsPerRow * 2;
 
+  /// The switches of each library, for as long as the app runs. Lamps that were
+  /// turned off are still off when somebody comes back to the room.
+  static final _switches = Expando<List<bool>>();
+
   /// The seat that was touched.
   int? _asked;
 
-  /// How far the lamps of each table are on, and where they are going.
-  List<double> _lamps = List.filled(_tables, 1);
-  List<double> _from = List.filled(_tables, 1);
+  late List<bool> _on = _switches[context.campus.library] ?? List.filled(_tables, true);
+
+  /// How far the lamps of each table are on, and where they come from.
+  late List<double> _lamps = [for (final on in _on) on ? 1 : 0];
+  late List<double> _from = _lamps;
   late final _dim = AnimationController(vsync: this, duration: const Duration(milliseconds: 620))..addListener(_glow);
-  List<bool> _on = List.filled(_tables, true);
   bool _shutting = false;
 
   @override
@@ -36,10 +41,12 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
     setState(() => _lamps = [for (var i = 0; i < _tables; i++) _from[i] + ((_on[i] ? 1 : 0) - _from[i]) * t]);
   }
 
-  void _switch(int table, bool on) {
+  void _switch(int table, bool on) => _set([for (var i = 0; i < _tables; i++) i == table ? on : _on[i]]);
+
+  void _set(List<bool> on) {
     Buzz.tap(context);
     _from = _lamps;
-    _on = [for (var i = 0; i < _tables; i++) i == table ? on : _on[i]];
+    _on = _switches[context.campus.library] = on;
     if (context.calm) {
       _dim.value = 1;
       _glow();
@@ -74,14 +81,6 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
     setState(() => _shutting = false);
   }
 
-  void _open() {
-    Buzz.tap(context);
-    _from = _lamps;
-    _on = List.filled(_tables, true);
-    unawaited(_dim.forward(from: context.calm ? 1 : 0));
-    if (context.calm) _glow();
-  }
-
   static String _feel(int taken, int total) => switch (taken / total) { 0 => 'Nobody here', < .25 => 'Almost empty', < .42 => 'Plenty of room', < .6 => 'About half full', < .85 => 'Filling up', < 1 => 'Nearly full', _ => 'Every seat is taken' };
 
   @override
@@ -96,7 +95,15 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
     return CampusPage(
       title: 'Reading room',
       children: [
-        Text(dark ? 'Closed for the night.' : '${_feel(library.seatsTaken, library.seatsTotal)}. ${library.seatsTaken} of ${library.seatsTotal} seats taken.', style: T.lead.size(18).weight(560)),
+        Text(
+          switch (library.seatsTaken) {
+            0 when dark => 'Closed for the night.',
+            1 when dark => 'One person is reading in the dark.',
+            final n when dark => '$n people are reading in the dark.',
+            final n => '${_feel(n, library.seatsTotal)}. $n of ${library.seatsTotal} seats taken.',
+          },
+          style: T.lead.size(18).weight(560),
+        ),
         const SizedBox(height: 14),
         ReadingRoomPicture(
           seats: library.seats,
@@ -112,7 +119,7 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
           child: KeyedSubtree(
             key: ValueKey((asked, library.seats[asked])),
             child: asked == null
-                ? Text(dark ? 'The chairs are up and the cat has the room.' : 'Touch a seat to see who is in it.', style: T.body.tint(h.inkSoft))
+                ? Text(dark && library.seatsTaken == 0 ? 'The chairs are up and the cat has the room.' : 'Touch a seat to see who is in it.', style: T.body.tint(h.inkSoft))
                 : _Seat(asked, campus.people.find(library.seats[asked]), taken: library.seats.containsKey(asked), onFree: () => _free(asked)),
           ),
         ),
@@ -134,7 +141,7 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
           CampusRow(leading: const GlyphDisc(Icons.campaign_rounded), title: 'Everyone has been told', sub: 'Posted ${Fmt.dayTimeIn(posted.at, now)}', onTap: () => context.openLink(AppLink(LinkKind.notice, posted.id)), rule: false),
         const SizedBox(height: 10),
         if (dark && !_shutting)
-          CampusButton('Open the room again', icon: Icons.light_mode_rounded, tone: Tone.quiet, onTap: _open)
+          CampusButton('Open the room again', icon: Icons.light_mode_rounded, tone: Tone.quiet, onTap: () => _set(List.filled(_tables, true)))
         else
           CampusButton('Lights out', icon: Icons.nightlight_round, tone: Tone.quiet, onTap: _shutting ? null : () => unawaited(_lightsOut())),
       ],

@@ -105,24 +105,25 @@ class RoomLight {
 
 /// Where everything stands, worked out from the size of the scene. The painters
 /// and the touch targets both read it.
+@immutable
 class RoomPlan {
-  RoomPlan(this.size, this.inset) {
-    final roof = inset + 172;
-    u = ((floor - roof) / 192).clamp(.58, 1.2);
-  }
+  RoomPlan(this.size, this.inset, {double? clear}) : clear = clear ?? inset + 162;
 
   final Size size;
 
   /// Height of the status bar.
   final double inset;
 
+  /// Where the headline ends. The furniture has the wall below it.
+  final double clear;
+
   /// One drawing unit. Furniture grows with the wall it stands against.
-  late final double u;
+  late final double u = ((floor - clear - 10) / 192).clamp(.58, 1.2);
 
   double get w => size.width;
 
   /// Where the wall meets the floor.
-  double get floor => size.height - 44;
+  double get floor => size.height - (size.height * .1).clamp(34, 44);
 
   Rect _box(double left, double bottom, double width, double height) => Rect.fromLTWH(left, floor - (bottom + height) * u, width, height * u);
 
@@ -139,14 +140,20 @@ class RoomPlan {
   double get deskTop => desk.top;
 
   Rect get shelf => _box(w * .725, 122, w * .195, 5);
-  /// On the wall beside Ira's bed.
-  Rect get bill => Rect.fromLTWH(w * .075, lowerBed - 55 * u, 34 * u + 2, 43 * u);
+
+  /// The pin in the wall beside Ira's bed. Bills hang from it, wide enough for
+  /// their words.
+  Offset get pin => Offset(w * .155, lowerBed - 53 * u);
   Rect get door => _box(w * .915, 0, w * .2, 178);
 
   /// The outer right post of the bunk bed.
   double get post => w * .32;
   double get upperBed => floor - 104 * u;
   double get lowerBed => floor - 30 * u;
+
+  /// A point on the string of lights, which runs from the bunk (0) to the
+  /// curtain rail (1).
+  Offset wire(double k) => Offset.lerp(Offset(-8, upperBed - 62 * u), Offset(window.left - 15 * u, window.top - 7 * u), k)! + Offset(0, math.sin(k * math.pi * 2).abs() * 13 * u);
 
   /// Foot of the desk lamp, and its shade.
   Offset get lampFoot => Offset(w * .425, deskTop);
@@ -165,12 +172,18 @@ class RoomPlan {
       RoomThing.gullak => Rect.fromCenter(center: gullak - Offset(0, 24 * u), width: 50 * u, height: 62 * u),
       RoomThing.tiffin => Rect.fromCenter(center: tiffin - Offset(0, 20 * u), width: 42 * u, height: 54 * u),
       RoomThing.books => Rect.fromLTRB(shelf.left, shelf.top - 46 * u, shelf.right, shelf.bottom),
-      RoomThing.bill => bill.inflate(4),
-      RoomThing.parcel => Rect.fromCenter(center: parcel - Offset(0, 14 * u), width: 58 * u, height: 48 * u),
-      RoomThing.roommate => Rect.fromLTRB(0, upperBed - 48 * u, post, upperBed + 16 * u),
+      RoomThing.bill => Rect.fromCenter(center: pin + Offset(0, 20 * u), width: 82, height: 46 * u),
+      RoomThing.parcel => Rect.fromCenter(center: parcel - const Offset(0, 18), width: 70, height: 48),
+      RoomThing.roommate => Rect.fromLTRB(0, upperBed - 62 * u, post, upperBed + 14 * u),
     };
     return Rect.fromCenter(center: r.center, width: math.max(44, r.width), height: math.max(44, r.height));
   }
+
+  @override
+  bool operator ==(Object other) => other is RoomPlan && other.size == size && other.inset == inset && other.clear == clear;
+
+  @override
+  int get hashCode => Object.hash(size, inset, clear);
 }
 
 /// A thin strip of steel light, used on everything metal.

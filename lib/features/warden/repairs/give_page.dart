@@ -59,6 +59,7 @@ class _GivePageState extends State<GivePage> {
             over: (at) => layout()?.at(box().globalToLocal(at)),
             onOver: (i) => setState(() => _over = i),
             handOf: (i) => box().localToGlobal(layout()!.hand(i)),
+            nailOf: (i) => box().localToGlobal(layout()!.sheet(i)),
             onGive: (job, to, urgent) {
               context.campus.jobs.assign(job.id, to.id, urgent: urgent);
               setState(() => _again = false);

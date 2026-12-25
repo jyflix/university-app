@@ -6,7 +6,7 @@ import 'lesson.dart';
 /// What is written on the green board: a line about the class, the state of
 /// things in large letters, and the detail.
 class LessonBoard extends StatelessWidget {
-  const LessonBoard(this.lesson, {super.key, this.above, this.wide = false});
+  const LessonBoard(this.lesson, {super.key, this.above, this.wide = false, this.tight = false});
   final Lesson lesson;
 
   /// Replaces the first line.
@@ -14,6 +14,9 @@ class LessonBoard extends StatelessWidget {
 
   /// For a page whose top bar already says which class it is.
   final bool wide;
+
+  /// Only the state of things, in one line.
+  final bool tight;
 
   @override
   Widget build(BuildContext context) {
@@ -35,15 +38,18 @@ class LessonBoard extends StatelessWidget {
       child: ChalkBoard(
         id: (s?.id, lesson.stage),
         board: look.board,
+        lines: tight ? 1 : 3,
         child: Semantics(
           header: true,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            ChalkText(first ?? above ?? 'Next class', size: 16.5, color: HallPalette.chalk.withValues(alpha: .9), shrink: true),
-            const SizedBox(height: 2),
-            ChalkText(line, size: 33, weight: 700, width: 104, shrink: true),
-            const SizedBox(height: 4),
-            if (below != null) ChalkText(below, size: 17, shrink: true) else _Tally(lesson),
-          ]),
+          child: tight
+              ? (below == null ? _Tally(lesson) : ChalkText(line, size: 25, weight: 700, shrink: true))
+              : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  ChalkText(first ?? above ?? 'Next class', size: 16.5, color: HallPalette.chalk.withValues(alpha: .9), shrink: true),
+                  const SizedBox(height: 2),
+                  ChalkText(line, size: 33, weight: 700, width: 104, shrink: true),
+                  const SizedBox(height: 4),
+                  if (below != null) ChalkText(below, size: 17, shrink: true) else _Tally(lesson),
+                ]),
         ),
       ),
     );

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import '../../../core/core.dart';
 import 'face_sheet.dart';
@@ -89,20 +90,31 @@ class HallRowsPainter extends CustomPainter {
     }
     final sway = math.sin(time.value * 1.1 + s * 1.7) * f * .008;
     final side = f * (.94 + .06 * who.up);
-    final top = d.dy + (x == d.dx ? 0 : layout.bend(r, x) - layout.bend(r, d.dx)) - side * .9 + (1 - who.up) * f * .09 + who.away * f * .84 + bob + sway;
-    final box = Rect.fromLTWH(x - side / 2, top, side, side);
+    // Up from the bench and down again, a little long on the way and a little
+    // wide on landing.
+    final high = who.hop * f * .2 + math.max(0, who.stand) * f * .27;
+    final wide = side * (1 - .04 * who.hop + .05 * who.land), tall = side * (1 + .05 * who.hop - .06 * who.land);
+    final foot = d.dy + (x == d.dx ? 0 : layout.bend(r, x) - layout.bend(r, d.dx)) + side * .1 + (1 - who.up) * f * .09 + who.away * f * .84 + bob + sway - high;
+    final box = Rect.fromLTWH(x - wide / 2, foot - tall, wide, tall);
     if (sheet == null) return;
     final from = sheet!.cellOf(s);
-    if (who.lit < 1) canvas.drawImageRect(sheet!.pencil, from, box, _image..color = const Color(0xFFFFFFFF));
+    void draw(ui.Image faces, double alpha) {
+      _image.color = Color.fromRGBO(255, 255, 255, alpha);
+      canvas.drawImageRect(faces, from, box, _image);
+      // The shirt goes on below the cut of the picture.
+      if (high > .5) canvas.drawImageRect(faces, Rect.fromLTRB(from.left, from.bottom - 4, from.right, from.bottom - 2), Rect.fromLTRB(box.left, box.bottom - 1, box.right, box.bottom + high), _image);
+    }
+
+    if (who.lit < 1) draw(sheet!.pencil, 1);
     if (who.lit > 0) {
-      canvas.drawImageRect(sheet!.colour, from, box, _image..color = Color.fromRGBO(255, 255, 255, who.lit));
+      draw(sheet!.colour, who.lit);
       _blink(canvas, who, box, s);
     }
   }
 
   /// Every few seconds someone blinks. Only then is a face drawn by hand.
   void _blink(Canvas canvas, Sitter who, Rect box, int s) {
-    if (who.lit < 1 || box.width < 40) return;
+    if (who.lit < 1 || who.hop > 0 || box.width < 40) return;
     final t = (time.value + s * 1.37) % (4.1 + s % 7 * .4);
     if (t > .15) return;
     canvas

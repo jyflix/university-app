@@ -5,11 +5,14 @@ import '../../../core/core.dart';
 /// Nights of rest, one small moon each. Touch the last one, or run a finger
 /// along them.
 class RestMoons extends StatelessWidget {
-  const RestMoons({super.key, required this.days, required this.onChanged});
+  const RestMoons({super.key, required this.days, required this.onChanged, this.back = 'Back to class'});
 
   /// Null while nothing was said.
   final int? days;
   final ValueChanged<int> onChanged;
+
+  /// What they go back to.
+  final String back;
 
   static const most = 7;
 
@@ -64,7 +67,7 @@ class RestMoons extends StatelessWidget {
       Row(children: [
         Expanded(
           child: Text(
-            n == 0 ? (days == null ? 'Touch a moon for each day.' : 'Back to class today.') : 'Back to class ${Fmt.dayIn(now.add(Duration(days: n)), now)}.',
+            n == 0 ? (days == null ? 'Touch a moon for each day.' : '$back today.') : '$back ${Fmt.dayIn(now.add(Duration(days: n)), now)}.',
             style: T.body.tint(h.inkSoft),
           ),
         ),

@@ -34,27 +34,16 @@ class TrayBarState extends State<TrayBar> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
-  /// An empty tray is one long well with a line of help in it.
-  int _cells(int dishes) => dishes == 0 ? 1 : dishes.clamp(3, TrayBar.most);
-
-  Rect _cell(int i, int count, Size size) {
-    const edge = 9.0, gap = 7.0;
-    final w = (size.width - edge * 2 - gap * (count - 1)) / count;
-    return Rect.fromLTWH(edge + i * (w + gap), edge, w, size.height - edge * 2);
-  }
-
   /// Where [dish] lies or would lie, on the screen.
   Rect spotFor(String dish) {
     final box = context.findRenderObject()! as RenderBox;
     final ids = widget.lines.keys.toList();
     final known = ids.indexOf(dish);
     final slot = math.min(known < 0 ? ids.length : known, TrayBar.most - 1);
-    final cell = _cell(slot, _cells(known < 0 ? ids.length + 1 : ids.length), box.size);
+    final cell = TrayFace._well(slot, TrayFace._wells(known < 0 ? ids.length + 1 : ids.length), box.size);
     final at = box.localToGlobal(cell.center);
-    return Rect.fromCenter(center: at, width: _pictureIn(cell), height: _pictureIn(cell));
+    return Rect.fromCenter(center: at, width: TrayFace._picture(cell), height: TrayFace._picture(cell));
   }
-
-  static double _pictureIn(Rect cell) => (cell.width - 4).clamp(20.0, 76.0);
 
   /// Something landed at [x] on the screen.
   void hit(double x) {
@@ -82,10 +71,7 @@ class TrayBarState extends State<TrayBar> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final ids = widget.lines.keys.toList();
-    final count = _cells(ids.length);
-    final dark = context.hues.dark;
-    final empty = ids.isEmpty;
+    final empty = widget.lines.isEmpty;
     return ValueListenableBuilder(
       valueListenable: _pose,
       builder: (context, pose, child) => Transform.translate(offset: Offset(0, pose.dip), child: Transform.rotate(angle: pose.tilt, child: child)),
@@ -98,29 +84,54 @@ class TrayBarState extends State<TrayBar> with SingleTickerProviderStateMixin {
           duration: context.motion(Moves.brisk),
           curve: Moves.ease,
           height: _height,
-          child: LayoutBuilder(builder: (context, box) {
-            final size = box.biggest;
-            return TweenAnimationBuilder<double>(
-              tween: Tween(end: count.toDouble()),
-              duration: context.motion(Moves.brisk),
-              curve: Moves.ease,
-              builder: (context, n, _) {
-                // Between two layouts, the wells slide into place.
-                final a = n.floor(), t = n - a;
-                Rect cell(int i) => t == 0 ? _cell(i, a, size) : Rect.lerp(_cell(i, a, size), _cell(i, a + 1, size), t)!;
-                final wells = [for (var i = 0; i < n.ceil(); i++) cell(i)];
-                return CustomPaint(
-                  painter: SteelTrayPainter([for (final w in wells) w.width > 4 ? w : Rect.zero], dark: dark),
-                  child: Stack(clipBehavior: Clip.none, children: [
-                    if (empty) Center(child: Text('Tap a dish to put it on the tray', style: T.label.tint(Hues.slipInk))),
-                    for (final (i, id) in ids.indexed)
-                      if (i < wells.length && i < TrayBar.most) Positioned.fromRect(rect: wells[i], child: _Helping(key: ValueKey(id), id: id, count: widget.lines[id]!, size: _pictureIn(wells[i]), more: i == TrayBar.most - 1 ? ids.length - TrayBar.most : 0)),
-                  ]),
-                );
-              },
-            );
-          }),
+          child: TrayFace(widget.lines),
         ),
+      ),
+    );
+  }
+}
+
+/// What the tray looks like: one well for each dish, at least three. An empty
+/// one is a single long well with a line of help in it. [still] shows the
+/// dishes as they lie, without the little jump of something new.
+class TrayFace extends StatelessWidget {
+  const TrayFace(this.lines, {super.key, this.still = false});
+  final Map<String, int> lines;
+  final bool still;
+
+  static int _wells(int dishes) => dishes == 0 ? 1 : dishes.clamp(3, TrayBar.most);
+
+  static Rect _well(int i, int count, Size size) {
+    const edge = 9.0, gap = 7.0;
+    final w = (size.width - edge * 2 - gap * (count - 1)) / count;
+    return Rect.fromLTWH(edge + i * (w + gap), edge, w, size.height - edge * 2);
+  }
+
+  static double _picture(Rect well) => (well.width - 4).clamp(20.0, 76.0);
+
+  @override
+  Widget build(BuildContext context) {
+    final ids = lines.keys.toList();
+    final dark = context.hues.dark;
+    return LayoutBuilder(
+      builder: (context, box) => TweenAnimationBuilder<double>(
+        tween: Tween(end: _wells(ids.length).toDouble()),
+        duration: context.motion(Moves.brisk),
+        curve: Moves.ease,
+        builder: (context, n, _) {
+          // Between two layouts, the wells slide into place.
+          final size = box.biggest, a = n.floor(), t = n - a;
+          final wells = [for (var i = 0; i < n.ceil(); i++) t == 0 ? _well(i, a, size) : Rect.lerp(_well(i, a, size), _well(i, a + 1, size), t)!];
+          return CustomPaint(
+            painter: SteelTrayPainter([for (final w in wells) w.width > 4 ? w : Rect.zero], dark: dark),
+            child: Stack(clipBehavior: Clip.none, children: [
+              if (ids.isEmpty) Center(child: Text('Tap a dish to put it on the tray', style: T.label.tint(Hues.slipInk))),
+              for (final (i, id) in ids.indexed)
+                if (i < wells.length && i < TrayBar.most)
+                  Positioned.fromRect(rect: wells[i], child: _Helping(key: ValueKey(id), id: id, count: lines[id]!, size: _picture(wells[i]), still: still, more: i == TrayBar.most - 1 ? ids.length - TrayBar.most : 0)),
+            ]),
+          );
+        },
       ),
     );
   }
@@ -128,10 +139,11 @@ class TrayBarState extends State<TrayBar> with SingleTickerProviderStateMixin {
 
 /// A dish in its well, with how many of it.
 class _Helping extends StatelessWidget {
-  const _Helping({super.key, required this.id, required this.count, required this.size, required this.more});
+  const _Helping({super.key, required this.id, required this.count, required this.size, required this.still, required this.more});
   final String id;
   final int count;
   final double size;
+  final bool still;
 
   /// Dishes that no longer fit and are counted here.
   final int more;
@@ -140,7 +152,7 @@ class _Helping extends StatelessWidget {
   Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
         TweenAnimationBuilder<double>(
           key: ValueKey(count),
-          tween: Tween(begin: context.calm ? 1 : .82, end: 1),
+          tween: Tween(begin: still || context.calm ? 1 : .82, end: 1),
           duration: const Duration(milliseconds: 460),
           curve: Moves.bouncy,
           builder: (_, s, child) => Transform.scale(scale: s, child: child),

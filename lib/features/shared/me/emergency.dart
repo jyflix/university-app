@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/core.dart';
 import 'takeover/slab.dart';
+import 'takeover/slab_bar.dart';
 
 /// Covers the whole app while there is an emergency on campus. It falls in
 /// with a bang, can be put aside as a slim bar once it is answered, and draws
@@ -116,7 +117,7 @@ class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMi
     _follow(live, who);
     final media = MediaQuery.of(context);
     final shown = _shown;
-    final bar = media.padding.top + SlabBar.height;
+    final bar = media.padding.top + (shown == null ? 0 : SlabBar.heightOf(context, shown.message));
     final pushed = shown != null && _small && !_over;
     return Stack(fit: StackFit.expand, children: [
       AnimatedPadding(
@@ -172,7 +173,7 @@ class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMi
           switchOutCurve: const Interval(.6, 1),
           layoutBuilder: (now, before) => Stack(fit: StackFit.expand, children: [...before, ?now]),
           child: _small
-              ? Align(key: face.key, alignment: Alignment.topCenter, child: Padding(padding: EdgeInsets.fromLTRB(16, media.padding.top, 16, 0), child: face))
+              ? Align(key: face.key, alignment: Alignment.topCenter, child: Container(height: bar, padding: EdgeInsets.fromLTRB(SlabBar.side, media.padding.top, SlabBar.side, 0), child: face))
               // Laid out for the whole screen, whatever height the slab has now.
               : OverflowBox(
                   key: face.key,

@@ -6,15 +6,18 @@ import 'package:flutter/physics.dart';
 import '../../../../core/core.dart';
 import 'book_details.dart';
 
-/// Takes a book off the shelf: it leaves its place at [from], turns until the
-/// cover faces you, and a sheet says what it is about. Leaving puts it back.
+/// Where a spine is on the screen, and how far it leans on its left neighbour.
+typedef SpineSpot = ({Rect box, double lean});
+
+/// Takes a book off the shelf: it leaves [from], turns until the cover faces
+/// you, and a sheet says what it is about. Leaving puts it back.
 class BookRoute extends PageRoute<void> {
-  BookRoute({required this.book, required this.from, required this.spine});
+  BookRoute({required this.book, required this.from, required this.spine, this.home, this.onHome});
 
   /// Opens [book] out of whatever widget [context] belongs to.
   factory BookRoute.over(BuildContext context, Book book) {
     final box = context.findRenderObject()! as RenderBox;
-    return BookRoute(book: book, from: box.localToGlobal(Offset.zero) & box.size, spine: spineSize(book, 210));
+    return BookRoute(book: book, from: (box: box.localToGlobal(Offset.zero) & box.size, lean: 0), spine: spineSize(book, 210));
   }
 
   final Book book;
@@ -22,8 +25,16 @@ class BookRoute extends PageRoute<void> {
   /// Size of the spine on the shelf.
   final Size spine;
 
-  /// Where the spine is now, on the screen.
-  final Rect from;
+  /// Where the spine is now.
+  final SpineSpot from;
+
+  /// Its own place on the shelf, when it was pulled out of it by hand. Without
+  /// one it goes back to where it came [from].
+  final SpineSpot? Function()? home;
+
+  /// Called in the frame it arrives there, so whoever stands it up again is
+  /// not a frame late.
+  final VoidCallback? onHome;
 
   @override
   bool get opaque => false;
@@ -39,14 +50,12 @@ class BookRoute extends PageRoute<void> {
   Duration get reverseTransitionDuration => const Duration(milliseconds: 560);
 
   @override
-  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) => _BookView(book: book, from: from, spine: spine, animation: animation);
+  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) => _BookView(this, animation);
 }
 
 class _BookView extends StatefulWidget {
-  const _BookView({required this.book, required this.from, required this.spine, required this.animation});
-  final Book book;
-  final Size spine;
-  final Rect from;
+  const _BookView(this.route, this.animation);
+  final BookRoute route;
   final Animation<double> animation;
 
   @override
@@ -59,15 +68,45 @@ class _BookViewState extends State<_BookView> with TickerProviderStateMixin {
 
   /// Lifted by hand, in pixels.
   late final _lift = AnimationController.unbounded(vsync: this);
+  late final _veil = CurvedAnimation(parent: widget.animation, curve: const Interval(0, .6));
+  late final _sheet = CurvedAnimation(parent: widget.animation, curve: Interval(context.calm ? 0 : .3, 1, curve: Curves.easeOutCubic), reverseCurve: const Interval(.35, 1, curve: Curves.easeInOutCubic));
   bool _leaving = false;
+
+  /// When it was sent home, and how far from the shelf it was by then.
+  (double, double) _sent = (1, 1);
 
   static const _spring = SpringDescription(mass: 1, stiffness: 130, damping: 15);
 
+  /// Arrives with some speed left, so it knocks against its neighbours.
+  static const _homeward = Cubic(.16, .24, .42, 1);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.animation.addStatusListener(_turned);
+  }
+
   @override
   void dispose() {
+    widget.animation.removeStatusListener(_turned);
+    _veil.dispose();
+    _sheet.dispose();
     _spin.dispose();
     _lift.dispose();
     super.dispose();
+  }
+
+  void _turned(AnimationStatus status) {
+    if (status == AnimationStatus.reverse) _sent = (widget.animation.value, Moves.spring.transform(widget.animation.value));
+    if (status == AnimationStatus.dismissed) widget.route.onHome?.call();
+  }
+
+  /// How far the book is from the shelf, 0 to 1 and a little over.
+  double _away(double v) {
+    if (context.calm) return 1;
+    if (widget.animation.status != AnimationStatus.reverse) return Moves.spring.transform(v);
+    final (time, far) = _sent;
+    return time == 0 ? 0 : far * _homeward.transform((v / time).clamp(0, 1));
   }
 
   void _leave() {
@@ -95,7 +134,8 @@ class _BookViewState extends State<_BookView> with TickerProviderStateMixin {
     final media = MediaQuery.of(context);
     final time = Ambient.of(context);
     final me = context.me.id;
-    final held = context.select<LibraryStore, bool>((s) => s.held(widget.book.id, me));
+    final BookRoute(:book, :spine, :from, :home) = widget.route;
+    final held = context.select<LibraryStore, bool>((s) => s.held(book.id, me));
     return Column(children: [
       Expanded(
         child: LayoutBuilder(builder: (context, box) {
@@ -113,7 +153,7 @@ class _BookViewState extends State<_BookView> with TickerProviderStateMixin {
                 button: true,
                 child: GestureDetector(
                   onTap: _leave,
-                  child: FadeTransition(opacity: CurvedAnimation(parent: widget.animation, curve: const Interval(0, .6)), child: const ColoredBox(color: Color(0xD60B1F1C))),
+                  child: FadeTransition(opacity: _veil, child: const ColoredBox(color: Color(0xD60B1F1C))),
                 ),
               ),
             ),
@@ -129,12 +169,12 @@ class _BookViewState extends State<_BookView> with TickerProviderStateMixin {
                   animation: Listenable.merge([widget.animation, _spin, _lift, time]),
                   builder: (context, _) {
                     final v = widget.animation.value;
-                    final back = widget.animation.status == AnimationStatus.reverse;
                     // Out first, then around. The other way when it goes home.
-                    final go = context.calm ? 1.0 : (back ? Curves.easeInOutCubic.transform(v) : Moves.spring.transform(v));
+                    final go = _away(v);
                     final turn = context.calm ? 1.0 : Curves.easeInOutCubic.transform(((v - .16) / .84).clamp(0, 1));
-                    final size = lerpDouble(widget.from.height, tall, go)!;
-                    final at = Offset.lerp(widget.from.center, rest, go)! + Offset(0, _lift.value * go);
+                    final shelf = (widget.animation.status == AnimationStatus.reverse ? home?.call() : null) ?? from;
+                    final size = lerpDouble(shelf.box.height, tall, go)!;
+                    final at = Offset.lerp(shelf.box.center, rest, go)! + Offset(0, _lift.value * go);
                     final float = context.calm ? 0.0 : math.sin(time.value * .9) * .05 * turn;
                     return Stack(clipBehavior: Clip.none, children: [
                       Positioned(
@@ -144,7 +184,12 @@ class _BookViewState extends State<_BookView> with TickerProviderStateMixin {
                           translation: const Offset(-.5, -.5),
                           child: Opacity(
                             opacity: context.calm ? v : 1,
-                            child: Book3D(widget.book, height: size, spine: widget.spine, turn: 1.32 * turn + _spin.value * turn + float, marked: held),
+                            // It leans on the lower left corner of its spine.
+                            child: Transform.rotate(
+                              angle: -shelf.lean * (1 - go.clamp(0, 1)),
+                              origin: Offset(-spine.width / spine.height, 1) * (size / 2),
+                              child: Book3D(book, height: size, spine: spine, turn: 1.32 * turn + _spin.value * turn + float, marked: held),
+                            ),
                           ),
                         ),
                       ),
@@ -157,8 +202,8 @@ class _BookViewState extends State<_BookView> with TickerProviderStateMixin {
         }),
       ),
       SlideTransition(
-        position: Tween(begin: const Offset(0, 1.1), end: Offset.zero).animate(CurvedAnimation(parent: widget.animation, curve: Interval(context.calm ? 0 : .3, 1, curve: Curves.easeOutCubic), reverseCurve: const Interval(.35, 1, curve: Curves.easeInOutCubic))),
-        child: BookDetails(widget.book, onBack: _leave),
+        position: Tween(begin: const Offset(0, 1.1), end: Offset.zero).animate(_sheet),
+        child: BookDetails(book, onBack: _leave),
       ),
     ]);
   }

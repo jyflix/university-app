@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../core/core.dart';
 import '../hall/hall.dart';
 import '../hall/hall_palette.dart';
@@ -22,6 +24,18 @@ class TeacherToday extends StatefulWidget {
 class _TeacherTodayState extends State<TeacherToday> {
   bool _swept = false;
 
+  /// Runs while a closed register folds away and the slips below come up under
+  /// the finger. A second tap that quick was not meant for them.
+  Timer? _folding;
+
+  @override
+  void dispose() {
+    _folding?.cancel();
+    super.dispose();
+  }
+
+  void _closed() => setState(() => _folding = Timer(const Duration(milliseconds: 700), () => setState(() => _folding = null)));
+
   @override
   Widget build(BuildContext context) {
     final now = context.watchNow();
@@ -34,10 +48,12 @@ class _TeacherTodayState extends State<TeacherToday> {
     final taking = lesson.stage == LessonStage.taking;
     final on = taking || lesson.stage == LessonStage.taken;
     final hands = s == null ? null : RegisterHands(s, lesson.people);
-    final width = MediaQuery.sizeOf(context).width;
+    final Size(:width, :height) = MediaQuery.sizeOf(context);
     return SceneHome(
       title: 'Today',
       height: 480,
+      // A small phone needs its benches as wide as a finger too.
+      share: height < 720 ? .6 : .54,
       ink: HallPalette.chalk,
       edge: SceneEdge.flat,
       scene: Hall(
@@ -64,13 +80,16 @@ class _TeacherTodayState extends State<TeacherToday> {
         child: IgnorePointer(child: LessonBoard(lesson, above: '${Fmt.greeting(now.hour + now.minute / 60)}, ${me.first}')),
       ),
       children: [
-        Fold(open: taking, child: taking ? _TakeRegister(lesson) : const SizedBox(width: double.infinity)),
-        if (lesson.stage == LessonStage.taken) _After(lesson),
-        const TeacherDesk(),
-        const RunningPolls(),
-        if (on) ...[const SectionHead('In this class'), ToolTiles(section: s!.slot.section)],
-        const TeacherClasses(),
-        const LeaveRow(),
+        Fold(open: taking, child: on ? _TakeRegister(lesson, onClosed: _closed) : const SizedBox(width: double.infinity)),
+        Fold(open: lesson.stage == LessonStage.taken, child: on ? _After(lesson) : const SizedBox(width: double.infinity)),
+        for (final part in [
+          const TeacherDesk(),
+          const RunningPolls(),
+          if (on) ...[const SectionHead('In this class'), ToolTiles(section: s!.slot.section)],
+          const TeacherClasses(),
+          const LeaveRow(),
+        ])
+          AbsorbPointer(absorbing: _folding != null, child: part),
       ],
     );
   }
@@ -93,16 +112,17 @@ class _TeacherTodayState extends State<TeacherToday> {
 
 /// Closes the register from the home page.
 class _TakeRegister extends StatelessWidget {
-  const _TakeRegister(this.lesson);
+  const _TakeRegister(this.lesson, {required this.onClosed});
   final Lesson lesson;
+  final VoidCallback onClosed;
 
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(registerLine(lesson), style: T.body.tint(context.hues.inkSoft)),
+          Resize(alignment: Alignment.topLeft, child: Text(registerLine(lesson), style: T.body.tint(context.hues.inkSoft))),
           const SizedBox(height: 12),
-          RegisterButton(lesson),
+          RegisterButton(lesson, onClosed: onClosed),
           const SizedBox(height: 4),
           Row(children: [
             Expanded(child: CampusButton('Larger hall', small: true, tone: Tone.ghost, onTap: () => context.push(RegisterPage(lesson.session!.id)))),

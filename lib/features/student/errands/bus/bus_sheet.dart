@@ -81,7 +81,7 @@ class _Wait extends StatelessWidget {
     final (String title, String sub) = switch (reach) {
       Reach.coming => ('min to $name', 'There at ${Fmt.time(now.add(Duration(minutes: min)))}'),
       Reach.near => ('Almost at $name', 'Stand where the driver sees you'),
-      Reach.here => ('At $name now', 'Run, it leaves in a moment'),
+      Reach.here => ('At $name now', 'It leaves in a moment'),
       _ => (long ? 'is the next one' : 'min to the next one', 'At $name ${sameDay(there, now) ? 'about' : '${Fmt.dayIn(there, now)},'} ${Fmt.time(there)}'),
     };
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -125,21 +125,25 @@ class _Boarding extends StatelessWidget {
     final on = trip.onBoard.contains(me.id);
     final guardian = context.campus.people.find(me.guardianId);
     if (trip.status != TripStatus.running) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Swap(
-        child: on
-          ? CampusButton('I got off', key: const ValueKey('off'), tone: Tone.quiet, icon: Icons.directions_walk_rounded, onTap: () => transit.board(route.id, me.id, on: false))
-          : CampusButton(
-              'I am on this bus',
-              key: const ValueKey('on'),
-              icon: Icons.directions_bus_rounded,
-              onTap: () {
-                Buzz.thud(context);
-                transit.board(route.id, me.id, on: true);
-                say(context, guardian == null ? 'You are on ${route.bus}' : '${guardian.first} knows you are on ${route.bus}', icon: Icons.directions_bus_rounded, paper: Paper.canary);
-              },
-            ),
+    return Resize(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: Swap(
+          child: on
+              ? Column(key: const ValueKey('off'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  if (guardian != null) ...[Text('${guardian.first} knows you are on board.', style: T.body), const SizedBox(height: 12)],
+                  CampusButton('I got off', tone: Tone.quiet, icon: Icons.directions_walk_rounded, onTap: () => transit.board(route.id, me.id, on: false)),
+                ])
+              : CampusButton(
+                  'I am on this bus',
+                  key: const ValueKey('on'),
+                  icon: Icons.directions_bus_rounded,
+                  onTap: () {
+                    Buzz.thud(context);
+                    transit.board(route.id, me.id, on: true);
+                  },
+                ),
+        ),
       ),
     );
   }

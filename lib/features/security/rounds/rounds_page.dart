@@ -29,7 +29,7 @@ class _Round extends StatelessWidget {
     final next = safety.patrol.where((c) => c.taggedAt == null).firstOrNull;
     final short = MediaQuery.sizeOf(context).height < 740;
     final headline = SceneTitle(
-      next == null ? 'All seven done' : '${next.name} next',
+      next == null ? 'The round is done' : '${next.name} next',
       above: short ? null : (next == null ? 'Rounds' : 'Round, ${safety.patrolDone} of ${safety.patrol.length} done'),
       below: next == null ? 'The campus is quiet. Tea is allowed.' : 'Shine on a place and hold to tag it',
       ink: _ink,

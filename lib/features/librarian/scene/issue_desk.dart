@@ -172,18 +172,25 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
     if (_glides.remove(c)) c.dispose();
   }
 
-  // The stamp. The wheels turn with the way it has gone, a tick for every day.
+  // The stamp. The wheels turn with the way it has gone, a tick for every day,
+  // and back again when it returns with nothing done.
 
   void _stampMoved() {
     final before = _motion.days.floor();
     _motion.stamp = Offset(_x.value, _y.value);
-    if (_job is LendJob && !_motion.inked && _holding == true) {
+    if (_job is LendJob && !_motion.inked && (_holding == true || !_busy)) {
       final plan = _plan;
       final way = 1 - (_motion.stamp - plan.slip).distance / (plan.pad - plan.slip).distance;
       _motion.days = LibraryStore.loanDays * (way * 1.18).clamp(0.0, 1.0);
-      if (_motion.days.floor() != before) Buzz.tick(context);
+      if (_holding == true && _motion.days.floor() != before) Buzz.tick(context);
     }
     _motion.tell();
+  }
+
+  /// The stamp is over the slip, as far as the eye can tell.
+  bool get _overSlip {
+    final off = _motion.stamp - Offset(0, _motion.lift * .6) - _plan.slip;
+    return off.dx.abs() < 64 && off.dy.abs() < 60;
   }
 
   /// Does what the hand would do: stamps the slip, or pushes the book through.
@@ -343,7 +350,7 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
       if (held) _lift.value = 0;
       unawaited(act());
     } else if (held && job is LendJob) {
-      (_motion.stamp - _plan.slip).distance < 52 ? unawaited(_slam(job)) : _home(v);
+      _overSlip ? unawaited(_slam(job)) : _home(v);
     } else if (job is BackJob) {
       if (_motion.push - v.dx * .14 > 42) {
         unawaited(_through(job));

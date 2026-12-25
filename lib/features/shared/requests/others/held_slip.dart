@@ -22,7 +22,9 @@ class HeldSlip extends StatefulWidget {
 class _HeldSlipState extends State<HeldSlip> with SingleTickerProviderStateMixin {
   late final AnimationController _duck = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300));
 
-  static const _bust = 148.0, _shown = 122.0;
+  /// Smaller on a short screen, so that more of the slip is in sight.
+  double get _bust => MediaQuery.sizeOf(context).height < 700 ? 108 : 148;
+  double get _shown => _bust * .825;
 
   @override
   void dispose() {
@@ -73,7 +75,7 @@ class _HeldSlipState extends State<HeldSlip> with SingleTickerProviderStateMixin
                     animation: _duck,
                     builder: (context, _) => LivePaint(
                       of: (face, _duck.value),
-                      size: const Size(_bust, _shown),
+                      size: Size(_bust, _shown),
                       (canvas, size, time) {
                         final blink = (time % 4.3) < .14 ? 1.0 : 0.0;
                         canvas

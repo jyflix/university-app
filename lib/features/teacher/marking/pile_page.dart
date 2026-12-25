@@ -22,7 +22,7 @@ class PilePage extends StatefulWidget {
 
 class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
   /// 1 where the finger let go, 0 back on the pile.
-  late final AnimationController _back = AnimationController.unbounded(vsync: this)..addListener(() => setState(() => _at = _let * _back.value));
+  late final AnimationController _back = AnimationController.unbounded(vsync: this)..addListener(() => _at.value = _let * _back.value);
   late final _pen = AnimationController(vsync: this, duration: const Duration(milliseconds: 430));
   late final _fly = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
 
@@ -31,7 +31,8 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
   late final List<Submission> _queue = widget.only == null ? (_work.unmarked(_a.id)..sort((a, b) => a.at.compareTo(b.at))) : [?_work.submission(_a.id, widget.only!)];
   final List<Submission> _done = [];
 
-  Offset _at = Offset.zero;
+  /// Where the top sheet is, away from its place on the pile.
+  final _at = ValueNotifier(Offset.zero);
   Offset _let = Offset.zero;
   Offset _toss = Offset.zero;
   bool _busy = false;
@@ -48,8 +49,7 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
       _score = _queue.first.score;
       _own = _queue.first.feedback ?? '';
     }
-    _fly.addListener(() => setState(() => _at = Offset.lerp(_let, _toss, Curves.easeOut.transform(_fly.value))!));
-    _pen.addListener(() => setState(() {}));
+    _fly.addListener(() => _at.value = Offset.lerp(_let, _toss, Curves.easeOut.transform(_fly.value))!);
   }
 
   @override
@@ -57,6 +57,7 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
     _back.dispose();
     _pen.dispose();
     _fly.dispose();
+    _at.dispose();
     super.dispose();
   }
 
@@ -73,32 +74,33 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
   }
 
   void _drag(Offset d) {
-    if (!_busy) setState(() => _at += d);
+    if (!_busy) _at.value += d;
   }
 
   void _release(Offset v) {
     if (_busy) return;
-    final far = _at.dx + v.dx * .12;
+    final at = _at.value;
+    final far = at.dx + v.dx * .12;
     if (far > 130 && _score != null) {
       _finish(v);
     } else if (far < -130 && _queue.length > 1) {
       _later(v);
     } else {
-      _let = _at;
-      if (_at == Offset.zero || context.calm) {
-        setState(() => _at = Offset.zero);
+      _let = at;
+      if (at == Offset.zero || context.calm) {
+        _at.value = Offset.zero;
         return;
       }
       // The spring takes over with the speed the finger had.
-      final speed = (v.dx * _at.dx + v.dy * _at.dy) / _at.distanceSquared;
+      final speed = (v.dx * at.dx + v.dy * at.dy) / at.distanceSquared;
       _back.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 210, damping: 21), 1, 0, speed.clamp(-20, 20)));
       if (far > 130) say(context, 'Set a score first, then throw it', icon: Icons.edit_rounded);
     }
   }
 
   Future<void> _throwTo(Offset by, Offset v) async {
-    _let = _at;
-    _toss = by + Offset(0, _at.dy + v.dy * .12 + 40);
+    _let = _at.value;
+    _toss = by + Offset(0, _let.dy + v.dy * .12 + 40);
     if (context.calm) return;
     await _fly.forward(from: 0).orCancel.catchError((_) {});
   }
@@ -141,16 +143,19 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
     if (mounted) _next(() => _queue.add(_queue.removeAt(0)));
   }
 
-  void _next(VoidCallback change) => setState(() {
-        change();
-        _at = Offset.zero;
-        _busy = false;
-        _score = null;
-        _own = '';
-        _said.clear();
-        _pen.value = 0;
-        _fly.value = 0;
-      });
+  void _next(VoidCallback change) {
+    _pen.value = 0;
+    _fly.value = 0;
+    // Last, because the toss begins where the finger let go.
+    _at.value = Offset.zero;
+    setState(() {
+      change();
+      _busy = false;
+      _score = null;
+      _own = '';
+      _said.clear();
+    });
+  }
 
   Future<void> _writeOwn() async {
     final field = TextEditingController(text: _own);
@@ -181,7 +186,10 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(Gap.page, 6, Gap.page, 0),
               // The sheet takes whatever the pen and the ruler leave free.
-              child: SizedBox(height: math.max(250, box.viewportMainAxisExtent - box.precedingScrollExtent - 34), child: _pile(context)),
+              child: SizedBox(
+                height: math.max(250, box.viewportMainAxisExtent - box.precedingScrollExtent - 34),
+                child: AnimatedBuilder(animation: Listenable.merge([_at, _pen]), builder: (context, _) => _pile(context)),
+              ),
             ),
           ),
         ),
@@ -192,8 +200,9 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
   Widget _pile(BuildContext context) {
     final people = context.campus.people;
     final width = MediaQuery.sizeOf(context).width;
-    final gone = (_at.dx.abs() / (width * .7)).clamp(0.0, 1.0);
-    final turn = (_at.dx / width * .34).clamp(-.5, .5);
+    final at = _at.value;
+    final gone = (at.dx.abs() / (width * .7)).clamp(0.0, 1.0);
+    final turn = (at.dx / width * .34).clamp(-.5, .5);
     Widget sheet(int i, {bool top = false}) {
       final s = _queue[i];
       return WorkSheet(key: ValueKey(s.studentId), assignment: _a, submission: s, person: people.byId(s.studentId), score: top ? _score : null, feedback: top ? _feedback : '', ring: top ? _pen.value : 0, lift: top ? 1 + gone : .5);
@@ -221,7 +230,7 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
           onPanUpdate: (d) => _drag(d.delta),
           onPanEnd: (d) => _release(d.velocity.pixelsPerSecond),
           onPanCancel: () => _release(Offset.zero),
-          child: Transform.translate(offset: _at, child: Transform.rotate(angle: turn, child: sheet(0, top: true))),
+          child: Transform.translate(offset: at, child: Transform.rotate(angle: turn, child: sheet(0, top: true))),
         ),
       ),
     ]);

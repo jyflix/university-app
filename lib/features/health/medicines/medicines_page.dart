@@ -158,7 +158,6 @@ class _NewMedicine extends StatefulWidget {
 }
 
 class _NewMedicineState extends State<_NewMedicine> {
-  static const _usual = ['Amoxicillin 250', 'Vitamin C', 'Eye drops', 'Plasters'];
   final _name = TextEditingController();
 
   @override
@@ -178,7 +177,7 @@ class _NewMedicineState extends State<_NewMedicine> {
     final shelf = context.campus.health.shelf;
     final name = _name.text.trim();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      ChoiceWrap<String>(options: {for (final n in _usual) if (!shelf.containsKey(n)) n: n}, isOn: (_) => false, onTap: _go),
+      ChoiceWrap<String>(options: {for (final n in atTheChemist) if (!shelf.containsKey(n)) n: n}, isOn: (_) => false, onTap: _go),
       const SizedBox(height: 16),
       CampusField(label: 'Name and strength', hint: 'Salbutamol inhaler', controller: _name, maxLength: 28, onChanged: (_) => setState(() {}), onSubmitted: (_) => name.isEmpty ? null : _go(name)),
       const SizedBox(height: 16),

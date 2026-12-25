@@ -4,6 +4,7 @@ import 'package:campus/features/teacher/ask/poll_page.dart';
 import 'package:campus/features/teacher/marking/marking_tab.dart';
 import 'package:campus/features/teacher/marking/pile_page.dart';
 import 'package:campus/features/teacher/marking/post_form.dart';
+import 'package:campus/features/teacher/marking/sheet.dart';
 import 'package:campus/features/teacher/marking/work_page.dart';
 import 'package:campus/features/teacher/people/pick_page.dart';
 import 'package:campus/features/teacher/register/register_page.dart';
@@ -76,6 +77,41 @@ void main() {
     expect(find.text('36 of 36 came'), findsOneWidget);
   });
 
+  for (final calm in [false, true]) {
+    testWidgets('a second tap on Close the register hits nothing${calm ? ', calm' : ''}', (tester) async {
+      final c = await _open(tester, const TeacherToday(), calm: calm);
+      final s = c.timetable.sessionById(_now)!;
+      await _press(tester, 'Everyone is here');
+      final at = tester.getCenter(find.text('Close the register'));
+      for (var i = 0; i < 4; i++) {
+        await tester.tapAt(at);
+        await tester.pump(const Duration(milliseconds: 90));
+      }
+      await settle(tester);
+      expect(c.attendance.registerFor(s).submitted, isTrue);
+      // The pile that came up under the finger still lies as it was, and can be
+      // used from now on.
+      expect(find.text('Spread out all 5'), findsOneWidget);
+      await tester.tap(find.text('Register, CS-4A'), warnIfMissed: false);
+      await settle(tester);
+      expect(find.text('Spread out all 5'), findsNothing);
+    });
+  }
+
+  testWidgets('a second tap in the larger hall does not leave it', (tester) async {
+    final c = await _open(tester, const RegisterPage(_now));
+    await _press(tester, 'Everyone is here');
+    final at = tester.getCenter(find.text('Close the register'));
+    await tester.tapAt(at);
+    await tester.pump(const Duration(milliseconds: 90));
+    await tester.tapAt(at);
+    await settle(tester);
+    expect(c.attendance.registerFor(c.timetable.sessionById(_now)!).submitted, isTrue);
+    expect(find.byType(RegisterPage), findsOneWidget);
+    await _press(tester, 'Done');
+    expect(find.byType(RegisterPage), findsNothing);
+  });
+
   testWidgets('a long press names someone and sets their mark', (tester) async {
     final c = await _open(tester, const RegisterPage(_now), calm: true);
     await tester.longPressAt(const Offset(35, 600));
@@ -141,6 +177,21 @@ void main() {
     expect(c.polls.byId(poll.id).open, isFalse);
   });
 
+  testWidgets('a question says who makes up the answers', (tester) async {
+    await _open(tester, const PollPage('pl-1'));
+    expect(find.text('This phone makes up the answers, all but Ira’s.'), findsOneWidget);
+    tester.element(find.byType(PollPage)).session.live = false;
+    await settle(tester);
+    expect(find.text('Living campus is off in the settings. Only Ira can answer.'), findsOneWidget);
+  });
+
+  testWidgets('without Ira in the class every answer is made up', (tester) async {
+    final c = await _open(tester, const AskPage(section: 'CS-4A'));
+    await _press(tester, 'How is the pace?');
+    expect(c.polls.liveFor('CS-4A'), isNotNull);
+    expect(find.text('This phone makes up the answers.'), findsOneWidget);
+  });
+
   testWidgets('a written question needs two different answers', (tester) async {
     final c = await _open(tester, const AskPage(section: 'CS-4A'));
     final fields = find.byType(EditableText);
@@ -178,10 +229,13 @@ void main() {
     expect(s.feedback, 'Clean work.');
     expect(c.work.unmarked('w-2').length, 20);
 
-    // To the left means later, and nothing is marked.
+    // To the left means later, and nothing is marked. The next sheet lies
+    // where the last one lay.
+    final lay = tester.getRect(find.byType(WorkSheet).last);
     await tester.flingFrom(from, const Offset(-220, 0), 1400);
     await settle(tester);
     expect(c.work.unmarked('w-2').length, 20);
+    expect(tester.getRect(find.byType(WorkSheet).last), lay);
   });
 
   testWidgets('the whole pile ends in a summary', (tester) async {
@@ -216,6 +270,16 @@ void main() {
     expect((a.section, a.points, a.brief), ('CS-2B', 20, 'Pairs are fine.'));
     expect(a.due.isAfter(c.clock.now), isTrue);
     expect(find.byType(WorkPage), findsOneWidget);
+  });
+
+  testWidgets('a declined leave shows on Today, with the reason', (tester) async {
+    final c = await _open(tester, const TeacherToday());
+    final day = dateOnly(c.clock.now).add(const Duration(days: 9));
+    final asked = c.leave.ask(personId: Cast.teacher, from: day, to: day, reason: 'A wedding');
+    c.leave.decide(asked.id, approve: false, reason: 'Exams are on.');
+    await settle(tester);
+    await _reach(tester, find.textContaining('Declined for'));
+    expect(find.text('Declined for ${Fmt.dayMonth(day)}. Exams are on.'), findsOneWidget);
   });
 
   testWidgets('links open their pages', (tester) async {

@@ -99,13 +99,11 @@ class _InTrayState extends State<InTray> with SingleTickerProviderStateMixin {
           ),
         ]),
       ),
-      if (pile.length > 1) ...[
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: Text('Flick a slip aside to see the next.', style: T.small.tint(h.inkSoft))),
-          CampusButton('Next slip', tone: Tone.ghost, small: true, wide: false, onTap: () => _flick(pile.first.link, -1, 0)),
-        ]),
-      ],
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(child: Text(pile.length > 1 ? 'Tap the top slip to decide it, or flick it aside.' : 'Tap the slip to decide it.', style: T.small.tint(h.inkSoft))),
+        if (pile.length > 1) CampusButton('Next slip', tone: Tone.ghost, small: true, wide: false, onTap: () => _flick(pile.first.link, -1, 0)),
+      ]),
     ]);
   }
 

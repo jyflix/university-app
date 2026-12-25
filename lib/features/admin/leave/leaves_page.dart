@@ -77,28 +77,30 @@ class _AwayPlan extends StatelessWidget {
             return Press(
               onTap: () => context.openLink(AppLink(LinkKind.leave, l.id)),
               label: '${who.styled}, ${Fmt.date(l.from)}${waits ? ', not decided yet' : ''}',
-              child: SizedBox(
-                height: 48,
-                child: Stack(clipBehavior: Clip.none, children: [
-                  Positioned(left: 0, right: 0, top: 23, child: Container(height: 1, color: h.line)),
-                  Positioned(
-                    left: a * step + 2,
-                    width: math.max(34, (b - a + 1) * step - 4),
-                    top: 7,
-                    height: 34,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(color: waits ? h.ground : Paper.buff.of(context), border: Border.all(color: const Color(0xFFC9A55F), width: 2), borderRadius: BorderRadius.circular(5)),
+              child: ExcludeSemantics(
+                child: SizedBox(
+                  height: 48,
+                  child: Stack(clipBehavior: Clip.none, children: [
+                    Positioned(left: 0, right: 0, top: 23, child: Container(height: 1, color: h.line)),
+                    Positioned(
+                      left: a * step + 2,
+                      width: math.max(34, (b - a + 1) * step - 4),
+                      top: 7,
+                      height: 34,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(color: waits ? h.ground : Paper.buff.of(context), border: Border.all(color: const Color(0xFFC9A55F), width: 2), borderRadius: BorderRadius.circular(5)),
+                      ),
                     ),
-                  ),
-                  Positioned(left: a * step + 2 + (math.max(34, (b - a + 1) * step - 4) - 24) / 2, top: 12, child: FaceAvatar.of(who, size: 24)),
-                  Positioned(
-                    left: b > 8 ? 0 : math.max((b + 1) * step, a * step + 36) + 8,
-                    right: b > 8 ? _days * step - a * step + 8 : 0,
-                    top: 0,
-                    bottom: 0,
-                    child: Align(alignment: b > 8 ? Alignment.centerRight : Alignment.centerLeft, child: DecoratedBox(decoration: BoxDecoration(color: h.ground), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text('${who.first}${waits ? ', asked' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.tint(h.inkSoft))))),
-                  ),
-                ]),
+                    Positioned(left: a * step + 2 + (math.max(34, (b - a + 1) * step - 4) - 24) / 2, top: 12, child: FaceAvatar.of(who, size: 24)),
+                    Positioned(
+                      left: b > 8 ? 0 : math.max((b + 1) * step, a * step + 36) + 8,
+                      right: b > 8 ? _days * step - a * step + 8 : 0,
+                      top: 0,
+                      bottom: 0,
+                      child: Align(alignment: b > 8 ? Alignment.centerRight : Alignment.centerLeft, child: DecoratedBox(decoration: BoxDecoration(color: h.ground), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text('${who.first}${waits ? ', asked' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.tint(h.inkSoft))))),
+                    ),
+                  ]),
+                ),
               ),
             );
           }),

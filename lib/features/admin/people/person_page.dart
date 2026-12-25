@@ -1,12 +1,11 @@
-import 'dart:math' as math;
-
 import '../../../core/core.dart';
 import '../classes/class_sheet.dart';
 import '../classes/classes_page.dart';
 import '../pulse/parts.dart';
+import 'lately.dart';
 
 /// One person as the registrar sees them: who they are, how to reach them,
-/// whether they have access, and what the gate book says.
+/// whether they have access, and what they did lately.
 class PersonPage extends StatelessWidget {
   const PersonPage(this.id, {super.key});
   final String id;
@@ -20,11 +19,10 @@ class PersonPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.watch<PeopleStore>().find(id);
     if (p == null) return const GonePage(title: 'Person', line: 'This person is not in the directory any more.', action: 'Look for someone', link: AppLink(LinkKind.person));
-    final h = context.hues, now = context.watchNow(), people = context.campus.people;
+    final h = context.hues, people = context.campus.people;
     final look = RoleLook.of(p.role), self = p.id == context.me.id;
     final back = h.dark ? Color.lerp(look.field, const Color(0xFF130D20), .74)! : look.field;
     final ink = back.computeLuminance() > .25 ? Hues.slipInk : const Color(0xFFFFF4E2);
-    final gate = [...context.watch<GateStore>().of(p.id)]..sort((a, b) => b.at.compareTo(a.at));
     context.watch<TimetableStore>();
     final classes = [for (final s in classesOn(context.campus, context.campus.clock.today)) if (s.teacherId == p.id) s];
     final close = [p.guardianId, p.wardId].nonNulls.map(people.find).nonNulls.toList();
@@ -63,10 +61,7 @@ class PersonPage extends StatelessWidget {
               trailing: s.cancelled ? const Pill('Cancelled', tone: PillTone.bad, icon: Icons.close_rounded) : null,
             ),
         ],
-        const SectionHead('At the gate lately'),
-        if (gate.isEmpty) Text('Nothing in the gate book for ${p.first}.', style: T.body.tint(h.inkSoft)),
-        for (final (i, e) in gate.take(6).indexed)
-          CampusRow(leading: GlyphDisc(e.into ? Icons.login_rounded : Icons.logout_rounded), title: e.into ? 'Came in' : 'Went out', sub: '${Fmt.dayTimeIn(e.at, now)}, ${e.gate}', rule: i < math.min(6, gate.length) - 1),
+        Lately(p),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.lock_rounded, size: 18, color: h.inkSoft),
@@ -83,7 +78,7 @@ class PersonPage extends StatelessWidget {
   }
 }
 
-/// The person in front of the flower of their role. It closes to a bud while
+/// The person in front of the flower of their role. It folds its petals while
 /// access is paused.
 class _Portrait extends StatelessWidget {
   const _Portrait(this.p, {required this.clear, required this.back});
@@ -104,7 +99,7 @@ class _Portrait extends StatelessWidget {
               left: w / 2 - room * .52,
               top: clear + room * .08,
               child: TweenAnimationBuilder<double>(
-                tween: Tween(end: p.active ? 1 : .12),
+                tween: Tween(end: p.active ? 1 : .3),
                 duration: context.motion(const Duration(milliseconds: 900)),
                 curve: Moves.ease,
                 builder: (context, open, _) => Blossom(look.flower, size: room * 1.04, open: open, sway: true),

@@ -115,7 +115,10 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Plays the tabla');
     await tester.pump();
     await tap(tester, find.bySemanticsLabel('Write it down'));
-    expect(a.notes.first, 'Plays the tabla');
+    expect(a.notes.first, '14 Jul: Plays the tabla');
+    expect(find.text('Plays the tabla'), findsOneWidget);
+    expect(find.text('Called, did not pick up.'), findsOneWidget);
+    expect(find.text('14 Jul'), findsNWidgets(3));
     await tap(tester, find.text('Remind Sameer'));
     expect(find.text('Reminded today'), findsOneWidget);
   });

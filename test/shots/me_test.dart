@@ -330,9 +330,17 @@ void main() {
       _others(t.campus, 12);
       await _run(tester, 3000);
       await shoot(tester, 'em_small_1', dpr: 1.5);
+      await tester.tap(find.text('Put it aside'));
+      await _run(tester, 1200);
+      await shoot(tester, 'em_small_2', dpr: 1.5);
+      await _run(tester, 4000);
+      await shoot(tester, 'em_small_3', dpr: 1.5);
+      t.session.calm = true;
+      await _run(tester, 100);
+      await shoot(tester, 'em_small_4', dpr: 1.5);
       t.campus.safety.standDown();
       await _run(tester, 1500);
-      await shoot(tester, 'em_small_2', dpr: 1.5);
+      await shoot(tester, 'em_small_5', dpr: 1.5);
     });
     testWidgets('sender', (tester) async {
       final t = await _app(tester, role: Role.admin);

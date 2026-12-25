@@ -9,7 +9,7 @@ import 'hold_disc.dart';
 import 'where.dart';
 
 /// Help, for shaking hands: one very large button, where you are, and three
-/// people to ring. Once it goes off the page turns into the alert.
+/// people to ring. Once it goes off the alert takes the place of this page.
 class SosPage extends StatefulWidget {
   const SosPage({super.key});
 
@@ -17,15 +17,14 @@ class SosPage extends StatefulWidget {
   State<SosPage> createState() => _SosPageState();
 }
 
-class _SosPageState extends State<SosPage> with TickerProviderStateMixin {
+class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
   late final _hold = AnimationController(vsync: this, duration: const Duration(seconds: 3));
-
-  /// The red drawing back once help has been called.
-  late final _reveal = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
   late final _guess = whereIs(context.campus, context.me);
   late String _place = _guess.place.name;
   String? _what;
-  String? _alert;
+
+  /// Help that is on its way already.
+  late final _open = context.campus.safety.openAlerts.where((a) => a.personId == context.me.id).firstOrNull;
   bool _letGo = false;
   final _disc = GlobalKey();
   final _page = GlobalKey();
@@ -33,27 +32,16 @@ class _SosPageState extends State<SosPage> with TickerProviderStateMixin {
   static const _whats = ['I am hurt', 'I feel unsafe', 'Someone else is hurt', 'Fire or smoke'];
 
   @override
-  void initState() {
-    super.initState();
-    final open = context.campus.safety.openAlerts.where((a) => a.personId == context.me.id).firstOrNull;
-    if (open == null) return;
-    _alert = open.id;
-    _reveal.value = 1;
-  }
-
-  @override
   void dispose() {
     _hold.dispose();
-    _reveal.dispose();
     super.dispose();
   }
 
   void _raise() {
-    if (_alert != null) return;
     Buzz.thud(context);
     final a = context.campus.safety.raise(personId: context.me.id, place: _place, what: _what ?? 'Needs help');
-    setState(() => _alert = a.id);
-    context.calm ? _reveal.value = 1 : _reveal.forward();
+    // Under its own name, so that news about it is not told over it again.
+    Navigator.of(context).pushReplacement(_InPlace(settings: RouteSettings(name: '${AppLink(LinkKind.alert, a.id)}'), builder: (_) => _Raised(a.id)));
   }
 
   void _cancelled() {
@@ -70,17 +58,7 @@ class _SosPageState extends State<SosPage> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    if (_alert case final id?) {
-      return Stack(children: [
-        AlertPage(id: id),
-        IgnorePointer(
-          child: AnimatedBuilder(
-            animation: _reveal,
-            builder: (context, _) => _reveal.value == 1 ? const SizedBox.shrink() : CustomPaint(size: Size.infinite, painter: _CurtainPainter(Curves.easeInOutCubic.transform(_reveal.value))),
-          ),
-        ),
-      ]);
-    }
+    if (_open case final a?) return AlertPage(id: a.id);
     return Scaffold(
       body: Stack(key: _page, fit: StackFit.expand, children: [
         CustomPaint(painter: FloodPainter(_hold, _middle)),
@@ -147,6 +125,36 @@ class _SosPageState extends State<SosPage> with TickerProviderStateMixin {
   }
 }
 
+/// Takes the place of the page before it without moving, and leaves like any
+/// other page.
+class _InPlace extends MaterialPageRoute<void> {
+  _InPlace({required super.builder, super.settings});
+
+  @override
+  Duration get transitionDuration => Duration.zero;
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 300);
+}
+
+/// The alert, with the red of the held button drawing back from it.
+class _Raised extends StatelessWidget {
+  const _Raised(this.id);
+  final String id;
+
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        AlertPage(id: id),
+        IgnorePointer(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: context.motion(const Duration(milliseconds: 900)),
+            curve: Curves.easeInOutCubic,
+            builder: (_, t, _) => t == 1 ? const SizedBox.shrink() : CustomPaint(size: Size.infinite, painter: _CurtainPainter(t)),
+          ),
+        ),
+      ]);
+}
+
 /// One row of large choices that runs off the side of the screen.
 class _Chips extends StatelessWidget {
   const _Chips({required this.options, required this.isOn, required this.onTap});
@@ -177,7 +185,7 @@ class _Fading extends StatelessWidget {
         animation: hold,
         child: child,
         builder: (context, child) {
-          final t = (back ? (hold.value - .27) * 11 : hold.value * 16).clamp(0.0, 1.0);
+          final t = (back ? (hold.value - .19) * 12 : hold.value * 16).clamp(0.0, 1.0);
           return IgnorePointer(ignoring: hold.value > 0, child: Opacity(opacity: back ? t : 1 - t, child: child));
         },
       );
@@ -221,7 +229,9 @@ class _Calls extends StatelessWidget {
               ),
         ]),
         const SizedBox(height: 10),
-        Text('This campus is made up. In real danger, ring 112.', textAlign: TextAlign.center, style: T.small.tint(h.inkSoft)),
+        Wrap(alignment: WrapAlignment.center, spacing: 3, children: [
+          for (final line in const ['This campus is made up.', 'In real danger, ring 112.']) Text(line, textAlign: TextAlign.center, style: T.small.tint(h.inkSoft)),
+        ]),
       ]),
     );
   }

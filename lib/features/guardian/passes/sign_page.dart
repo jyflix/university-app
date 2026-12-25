@@ -24,6 +24,7 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
   final _face = GlobalKey();
   final _line = GlobalKey();
   final _scroll = ScrollController();
+  Timer? _wait;
   Offset _goal = const Offset(0, -400);
 
   /// Sunil asked for his name to be written for him.
@@ -36,7 +37,7 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
     super.initState();
     _ink.addListener(_inked);
     // On a small phone the line to sign on is below the fold.
-    Timer(const Duration(milliseconds: 900), _reveal);
+    _wait = Timer(const Duration(milliseconds: 900), _reveal);
   }
 
   void _reveal() {
@@ -55,6 +56,7 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _wait?.cancel();
     _dry.dispose();
     _fly.dispose();
     _scroll.dispose();
@@ -102,13 +104,15 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
     return CampusPage(
       title: '${context.ward.first} asks to go out',
       controller: _scroll,
-      footer: _ready || _sent
-          ? CampusButton('Sign', icon: Icons.draw_rounded, busy: _sent, onTap: _sign)
-          : Row(children: [
-              Expanded(child: CampusButton('Not this time', tone: Tone.ghost, onTap: _refuse)),
-              const SizedBox(width: 10),
-              Expanded(child: CampusButton('Sign for me', tone: Tone.quiet, onTap: _auto ? null : () => setState(() => _auto = true))),
-            ]),
+      footer: Swap(
+        child: _ready || _sent
+            ? CampusButton('Sign', icon: Icons.draw_rounded, busy: _sent, onTap: _sign)
+            : Row(key: const ValueKey('ask'), children: [
+                Expanded(child: CampusButton('Not this time', tone: Tone.ghost, onTap: _refuse)),
+                const SizedBox(width: 10),
+                Expanded(child: CampusButton('Sign for me', tone: Tone.quiet, onTap: _auto ? null : () => setState(() => _auto = true))),
+              ]),
+      ),
       children: [
         Row(children: [
           AnimatedBuilder(

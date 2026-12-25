@@ -1,7 +1,4 @@
-import 'package:flutter/services.dart';
-
 import '../../../../core/core.dart';
-import '../ground_edge.dart';
 import '../messages/thread_page.dart';
 import 'alert_scene.dart';
 import 'call_page.dart';
@@ -29,60 +26,36 @@ class _AlertView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
     final now = context.watchNow();
     final hour = now.hour + now.minute / 60;
     final dim = context.hues.dark ? .22 : 0.0;
-    final ink = SkyTone.at(hour, dim: dim).ink;
+    final sky = SkyTone.at(hour, dim: dim);
     final me = context.me;
     final people = context.campus.people;
     final who = people.byId(alert.personId);
     final helper = switch (alert.responderId) { final id? => people.byId(id), _ => null };
     final mine = who.id == me.id;
     final (line, below) = _words(who, helper, mine: mine, going: helper?.id == me.id);
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: overlayFor(onDark: ink.computeLuminance() > .5),
-      child: Scaffold(
-        body: Column(children: [
-          Expanded(
-            child: ListView(padding: EdgeInsets.zero, children: [
-              SizedBox(
-                height: (media.size.height * .54).clamp(372.0, 470.0),
-                child: Stack(children: [
-                  Positioned.fill(child: Sky(hour: hour, dim: dim, clouds: 3, horizon: .85, peak: .5, seed: 6)),
-                  Positioned.fill(child: AlertScene(alert: alert, status: status, hour: hour)),
-                  const GroundEdge(),
-                  Positioned(
-                    left: Gap.page,
-                    right: Gap.page,
-                    top: media.padding.top + 58,
-                    child: Semantics(liveRegion: true, child: SceneTitle(line, below: below, ink: ink)),
-                  ),
-                  Positioned(
-                    left: 14,
-                    top: media.padding.top + 6,
-                    child: RoundButton(Icons.arrow_back_rounded, label: 'Back', onTap: () => Navigator.of(context).maybePop(), fill: ink.withValues(alpha: .14), ink: ink),
-                  ),
-                ]),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(Gap.page, 4, Gap.page, 20),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  if (status == AlertStatus.open && me.role != Role.security && helper == null) ...[
-                    Handoff(to: Role.security, doing: 'to set out', link: AppLink(LinkKind.alert, alert.id)),
-                    const SizedBox(height: 6),
-                  ],
-                  _Told(alert, status, helper: helper),
-                ]),
-              ),
-            ]),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(Gap.page, 8, Gap.page, media.padding.bottom + 14),
-            child: _action(context, who, helper, mine: mine),
-          ),
-        ]),
-      ),
+    final title = SceneTitle(line, below: below, ink: sky.ink);
+    return ScenePage(
+      title: line,
+      headline: SceneHeadline(like: title, child: Semantics(liveRegion: true, child: Swap(child: KeyedSubtree(key: ValueKey(line), child: title)))),
+      ink: sky.ink,
+      height: 456,
+      picture: 214,
+      scene: (context, clear) => Stack(fit: StackFit.expand, children: [
+        Sky(hour: hour, dim: dim, clouds: 3, horizon: .85, peak: .5, seed: 6),
+        // People and houses keep some light at night.
+        AlertScene(alert: alert, status: status, hour: hour, tone: SkyTone(sky.top, sky.middle, sky.low, sky.night * .62, glow: sky.glow), clear: clear),
+      ]),
+      footer: _action(context, who, helper, mine: mine),
+      children: [
+        if (status == AlertStatus.open && me.role != Role.security && helper == null) ...[
+          Handoff(to: Role.security, doing: 'to set out', link: AppLink(LinkKind.alert, alert.id)),
+          const SizedBox(height: 6),
+        ],
+        _Told(alert, status, helper: helper),
+      ],
     );
   }
 

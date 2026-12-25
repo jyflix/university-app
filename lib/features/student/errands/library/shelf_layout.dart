@@ -5,14 +5,14 @@ import '../../../../core/core.dart';
 /// One place on the shelf: a copy of a book, or the mint card that stands in
 /// for it while every copy is out.
 class Spine {
-  Spine(this.book, this.box, {this.back, this.lean = 0, this.art});
+  Spine(this.book, this.box, {this.words, this.lean = 0, this.art});
   final Book book;
 
   /// Place on the shelf as if it stood straight. The bottom is the shelf.
   final Rect box;
 
-  /// When the first copy comes back. Null for a real book.
-  final DateTime? back;
+  /// What the card says: when the first copy comes back. Null for a real book.
+  final TextPainter? words;
 
   /// Radians it rests against its left neighbour.
   final double lean;
@@ -30,7 +30,8 @@ enum Prop { plant, globe, pile, bell }
 /// Where every book stands, in pixels from the left end of the room. The case
 /// is as wide as the collection.
 class ShelfLayout {
-  ShelfLayout({required this.spines, required this.sections, required this.props, required this.quiet, required this.width, required this.tall});
+  ShelfLayout({required this.spines, required this.sections, required this.props, required this.quiet, required this.width, required this.tall})
+      : plates = [for (final (code, _, _) in sections) _lay(LibraryStore.sectionName(code), T.style(13, 640, width: 98, height: 1.1).tint(const Color(0xFF33241F)))];
 
   /// [tall] is the clear height of the shelf.
   factory ShelfLayout.of(LibraryStore library, {required double tall, required LibraryLight light}) {
@@ -49,7 +50,7 @@ class ShelfLayout {
         final free = library.available(b.id);
         if (free <= 0) {
           final back = library.loans.where((l) => l.bookId == b.id && l.out).map((l) => l.dueAt).fold<DateTime?>(null, (m, d) => m == null || d.isBefore(m) ? d : m);
-          spines.add(Spine(b, Rect.fromLTWH(x + 3, tall * .42, 25, tall * .58), back: back ?? library.now));
+          spines.add(Spine(b, Rect.fromLTWH(x + 3, tall * .42, 25, tall * .58), words: _lay('Back ${Fmt.dayMonth(back ?? library.now)}', T.style(13, 720, width: 84, height: 1.15).tint(Hues.slipInk), tall * .58 - 20)));
           x += 31;
           continue;
         }
@@ -90,8 +91,13 @@ class ShelfLayout {
 
   final List<Spine> spines;
 
+  static TextPainter _lay(String text, TextStyle style, [double most = double.infinity]) => TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr, maxLines: 1)..layout(maxWidth: most);
+
   /// (code, from, to)
   final List<(String, double, double)> sections;
+
+  /// The name on the brass plate under each section.
+  final List<TextPainter> plates;
   final List<(Prop, double)> props;
 
   final List<QuietBook> quiet;
@@ -112,6 +118,10 @@ class ShelfLayout {
   void dispose() {
     for (final s in spines) {
       s.art?.dispose();
+      s.words?.dispose();
+    }
+    for (final p in plates) {
+      p.dispose();
     }
   }
 }

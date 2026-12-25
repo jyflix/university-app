@@ -55,7 +55,7 @@ class WorkSheet extends StatelessWidget {
           const SizedBox(height: 10),
           Expanded(
             child: Stack(children: [
-              Positioned.fill(child: ExcludeSemantics(child: CustomPaint(painter: _ScribblePainter(stableHash(submission.fileName))))),
+              Positioned.fill(child: ExcludeSemantics(child: RepaintBoundary(child: CustomPaint(painter: _ScribblePainter(stableHash(submission.fileName)))))),
               if (feedback.isNotEmpty)
                 Positioned(
                   left: 34,

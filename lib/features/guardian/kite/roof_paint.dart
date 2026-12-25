@@ -8,7 +8,8 @@ import '../../../core/core.dart';
 class RoofPlan {
   RoofPlan(this.size, {required this.night, required double sky})
       : wall = size.height - math.min(52, size.height * .125),
-        man = math.min(math.min(172, size.height * .4), size.height - sky - 10);
+        man = math.min(math.min(172, size.height * .4), size.height - sky - 10),
+        fit = (size.height / 455).clamp(.76, 1);
   final Size size;
 
   /// The kite is down, and there is tea.
@@ -19,6 +20,12 @@ class RoofPlan {
 
   /// Height of the man, as far down as we see him.
   final double man;
+
+  /// On a short scene the town is built smaller, so the kite keeps its sky.
+  final double fit;
+
+  /// The highest of the roofs. The kite and its tail stay above.
+  double get roofs => wall - 58 * fit;
 
   /// Middle of his head.
   Offset get head => Offset(math.max(man * .3, size.width * .13), size.height - man * .81);
@@ -67,11 +74,11 @@ class TownPainter extends CustomPainter {
     // Two rows of flat roofs, the nearer one larger and clearer.
     final back = <(double, double, double, int)>[(.0, .16, 44, 0xFFE9B9A0), (.15, .13, 58, 0xFFCFE0C8), (.27, .17, 40, 0xFFF0CF8B), (.43, .14, 52, 0xFFB9D6DA), (.56, .16, 38, 0xFFE8A78F), (.71, .15, 50, 0xFFF3DDB8), (.85, .16, 42, 0xFFC7B6DC)];
     for (final (i, (x, width, tall, wall)) in back.indexed) {
-      _house(canvas, Rect.fromLTRB(w * x, plan.wall - tall, w * (x + width), h), tone, Color(wall), far: .2, seed: i + 3, extra: i % 3);
+      _house(canvas, Rect.fromLTRB(w * x, plan.wall - tall * plan.fit, w * (x + width), h), tone, Color(wall), far: .2, seed: i + 3, extra: i % 3, floor: 23 * plan.fit);
     }
     final front = <(double, double, double, int)>[(.3, .2, 24, 0xFF7FB7A6), (.485, .25, 32, 0xFFE58B6B), (.72, .3, 23, 0xFFF2C063)];
     for (final (i, (x, width, tall, wall)) in front.indexed) {
-      _house(canvas, Rect.fromLTRB(w * x, plan.wall - tall, w * (x + width), h), tone, Color(wall), far: .04, seed: i + 17, extra: i == 1 ? 3 : 4, floor: 30);
+      _house(canvas, Rect.fromLTRB(w * x, plan.wall - tall * plan.fit, w * (x + width), h), tone, Color(wall), far: .04, seed: i + 17, extra: i == 1 ? 3 : 4, floor: 30 * plan.fit);
     }
   }
 
@@ -91,7 +98,7 @@ class TownPainter extends CustomPainter {
   }
 
   /// A flat roof with a low wall round it and whatever people keep up there.
-  void _house(Canvas canvas, Rect r, SkyTone tone, Color wall, {required double far, required int seed, required int extra, double floor = 23}) {
+  void _house(Canvas canvas, Rect r, SkyTone tone, Color wall, {required double far, required int seed, required int extra, required double floor}) {
     final p = Paint();
     final face = tone.haze(wall, far);
     final shade = tone.haze(Color.lerp(wall, const Color(0xFF2A1A3E), .2)!, far);
@@ -127,9 +134,10 @@ class TownPainter extends CustomPainter {
         ..color = far_(0xFF6C6172)
         ..strokeWidth = 1.4
         ..strokeCap = StrokeCap.round;
-      canvas.drawLine(Offset(x, r.top), Offset(x, r.top - 24), rod);
+      canvas.drawLine(Offset(x, r.top), Offset(x, r.top - 24 * s), rod);
       for (var i = 0; i < 3; i++) {
-        canvas.drawLine(Offset(x - 8 + i * 1.5, r.top - 23 + i * 4.0), Offset(x + 8 - i * 1.5, r.top - 23 + i * 4.0), rod);
+        final y = r.top - (23 - i * 4) * s, half = (8 - i * 1.5) * s;
+        canvas.drawLine(Offset(x - half, y), Offset(x + half, y), rod);
       }
     }
     canvas
@@ -175,7 +183,8 @@ class RoofPainter extends CustomPainter {
     if (plan.night) return;
     final w = plan.size.width;
     final t = time.value;
-    final a = Offset(w * .36, plan.wall - 42), b = Offset(w * .66, plan.wall - 45);
+    final u = plan.fit;
+    final a = Offset(w * .36, plan.wall - 42 * u), b = Offset(w * .66, plan.wall - 45 * u);
     final pole = Paint()
       ..color = tone.on(const Color(0xFF7A5A3E))
       ..strokeWidth = 2.6
@@ -198,7 +207,7 @@ class RoofPainter extends CustomPainter {
     for (final (i, (x, width, drop, color, band)) in cloths.indexed) {
       final p = line(x), q = line(x + width);
       double blow(double depth, double phase) => (4 + 4 * math.sin(t * 2.2 + i * 1.3 - phase)) * depth;
-      final foot = Offset(blow(1, .8), drop - 1.5 + 1.6 * math.sin(t * 2.6 + i));
+      final foot = Offset(blow(1, .8), drop * u - 1.5 + 1.6 * math.sin(t * 2.6 + i));
       Path cloth(double top, double bottom) {
         Offset at(Offset o, double k) => o + Offset(blow(k * k, .8 * k), foot.dy * k);
         final l = at(p, top), r = at(q, top), rb = at(q, bottom), lb = at(p, bottom);

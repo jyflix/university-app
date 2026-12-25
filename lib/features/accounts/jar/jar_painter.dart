@@ -174,8 +174,10 @@ class JarPainter extends CustomPainter {
       canvas.drawLine(Offset(right - 5, y), Offset(right - (i == 12 ? 22 : (i % 3 == 0 ? 15 : 10)), y), p);
     }
     // On a small jar only the amount fits beside the line.
-    final text = words.full.width > plan.wide * .7 ? words.amount : words.full;
-    text.paint(canvas, Offset(right - 27 - text.width, plan.floor - plan.full - text.height / 2));
+    final (line, shade) = words.full.width > plan.wide * .7 ? (words.amount, words.amountShade) : (words.full, words.fullShade);
+    final at = Offset(right - 27 - line.width, plan.floor - plan.full - line.height / 2);
+    shade.paint(canvas, at);
+    line.paint(canvas, at);
   }
 
   void _front(Canvas canvas) {
@@ -200,19 +202,21 @@ class JarPainter extends CustomPainter {
     _tag(canvas);
   }
 
-  /// How full it is, on a paper tag that hangs from the lip and lags behind.
+  /// How full it is, on a paper tag tied to the end of the lip. It hangs beside
+  /// the neck, clear of the writing on the glass, and swings after the jar.
   void _tag(Canvas canvas) {
-    final text = words.share;
-    final string = plan.tall < 170 ? 5.0 : 11.0;
+    final text = words.share, scale = (plan.tall / 190).clamp(.8, 1.0);
+    const string = 9.0;
     final box = Rect.fromLTWH(-text.width / 2 - 9, string, text.width + 18, text.height + 8);
     canvas
       ..save()
-      ..translate(-plan.neck * .1, plan.mouth + plan.tall * .015)
-      ..rotate(.05 - liquid.tilt * 1.5 + math.sin(time.value * 1.1) * .018 - (liquid.heights.last - liquid.heights.first) / plan.wide * .35)
+      ..translate(-plan.neck - 3, plan.mouth + plan.tall * .004)
+      ..rotate((.06 - liquid.tilt * 1.4 + math.sin(time.value * 1.1) * .03 - (liquid.heights.last - liquid.heights.first) / plan.wide * .35).clamp(-.6, .6))
+      ..scale(scale)
       ..drawRRect(RRect.fromRectAndRadius(box.shift(const Offset(1.2, 2.4)), const Radius.circular(4)), Paint()..color = const Color(0xFF2A0F1E).withValues(alpha: .28))
       ..drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(4)), Paint()..color = light.on(Paper.sky.day))
-      ..drawCircle(Offset(0, string + 4), 1.7, Paint()..color = light.on(const Color(0xFF6D7FA8)))
-      ..drawLine(Offset.zero, Offset(0, string + 4), Paint()
+      ..drawCircle(const Offset(0, string + 4), 1.7, Paint()..color = light.on(const Color(0xFF6D7FA8)))
+      ..drawLine(Offset.zero, const Offset(0, string + 4), Paint()
         ..strokeWidth = 1.4
         ..color = light.cream);
     text.paint(canvas, Offset(-text.width / 2, string + 5));
@@ -239,19 +243,32 @@ class JarPainter extends CustomPainter {
 
 /// The writing on the glass and on its tag, laid out once.
 class JarWords {
-  JarWords({required String amount, required String share, required Color ink})
-      : full = _lay('$amount billed', T.figureSmall.size(14.5).weight(700).tint(ink)),
-        amount = _lay(amount, T.figureSmall.size(14.5).weight(700).tint(ink)),
+  JarWords({required String amount, required String share, required Color ink, required Color shade})
+      : full = _lay('$amount billed', _glass.tint(ink)),
+        fullShade = _lay('$amount billed', _around(shade)),
+        amount = _lay(amount, _glass.tint(ink)),
+        amountShade = _lay(amount, _around(shade)),
         share = _lay(share, T.figure.size(18).tint(Hues.slipInk));
-  final TextPainter full;
-  final TextPainter amount;
+  final TextPainter full, amount;
+
+  /// The same words with a dark edge, for when the bright window is behind.
+  final TextPainter fullShade, amountShade;
   final TextPainter share;
+
+  static TextStyle get _glass => T.figureSmall.size(14.5).weight(700);
+  static TextStyle _around(Color shade) => _glass.copyWith(
+        foreground: Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.4
+          ..strokeJoin = StrokeJoin.round
+          ..color = shade,
+      );
 
   static TextPainter _lay(String text, TextStyle style) => TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr)..layout();
 
   void dispose() {
-    full.dispose();
-    amount.dispose();
-    share.dispose();
+    for (final w in [full, fullShade, amount, amountShade, share]) {
+      w.dispose();
+    }
   }
 }

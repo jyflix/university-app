@@ -55,6 +55,7 @@ class _MissRulerState extends State<MissRuler> with SingleTickerProviderStateMix
   }
 
   void _release(double velocity) {
+    if (!_held) return;
     setState(() => _held = false);
     _go((widget.missed.value + velocity * .08).roundToDouble().clamp(0, _most.toDouble()), velocity);
   }

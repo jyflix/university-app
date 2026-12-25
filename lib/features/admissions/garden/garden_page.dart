@@ -111,9 +111,9 @@ class _GardenPageState extends State<GardenPage> {
       ),
       headline: headline,
       children: [
-        const SizedBox(height: 4),
-        GrowthRail(counts: {for (final s in Stage.values) s: store.count(s)}, here: _here, onGo: (s) => _house.currentState?.walkTo(s)),
-        const SizedBox(height: 22),
+        SizedBox(height: short ? 0 : 4),
+        GrowthRail(counts: {for (final s in Stage.values) s: store.count(s)}, here: _here, onGo: (s) => _house.currentState?.walkTo(s), short: short),
+        SizedBox(height: short ? 14 : 22),
         if (picked != null) InHand(picked, onMoveOn: () => _grow(picked.id), onRemind: () => _remind(picked), onTalked: () => talked(context, picked), onOpen: () => _open(picked.id)),
         ..._waiting(store, now),
         SectionHead('Seats', trailing: _Legend()),

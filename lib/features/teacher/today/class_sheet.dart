@@ -18,7 +18,7 @@ Future<void> showClassSheet(BuildContext context, String sessionId) {
 
 /// Undoes a cancelled or moved class.
 void putBack(BuildContext context, ClassSession s) {
-  context.campus.timetable.restore(s);
+  context.campus.timetable.restore(s, by: context.me.id);
   say(context, 'Back as it was. ${s.course.name}, ${s.slot.room}', icon: Icons.undo_rounded, paper: Paper.buff);
 }
 
@@ -105,7 +105,7 @@ class _ClassActionsState extends State<_ClassActions> {
           onTap: _room == null
               ? null
               : () => _then(() {
-                    table.moveRoom(s, _room!);
+                    table.moveRoom(s, _room!, by: widget.page.me.id);
                     say(widget.page, '${s.slot.section} goes to $_room', icon: Icons.meeting_room_rounded, paper: Paper.buff);
                   }),
         ),
@@ -117,7 +117,7 @@ class _ClassActionsState extends State<_ClassActions> {
         final page = widget.page;
         final yes = await confirm(page, title: 'Cancel ${s.course.name}?', line: '$people people get a message now. You can put it back until it would have started.', yes: 'Cancel the class');
         if (!yes || !page.mounted) return;
-        page.campus.timetable.cancel(s);
+        page.campus.timetable.cancel(s, by: page.me.id);
         say(page, '${s.slot.section} knows it is cancelled', icon: Icons.event_busy_rounded, paper: Paper.buff);
       });
 }

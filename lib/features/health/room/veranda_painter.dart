@@ -120,16 +120,13 @@ class VerandaPainter extends CustomPainter {
 
 /// The lamp of the veranda and the cat, both in front of the people.
 class PorchPainter extends CustomPainter {
-  PorchPainter(this.plan, this.tone, this.time, {required this.woken, this.sleeper}) : super(repaint: time);
+  PorchPainter(this.plan, this.tone, this.time, {required this.woken}) : super(repaint: time);
   final RoomPlan plan;
   final SkyTone tone;
   final ValueNotifier<double> time;
 
   /// When the cat was last touched, on the campus clock.
   final double woken;
-
-  /// Which seat on the bench is asleep.
-  final int? sleeper;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -149,29 +146,7 @@ class PorchPainter extends CustomPainter {
       ..drawPath(Path()..addPolygon([lamp + const Offset(-9, 7), lamp + const Offset(9, 7), lamp + const Offset(4, -1), lamp + const Offset(-4, -1)], true), p..color = tone.on(const Color(0xFF2F7D5B)))
       ..drawCircle(lamp + const Offset(0, 8), 3.6, p..color = Color.lerp(const Color(0xFFFFF4E2), const Color(0xFFFFD35C), tone.night)!);
     _cat(canvas, p, t);
-    if (sleeper case final i?) _snore(canvas, plan.slot(i) + Offset(plan.person * .2, -plan.person * .66), t);
     canvas.restore();
-  }
-
-  /// Three letters that rise and fade.
-  void _snore(Canvas canvas, Offset from, double t) {
-    for (var i = 0; i < 3; i++) {
-      final k = (t * .34 + i / 3) % 1, s = 2.6 + 3 * k;
-      final at = from + Offset(k * 13 + math.sin(k * 7) * 2, -k * 25);
-      canvas.drawPath(
-        Path()
-          ..moveTo(at.dx - s, at.dy - s)
-          ..lineTo(at.dx + s, at.dy - s)
-          ..lineTo(at.dx - s, at.dy + s)
-          ..lineTo(at.dx + s, at.dy + s),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.9
-          ..strokeJoin = StrokeJoin.round
-          ..strokeCap = StrokeCap.round
-          ..color = const Color(0xFFFFF4E2).withValues(alpha: math.sin(k * math.pi)),
-      );
-    }
   }
 
   void _cat(Canvas canvas, Paint p, double t) {
@@ -227,5 +202,5 @@ class PorchPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(PorchPainter old) => old.plan != plan || old.tone != tone || old.woken != woken || old.sleeper != sleeper;
+  bool shouldRepaint(PorchPainter old) => old.plan != plan || old.tone != tone || old.woken != woken;
 }

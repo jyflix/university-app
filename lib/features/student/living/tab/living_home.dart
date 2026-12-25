@@ -55,7 +55,13 @@ class _LivingHomeState extends State<LivingHome> {
         edge: SceneEdge.flat,
         ink: ink,
         controller: _scroll,
-        scene: RoomScene(key: _room, look: look, lamp: _lamp, onLamp: (on) => setState(() => _lamp = on), onOpen: _open),
+        // The room gives way in step with the page when the headline grows.
+        scene: TweenAnimationBuilder<double>(
+          tween: Tween(end: SceneTitle.clearOf(context, headline)),
+          duration: context.motion(Moves.brisk),
+          curve: Moves.ease,
+          builder: (context, clear, _) => RoomScene(key: _room, look: look, clear: clear, lamp: _lamp, onLamp: (on) => setState(() => _lamp = on), onOpen: _open),
+        ),
         headline: headline,
         children: _below,
       ),

@@ -8,19 +8,19 @@ import 'token.dart';
 /// One order, from the rail to the last petal. The token hangs out of the
 /// printer under the kitchen hatch.
 class OrderPage extends StatefulWidget {
-  const OrderPage(this.id, {super.key, this.fresh = false});
+  const OrderPage(this.id, {super.key, this.tray});
   final String id;
 
-  /// Just paid for: the tray is still on its way in.
-  final bool fresh;
+  /// Just paid for: how large the tray was that is now on its way in.
+  final Size? tray;
 
   @override
   State<OrderPage> createState() => _OrderPageState();
 }
 
 class _OrderPageState extends State<OrderPage> {
-  late bool _in = !widget.fresh;
-  late bool _printed = !widget.fresh;
+  late bool _in = widget.tray == null;
+  late bool _printed = widget.tray == null;
   bool _tearing = false;
   final _token = GlobalKey();
   final _after = GlobalKey();
@@ -67,7 +67,7 @@ class _OrderPageState extends State<OrderPage> {
       footer: o.status == OrderStatus.ready ? CampusButton('Tear off the stub and collect', icon: Icons.restaurant_rounded, busy: _tearing, onTap: () => setState(() => _tearing = true)) : null,
       children: [
         const SizedBox(height: 8),
-        KitchenHatch(o, fresh: widget.fresh, onIn: () => mounted ? setState(() => _in = true) : null),
+        KitchenHatch(o, tray: widget.tray, onIn: () => mounted ? setState(() => _in = true) : null),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18),
           // The printer hides what is still inside it. Once the token is out,
@@ -77,11 +77,12 @@ class _OrderPageState extends State<OrderPage> {
               : PrintOut(play: _in, onDone: () => _soon(() => setState(() => _printed = true)), child: token),
         ),
         const SizedBox(height: 24),
-        if (_in)
-          // Out of the way while the stub falls.
-          AnimatedOpacity(
-            opacity: _tearing && live ? 0 : 1,
-            duration: context.motion(Moves.quick),
+        // Not before the tray is in, and out of the way while the stub falls.
+        IgnorePointer(
+          ignoring: !_in,
+          child: AnimatedOpacity(
+            opacity: !_in || _tearing && live ? 0 : 1,
+            duration: context.motion(_in && !_tearing ? Moves.settle : Moves.quick),
             child: Swap(
               key: _after,
               child: Column(key: ValueKey(o.status), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -93,6 +94,7 @@ class _OrderPageState extends State<OrderPage> {
               ]),
             ),
           ),
+        ),
       ],
     );
   }
@@ -112,7 +114,7 @@ class _OrderPageState extends State<OrderPage> {
           _Say(left == 1 ? 'A minute or so' : 'About $left minutes', 'It is on the fire, so it can no longer be cancelled.'),
           Handoff(to: Role.cafeteria, doing: 'to finish it', link: link),
         ],
-      OrderStatus.ready => [_Say('It is on the ledge', 'Counter 2. Show the token and keep the top half.')],
+      OrderStatus.ready => [_Say('It waits at counter 2', 'Show the token and keep the top half.')],
       OrderStatus.collected => [
           _Say('How was it?', o.rating == null ? 'One petal is poor, five are the whole flower.' : 'Counted. You can still change your mind.'),
           DishRating(value: o.rating, onRate: (n) => canteen.rate(o.id, n)),

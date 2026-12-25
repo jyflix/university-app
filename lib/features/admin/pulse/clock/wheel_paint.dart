@@ -102,29 +102,29 @@ class PlateInk {
 
 /// The size of the plate that [paintPlate] draws for [figure] and [name].
 Size plateSize(PlateInk ink, String figure, String name, double k) {
-  final a = ink.of(figure, 21 * k, figure: true), b = ink.of(name, 12 * k);
-  return Size(math.max(a.width, b.width) + 18 * k, a.height + b.height + 9 * k);
+  final a = ink.of(figure, 21, figure: true), b = ink.of(name, 12);
+  return Size(math.max(a.width, b.width) + 18, a.height + b.height + 9) * k;
 }
 
 /// A small enamel plate with a number and what it counts. [flip] from 1 to 0
 /// turns it over to a new number.
 void paintPlate(Canvas canvas, Offset at, PlateInk ink, String figure, String name, RoomLight light, {double k = 1, double flip = 0, Color? rim}) {
-  final size = plateSize(ink, figure, name, k);
-  final box = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: size.width, height: size.height), Radius.circular(7 * k));
-  final a = ink.of(figure, 21 * k, figure: true), b = ink.of(name, 12 * k);
+  final size = plateSize(ink, figure, name, 1);
+  final box = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: size.width, height: size.height), const Radius.circular(7));
+  final a = ink.of(figure, 21, figure: true), b = ink.of(name, 12);
   canvas
     ..save()
     ..translate(at.dx, at.dy)
-    ..scale(1, (math.cos(flip * math.pi)).abs().clamp(.04, 1))
-    ..drawRRect(box.shift(Offset(1.2, 3 * k)), Paint()..color = const Color(0xFF150A1E).withValues(alpha: .4))
+    ..scale(k, k * (math.cos(flip * math.pi)).abs().clamp(.04, 1))
+    ..drawRRect(box.shift(const Offset(1.2, 3)), Paint()..color = const Color(0xFF150A1E).withValues(alpha: .4))
     ..drawRRect(box, Paint()..color = light.cream)
     ..drawRRect(
-        box.deflate(2.6 * k),
+        box.deflate(2.6),
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.1 * k
+          ..strokeWidth = 1.1
           ..color = rim ?? light.iron.withValues(alpha: .55));
-  a.paint(canvas, Offset(-a.width / 2, -size.height / 2 + 5 * k));
-  b.paint(canvas, Offset(-b.width / 2, size.height / 2 - b.height - 4.5 * k));
+  a.paint(canvas, Offset(-a.width / 2, -size.height / 2 + 5));
+  b.paint(canvas, Offset(-b.width / 2, size.height / 2 - b.height - 4.5));
   canvas.restore();
 }

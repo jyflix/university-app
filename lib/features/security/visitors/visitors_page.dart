@@ -50,6 +50,12 @@ class VisitorsPage extends StatelessWidget {
     context.campus.gate.checkIn(v.id);
     say(context, '${v.short} is in. ${host?.first ?? 'The office'} knows.', icon: Icons.door_front_door_rounded, paper: Paper.lilac);
   }
+
+  static void _seeOut(BuildContext context, Visitor v) {
+    Buzz.tap(context);
+    context.campus.gate.checkOut(v.id);
+    say(context, '${v.short} has left. The time is in the book.', icon: Icons.logout_rounded, paper: Paper.lilac);
+  }
 }
 
 class _People extends StatelessWidget {
@@ -60,25 +66,30 @@ class _People extends StatelessWidget {
   final String? empty;
 
   @override
-  Widget build(BuildContext context) {
-    if (guests.isEmpty && empty == null) return const SizedBox.shrink();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHead(title),
-      if (guests.isEmpty) Text(empty!, style: T.body.tint(context.hues.inkSoft)),
-      for (final (i, v) in guests.indexed)
-        CampusRow(
-          leading: FaceAvatar(v.face, size: 44, seed: stableHash(v.id)),
-          title: v.name,
-          sub: sub(v),
-          faint: v.status == VisitorStatus.left || v.status == VisitorStatus.turnedAway,
-          trailing: v.status == VisitorStatus.inside
-              ? CampusButton('See out', tone: Tone.quiet, small: true, wide: false, onTap: () => context.openLink(AppLink(LinkKind.visitor, v.id)))
-              : null,
-          onTap: () => context.openLink(AppLink(LinkKind.visitor, v.id)),
-          rule: i < guests.length - 1,
-        ),
-    ]);
-  }
+  Widget build(BuildContext context) => Resize(
+        child: guests.isEmpty && empty == null
+            ? const SizedBox(width: double.infinity)
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                SectionHead(title),
+                Swap(
+                  alignment: Alignment.topCenter,
+                  child: Column(key: ValueKey([for (final v in guests) v.id].join()), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (guests.isEmpty) Text(empty!, style: T.body.tint(context.hues.inkSoft)),
+                    for (final (i, v) in guests.indexed) _row(context, v, rule: i < guests.length - 1),
+                  ]),
+                ),
+              ]),
+      );
+
+  Widget _row(BuildContext context, Visitor v, {required bool rule}) => CampusRow(
+        leading: FaceAvatar(v.face, size: 44, seed: stableHash(v.id)),
+        title: v.name,
+        sub: sub(v),
+        faint: v.status == VisitorStatus.left || v.status == VisitorStatus.turnedAway,
+        trailing: v.status == VisitorStatus.inside ? CampusButton('See out', tone: Tone.quiet, small: true, wide: false, onTap: () => VisitorsPage._seeOut(context, v)) : null,
+        onTap: () => context.openLink(AppLink(LinkKind.visitor, v.id)),
+        rule: rule,
+      );
 }
 
 /// Lost things that somebody has asked for.

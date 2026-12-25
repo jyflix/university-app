@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../../../../core/core.dart';
 import '../callers.dart';
+import '../queue.dart';
 import 'banyan.dart';
 import 'boom.dart';
 import 'crowd.dart';
@@ -18,7 +19,7 @@ import 'traffic.dart';
 /// Hand it somebody in [passing] and the bar goes up, they walk through, and
 /// the bar comes down behind them.
 class GateScene extends StatefulWidget {
-  const GateScene({super.key, required this.clear, required this.callers, this.passing, this.sentAway, this.alarm = false, this.entry, this.onThrough, this.onPick, this.onRattle});
+  const GateScene({super.key, required this.clear, required this.callers, this.passing, this.sentAway, this.alarm = false, this.entry, this.more = 0, this.onThrough, this.onPick, this.onMore, this.onRattle});
 
   /// Where the headline ends.
   final double clear;
@@ -34,10 +35,14 @@ class GateScene extends StatefulWidget {
   /// The newest line in the gate book. A new one sends that person through the
   /// wicket.
   final GateEntry? entry;
+
+  /// How many wait besides [callers]. A note on the tree says so.
+  final int more;
   final ValueChanged<Caller>? onThrough;
 
   /// Somebody in the queue was touched.
   final ValueChanged<Caller>? onPick;
+  final VoidCallback? onMore;
 
   /// The bar was pulled at while it is locked.
   final VoidCallback? onRattle;
@@ -257,18 +262,26 @@ class _GateSceneState extends State<GateScene> with TickerProviderStateMixin {
           layer(BanyanRoots(gate, tone, time, _brushed)),
           layer(BanyanCrown(gate, tone)),
           ..._names(gate),
+          Positioned(
+            left: gate.trunk.dx,
+            top: gate.trunk.dy,
+            child: Swap(
+              child: SizedBox.fromSize(key: ValueKey(widget.more > 0), size: MoreNote.size, child: widget.more > 0 ? MoreNote(widget.more, tone: lit, onTap: () => widget.onMore?.call()) : null),
+            ),
+          ),
         ]),
       );
     });
   }
 
-  /// A badge on everyone who waits behind the first.
+  /// A badge on everyone who waits. Whoever stands at the bar is named above.
   List<Widget> _names(GateLayout gate) {
     var inside = 0, outside = 0;
+    final free = widget.passing == null;
     return [
       for (final (i, c) in widget.callers.indexed)
         if (c.key != widget.passing?.key && c.key != widget.sentAway?.key)
-          if (i == 0 && widget.passing == null ? gate.bar(inside: c.out) : gate.behind(c.out ? inside++ : outside++, inside: c.out) case final s)
+          if (i == 0 && free ? gate.bar(inside: c.out) : gate.behind(c.out ? inside++ : outside++, inside: c.out) case final s)
             Positioned(
               key: ValueKey(c.key),
               left: s.at.dx - 50,
@@ -277,14 +290,19 @@ class _GateSceneState extends State<GateScene> with TickerProviderStateMixin {
               height: s.tall,
               child: Center(
                 child: Press(
-                  onTap: () => i == 0 ? context.openLink(c.link) : widget.onPick?.call(c),
+                  onTap: () => i == 0 && free ? context.openLink(c.link) : widget.onPick?.call(c),
                   label: '${c.name}, ${c.out ? 'going out' : 'coming in'}, ${Fmt.time(c.due)}',
-                  hint: i == 0 ? 'Opens the pass' : 'Calls them to the bar',
+                  hint: i == 0 && free ? 'Opens the pass' : 'Calls them to the bar',
                   child: SizedBox(
                     width: math.max(44, s.tall * .5),
                     height: s.tall,
-                    // Worn on the chest, clear of the name on the arch.
-                    child: i == 0 ? null : OverflowBox(minWidth: 0, minHeight: 0, maxWidth: 110, alignment: const Alignment(0, .12), child: _Tag(c)),
+                    // Worn on the chest: a name must not hide the face.
+                    child: i == 0 && free
+                        ? null
+                        : Padding(
+                            padding: EdgeInsets.only(top: s.tall * .43),
+                            child: OverflowBox(minWidth: 0, minHeight: 0, maxWidth: 110, maxHeight: 60, alignment: Alignment.topCenter, child: ExcludeSemantics(child: _Tag(c, timed: s.tall > 112))),
+                          ),
                   ),
                 ),
               ),
@@ -294,8 +312,11 @@ class _GateSceneState extends State<GateScene> with TickerProviderStateMixin {
 }
 
 class _Tag extends StatelessWidget {
-  const _Tag(this.caller);
+  const _Tag(this.caller, {required this.timed});
   final Caller caller;
+
+  /// Whether there is room for the time below the name.
+  final bool timed;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -306,7 +327,7 @@ class _Tag extends StatelessWidget {
             maxScaleFactor: 1,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               ConstrainedBox(constraints: const BoxConstraints(maxWidth: 74), child: Text(caller.short, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.tiny.weight(700).copyWith(height: 1.1).tint(Hues.slipInk))),
-              Text(Fmt.time(caller.due), maxLines: 1, style: T.tiny.size(11.5).copyWith(height: 1.1).tint(Hues.slipInkSoft)),
+              if (timed) Text(Fmt.time(caller.due), maxLines: 1, style: T.tiny.size(11.5).copyWith(height: 1.1).tint(Hues.slipInkSoft)),
             ]),
           ),
         ),

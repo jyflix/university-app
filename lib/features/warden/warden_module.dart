@@ -15,14 +15,14 @@ final wardenModule = RoleModule(
       label: 'House',
       icon: Icons.apartment_outlined,
       activeIcon: Icons.apartment_rounded,
-      builder: (_) => const HousePage(),
+      builder: (_) => const _Front(HousePage()),
       badge: (context) => context.watch<OutpassStore>().late.length,
     ),
     RoleTab(
       label: 'Slips',
       icon: Icons.approval_outlined,
       activeIcon: Icons.approval_rounded,
-      builder: (_) => const SlipsPage(),
+      builder: (_) => const _Front(SlipsPage()),
       badge: (context) => context.watch<OutpassStore>().withStatus(PassStatus.consented).length,
     ),
     RoleTab(
@@ -47,6 +47,32 @@ final wardenModule = RoleModule(
     Deed('Give out a repair', icon: Icons.handyman_rounded, words: 'job card assign technician fix broken crew plumber electrician', go: (row) => row.openLink(const AppLink(LinkKind.job))),
   ],
 );
+
+/// Only the tab in front lends its slips for the flight into a page. House and
+/// Slips show the same ones, and both stay alive behind each other.
+class _Front extends StatefulWidget {
+  const _Front(this.page);
+  final Widget page;
+
+  @override
+  State<_Front> createState() => _FrontState();
+}
+
+class _FrontState extends State<_Front> {
+  bool _on = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Under another page every tab stands still. The one in front has to stay
+    // ready for the way back.
+    final front = TickerMode.valuesOf(context).enabled;
+    if (ModalRoute.isCurrentOf(context) ?? true) _on = front;
+  }
+
+  @override
+  Widget build(BuildContext context) => HeroMode(enabled: _on, child: widget.page);
+}
 
 /// Cards nobody has started on are for the warden to give out. From then on
 /// the shared page follows the repair.
