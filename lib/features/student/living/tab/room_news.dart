@@ -17,7 +17,8 @@ RoomLook lookAtRoom(BuildContext context, DateTime now) {
   final me = context.me;
   final wallet = context.watch<WalletStore>(), canteen = context.watch<CanteenStore>(), library = context.watch<LibraryStore>();
   final bills = context.watch<FinanceStore>().dueFor(me.id);
-  final repair = openRepair(context.watch<JobStore>(), me);
+  // Only what is broken in this room. Somebody who moved left the rest behind.
+  final repair = switch (openRepair(context.watch<JobStore>(), me)) { final j? when j.place.endsWith(' ${me.room}') => j, _ => null };
   final parcels = context.watch<GateStore>().parcelsFor(me.id).where((p) => p.waiting).length;
   final hostel = context.watch<HostelStore>();
   final mate = roommateOf(context);

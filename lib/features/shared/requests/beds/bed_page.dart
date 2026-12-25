@@ -1,0 +1,115 @@
+import '../../../../core/core.dart';
+import '../others/item_page.dart';
+
+/// One request for a bed: what became of it, and for the warden the beds that
+/// are free.
+class BedPage extends StatelessWidget {
+  const BedPage(this.id, {super.key});
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    final hostel = context.watch<HostelStore>();
+    final b = hostel.beds.where((b) => b.id == id).firstOrNull;
+    if (b == null || b.status == BedStatus.cancelled) return const DeadEnd(LinkKind.bed);
+    final people = context.campus.people, me = context.me;
+    final who = people.byId(b.personId), warden = people.persona(Role.warden);
+    final decides = me.role == Role.warden, mine = b.personId == me.id;
+    final mate = b.status == BedStatus.given && who.room == b.room ? people.inRoom(b.room!).where((p) => p.id != who.id).firstOrNull : null;
+    return CampusPage(
+      title: switch (b.status) {
+        BedStatus.given => 'Room ${b.room}',
+        BedStatus.declined => 'Not this time',
+        _ => b.from == null ? 'A bed for ${who.first}' : 'Another room',
+      },
+      lead: switch (b.status) {
+        BedStatus.given => '${HostelStore.floorOf(b.room!)}, ${University.hostel}.',
+        BedStatus.declined => 'The answer is on the slip.',
+        _ => decides ? null : '${warden.first} looks for one.',
+      },
+      footer: decides && b.open ? CampusButton('Not this time', tone: Tone.quiet, onTap: () => _refuse(context, b, who)) : null,
+      children: [
+        const SizedBox(height: 14),
+        SlipHero(id: '${LinkKind.bed}-${b.id}', child: BedSlip(b)),
+        if (b.open && decides) FreeBeds(who, onGiven: () {}),
+        if (!decides || !b.open) ...[
+          const SizedBox(height: 18),
+          Hands([
+            if (b.from != null && b.why.isNotEmpty) Hand(who, 'Asked', b.at) else if (b.why.isNotEmpty) Hand(people.persona(Role.admissions), 'Asked', b.at),
+            Hand(warden, switch (b.status) { BedStatus.given => 'Gave the room', BedStatus.declined => 'Declined', _ => 'Decides' }, b.decidedAt, stopped: b.status == BedStatus.declined),
+          ]),
+        ],
+        if (b.open && !decides) ...[const SizedBox(height: 22), Handoff(to: Role.warden, doing: 'to find a bed', link: AppLink(LinkKind.bed, b.id))],
+        if (mate != null) ...[
+          SectionHead(mine ? 'In the other bed' : 'They live with'),
+          CampusRow(
+            leading: FaceAvatar.of(mate, size: 48),
+            title: mate.name,
+            sub: mate.title,
+            trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
+            rule: false,
+            onTap: () => context.showPerson(mate),
+          ),
+        ],
+        if (b.open && mine) ...[
+          const SizedBox(height: 18),
+          CampusButton('Take it back', tone: Tone.ghost, onTap: () {
+            Buzz.tap(context);
+            say(context, 'Request taken back', icon: Icons.undo_rounded, paper: Paper.canary);
+            Navigator.of(context).pop();
+            hostel.cancelBed(b.id);
+          }),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _refuse(BuildContext context, BedRequest b, Person who) async {
+    final why = await showCampusSheet<String>(
+      context,
+      title: 'Not this time',
+      lead: '${b.from == null ? context.campus.people.persona(Role.admissions).first : who.first} will read your reason.',
+      builder: (sheet) => Column(children: [
+        for (final (i, w) in _whys.indexed) CampusRow(title: w, pad: 19, rule: i < _whys.length - 1, trailing: Icon(Icons.chevron_right_rounded, color: sheet.hues.inkFaint), onTap: () => Navigator.pop(sheet, w)),
+      ]),
+    );
+    if (why == null || !context.mounted) return;
+    Buzz.thud(context);
+    context.campus.hostel.refuseBed(b.id, why);
+  }
+
+  static const _whys = ['Every bed is taken', 'Ask again when the semester ends', 'Come and talk to me first', 'Narmada House has a bed'];
+}
+
+/// Every free bed in the house, to give one to [person].
+class FreeBeds extends StatelessWidget {
+  const FreeBeds(this.person, {super.key, required this.onGiven});
+  final Person person;
+  final VoidCallback onGiven;
+
+  @override
+  Widget build(BuildContext context) {
+    final people = context.campus.people;
+    final hostel = context.watch<HostelStore>();
+    final free = [for (final r in hostel.freeBeds) if (r != person.room) r];
+    if (free.isEmpty) {
+      return const Padding(padding: EdgeInsets.only(top: 24), child: EmptyState(compact: true, title: 'Every bed is taken', line: 'The slip can wait here until someone moves out.'));
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionHead(free.length == 1 ? 'The free bed' : 'Free beds'),
+      for (final (i, room) in free.indexed)
+        CampusRow(
+          leading: SizedBox(width: 52, child: Text(room, textScaler: TextScaler.noScaling, style: T.figure.size(25))),
+          title: switch (people.inRoom(room).firstOrNull) { final mate? => 'With ${mate.name}', _ => 'Nobody lives here' },
+          sub: HostelStore.floorOf(room),
+          trailing: CampusButton('Give it to ${person.first}', small: true, wide: false, onTap: () {
+            Buzz.thud(context);
+            hostel.moveTo(person.id, room);
+            say(context, '${person.first} lives in $room now', icon: Icons.bed_rounded, paper: Paper.canary);
+            onGiven();
+          }),
+          rule: i < free.length - 1,
+        ),
+    ]);
+  }
+}

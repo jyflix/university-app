@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../design/theme.dart';
 import '../design/type.dart';
+import '../motion/glide.dart';
 import '../motion/motion.dart';
 import 'buttons.dart';
 import 'inbox_bell.dart';
@@ -69,7 +70,7 @@ class CampusPage extends StatelessWidget {
                       padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 10),
                       sliver: SliverToBoxAdapter(child: Text(lead!, style: T.body.size(16).tint(h.inkSoft))),
                     ),
-                  if (slivers != null) ...slivers! else SliverPadding(padding: EdgeInsets.symmetric(horizontal: gutter), sliver: SliverList.list(children: children)),
+                  if (slivers != null) ...slivers! else SliverPadding(padding: EdgeInsets.symmetric(horizontal: gutter), sliver: GlideList(children: children)),
                   _Foot(footer == null ? media.padding.bottom + 32 : 24, least: bar.maxExtent - bar.minExtent),
                 ],
               ),

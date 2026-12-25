@@ -23,7 +23,7 @@ Future<void> _tap(WidgetTester tester, Finder it) async {
   await settle(tester);
 }
 
-void _powerCut(Campus c) => c.outages.switchOff(Supply.power, 'kaveri', until: c.clock.now.add(const Duration(hours: 1)), why: 'The fuse box is changed', byId: Cast.fixer);
+void _powerCut(Campus c) => c.outages.switchOff(Supply.power, 'kaveri', until: c.clock.now.add(const Duration(hours: 1)), why: 'The fuse box is being changed', byId: Cast.fixer);
 
 void main() {
   setUpAll(loadFonts);
@@ -95,6 +95,19 @@ void main() {
     expect(find.text('No water in Kaveri House'), findsOneWidget);
     await _tap(tester, find.text('Switches'));
     expect(find.byType(MainsPage), findsOneWidget);
+  });
+
+  test('what comes back at the promised hour takes its notice along', () {
+    final c = testCampus().campus;
+    _powerCut(c);
+    final id = c.outages.off(Supply.power, 'kaveri')!.noticeId;
+    c.outages.runOut();
+    expect(c.board.notices.any((n) => n.id == id), isTrue);
+    c.clock.jumpTo(12);
+    expect(c.outages.offAt('kaveri'), isEmpty);
+    expect(c.board.notices.any((n) => n.id == id), isFalse);
+    // The water of tomorrow is still announced.
+    expect(c.board.notices.any((n) => n.id == 'nt-2'), isTrue);
   });
 
   test('an outage is saved, and nothing is switched off twice', () {

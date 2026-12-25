@@ -292,6 +292,8 @@ class GateStore extends CampusStore {
     book.sort((a, b) => b.at.compareTo(a.at));
     final plumber = soon(70), papers = soon(140);
     bool evening(DateTime d) => d.hour >= 17;
+    // Before the kitchen opens.
+    DateTime early(int hour, int minute) => DateTime(t.year, t.month, t.day - (now.hour < 7 ? 1 : 0), hour, minute);
     final (stay, came) = switch (now.hour) {
       >= 9 && < 19 => ('Campus tour with family', ago(74)),
       >= 19 && < 22 => ('Dinner with the family', ago(74)),
@@ -300,11 +302,11 @@ class GateStore extends CampusStore {
     visitors
       ..clear()
       ..addAll([
-        Visitor(id: 'vs-1', name: 'Dr. Radhika Menon', phone: '98450 55590', purpose: campus.clock.dark ? 'Staying at the guest house' : 'Guest lecture on compilers', hostId: Cast.teacher, expectedAt: now.add(const Duration(minutes: 25)), vehicle: 'KA 03 MN 4471', sent: true),
+        Visitor(id: 'vs-1', name: 'Dr. Radhika Menon', phone: '98450 55590', purpose: campus.clock.dark ? 'Staying at the guest house' : (now.hour < 9 ? 'Breakfast before her lecture' : 'Guest lecture on compilers'), hostId: Cast.teacher, expectedAt: now.add(const Duration(minutes: 25)), vehicle: 'KA 03 MN 4471', sent: true),
         Visitor(id: 'vs-2', name: 'Suresh Kulkarni', phone: '98900 55512', purpose: evening(plumber) ? 'Geyser on the third floor' : 'Water purifier service', hostId: Cast.warden, expectedAt: plumber),
         Visitor(id: 'vs-3', name: 'Farida Khan', phone: '98110 55547', purpose: evening(papers) ? 'Bringing the exam papers' : 'Meeting the registrar', hostId: Cast.admin, expectedAt: papers, vehicle: 'DL 8C 2210', sent: true),
         Visitor(id: 'vs-4', name: 'Ajit Deshpande', phone: '98230 55571', purpose: stay, hostId: Cast.admissions, expectedAt: came.subtract(const Duration(minutes: 6)), status: VisitorStatus.inside, inAt: came, vehicle: 'MH 12 QT 9034'),
-        Visitor(id: 'vs-5', name: 'Rukhsar Bano', phone: '98390 55526', purpose: 'Vegetable delivery', hostId: Cast.cook, expectedAt: ago(260, from: 5), status: VisitorStatus.left, inAt: ago(255, from: 5), outAt: ago(218, from: 5)),
+        Visitor(id: 'vs-5', name: 'Rukhsar Bano', phone: '98390 55526', purpose: 'Vegetable delivery', hostId: Cast.cook, expectedAt: early(5, 30), status: VisitorStatus.left, inAt: early(5, 34), outAt: early(6, 5)),
       ]);
     parcels
       ..clear()

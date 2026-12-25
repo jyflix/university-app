@@ -58,8 +58,10 @@ class _BlueprintState extends State<Blueprint> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(Blueprint old) {
     super.didUpdateWidget(old);
-    _leaving.removeWhere(widget.jobs.contains);
-    if (!context.calm) _leaving.addAll([for (final j in old.jobs) if (!j.open && !widget.jobs.contains(j) && !_leaving.contains(j)) j]);
+    // By number: a new day has the same cards afresh.
+    bool here(Job j) => widget.jobs.any((other) => other.id == j.id);
+    _leaving.removeWhere(here);
+    if (!context.calm) _leaving.addAll([for (final j in old.jobs) if (!j.open && !here(j) && !_leaving.contains(j)) j]);
     if (old.picked?.id == widget.picked?.id) return;
     final art = _art;
     if (art == null) return;

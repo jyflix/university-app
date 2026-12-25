@@ -32,8 +32,8 @@ class ClassesHit extends StatelessWidget {
           pad: 11,
           rule: i < classes.length - 1,
           leading: SizedBox(width: MediaQuery.textScalerOf(context).scale(48), child: Text(Fmt.timeShort(c.start), softWrap: false, style: T.figure.size(19).tint(h.ink))),
-          title: '${c.course.name}, ${c.slot.section}',
-          sub: '${Fmt.day(c.date, now)}, ${c.room}',
+          title: c.course.name,
+          sub: '${c.slot.section}. ${Fmt.day(c.date, now)}, ${c.room}',
           trailing: cover == null && !settled
               ? null
               : taken(c)

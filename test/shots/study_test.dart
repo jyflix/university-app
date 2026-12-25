@@ -205,7 +205,7 @@ void main() {
     await shoot(tester, 'grove_tap');
     await open(tester, const GrovePage(), size: const Size(360, 690), scale: 1.3, b: Brightness.dark, at: DateTime(2026, 7, 14, 18, 30), before: (c) {
       for (var i = 0; i < 14; i++) {
-        c.grove.plant(15 + i * 5, TimetableStore.attended[i % 5]);
+        c.grove.trees.add((15 + i * 5, c.clock.now, TimetableStore.attended[i % 5]));
       }
     });
     await shoot(tester, 'grove_many');

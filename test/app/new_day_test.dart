@@ -92,6 +92,16 @@ void main() {
     expect(c.canteen.liveOrderOf(Cast.student), isNull);
   });
 
+  testWidgets('what was just on its way out is there again afresh', (tester) async {
+    final j = await Journey.begin(tester, Role.facilities, at: _late);
+    j.campus.jobs.finish('jb-4');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    await j.later(const Duration(minutes: 10));
+    j.sees(_line);
+    expect(j.campus.jobs.byId('jb-4').open, isTrue);
+  });
+
   testWidgets('nobody hears about it in the garden', (tester) async {
     usePhone(tester);
     final t = testCampus(at: _late);
@@ -188,13 +198,14 @@ List<AppLink> _made(Campus c) {
     AppLink(LinkKind.alert, c.safety.raise(personId: me, place: 'Kaveri House').id),
     AppLink(LinkKind.job, c.jobs.raise(kind: JobKind.power, title: 'The fan hums', detail: '', place: 'Kaveri 206', by: me).id),
     AppLink(LinkKind.applicant, c.admissions.enquire(name: 'Asmi Rana', programmeId: AdmissionStore.programmes.first.id, city: 'Leh', phone: '97120 55512', source: 'Website').id),
-    AppLink(LinkKind.loan, c.library.issue(c.library.books.firstWhere((b) => c.library.available(b.id) > 0).id, me)!.id),
+    AppLink(LinkKind.loan, [me, for (final p in c.people.section('CS-2B')) p.id].map((id) => c.library.issue('b12', id)).nonNulls.first.id),
     AppLink(LinkKind.visit, c.health.book(personId: me, reason: 'Cough', at: now).id),
     AppLink(LinkKind.notice, c.board.post(title: 'Kite day', body: 'Bring string.', byId: Cast.admin, kind: NoticeKind.general).id),
     AppLink(LinkKind.event, c.board.announce(title: 'Kite day', host: 'Sports Council', about: 'Bring string.', place: 'Palash Grounds', start: now, by: Cast.admin).id),
     AppLink(LinkKind.leave, c.leave.ask(personId: Cast.teacher, from: now, to: now, reason: 'A wedding').id),
     AppLink(LinkKind.paper, c.papers.ask(me, PaperKind.values.first, 'For the bank').id),
     AppLink(LinkKind.found, c.board.reportFound(what: 'Umbrella', place: 'Bus Bay', byId: me).id),
+    AppLink(LinkKind.bed, c.hostel.askForBed(me, why: 'It is loud at night').id),
     AppLink(LinkKind.poll, c.polls.ask(byId: Cast.teacher, section: 'CS-2A', question: 'Which week?', options: const ['This', 'Next']).id),
   ];
 }

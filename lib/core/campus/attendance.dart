@@ -84,13 +84,6 @@ class AttendanceStore extends CampusStore {
     return held == 0 ? 1 : t.fold(0, (s, x) => s + x.present) / held;
   }
 
-  /// Average attendance of a section in one course.
-  double sectionRate(String section, String code) {
-    final list = campus.people.section(section);
-    if (list.isEmpty) return 0;
-    return list.fold(0.0, (s, p) => s + tally(p.id, code).rate) / list.length;
-  }
-
   /// Share of classes attended per day for the last [days] days, oldest first.
   /// Null on days without classes.
   List<double?> dayLog(String studentId, {int days = 84}) {

@@ -44,9 +44,9 @@ class AdmissionCard extends StatelessWidget {
           title: '${a.first} is on campus now',
           sub: 'Their page, number and messages',
           trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
-          rule: bill != null,
           onTap: () => context.showPerson(student),
         ),
+        _Bed(student, short: programme.short),
       ],
       if (bill != null) ...[
         const SizedBox(height: 16),
@@ -57,4 +57,40 @@ class AdmissionCard extends StatelessWidget {
 
   /// The printer runs once. Later the card is simply there.
   Widget _printed(Widget card) => fresh ? PrintOut(child: card) : card;
+}
+
+/// Whether they live on campus. The warden gives out the rooms.
+class _Bed extends StatelessWidget {
+  const _Bed(this.student, {required this.short});
+  final Person student;
+  final String short;
+
+  @override
+  Widget build(BuildContext context) {
+    final hostel = context.watch<HostelStore>(), warden = context.campus.people.persona(Role.warden).first;
+    final b = hostel.bedOf(student.id);
+    return CampusRow(
+      leading: SizedBox(width: 44, height: 44, child: Icon(Icons.bed_rounded, size: 25, color: context.hues.ink)),
+      title: switch (b?.status) {
+        BedStatus.given => 'Room ${student.room} in ${University.hostel}',
+        BedStatus.declined => 'No bed this time',
+        BedStatus.asked => '$warden looks for a bed',
+        _ => 'Do they need a bed?',
+      },
+      sub: switch (b?.status) {
+        BedStatus.given => HostelStore.floorOf(student.room!),
+        BedStatus.declined => b!.reason,
+        BedStatus.asked => 'Asked ${Fmt.ago(b!.at, context.watchNow())}',
+        _ => '$warden gives out the rooms',
+      },
+      trailing: b == null
+          ? CampusButton('Ask $warden', small: true, wide: false, tone: Tone.quiet, onTap: () {
+              Buzz.tap(context);
+              hostel.askForBed(student.id, why: 'New in $short');
+            })
+          : Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
+      onTap: b == null ? null : () => context.openLink(AppLink(LinkKind.bed, b.id)),
+      rule: false,
+    );
+  }
 }

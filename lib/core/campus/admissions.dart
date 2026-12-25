@@ -114,7 +114,6 @@ class AdmissionStore extends CampusStore {
 
   /// Seats nobody has yet. Offers that are out do not count.
   int left(String programmeId) => programme(programmeId).seats - filled(programmeId);
-  int get enrolledToday => all.where((a) => a.stage == Stage.enrolled && a.admissionNo != null).length;
 
   /// What still blocks the next stage, or null when the file may move on.
   String? blocker(Applicant a) => switch (a.stage) {

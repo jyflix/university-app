@@ -8,6 +8,7 @@ import '../design/hues.dart';
 import '../design/theme.dart';
 import '../design/type.dart';
 import '../motion/ambient.dart';
+import '../motion/glide.dart';
 import '../motion/motion.dart';
 import 'buttons.dart';
 import 'me_button.dart';
@@ -110,7 +111,7 @@ class _SceneFrameState extends State<SceneFrame> {
               SliverToBoxAdapter(child: _picture(context)),
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-                sliver: SliverList.list(children: widget.children),
+                sliver: GlideList(children: widget.children),
               ),
               _Foot(widget.padBottom ? MediaQuery.paddingOf(context).bottom + 40 : 24, gone: _gone(context)),
             ],

@@ -1,5 +1,6 @@
 import '../../../core/core.dart';
 import '../../shared/me/help/alert_strip.dart';
+import '../files/files_page.dart';
 import '../medicines/medicines_page.dart';
 import '../room/room_scene.dart';
 import 'patient_file.dart';
@@ -38,6 +39,7 @@ class QueuePage extends StatelessWidget {
       ink: ink,
       edge: SceneEdge.flat,
       headline: headline,
+      actions: [SceneAction(Icons.folder_shared_rounded, 'Find a file', () => context.push(const FilesPage()))],
       scene: RoomScene(clear: SceneTitle.clearOf(context, headline), onNote: note, onShelf: () => context.push(const MedicinesPage())),
       children: [
         const AlertStrip(),

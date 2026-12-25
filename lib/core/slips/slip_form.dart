@@ -54,7 +54,7 @@ class SlipStep {
 /// The page that uses this keeps the answers in its own state and rebuilds
 /// [steps] when they change.
 class SlipForm extends StatefulWidget {
-  const SlipForm({super.key, required this.title, required this.paper, required this.form, required this.issuer, required this.steps, required this.send, required this.onSend, this.to, this.toDoes, this.ready});
+  const SlipForm({super.key, required this.title, required this.paper, required this.form, required this.issuer, required this.steps, required this.send, required this.onSend, this.to, this.toDoes, this.ready, this.skipKnown = false});
 
   /// Page title: `New outpass`.
   final String title;
@@ -78,6 +78,9 @@ class SlipForm extends StatefulWidget {
 
   /// Shown below the slip once every blank is filled: what happens next.
   final WidgetBuilder? ready;
+
+  /// Opens at the first empty blank, when others are filled in from elsewhere.
+  final bool skipKnown;
 
   @override
   State<SlipForm> createState() => _SlipFormState();
@@ -111,6 +114,7 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
   void initState() {
     super.initState();
     _before = [for (final s in widget.steps) s.value];
+    if (widget.skipKnown) _at = _before.takeWhile((v) => v != null).length;
     // Once the page has opened out of its pad.
     _next = Timer(const Duration(milliseconds: 900), _reveal);
   }

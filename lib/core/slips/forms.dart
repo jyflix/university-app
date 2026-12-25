@@ -395,41 +395,43 @@ class LoanSlip extends StatelessWidget {
     final book = context.campus.library.book(loan.bookId);
     final who = context.campus.people.byId(loan.personId);
     final late = loan.daysLate(now);
-    return Stamped(
-      down: !loan.out,
-      corner: const Offset(14, 50),
-      stamp: const RubberStamp('RETURNED', size: 20),
-      child: Slip(
-        paper: Paper.mint,
-        lift: lift,
-        lines: true,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SlipHead(title: 'Date due', number: book.shelf, issuer: University.library),
-          const SizedBox(height: 12),
-          Text(book.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.lead.weight(700)),
-          Text(showName ? (loan.out ? 'With ${who.name}' : '${who.name} had it') : book.author, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.tint(Hues.slipInkSoft)),
-          const SizedBox(height: 14),
-          Wrap(spacing: 14, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            // Older dates are crossed out by the next stamp.
-            for (var i = loan.renewals; i > 0; i--)
-              Opacity(
-                opacity: .5,
-                child: RubberStamp(Fmt.dayMonth(dayPlus(loan.dueAt, -LibraryStore.loanDays * i)).toUpperCase(), size: 15, angle: i.isEven ? .04 : -.05),
-              ),
-            Stamped(
-              key: const ValueKey('due'),
-              down: true,
-              says: loan.renewals,
-              newest: loan.out,
-              at: Alignment.centerLeft,
-              stamp: RubberStamp(Fmt.dayMonth(loan.dueAt).toUpperCase(), size: 20, angle: -.05, color: late > 0 && loan.out ? Hues.stampRed : Hues.stampInk),
-              child: const SizedBox(width: 92, height: 38),
+    return Slip(
+      paper: Paper.mint,
+      lift: lift,
+      lines: true,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SlipHead(title: 'Date due', number: book.shelf, issuer: University.library),
+        const SizedBox(height: 12),
+        Text(book.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.lead.weight(700)),
+        Text(showName ? (loan.out ? 'With ${who.name}' : '${who.name} had it') : book.author, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.tint(Hues.slipInkSoft)),
+        const SizedBox(height: 14),
+        Wrap(spacing: 14, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          // Older dates are crossed out by the next stamp.
+          for (var i = loan.renewals; i > 0; i--)
+            Opacity(
+              opacity: .5,
+              child: RubberStamp(Fmt.dayMonth(dayPlus(loan.dueAt, -LibraryStore.loanDays * i)).toUpperCase(), size: 15, angle: i.isEven ? .04 : -.05),
             ),
-          ]),
-          const SizedBox(height: 8),
-          Text(loanLine(loan, now), style: T.small.weight(600).tint(late > 0 && loan.out ? Hues.stampRed : Hues.slipInkSoft)),
+          Stamped(
+            key: const ValueKey('due'),
+            down: true,
+            says: loan.renewals,
+            newest: loan.out,
+            at: Alignment.centerLeft,
+            stamp: RubberStamp(Fmt.dayMonth(loan.dueAt).toUpperCase(), size: 20, angle: -.05, color: late > 0 && loan.out ? Hues.stampRed : Hues.stampInk),
+            child: const SizedBox(width: 92, height: 38),
+          ),
+          Stamped(
+            key: const ValueKey('back'),
+            down: !loan.out,
+            at: Alignment.centerLeft,
+            stamp: const RubberStamp('RETURNED', size: 20, angle: .04),
+            child: SizedBox(width: loan.out ? 0 : 124, height: 38),
+          ),
         ]),
-      ),
+        const SizedBox(height: 8),
+        Text(loanLine(loan, now), style: T.small.weight(600).tint(late > 0 && loan.out ? Hues.stampRed : Hues.slipInkSoft)),
+      ]),
     );
   }
 }

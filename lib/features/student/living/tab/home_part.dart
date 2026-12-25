@@ -1,4 +1,5 @@
 import '../../../../core/core.dart';
+import '../../../shared/requests/beds/bed_form.dart';
 import 'room_news.dart';
 
 /// Balance, today's spending against the limit, and bills.
@@ -77,11 +78,15 @@ class RoomPart extends StatelessWidget {
     final repair = openRepair(context.watch<JobStore>(), me);
     final pass = context.watch<OutpassStore>().activeOf(me.id);
     final parcel = context.watch<GateStore>().parcelsFor(me.id).where((p) => p.waiting).firstOrNull;
-    final presence = mate == null ? null : context.watch<HostelStore>().presenceOf(mate.id);
+    final hostel = context.watch<HostelStore>();
+    final presence = mate == null ? null : hostel.presenceOf(mate.id);
+    final wish = hostel.toHouse.where((b) => b.personId == me.id).firstOrNull;
     final asleep = hour >= 23 || hour < 6.5;
     final chevron = Icon(Icons.chevron_right_rounded, color: h.inkSoft);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHead('Room ${me.room ?? ''}'.trim()),
+      Builder(
+        builder: (context) => SectionHead('Room ${me.room ?? ''}'.trim(), action: wish == null && me.room != null ? 'Another room' : null, onAction: () => context.pushPaper(const BedForm(), paper: Paper.canary)),
+      ),
       if (mate != null)
         CampusRow(
           leading: FaceAvatar.of(mate, asleep: asleep && presence == Presence.room),
@@ -94,6 +99,14 @@ class RoomPart extends StatelessWidget {
           },
           trailing: Icon(Icons.chat_bubble_outline_rounded, size: 21, color: h.inkSoft),
           onTap: () => context.openLink(chatWith(context, mate)),
+        ),
+      if (wish != null)
+        CampusRow(
+          leading: const _Mark(Icons.bed_outlined),
+          title: 'You asked for another room',
+          sub: '${context.campus.people.persona(Role.warden).first} looks for a free bed',
+          trailing: chevron,
+          onTap: () => context.openLink(AppLink(LinkKind.bed, wish.id)),
         ),
       if (parcel != null)
         CampusRow(

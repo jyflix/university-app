@@ -80,8 +80,8 @@ class OutageStore extends CampusStore {
 
   /// It takes longer than thought.
   void extend(String id, Duration by) {
-    final o = all.firstWhere((o) => o.id == id);
-    if (!now.isBefore(o.until)) return;
+    final o = open.where((o) => o.id == id).firstOrNull;
+    if (o == null) return;
     o.until = o.until.add(by);
     _tell(o, '${o.supply.gone} until ${Fmt.time(o.until)}', 'It takes longer in ${University.place(o.placeId).name}. ${o.why}.');
     commit();
@@ -89,8 +89,8 @@ class OutageStore extends CampusStore {
 
   /// Everything runs again. The notice has done its work.
   void switchOn(String id) {
-    final o = all.firstWhere((o) => o.id == id);
-    if (!now.isBefore(o.until)) return;
+    final o = open.where((o) => o.id == id).firstOrNull;
+    if (o == null) return;
     final begun = o.isOff(now);
     if (o.noticeId case final id? when campus.board.notices.any((n) => n.id == id)) campus.board.removeNotice(id);
     if (begun) {
@@ -109,11 +109,17 @@ class OutageStore extends CampusStore {
     }
   }
 
+  /// What came back at the hour it was promised needs no notice any more.
+  void runOut() {
+    final up = {for (final n in campus.board.notices) n.id};
+    for (final o in all) {
+      if (!now.isBefore(o.until) && up.contains(o.noticeId)) campus.board.removeNotice(o.noticeId!);
+    }
+  }
+
   @override
   void turned(Duration by) {
-    for (final o in all) {
-      if (o.isOff(now.subtract(by))) o.until = o.until.add(by);
-    }
+    runOut();
     notifyListeners();
   }
 

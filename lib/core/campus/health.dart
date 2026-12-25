@@ -3,6 +3,7 @@ import 'inbox.dart';
 import 'link.dart';
 import 'people.dart';
 import 'store.dart';
+import 'university.dart';
 
 enum VisitStatus { booked, waiting, inRoom, done, cancelled }
 
@@ -53,16 +54,24 @@ class HealthStore extends CampusStore {
 
   int get seenToday => visits.where((v) => v.status == VisitStatus.done && v.seenAt != null && sameDay(v.seenAt!, now)).length;
 
-  /// [here] when they sit in the waiting room already.
-  Visit book({required String personId, required String reason, required DateTime at, bool here = false}) {
+  /// The visit of somebody that is still to come, or going on.
+  Visit? openOf(String personId) => visits.where((v) => v.personId == personId && v.open).firstOrNull;
+
+  /// [here] when they sit in the waiting room already. [by] took them in
+  /// without a booking.
+  Visit book({required String personId, required String reason, required DateTime at, bool here = false, String? by}) {
     final token = visits.where((v) => sameDay(v.at, at)).fold(0, (m, v) => v.token > m ? v.token : m) + 1;
     final v = Visit(id: campus.nextId('vt'), personId: personId, reason: reason, at: at, token: token, status: here ? VisitStatus.waiting : VisitStatus.booked);
     visits.insert(0, v);
-    campus.inbox.sendRole(Role.health,
-        glyph: InboxGlyph.health,
-        title: '${campus.people.byId(personId).name} ${here ? 'is in the waiting room' : 'booked a visit'}',
-        body: reason,
-        link: AppLink(LinkKind.visit, v.id));
+    if (by == null) {
+      campus.inbox.sendRole(Role.health,
+          glyph: InboxGlyph.health,
+          title: '${campus.people.byId(personId).name} ${here ? 'is in the waiting room' : 'booked a visit'}',
+          body: reason,
+          link: AppLink(LinkKind.visit, v.id));
+    } else {
+      campus.inbox.send(to: personId, glyph: InboxGlyph.health, title: 'You have token $token', body: '${campus.people.byId(by).styled} took you in at ${University.clinic}. Sit down on the bench until you are called.', link: AppLink(LinkKind.visit, v.id));
+    }
     commit();
     return v;
   }

@@ -1,4 +1,6 @@
 import '../../../core/core.dart';
+import 'beds/bed_form.dart';
+import 'beds/bed_page.dart';
 import 'clinic/clinic_page.dart';
 import 'leave/leave_page.dart';
 import 'others/item_page.dart';
@@ -26,6 +28,8 @@ Widget? requestsPage(BuildContext context, AppLink link) {
       return id == null || campus.gate.visitors.any((v) => v.id == id && (v.hostId == me.id || v.hostId == me.wardId)) ? VisitorPage(id: id) : ItemPage(link.kind, id);
     case AppLink(kind: LinkKind.parcel, :final id):
       return id == null || campus.gate.parcels.any((p) => p.id == id && p.personId == me.id) ? ParcelPage(id: id) : ItemPage(link.kind, id);
+    case AppLink(kind: LinkKind.bed, :final id):
+      return id == null && me.room != null ? const BedForm() : BedPage(id ?? '');
     case AppLink(:final kind, :final id):
       if (!DeskPage.knows(kind)) return null;
       // A wallet has no number of its own.

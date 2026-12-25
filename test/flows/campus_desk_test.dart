@@ -153,4 +153,102 @@ void main() {
       ..misses('Brown wallet')
       ..misses('You miss');
   });
+
+  testWidgets('somebody asks at the counter, is offered a seat, and takes it', (tester) async {
+    final j = await Journey.begin(tester, Role.admissions);
+    await j.tab('Counter');
+    await j.tap('Write the enquiry');
+    await j.type('asmi rana');
+    await j.tap('Next');
+    j.sees('8 seats left');
+    await j.tap('B.Des Product Design');
+    await j.type('leh', into: 'Town or city');
+    await j.tap('Next');
+    await j.type('97120 55512', into: 'Phone');
+    await j.tap('Next');
+    await j.tap('Friend');
+    await j.type('81', into: 'Score');
+    await j.tap('Done');
+    j.sees('A seed for Asmi');
+    await j.tap('Plant the seed', then: 1600);
+    j.sees('Asked just now, from Leh.');
+    // Whoever stood at the counter has what they came for.
+    expect(j.campus.admissions.errand, isNull);
+
+    await j.tap('Take the application', then: 1600);
+    for (var i = 0; i < 5; i++) {
+      await j.tap('Receive');
+    }
+    await j.tap('Verify the papers', then: 1600);
+    await j.tap('Find a time');
+    await j.tap('Set it for tomorrow at 10:00 am');
+    j.sees('Tomorrow, in the Clock Tower');
+    await j.tap('We have talked');
+    await j.tap('Write the offer');
+    await j.tap('Sign it', then: 1600);
+    await j.tap('Send it to Farhan', then: 3600);
+
+    // It is on Farhan's desk before he looks.
+    await j.handOver(Role.admin);
+    j
+      ..sees('Ready for the seal')
+      ..sees('Tashi signed it today at 10:20 am.');
+    await j.look(RegExp('^8 seats left in Design'));
+    await j.hold('Hold to seal', ms: 2200, then: 1600);
+    j.sees('Asmi has it now.');
+    await j.handOver(Role.admissions);
+    j.sees('The offer is out. No answer yet.');
+    await j.tap('Enrol Asmi', then: 2400);
+    j.sees('Enrolled. 7 seats left after them.');
+
+    // The fee waits at the accounts desk, and Farhan reads the same number.
+    await j.handOver(Role.accounts);
+    j
+      ..sees('Asmi Rana pays this')
+      ..sees('Take ₹20,000 in cash');
+    await j.become(Role.admin);
+    await j.mail('Asmi Rana joined Gulmohar');
+    j.sees(RegExp('^Enrolled as GU-2026-'));
+    expect(j.letters.first.body, 'B.Des Product Design. 7 seats left.');
+  });
+
+  testWidgets('an offer comes back with a question, goes out, and is declined', (tester) async {
+    final j = await Journey.begin(tester, Role.admissions);
+    await j.tap('Write the offer');
+    await j.tap('Sign it', then: 1600);
+    await j.tap('Send it to Farhan', then: 3600);
+    await j.look('With Farhan for the seal');
+    await j.become(Role.admin);
+    expect(j.badge('Desk'), 5);
+    await j.mail('An offer for Varun Nambiar');
+    await j.tap('Send it back');
+    await j.tap('How did the interview go?');
+    j.sees('Back at the desk');
+    await j.handOver(Role.admissions);
+    j.sees('Farhan sent the offer back: how did the interview go?');
+    await j.type('Very calm, and knows what a compiler is', into: 'Add a note');
+    await j.tap(Icons.edit_rounded);
+    await j.tap('Write the offer');
+    await j.tap('Sign it', then: 1600);
+    await j.tap('Send it to Farhan', then: 3600);
+
+    await j.become(Role.admin);
+    await j.mail('An offer for Varun Nambiar');
+    await j.look('Very calm, and knows what a compiler is');
+    await j.hold('Hold to seal', ms: 2200, then: 1600);
+    await j.home();
+    await j.tab('Desk');
+    expect(j.badge('Desk'), 4);
+    await j.look('Offer, just now');
+
+    // They got a better one.
+    await j.become(Role.admissions);
+    await j.mail('The offer for Varun Nambiar is out');
+    await j.tap('Varun declined the offer');
+    await j.tap('Close the file', then: 1200);
+    j.misses('Enrol Varun');
+    await j.become(Role.admin);
+    await j.mail('Varun Nambiar declined the offer');
+    j.sees('Declined the offer. The pot stays empty.');
+  });
 }

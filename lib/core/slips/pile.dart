@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../motion/glide.dart';
 import '../motion/motion.dart';
 import '../ui/rows.dart';
 
@@ -69,7 +70,7 @@ class _SlipPileState extends State<SlipPile> with SingleTickerProviderStateMixin
               ignoring: piled,
               child: AnimatedBuilder(
                 animation: _c,
-                builder: (context, _) => _PileLayout(t: n == 1 ? 1 : _c.value, back: _c.status == AnimationStatus.reverse, gap: widget.gap, children: RepaintBoundary.wrapAll(widget.slips)),
+                builder: (context, _) => _PileLayout(t: n == 1 ? 1 : _c.value, back: _c.status == AnimationStatus.reverse, gap: widget.gap, children: [for (final slip in widget.slips) Glide(key: slip.key == null ? null : ValueKey(slip.key), child: slip)]),
               ),
             ),
           ),

@@ -103,6 +103,13 @@ List<String> impossible(Campus c) {
     check((v.seenAt != null) == (v.status == VisitStatus.done), 'visit ${v.id} is ${v.status.name}');
   }
 
+  for (final p in c.hostel.residents) {
+    check(c.people.inRoom(p.room!).length <= HostelStore.bedsPerRoom, 'too many people in ${p.room}');
+  }
+  for (final b in c.hostel.beds) {
+    check((b.room != null) == (b.status == BedStatus.given), 'bed ${b.id} is ${b.status.name} and in ${b.room}');
+  }
+
   final admissions = c.admissions;
   for (final p in AdmissionStore.programmes) {
     check(admissions.filled(p.id) <= p.seats, '${admissions.filled(p.id)} on the ${p.seats} seats of ${p.name}');

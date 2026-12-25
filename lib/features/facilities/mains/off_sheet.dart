@@ -24,7 +24,7 @@ class _OffSheetState extends State<_OffSheet> {
 
   late final _usual = switch (widget.supply) {
     Supply.water => const ['The tank is being cleaned', 'A pipe has burst', 'A new tap goes in'],
-    Supply.power => const ['Work on the wiring', 'The fuse box is changed', 'The meter is tested'],
+    Supply.power => const ['Work on the wiring', 'The fuse box is being changed', 'The meter is being tested'],
     Supply.wifi => const ['A new router goes in', 'The cable is cut', 'An update that takes a while'],
   };
 

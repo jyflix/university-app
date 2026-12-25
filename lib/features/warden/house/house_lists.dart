@@ -115,7 +115,8 @@ class _LateRow extends StatelessWidget {
   }
 }
 
-/// Slips that need the stamp and repairs that need a pair of hands.
+/// Slips that need the stamp, repairs that need a pair of hands, and people
+/// who need a bed.
 class DeskPile extends StatelessWidget {
   const DeskPile({super.key});
 
@@ -123,11 +124,13 @@ class DeskPile extends StatelessWidget {
   Widget build(BuildContext context) {
     final stamp = context.watch<OutpassStore>().toStamp;
     final give = toGive(context.watch<JobStore>());
+    final beds = context.watch<HostelStore>().toHouse, people = context.campus.people;
     Widget slip(String kind, String id, Widget child) => Press(key: ValueKey('$kind-$id'), onTap: () => context.openLink(AppLink(kind, id)), give: .98, child: SlipHero(id: '$kind-$id', child: child));
-    if (stamp.isEmpty && give.isEmpty) return const SizedBox.shrink();
+    if (stamp.isEmpty && give.isEmpty && beds.isEmpty) return const SizedBox.shrink();
     return SlipPile(title: 'On your desk', slips: [
       for (final p in stamp) slip(LinkKind.outpass, p.id, OutpassSlip(p, compact: true)),
       for (final j in give) slip(LinkKind.job, j.id, JobSlip(j, compact: true)),
+      for (final b in beds) slip(LinkKind.bed, b.id, SlipNote(paper: Paper.canary, icon: Icons.bed_rounded, title: b.from == null ? 'A bed for ${people.byId(b.personId).name}' : 'Another room for ${people.byId(b.personId).name}', line: b.why)),
     ]);
   }
 }

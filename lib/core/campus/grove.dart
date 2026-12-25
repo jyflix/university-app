@@ -15,7 +15,6 @@ class GroveStore extends CampusStore {
   /// When the tree that is growing will be done.
   DateTime? get doneAt => growing?.$2.add(Duration(minutes: growing!.$1));
 
-  int get minutesToday => trees.where((t) => sameDay(t.$2, now)).fold(0, (s, t) => s + t.$1);
   int get minutesTotal => trees.fold(0, (s, t) => s + t.$1);
 
   /// Days in a row with at least one tree, today included if there is one.
@@ -61,11 +60,6 @@ class GroveStore extends CampusStore {
   /// Does so for a tree nobody is watching, once its time is over.
   void ripen() {
     if (doneAt case final at? when !at.isAfter(now)) finish();
-  }
-
-  void plant(int minutes, String code) {
-    trees.add((minutes, now, code));
-    commit();
   }
 
   @override

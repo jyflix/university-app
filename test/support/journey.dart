@@ -132,7 +132,8 @@ class Journey {
 
   /// Writes into the field called [into], or into the only one.
   Future<void> type(String text, {String? into}) async {
-    final box = into == null ? find.byType(EditableText).hitTestable() : find.descendant(of: find.byWidgetPredicate((w) => w is CampusField && w.label == into), matching: find.byType(EditableText));
+    final box = into == null ? find.byType(EditableText).hitTestable() : find.descendant(of: find.byWidgetPredicate((w) => w is CampusField && w.label == into, description: 'field "$into"'), matching: find.byType(EditableText));
+    if (into != null && box.evaluate().isEmpty) await _reach(box);
     expect(box, findsWidgets, reason: 'Nowhere to write. On the screen: ${script()}');
     await tester.enterText(box.first, text);
     await wait(300);

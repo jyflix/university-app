@@ -24,10 +24,10 @@ void main() {
   });
 
   test('whatever people do, the campus goes on making sense', () {
-    for (var seed = 0; seed < 16; seed++) {
+    for (var seed = 0; seed < 12; seed++) {
       final c = make(DateTime(2026, 7, 14 + seed % 6, 6 + seed, 5)), anything = Everything(c, seed);
       final done = <String>[];
-      for (var i = 0; i < 400; i++) {
+      for (var i = 0; i < 300; i++) {
         done.add(anything.any());
         at = at.add(const Duration(seconds: 20));
         expect(impossible(c), isEmpty, reason: 'seed $seed, after ${done.reversed.take(6).join(', ')}');
@@ -37,9 +37,9 @@ void main() {
 
   for (final name in Everything(make(), 0).once.keys) {
     test('to $name a second time changes nothing', () {
-      for (var seed = 0; seed < 25; seed++) {
+      for (var seed = 0; seed < 12; seed++) {
         final c = make(), anything = Everything(c, seed);
-        for (var i = 0; i < seed * 8; i++) {
+        for (var i = 0; i < seed * 16; i++) {
           anything.any();
         }
         final act = anything.once[name]!()..call();

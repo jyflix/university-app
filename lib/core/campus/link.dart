@@ -24,6 +24,7 @@ abstract final class LinkKind {
   static const paper = 'paper';
   static const found = 'found';
   static const poll = 'poll';
+  static const bed = 'bed';
 
   // People: who they are, ringing them, writing to them.
   static const person = 'person';

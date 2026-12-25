@@ -1,4 +1,5 @@
 import '../../../core/core.dart';
+import '../../shared/requests/beds/bed_page.dart';
 import '../house/house_look.dart';
 import '../round/roll_call.dart';
 import 'pass_record.dart';
@@ -69,6 +70,7 @@ class _RoomPageState extends State<RoomPage> {
         const SizedBox(height: 8),
         if (room.people.isEmpty) const EmptyState(compact: true, title: 'Nobody lives here', line: 'The room is free.'),
         for (final (i, p) in room.people.indexed) _Resident(p, key: ValueKey(p.id), rule: i < room.people.length - 1),
+        if (room.people.length < HostelStore.bedsPerRoom) _FreeBed(room.no, whole: room.people.isEmpty),
         SlipList(LinkKind.outpass, title: 'Passes', [for (final p in passes.all) if (ids.contains(p.studentId) && p.active) (p.id, OutpassSlip(p, compact: true))]),
         SlipList(LinkKind.job, title: 'Repairs in ${room.no}', [for (final j in jobs.openJobs) if (roomOfJob(j) == room.no) (j.id, JobSlip(j, compact: true))]),
       ],
@@ -76,10 +78,45 @@ class _RoomPageState extends State<RoomPage> {
   }
 }
 
+/// A bed nobody has, and who would like it.
+class _FreeBed extends StatelessWidget {
+  const _FreeBed(this.room, {required this.whole});
+  final String room;
+  final bool whole;
+
+  @override
+  Widget build(BuildContext context) {
+    final hostel = context.campus.hostel, people = context.campus.people;
+    final asked = [for (final b in hostel.toHouse) if (b.from != room) b];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionHead(whole ? 'Two free beds' : 'A free bed'),
+      if (asked.isEmpty) Text('Nobody has asked for one.', style: T.body.tint(context.hues.inkSoft)),
+      for (final (i, b) in asked.indexed)
+        if (people.byId(b.personId) case final p)
+          CampusRow(
+            leading: FaceAvatar.of(p, size: 48),
+            title: p.name,
+            sub: b.from == null ? 'Is new and needs a bed' : 'Would like to leave ${b.from}',
+            trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
+            rule: i < asked.length - 1,
+            onTap: () => context.openLink(AppLink(LinkKind.bed, b.id)),
+          ),
+    ]);
+  }
+}
+
 class _Resident extends StatelessWidget {
   const _Resident(this.person, {super.key, required this.rule});
   final Person person;
   final bool rule;
+
+  /// Straight to the free beds, for whoever moves without a slip.
+  Future<void> _move(BuildContext context) => showCampusSheet(
+        context,
+        title: 'Another room for ${person.first}',
+        lead: '${person.first} and their family hear it at once.',
+        builder: (sheet) => FreeBeds(person, onGiven: () => Navigator.pop(sheet)),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -107,18 +144,17 @@ class _Resident extends StatelessWidget {
           Fact('Phone', p.phone),
           if (guardian != null) Fact('Guardian', '${guardian.name}, ${guardian.phone}'),
           Fact('Passes', PassRecord(c, p.id).line),
-          Align(
-            alignment: Alignment.centerLeft,
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 6),
             child: Resize(
-              child: at == Presence.campus
-                  ? Padding(
-                      padding: const EdgeInsets.only(top: 8, bottom: 6),
-                      child: CampusButton('Mark ${p.first} as in', small: true, wide: false, tone: Tone.quiet, icon: Icons.meeting_room_rounded, onTap: () {
-                        Buzz.tap(context);
-                        c.hostel.setPresence(p.id, Presence.room);
-                      }),
-                    )
-                  : const SizedBox(width: 1),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                if (at == Presence.campus)
+                  CampusButton('Mark ${p.first} as in', small: true, wide: false, tone: Tone.quiet, icon: Icons.meeting_room_rounded, onTap: () {
+                    Buzz.tap(context);
+                    c.hostel.setPresence(p.id, Presence.room);
+                  }),
+                CampusButton('Another room', small: true, wide: false, tone: Tone.quiet, icon: Icons.bed_rounded, onTap: () => _move(context)),
+              ]),
             ),
           ),
           const SizedBox(height: 6),

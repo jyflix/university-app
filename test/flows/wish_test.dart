@@ -9,11 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
-Future<Campus> _open(WidgetTester tester, Widget page, Role role, {void Function(Campus c)? before}) async {
+Future<Campus> _open(WidgetTester tester, Widget page, Role role, {void Function(Campus c)? before, void Function(BuildContext, AppLink)? onLink}) async {
   usePhone(tester);
   final t = testCampus(role: role);
   before?.call(t.campus);
-  await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: Navigator(onGenerateInitialRoutes: (_, _) => [MaterialPageRoute<void>(builder: (_) => const SizedBox()), MaterialPageRoute<void>(builder: (_) => page)])));
+  await tester.pumpWidget(stage(campus: t.campus, session: t.session, onLink: onLink, child: Navigator(onGenerateInitialRoutes: (_, _) => [MaterialPageRoute<void>(builder: (_) => const SizedBox()), MaterialPageRoute<void>(builder: (_) => page)])));
   await settle(tester);
   return t.campus;
 }
@@ -55,7 +55,7 @@ void main() {
   });
 
   testWidgets('the librarian finds it on the desk and says why not', (tester) async {
-    final c = await _open(tester, const DeskPage(), Role.librarian, before: _miss);
+    final c = await _open(tester, const DeskPage(), Role.librarian, before: _miss, onLink: (context, link) => context.push(WishPage(link.id!)));
     for (var i = 0; i < 8 && find.text('The Guide').evaluate().isEmpty; i++) {
       await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -260));
       await tester.pump(const Duration(milliseconds: 400));

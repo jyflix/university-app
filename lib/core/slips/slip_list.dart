@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../campus/link.dart';
 import '../design/theme.dart';
 import '../motion/appear.dart';
+import '../motion/glide.dart';
 import '../motion/press.dart';
 import '../ui/links.dart';
 import '../ui/rows.dart';
@@ -24,11 +25,14 @@ class SlipList extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHead(title, top: top),
       for (final (i, (id, slip)) in items.indexed)
-        Padding(
-          padding: EdgeInsets.only(bottom: i == items.length - 1 ? 0 : 12),
-          child: Appear(
-            index: i,
-            child: Press(onTap: () => context.openLink(AppLink(kind, id)), give: .98, child: SlipHero(id: '$kind-$id', child: slip)),
+        Glide(
+          key: ValueKey(id),
+          child: Padding(
+            padding: EdgeInsets.only(bottom: i == items.length - 1 ? 0 : 12),
+            child: Appear(
+              index: i,
+              child: Press(onTap: () => context.openLink(AppLink(kind, id)), give: .98, child: SlipHero(id: '$kind-$id', child: slip)),
+            ),
           ),
         ),
     ]);

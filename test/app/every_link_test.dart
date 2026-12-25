@@ -34,6 +34,7 @@ void main() {
         LinkKind.paper: [null, for (final p in c.papers.all) p.id],
         LinkKind.found: [null, c.board.found.first.id],
         LinkKind.poll: [null, if (c.polls.all.isNotEmpty) c.polls.all.first.id],
+        LinkKind.bed: [null, c.hostel.askForBed(Cast.student, why: 'It is loud at night').id],
         LinkKind.person: [null, Cast.teacher, Cast.student],
         LinkKind.call: [Cast.guard],
         LinkKind.write: [null, Cast.warden, Cast.guard],

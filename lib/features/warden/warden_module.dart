@@ -4,6 +4,7 @@ import 'house/house_page.dart';
 import 'repairs/give_page.dart';
 import 'repairs/repairs_page.dart';
 import 'rooms/residents_page.dart';
+import 'rooms/room_page.dart';
 import 'slips/pass_page.dart';
 import 'slips/slips_page.dart';
 
@@ -16,7 +17,7 @@ final wardenModule = RoleModule(
       icon: Icons.apartment_outlined,
       activeIcon: Icons.apartment_rounded,
       builder: (_) => const HousePage(),
-      badge: (context) => context.watch<OutpassStore>().late.length,
+      badge: (context) => context.watch<OutpassStore>().late.length + context.watch<HostelStore>().toHouse.length,
     ),
     RoleTab(
       label: 'Slips',
@@ -43,10 +44,18 @@ final wardenModule = RoleModule(
   deeds: [
     Deed('Stamp an outpass', icon: Icons.approval_rounded, words: 'pass approve sign slip leave home out permission decline', go: (row) => row.openLink(const AppLink(LinkKind.outpass))),
     Deed('Find someone in the house', icon: Icons.meeting_room_rounded, words: 'resident room roommate who lives guardian phone hostel floor', go: (row) => row.push(const ResidentsPage())),
+    const Deed('Give someone a bed', icon: Icons.bed_rounded, words: 'room change move new resident free empty hostel', go: _giveBed),
     const Deed('A word to the house', icon: Icons.campaign_rounded, words: 'notice announce tell everyone message hostel water quiet meeting', go: openWord),
     Deed('Give out a repair', icon: Icons.handyman_rounded, words: 'job card assign technician fix broken crew plumber electrician', go: (row) => row.openLink(const AppLink(LinkKind.job))),
   ],
 );
+
+/// Whoever has waited longest for a bed, else the room that has one.
+void _giveBed(BuildContext row) {
+  final hostel = row.campus.hostel;
+  if (hostel.toHouse.firstOrNull case final b?) return row.openLink(AppLink(LinkKind.bed, b.id));
+  row.push<void>(switch (hostel.freeBeds.firstOrNull) { final room? => RoomPage(room), _ => const ResidentsPage() });
+}
 
 /// Cards nobody has started on are for the warden to give out. From then on
 /// the shared page follows the repair.

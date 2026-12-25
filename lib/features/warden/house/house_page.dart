@@ -99,7 +99,7 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
     final headline = SceneTitle(
       _line(c, roll, closed),
       above: '${Fmt.greeting(now.hour + now.minute / 60)}, ${context.me.first}',
-      below: closed ? _counted(roll) : _waiting(passes, jobs),
+      below: closed ? _counted(roll) : _waiting(passes, jobs, c.hostel.toHouse.length),
       ink: tone.ink,
       size: MediaQuery.sizeOf(context).height < 720 ? 28 : 34,
     );
@@ -177,9 +177,9 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
         if (r.missing.isNotEmpty) '${r.missing.length} not in',
       ].join(', ');
 
-  static String _waiting(OutpassStore passes, JobStore jobs) {
+  static String _waiting(OutpassStore passes, JobStore jobs, int moves) {
     final late = passes.late.length, stamp = passes.toStamp.length, give = jobs.withStatus(JobStatus.raised).length;
-    final parts = [if (late > 0) '$late late', if (stamp > 0) Fmt.plural(stamp, 'slip'), if (give > 0) Fmt.plural(give, 'repair')];
+    final parts = [if (late > 0) '$late late', if (stamp > 0) Fmt.plural(stamp, 'slip'), if (give > 0) Fmt.plural(give, 'repair'), if (moves > 0) Fmt.plural(moves, 'move')];
     return parts.isEmpty ? 'Nothing waits for you' : '${parts.join(', ')} for you';
   }
 }

@@ -310,4 +310,57 @@ void main() {
     await j.become(Role.warden);
     await j.look('Second floor, just now, read by 2 people');
   });
+
+  testWidgets('Ira gets another room, and someone new gets the bed they left', (tester) async {
+    final j = await Journey.begin(tester, Role.student);
+    await j.tab('Living');
+    await j.tap('Another room');
+    await j.tap('It is loud at night');
+    await j.tap('Done');
+    await j.tap('Tear off and send', then: 2200);
+    await j.handOver(Role.warden);
+    j.sees('With Riya Siddiqui');
+    await j.tap('Give it to Ira');
+    j.sees('They live with');
+
+    // The same number everywhere. Why Ira wanted to move stays with Meera.
+    await j.become(Role.student);
+    await j.mail('Your room is 508 now');
+    j.sees('In the other bed');
+    await j.home();
+    await j.tab('Living');
+    j.sees('Room 508');
+    await j.become(Role.guardian);
+    await j.mail('Ira lives in room 508 now');
+    j
+      ..sees('Room 508')
+      ..misses('It is loud at night');
+
+    await j.become(Role.admissions);
+    await j.tab('Files');
+    await j.tap('Charu Rawat');
+    await j.tap('Enrol Charu', then: 2400);
+    await j.tap('Ask Meera');
+    j.sees('Meera looks for a bed');
+    await j.become(Role.warden);
+    expect(j.badge('House'), 2);
+    await j.mail('Charu Rawat needs a bed');
+    j.sees('With Rohan Hegde');
+    await j.tap('Give it to Charu');
+    await j.become(Role.admissions);
+    await j.mail('Charu Rawat has a bed');
+    j.sees('Room 206');
+
+    // Now the house is full, and Riya hears no.
+    j.campus.hostel.askForBed(j.campus.people.inRoom('508').firstWhere((p) => p.id != Cast.student).id, why: 'I want to live with a friend');
+    await j.become(Role.warden);
+    j.sees(RegExp(r'of 80 are in$'));
+    await j.lookUp('Give someone a bed');
+    j.sees('Every bed is taken');
+    await j.tap('Not this time');
+    await j.tap('Ask again when the semester ends');
+    j.sees('The answer is on the slip.');
+    await j.home();
+    expect(j.badge('House'), 1);
+  });
 }

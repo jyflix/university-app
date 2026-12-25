@@ -3,18 +3,22 @@ import '../../../core/core.dart';
 /// The folder of one patient: why they are here, what they must never be
 /// given, and what happened before.
 class PatientFile extends StatelessWidget {
-  const PatientFile(this.visit, {super.key});
-  final Visit visit;
+  PatientFile(Visit this.visit, {super.key}) : personId = visit.personId;
+
+  /// Everything about somebody who is not here now.
+  const PatientFile.whole(this.personId, {super.key}) : visit = null;
+  final String personId;
+  final Visit? visit;
 
   @override
   Widget build(BuildContext context) {
-    final who = context.campus.people.byId(visit.personId);
+    final who = context.campus.people.byId(personId), visit = this.visit;
     final health = context.watch<HealthStore>();
     final now = context.watchNow();
-    final before = [for (final v in health.of(who.id)) if (v.id != visit.id && v.status == VisitStatus.done) v]..sort((a, b) => b.seenAt!.compareTo(a.seenAt!));
+    final before = [for (final v in health.of(who.id)) if (v.id != visit?.id && v.status == VisitStatus.done) v]..sort((a, b) => b.seenAt!.compareTo(a.seenAt!));
     final light = IndoorLight.of(context);
     return CustomPaint(
-      painter: _FolderPainter(light),
+      painter: FolderPainter(light),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 40, 18, 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -41,12 +45,14 @@ class PatientFile extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 14),
-          SlipField('Came in with', visit.reason, strong: true),
-          const SizedBox(height: 12),
+          if (visit != null) ...[
+            SlipField('Came in with', visit.reason, strong: true),
+            const SizedBox(height: 12),
+          ],
           _Allergies(who),
           const SizedBox(height: 14),
-          Text(before.isEmpty ? 'First time here' : 'Earlier', style: T.label.weight(700).tint(Hues.slipInk)),
-          for (final v in before.take(3))
+          Text(before.isEmpty ? (visit == null ? 'Never been here' : 'First time here') : 'Earlier', style: T.label.weight(700).tint(Hues.slipInk)),
+          for (final v in visit == null ? before : before.take(3))
             Press(
               onTap: () => context.openLink(AppLink(LinkKind.visit, v.id)),
               give: .985,
@@ -88,29 +94,49 @@ class _Allergies extends StatelessWidget {
   }
 }
 
-/// A manila folder with a tab, and the sheet inside it.
-class _FolderPainter extends CustomPainter {
-  _FolderPainter(this.light);
+/// The outline of a manila folder. Its tab stands left, in the middle or right.
+Path folderShape(Size size, {int tab = 0, double rise = 12}) {
+  final w = size.width, h = size.height, top = 2 + rise;
+  final a = w * .265 * tab, b = a + w * .43;
+  final path = Path()..moveTo(0, h - 8);
+  if (tab == 0) {
+    path
+      ..lineTo(0, 10)
+      ..quadraticBezierTo(0, 2, 9, 2);
+  } else {
+    path
+      ..lineTo(0, top + 9)
+      ..quadraticBezierTo(0, top, 9, top)
+      ..lineTo(a, top)
+      ..lineTo(a + w * .02, 2 + rise * .5)
+      ..quadraticBezierTo(a + w * .04, 2, a + w * .07, 2);
+  }
+  return path
+    ..lineTo(b - w * .07, 2)
+    ..quadraticBezierTo(b - w * .04, 2, b - w * .02, 2 + rise * .5)
+    ..lineTo(b, top)
+    ..lineTo(w - 9, top)
+    ..quadraticBezierTo(w, top, w, top + 9)
+    ..lineTo(w, h - 8)
+    ..quadraticBezierTo(w, h, w - 8, h)
+    ..lineTo(8, h)
+    ..quadraticBezierTo(0, h, 0, h - 8)
+    ..close();
+}
+
+/// The colour of a folder and its sheets in this light.
+Color folderPaper(IndoorLight light, int color) => light.night ? Color.lerp(Color(color), const Color(0xFF1B1440), .1)! : Color(color);
+
+/// An open manila folder with a tab, and the sheet inside it.
+class FolderPainter extends CustomPainter {
+  FolderPainter(this.light);
   final IndoorLight light;
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height, p = Paint();
-    final back = Path()
-      ..moveTo(0, 20)
-      ..lineTo(0, 10)
-      ..quadraticBezierTo(0, 2, 9, 2)
-      ..lineTo(w * .36, 2)
-      ..quadraticBezierTo(w * .39, 2, w * .41, 8)
-      ..lineTo(w * .43, 14)
-      ..lineTo(w - 9, 14)
-      ..quadraticBezierTo(w, 14, w, 23)
-      ..lineTo(w, h - 8)
-      ..quadraticBezierTo(w, h, w - 8, h)
-      ..lineTo(8, h)
-      ..quadraticBezierTo(0, h, 0, h - 8)
-      ..close();
-    Color paper(int c) => light.night ? Color.lerp(Color(c), const Color(0xFF1B1440), .1)! : Color(c);
+    final back = folderShape(size);
+    Color paper(int c) => folderPaper(light, c);
     canvas
       ..drawPath(back.shift(const Offset(0, 3)), p..color = const Color(0x1F1C1030))
       ..drawPath(back, p..color = paper(0xFFE2BE7B))
@@ -135,5 +161,5 @@ class _FolderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FolderPainter old) => old.light != light;
+  bool shouldRepaint(FolderPainter old) => old.light != light;
 }

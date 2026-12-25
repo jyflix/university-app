@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../design/theme.dart';
 import '../design/type.dart';
+import '../motion/glide.dart';
 import '../motion/press.dart';
 
 /// Heading of a part of a page, with one optional action on the right.
@@ -37,7 +38,8 @@ class SectionHead extends StatelessWidget {
 }
 
 /// One line in a list. It sits straight on the page, separated by a hairline,
-/// not in a box of its own.
+/// not in a box of its own. With a key it moves to its new place when others
+/// come and go, see [Glide].
 class CampusRow extends StatelessWidget {
   const CampusRow({super.key, required this.title, this.sub, this.subLines = 2, this.leading, this.trailing, this.onTap, this.onLongPress, this.rule = true, this.faint = false, this.pad = 13});
   final String title;
@@ -79,8 +81,9 @@ class CampusRow extends StatelessWidget {
         ]),
       ),
     );
-    if (onTap == null && onLongPress == null) return MergeSemantics(child: body);
-    return Press(onTap: onTap, onLongPress: onLongPress, give: .985, child: body);
+    return Glide(
+      child: onTap == null && onLongPress == null ? MergeSemantics(child: body) : Press(onTap: onTap, onLongPress: onLongPress, give: .985, child: body),
+    );
   }
 }
 

@@ -76,6 +76,7 @@ class _AddBookPageState extends State<AddBookPage> {
       form: 'Catalogue card',
       issuer: University.library,
       send: 'Put it on the shelf',
+      skipKnown: true,
       steps: [
         SlipStep(label: 'Title', question: 'What is it called?', value: title, ask: (_) => CampusField(label: 'Title', controller: _title, hint: 'The Guide', capitals: TextCapitalization.words, formatters: short, onChanged: (_) => setState(() {}))),
         SlipStep(label: 'Written by', question: 'Who wrote it?', value: author, ask: (_) => CampusField(label: 'Author', controller: _author, hint: 'R. K. Narayan', capitals: TextCapitalization.words, formatters: short, onChanged: (_) => setState(() {}))),

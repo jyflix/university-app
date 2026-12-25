@@ -107,7 +107,8 @@ class Person {
   final int? roll;
 
   /// Hostel room number, for example `206`. Null for day scholars and staff.
-  final String? room;
+  /// The warden may move somebody.
+  String? room;
   final String? guardianId;
 
   /// For a guardian: the student they look after.
@@ -232,6 +233,16 @@ class PeopleStore extends CampusStore {
   /// Names that were corrected.
   final Map<String, String> _names = {};
 
+  /// Gives somebody a room in the hostel. Go through HostelStore.moveTo, it
+  /// knows which beds are free and who has to hear it.
+  void setRoom(String id, String room) {
+    byId(id).room = _rooms[id] = room;
+    commit();
+  }
+
+  /// Rooms that were given out since the day began.
+  final Map<String, String> _rooms = {};
+
   /// Adds a newly enrolled student to the directory.
   Person enrol({required String name, required String title, Face? face, String? phone}) {
     final n = _byId.length + 100;
@@ -258,6 +269,7 @@ class PeopleStore extends CampusStore {
     _byId.clear();
     _enrolled.clear();
     _names.clear();
+    _rooms.clear();
     void add(Person p) => _byId[p.id] = p;
 
     add(Person(
@@ -496,6 +508,7 @@ class PeopleStore extends CampusStore {
         'off': [for (final p in all) if (!p.active) p.id],
         'cards': {for (final p in all) if (p.cardsLost > 0) p.id: p.cardsLost},
         'names': _names,
+        'rooms': _rooms,
         'new': [for (final p in _enrolled) {'name': p.name, 'title': p.title, 'face': p.face.toJson(), 'phone': p.phone}],
       };
 
@@ -512,5 +525,6 @@ class PeopleStore extends CampusStore {
     (json['names'] as Map? ?? const {}).forEach((id, name) {
       if (_byId.containsKey(id)) _write(id as String, _names[id] = name as String);
     });
+    (json['rooms'] as Map? ?? const {}).forEach((id, room) => _byId[id]?.room = _rooms[id as String] = room as String);
   }
 }

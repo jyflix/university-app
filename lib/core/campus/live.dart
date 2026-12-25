@@ -181,6 +181,7 @@ class LiveCampus {
   /// Whoever nobody can be mends what they were given, and tries what was
   /// mended for them.
   void _crew() {
+    campus.outages.runOut();
     final jobs = campus.jobs, now = campus.clock.now;
     bool plays(String? id) => id != null && !Cast.byRole.containsValue(id);
     bool due(DateTime? at, int seconds) => at != null && now.difference(at).inSeconds > seconds;

@@ -194,8 +194,8 @@ class _ClassLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CampusRow(
         leading: SizedBox(width: 46, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(Fmt.timeShort(s.start), style: T.figure.size(19).tint(context.hues.ink)))),
-        title: '${s.course.name}, ${s.slot.section}',
-        sub: '${Fmt.day(s.date, now)}, ${s.room}',
+        title: s.course.name,
+        sub: '${s.slot.section}. ${Fmt.day(s.date, now)}, ${s.room}',
         rule: rule,
         trailing: Swap(
           alignment: Alignment.centerRight,
