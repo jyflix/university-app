@@ -93,11 +93,15 @@ int stableHash(String text) {
 
 /// Small deterministic generator, so the same seed always builds the same campus.
 class Dice {
-  Dice(int seed) : _state = (seed * 2654435761 + 1013904223) & 0x7fffffff;
+  Dice(int seed) : _state = (_times(seed, 2654435761) + 1013904223) & 0x7fffffff;
   int _state;
 
+  /// The lower 31 bits of a product. Taken in two halves, because a browser
+  /// counts in doubles and would round it, and build another campus.
+  static int _times(int a, int b) => (((a >> 16) * b & 0x7fff) * 0x10000 + (a & 0xffff) * b) & 0x7fffffff;
+
   int next(int max) {
-    _state = (_state * 1103515245 + 12345) & 0x7fffffff;
+    _state = (_times(_state, 1103515245) + 12345) & 0x7fffffff;
     return (_state >> 8) % max;
   }
 
