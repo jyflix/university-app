@@ -190,6 +190,14 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('1'));
     await settle(tester);
+    // It lands on the tray, and can be taken off there as well.
+    await tester.tap(find.text('Indori poha'));
+    await settle(tester);
+    expect(find.bySemanticsLabel('2 masala dosa'), findsOneWidget);
+    expect(find.text('Take ₹140 and print'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('1 Indori poha'));
+    await settle(tester);
+    expect(find.bySemanticsLabel('1 Indori poha'), findsNothing);
     await _press(tester, 'Take ₹110 and print');
     expect(c.canteen.dish('dosa').stock, stock - 2);
     final o = c.canteen.orders.first;

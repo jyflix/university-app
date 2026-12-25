@@ -18,8 +18,8 @@ import '../support/stage.dart';
 void main() {
   setUpAll(loadFonts);
 
-  Future<Campus> open(WidgetTester tester, Widget page, {bool calm = false, void Function(Campus c)? before}) async {
-    usePhone(tester, size: const Size(390, 1500));
+  Future<Campus> open(WidgetTester tester, Widget page, {bool calm = false, Size size = const Size(390, 1500), void Function(Campus c)? before}) async {
+    usePhone(tester, size: size);
     final t = testCampus(role: Role.security);
     before?.call(t.campus);
     await tester.pumpWidget(stage(campus: t.campus, session: t.session, calm: calm, child: page));
@@ -54,6 +54,19 @@ void main() {
     await settle(tester, const Duration(milliseconds: 300));
     expect(campus.outpass.byId(first.link.id!).status, PassStatus.out);
     expect(find.text('${callersNow(campus).first.short} is early'), findsWidgets);
+  });
+
+  testWidgets('calm on a small phone: a punch further down shows the gate again', (tester) async {
+    final campus = await open(tester, const GatePage(), calm: true, size: const Size(360, 640));
+    final first = callersNow(campus).first;
+    await tester.dragFrom(const Offset(180, 420), const Offset(0, -110));
+    await settle(tester, const Duration(milliseconds: 600));
+    final page = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    expect(page.pixels, greaterThan(40));
+    await tester.tap(said('Punch ${first.name} out'));
+    await settle(tester, const Duration(milliseconds: 300));
+    expect(campus.outpass.byId(first.link.id!).status, PassStatus.out);
+    expect(page.pixels, 0);
   });
 
   testWidgets('somebody late is punched in and the warden hears of it', (tester) async {

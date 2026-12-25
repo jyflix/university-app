@@ -147,11 +147,14 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
       _ when fine == 0 => ('Walk round it', '${all.length} things to look at. Swipe to walk on.'),
       _ => ('${all.length - fine} to go', '$fine looked at. Swipe to walk on.'),
     };
-    final headline = SceneTitle(line, above: '${_route.name}, ${_route.bus}', below: below, ink: tone.ink, size: wheelSize, oneLine: true);
+    // The bus says itself which one it is. On a short phone that has to do, so
+    // that the answer below stays in sight.
+    final short = MediaQuery.sizeOf(context).height < 680;
+    final headline = SceneTitle(line, above: short ? null : '${_route.name}, ${_route.bus}', below: below, ink: tone.ink, size: wheelSize, oneLine: true);
     final clear = SceneTitle.clearOf(context, headline);
     final scene = _scene(tone, hour, clear, trip);
     final children = [
-      const SizedBox(height: 14),
+      SizedBox(height: short ? 2 : 14),
       Resize(
         child: Swap(
           child: at == null

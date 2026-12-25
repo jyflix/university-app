@@ -54,27 +54,24 @@ class WorkSheet extends StatelessWidget {
           if (submission.note.isNotEmpty) ...[const SizedBox(height: 4), Text('“${submission.note}”', maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.tint(Hues.slipInkSoft))],
           const SizedBox(height: 10),
           Expanded(
-            child: Stack(children: [
-              Positioned.fill(child: ExcludeSemantics(child: RepaintBoundary(child: CustomPaint(painter: _ScribblePainter(stableHash(submission.fileName)))))),
-              if (feedback.isNotEmpty)
-                Positioned(
-                  left: 34,
-                  right: 6,
-                  bottom: 6,
-                  child: Transform.rotate(
-                    angle: -.03,
-                    alignment: Alignment.bottomLeft,
-                    child: Align(
+            child: LayoutBuilder(builder: (_, box) {
+              // The foot of the page stays free for the teacher.
+              final lines = box.maxHeight > 200 ? 3 : 2;
+              return Stack(children: [
+                Positioned.fill(child: ExcludeSemantics(child: RepaintBoundary(child: CustomPaint(painter: _ScribblePainter(stableHash(submission.fileName), foot: 6 + lines * 26))))),
+                if (feedback.isNotEmpty)
+                  Positioned(
+                    left: 38,
+                    right: 6,
+                    bottom: 6,
+                    child: Transform.rotate(
+                      angle: -.03,
                       alignment: Alignment.bottomLeft,
-                      heightFactor: 1,
-                      child: ColoredBox(
-                        color: Paper.white.of(context).withValues(alpha: .94),
-                        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(feedback, maxLines: 3, overflow: TextOverflow.ellipsis, style: T.lead.size(17.5).weight(600).width(92).tint(redPen))),
-                      ),
+                      child: Text(feedback, maxLines: lines, overflow: TextOverflow.ellipsis, style: T.lead.size(17.5).weight(600).width(92).tint(redPen)),
                     ),
                   ),
-                ),
-            ]),
+              ]);
+            }),
           ),
         ]),
       ),
@@ -97,7 +94,17 @@ class _Score extends StatelessWidget {
           height: 62,
           child: Center(
             child: score == null
-                ? Text('of $points', style: T.figureSmall.tint(Hues.slipInkSoft))
+                // The printed form waits for a number.
+                ? Semantics(
+                    label: 'No mark yet, out of $points',
+                    child: ExcludeSemantics(
+                      child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                        const Padding(padding: EdgeInsets.only(bottom: 7), child: SizedBox(width: 34, child: DottedRule())),
+                        const SizedBox(width: 2),
+                        Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('/$points', style: T.figureSmall.size(16).tint(Hues.slipInkSoft))),
+                      ]),
+                    ),
+                  )
                 : Transform.rotate(
                     angle: -.06,
                     child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -144,8 +151,11 @@ class _RingPainter extends CustomPainter {
 
 /// Lines of blue handwriting, too small to read. Every file has its own.
 class _ScribblePainter extends CustomPainter {
-  _ScribblePainter(this.seed);
+  _ScribblePainter(this.seed, {required this.foot});
   final int seed;
+
+  /// Nothing is written this close to the lower edge.
+  final double foot;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -166,11 +176,14 @@ class _ScribblePainter extends CustomPainter {
         ..color = const Color(0xFFE58A8A)
         ..strokeWidth = 1.2);
     const gap = 21.0;
+    final written = ((size.height - foot - 16) / gap).floor() + 1;
     final sketch = 1 + d.next(3);
+    final sketched = sketch + 4 <= written;
     var line = 0;
     for (var y = 16.0; y < size.height; y += gap, line++) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), rule);
-      if (line >= sketch && line < sketch + 4) {
+      if (line >= written) continue;
+      if (sketched && line >= sketch && line < sketch + 4) {
         if (line == sketch) _sketch(canvas, Rect.fromLTWH(40, y + 3, size.width * .5, gap * 3.4), pen, d);
         continue;
       }
@@ -205,5 +218,5 @@ class _ScribblePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ScribblePainter old) => old.seed != seed;
+  bool shouldRepaint(_ScribblePainter old) => old.seed != seed || old.foot != foot;
 }

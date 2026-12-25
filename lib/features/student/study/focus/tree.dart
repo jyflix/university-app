@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import '../../../../core/core.dart';
 
 /// A tree of [h] pixels when it is grown. [growth] takes it from a seedling
-/// with two leaves to a gulmohar in the colour of its course.
-void paintGroveTree(Canvas canvas, Offset base, double h, SkyTone tone, {required double growth, required Color flower, double time = 0, int seed = 1}) {
+/// with two leaves to a gulmohar in the colour of its course. At night it keeps
+/// more of that colour than the ground around it.
+void paintGroveTree(Canvas canvas, Offset base, double h, SkyTone light, {required double growth, required Color flower, double time = 0, int seed = 1}) {
   if (growth <= 0) return;
+  final tone = SkyTone(light.top, light.middle, light.low, light.night * .55, glow: light.glow);
   final sprout = 1 - ((growth - .16) / .12).clamp(0.0, 1.0);
   final tree = ((growth - .14) / .86).clamp(0.0, 1.0);
   if (tree > 0) {

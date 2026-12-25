@@ -1,5 +1,6 @@
 import '../../../core/core.dart';
 import '../house/house_look.dart';
+import '../rooms/pass_record.dart';
 
 /// Where tonight's roll call stands, read from the stores.
 class RollCall {
@@ -86,9 +87,9 @@ String whereIs(Campus c, Person p) {
     case Presence.room:
       return 'In the room';
     case Presence.out:
-      return 'Out until ${Fmt.dayTimeIn(c.outpass.activeOf(p.id)!.backBy, now).replaceFirst('today at ', '')}';
+      return 'Out until ${hourOrDay(c.outpass.activeOf(p.id)!.backBy, now)}';
     case Presence.late:
-      return 'Late since ${Fmt.dayTimeIn(c.outpass.activeOf(p.id)!.backBy, now).replaceFirst('today at ', '')}';
+      return 'Late since ${hourOrDay(c.outpass.activeOf(p.id)!.backBy, now)}';
     case Presence.campus:
       final s = p.section == null ? null : c.timetable.sectionDay(p.section!, now).where((s) => !s.cancelled && s.phase(now) == SessionPhase.live).firstOrNull;
       return s == null ? 'Somewhere on campus' : 'In class, ${s.room}';

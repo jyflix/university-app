@@ -37,7 +37,7 @@ class _IraPageState extends State<IraPage> {
     final day = WardDay.watch(context);
     final tug = Tug.watch(context, day);
     final hour = now.hour + now.minute / 60;
-    final ink = SkyTone.at(hour, dim: context.hues.dark ? .22 : 0).ink;
+    final ink = SkyTone.at(hour, dim: context.hues.dark ? .22 : 0).halfway.ink;
     final title = SceneTitle(day.line, above: '${Fmt.greeting(hour)}, ${context.me.first}', below: day.below, ink: ink, size: MediaQuery.sizeOf(context).height < 740 ? 28 : 34);
     return SceneHome(
       title: day.ward.first,

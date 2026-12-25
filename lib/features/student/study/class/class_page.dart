@@ -145,7 +145,7 @@ class _Teacher extends StatelessWidget {
         ]),
       ),
       const SizedBox(width: 8),
-      CampusButton('Write', icon: Icons.chat_bubble_rounded, tone: Tone.quiet, small: true, wide: false, onTap: () => context.writeTo(who)),
+      RoundButton(Icons.chat_bubble_rounded, label: 'Write to ${who.styled}', onTap: () => context.writeTo(who)),
     ]);
   }
 }

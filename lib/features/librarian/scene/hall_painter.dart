@@ -195,8 +195,9 @@ class HallPainter extends CustomPainter {
 
   /// The real people in the reading room, as far as they fit behind the desk.
   void _readers(Canvas canvas) {
-    // The tag on the longest gap hangs at the near end.
-    final from = plan.caseFrom + 128, to = plan.w - 96;
+    // The tag on the longest gap hangs at the near end. It is as large on a
+    // small phone, so there it needs more of the wall.
+    final from = plan.caseFrom + math.max(128, 104 / plan.u), to = plan.w - 96;
     final fit = math.min(readers.length, to < from ? 0 : ((to - from) / 50).floor() + 1);
     for (var i = 0; i < fit; i++) {
       final x = from + i * 50;

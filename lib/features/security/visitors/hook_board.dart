@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
 import '../../../core/core.dart';
@@ -80,6 +81,11 @@ class _BadgeState extends State<_Badge> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  /// The hook holds on after the first bit.
+  void _drag(DragUpdateDetails d) {
+    if (!_off) _pull.value = math.max(0, _pull.value + d.delta.dy * (_pull.value > 20 ? .55 : 1));
+  }
+
   void _end(DragEndDetails d) {
     if (_off) return;
     if (_pull.value > 34) {
@@ -100,9 +106,15 @@ class _BadgeState extends State<_Badge> with SingleTickerProviderStateMixin {
     final face = math.min(62.0, widget.tall * .42);
     return Semantics(
       customSemanticsActions: {CustomSemanticsAction(label: 'Let ${v.short} in'): widget.onTake},
-      child: GestureDetector(
-        onVerticalDragUpdate: (d) => _off ? null : _pull.value = math.max(0, _pull.value + d.delta.dy * (_pull.value > 20 ? .55 : 1)),
-        onVerticalDragEnd: _end,
+      child: RawGestureDetector(
+        excludeFromSemantics: true,
+        gestures: {
+          _PullDown: GestureRecognizerFactoryWithHandlers<_PullDown>(
+              _PullDown.new,
+              (r) => r
+                ..onUpdate = _drag
+                ..onEnd = _end),
+        },
         child: AnimatedBuilder(
           animation: Listenable.merge([time, _pull]),
           builder: (context, child) => Transform.translate(
@@ -147,6 +159,12 @@ class _BadgeState extends State<_Badge> with SingleTickerProviderStateMixin {
       ),
     );
   }
+}
+
+/// A pull downwards. A finger that goes up scrolls the page.
+class _PullDown extends VerticalDragGestureRecognizer {
+  @override
+  bool hasSufficientGlobalDistanceToAccept(PointerDeviceKind pointerDeviceKind, double? deviceTouchSlop) => globalDistanceMoved > 0 && super.hasSufficientGlobalDistanceToAccept(pointerDeviceKind, deviceTouchSlop);
 }
 
 class _StringPainter extends CustomPainter {

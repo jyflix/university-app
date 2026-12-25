@@ -50,6 +50,13 @@ class Reading {
   int get hashCode => Object.hash(figure, of, line, below, share, teeth);
 }
 
+/// [line] with its last two words held together, so that a headline over two
+/// lines never leaves one short word alone on the second.
+String paired(String line) {
+  final i = line.lastIndexOf(' ');
+  return i < 0 ? line : line.replaceRange(i, i + 1, '\u00A0');
+}
+
 /// What the registers closed today add up to. Null while none is closed.
 ({int came, int asked, int closed})? cameToday(Campus c) {
   var came = 0, asked = 0, closed = 0;

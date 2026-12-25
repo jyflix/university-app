@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
+import '../../sky_ink.dart';
 import '../search/search_page.dart';
 import 'camera_mover.dart';
 import 'campus_life.dart';
@@ -142,8 +143,14 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     _mover.flyTo(eye, zoom, calm: context.calm);
   }
 
+  /// Where the round buttons lie over the map.
+  List<Rect> get _buttons {
+    final top = MediaQuery.paddingOf(context).top + 6;
+    return [Rect.fromLTWH(14, top, 44, 44), Rect.fromLTWH(_mover.size.width - 110, top, 96, 44)];
+  }
+
   void _tap(Offset at) {
-    if (flagHit(at, _mover.size, _camera.value, _springs)) return;
+    if (flagHit(at, _mover.size, _camera.value, _springs, covered: _buttons)) return;
     _choose(CampusView.placeAt(at, _camera.value));
   }
 
@@ -205,7 +212,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     final land = Stack(fit: StackFit.expand, children: [
       AnimatedBuilder(
         animation: _grown,
-        child: Sky(hour: life.hour, dim: dim, sun: life.sunOrMoon, horizon: .52, peak: .08, seed: 9),
+        child: Sky(hour: life.hour, dim: dim, sun: life.sunOrMoon, horizon: .52, peak: .08, seed: clearSky),
         // The same sky as on the tab, drawn out to the size of the screen.
         builder: (context, sky) => switch (_window) {
           null => sky!,
@@ -227,7 +234,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
         onTapUp: (d) => _tap(d.localPosition),
         onDoubleTapDown: (d) => _twice = d.localPosition,
         onDoubleTap: () => _mover.step(_twice, calm: context.calm),
-        child: CampusView(life: life, camera: _camera, springs: _springs, walk: _walk, names: true, covered: [Rect.fromLTWH(14, top + 6, 44, 44), Rect.fromLTWH(_mover.size.width - 110, top + 6, 96, 44)], onOpen: _choose),
+        child: CampusView(life: life, camera: _camera, springs: _springs, walk: _walk, names: true, covered: _buttons, onOpen: _choose),
       ),
     ]);
     return AnnotatedRegion(

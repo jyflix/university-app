@@ -9,6 +9,7 @@ ThemeData deskTheme({required bool night}) {
   return base.copyWith(
     scaffoldBackgroundColor: top,
     bottomSheetTheme: base.bottomSheetTheme.copyWith(modalBackgroundColor: over(.05)),
+    inputDecorationTheme: base.inputDecorationTheme.copyWith(fillColor: over(.11), hintStyle: T.body.tint(const Color(0xFF8FB0AD))),
     extensions: [
       Hues(
         ground: top,

@@ -2,6 +2,7 @@ import '../../../core/core.dart';
 import '../../shared/requests/repairs/job_form.dart';
 import '../repairs/give_page.dart';
 import '../repairs/job_card.dart';
+import '../rooms/pass_record.dart';
 import '../rooms/residents_page.dart';
 import '../round/roll_call.dart';
 import '../word/word_form.dart';
@@ -149,7 +150,7 @@ class OutList extends StatelessWidget {
           return CampusRow(
             leading: FaceAvatar.of(who, size: 46),
             title: '${who.name}, ${who.room}',
-            sub: '${p.destination}, back by ${Fmt.dayTimeIn(p.backBy, now).replaceFirst('today at ', '')}',
+            sub: '${p.destination}, back by ${hourOrDay(p.backBy, now)}',
             trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
             onTap: () => context.openLink(AppLink(LinkKind.outpass, p.id)),
             rule: i < out.length - 1,

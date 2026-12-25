@@ -88,6 +88,7 @@ class PotSim extends ChangeNotifier {
 
   /// Whether the piece in hand would go in if it were let go here.
   bool get over => switch (_held) { final p? => _hits(p.at), null => false };
+
   /// On the pot or anywhere above it: from there it falls in.
   bool _hits(Offset at) => (at.dx - plan.foot.dx).abs() < plan.pot * .62 + 26 && at.dy < plan.foot.dy + 26;
 

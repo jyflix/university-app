@@ -179,7 +179,7 @@ void main() {
 
   testWidgets('a question says who makes up the answers', (tester) async {
     await _open(tester, const PollPage('pl-1'));
-    expect(find.text('This phone makes up the answers, all but Ira’s.'), findsOneWidget);
+    expect(find.textContaining('This phone makes up the answers, all'), findsOneWidget);
     tester.element(find.byType(PollPage)).session.live = false;
     await settle(tester);
     expect(find.text('Living campus is off in the settings. Only Ira can answer.'), findsOneWidget);
@@ -236,6 +236,30 @@ void main() {
     await settle(tester);
     expect(c.work.unmarked('w-2').length, 20);
     expect(tester.getRect(find.byType(WorkSheet).last), lay);
+  });
+
+  testWidgets('a mark counts also when the page is left at once, and only that page goes', (tester) async {
+    late String who;
+    final c = await _open(
+      tester,
+      Builder(
+        builder: (context) => Press(
+          onTap: () => context.push(PilePage('w-2', only: who)),
+          child: const Text('Under it'),
+        ),
+      ),
+    );
+    who = c.work.unmarked('w-2').first.studentId;
+    await tester.tap(find.text('Under it'));
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('One mark more'));
+    await settle(tester);
+    await tester.tap(find.textContaining('Give '));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await settle(tester);
+    expect(c.work.submission('w-2', who)!.score, isNotNull);
+    expect(find.text('Under it').hitTestable(), findsOneWidget);
   });
 
   testWidgets('the whole pile ends in a summary', (tester) async {

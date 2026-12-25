@@ -12,15 +12,19 @@ typedef SpineSpot = ({Rect box, double lean});
 /// Takes a book off the shelf: it leaves [from], turns until the cover faces
 /// you, and a sheet says what it is about. Leaving puts it back.
 class BookRoute extends PageRoute<void> {
-  BookRoute({required this.book, required this.from, required this.spine, this.home, this.onHome});
+  BookRoute({required this.book, required this.from, required this.spine, this.turned = 0, this.home, this.onHome});
 
-  /// Opens [book] out of whatever widget [context] belongs to.
-  factory BookRoute.over(BuildContext context, Book book) {
+  /// Opens [book] out of whatever widget [context] belongs to. When that is a
+  /// small picture of its [cover], the picture itself grows.
+  factory BookRoute.over(BuildContext context, Book book, {bool cover = false}) {
     final box = context.findRenderObject()! as RenderBox;
-    return BookRoute(book: book, from: (box: box.localToGlobal(Offset.zero) & box.size, lean: 0), spine: spineSize(book, 210));
+    return BookRoute(book: book, from: (box: box.localToGlobal(Offset.zero) & box.size, lean: 0), spine: spineSize(book, 210), turned: cover ? math.pi / 2 : 0);
   }
 
   final Book book;
+
+  /// How far round it is when it leaves, in radians. At 0 it shows its spine.
+  final double turned;
 
   /// Size of the spine on the shelf.
   final Size spine;
@@ -134,7 +138,7 @@ class _BookViewState extends State<_BookView> with TickerProviderStateMixin {
     final media = MediaQuery.of(context);
     final time = Ambient.of(context);
     final me = context.me.id;
-    final BookRoute(:book, :spine, :from, :home) = widget.route;
+    final BookRoute(:book, :spine, :turned, :from, :home) = widget.route;
     final held = context.select<LibraryStore, bool>((s) => s.held(book.id, me));
     return Column(children: [
       Expanded(
@@ -188,7 +192,7 @@ class _BookViewState extends State<_BookView> with TickerProviderStateMixin {
                             child: Transform.rotate(
                               angle: -shelf.lean * (1 - go.clamp(0, 1)),
                               origin: Offset(-spine.width / spine.height, 1) * (size / 2),
-                              child: Book3D(book, height: size, spine: spine, turn: 1.32 * turn + _spin.value * turn + float, marked: held),
+                              child: Book3D(book, height: size, spine: spine, turn: lerpDouble(turned, 1.32, turn)! + _spin.value * turn + float, marked: held),
                             ),
                           ),
                         ),

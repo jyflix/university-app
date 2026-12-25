@@ -21,3 +21,7 @@ class PassRecord {
 
   static String _times(int n) => switch (n) { 1 => 'once', 2 => 'twice', _ => '$n times' };
 }
+
+/// Only the hour when it is today, else the day as well: `12:20 pm`,
+/// `tomorrow at 9:00 pm`.
+String hourOrDay(DateTime at, DateTime now) => sameDay(at, now) ? Fmt.time(at) : Fmt.dayTimeIn(at, now);

@@ -44,7 +44,7 @@ class _FindReaderState extends State<FindReader> {
                   child: Column(children: [
                     FaceAvatar.of(here[i], size: 56),
                     const SizedBox(height: 6),
-                    Text(here[i].first, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.weight(580)),
+                    ExcludeSemantics(child: Text(here[i].first, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.weight(580))),
                   ]),
                 ),
               ),

@@ -111,14 +111,14 @@ class _InTrayState extends State<InTray> with SingleTickerProviderStateMixin {
     final top = i == 0;
     final lean = (stableHash('${d.link}') % 100 / 100 - .5) * .07;
     final depth = math.min(i, 3);
-    final slip = Semantics(
-      button: top,
-      label: '${d.who.styled}, ${d.what}',
-      hint: 'Opens it to decide',
-      onTap: top ? () => openDecision(context, d) : null,
-      excludeSemantics: true,
-      child: Builder(
-        builder: (sheet) => GestureDetector(
+    final slip = Builder(
+      builder: (sheet) => Semantics(
+        button: top,
+        label: '${d.who.styled}, ${d.what}',
+        hint: 'Opens it to decide',
+        onTap: top ? () => openDecision(sheet, d) : null,
+        excludeSemantics: true,
+        child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: top ? () => openDecision(sheet, d) : null,
           onHorizontalDragStart: !top

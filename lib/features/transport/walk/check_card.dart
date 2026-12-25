@@ -41,7 +41,7 @@ class CheckCard extends StatelessWidget {
       ]),
       const SizedBox(height: 4),
       Text(check.question, style: T.body.size(18).tint(h.inkSoft)),
-      const SizedBox(height: 16),
+      const SizedBox(height: 14),
       BigButton('Fine', icon: Icons.check_rounded, onTap: onFine),
       const SizedBox(height: 10),
       CampusButton('Something is wrong', icon: Icons.build_rounded, tone: Tone.quiet, onTap: () => _ask(context)),

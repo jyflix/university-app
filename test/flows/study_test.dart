@@ -98,6 +98,7 @@ void main() {
     final g = await tester.startGesture(const Offset(195, 640));
     await settle(tester, const Duration(seconds: 1));
     await g.up();
+    await settle(tester, const Duration(milliseconds: 1500));
     expect(find.text('Skip ahead (demo)'), findsOneWidget);
     t.campus.clock.shift = const Duration(minutes: 24);
     await settle(tester);
@@ -107,8 +108,10 @@ void main() {
     expect(t.campus.grove.trees.length, trees + 1);
     expect(t.campus.grove.trees.last.$1, 25);
     await tester.tap(find.text('See the grove'));
-    await settle(tester, const Duration(seconds: 1));
+    await settle(tester, const Duration(seconds: 2));
     expect(find.byType(GrovePage), findsOneWidget);
+    // The grove speaks of the new tree first.
+    expect(find.textContaining('25 minutes, today'), findsOneWidget);
   });
 
   testWidgets('leaving early asks once and plants nothing', (tester) async {
@@ -147,6 +150,19 @@ void main() {
     await settle(tester, const Duration(seconds: 1));
     expect(tester.widget<MarkRail>(rail).letter, 'O');
     expect(t.campus.exams.cgpa, cgpa);
+  });
+
+  testWidgets('scrolling from a mark rail keeps the mark', (tester) async {
+    await open(tester, const GradesPage(), size: const Size(390, 700));
+    final page = find.byType(CustomScrollView).first;
+    await tester.drag(page, const Offset(0, -420));
+    await settle(tester, const Duration(milliseconds: 600));
+    final before = [for (final w in tester.widgetList<MarkRail>(find.byType(MarkRail))) w.letter];
+    final rail = tester.getRect(find.byType(MarkRail).hitTestable().first);
+    // Slow enough to count as a press at first.
+    await tester.timedDragFrom(rail.centerRight - const Offset(24, 0), const Offset(0, -90), const Duration(milliseconds: 900));
+    await settle(tester, const Duration(milliseconds: 600));
+    expect([for (final w in tester.widgetList<MarkRail>(find.byType(MarkRail, skipOffstage: false))) w.letter].take(before.length), before);
   });
 
   testWidgets('every link opens a page, known or not', (tester) async {

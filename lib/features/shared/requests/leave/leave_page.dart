@@ -1,4 +1,5 @@
 import '../../../../core/core.dart';
+import '../../sky_ink.dart';
 import '../others/item_page.dart';
 import 'branch.dart';
 import 'classes_hit.dart';
@@ -23,7 +24,7 @@ class LeavePage extends StatelessWidget {
     final registrar = context.campus.people.persona(Role.admin);
     final hour = now.hour + now.minute / 60;
     final dim = context.hues.dark ? .22 : 0.0;
-    final ink = SkyTone.at(hour, dim: dim).ink;
+    final sky = SkyTone.at(hour, dim: dim);
     final (line, below) = switch (leave) {
       null => (left == 0 ? 'Nothing left' : '${Fmt.plural(left, 'day')} left', asked > 0 ? '${registrar.first} decides about $asked more.' : 'Out of twelve. The branch does not mind a shake.'),
       Leave(status: LeaveStatus.pending) => ('Not decided yet', '${Fmt.plural(leave.days, 'gold leaf', 'gold leaves')} for ${registrar.first} to grant.'),
@@ -36,12 +37,12 @@ class LeavePage extends StatelessWidget {
     };
     return ScenePage(
       title: 'Leave',
-      ink: ink,
+      ink: sky.ink,
       height: 430,
       picture: 210,
-      headline: SceneTitle(line, above: 'Casual leave', below: below, ink: ink),
+      headline: SceneTitle(line, above: 'Casual leave', below: below, ink: sky.inkAt(.75)),
       scene: (context, clear) => Stack(fit: StackFit.expand, children: [
-        Sky(hour: hour, dim: dim, sun: false, clouds: 4),
+        Sky(hour: hour, dim: dim, sun: false, clouds: 4, seed: clearSky),
         LeaveBranch(left: left, asked: asked, top: clear + 24, hour: hour),
       ]),
       footer: leave == null ? Builder(builder: (button) => CampusButton('Ask for leave', icon: Icons.edit_calendar_rounded, onTap: left == 0 ? null : () => button.pushPaper(const LeaveForm(), paper: Paper.buff))) : null,
@@ -56,6 +57,7 @@ class LeavePage extends StatelessWidget {
       const SectionHead('Your requests', top: 20),
       for (final (i, l) in mine.indexed)
         Padding(
+          key: ValueKey(l.id),
           padding: EdgeInsets.only(bottom: i == mine.length - 1 ? 0 : 12),
           child: Appear(
             index: i,

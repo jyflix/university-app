@@ -153,11 +153,14 @@ class _JobDeckState extends State<JobDeck> with TickerProviderStateMixin {
       if (!mounted) return;
     }
     Buzz.thud(context);
-    _go.value = 0;
-    _pull.value = Offset.zero;
-    _small.value = 1;
     _over = null;
     widget.onOver(null);
+    // After the last card the deck goes away. The card must not lie on it again.
+    if (widget.jobs.length > 1) {
+      _go.value = 0;
+      _pull.value = Offset.zero;
+      _small.value = 1;
+    }
     widget.onGive(job, to, _isUrgent(job));
   }
 

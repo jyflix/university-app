@@ -336,7 +336,7 @@ void main() {
       await _run(tester, 4000);
       await shoot(tester, 'em_small_3', dpr: 1.5);
       t.session.calm = true;
-      await _run(tester, 100);
+      await _run(tester, 400);
       await shoot(tester, 'em_small_4', dpr: 1.5);
       t.campus.safety.standDown();
       await _run(tester, 1500);

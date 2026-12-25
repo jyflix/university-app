@@ -1,4 +1,5 @@
 import '../../../../core/core.dart';
+import '../../sky_ink.dart';
 import '../others/item_page.dart';
 import 'gate_scene.dart';
 import 'guests.dart';
@@ -27,15 +28,15 @@ class _VisitorPageState extends State<VisitorPage> {
     if (widget.id != null && one == null) return const DeadEnd(LinkKind.visitor);
     final mine = gate.visitorsOf(me.wardId ?? me.id)..sort((a, b) => a.expectedAt.compareTo(b.expectedAt));
     final here = one != null ? [one] : [for (final v in mine) if (v.status == VisitorStatus.inside || v.status == VisitorStatus.expected && sameDay(v.expectedAt, now)) v];
-    final ink = SkyTone.at(now.hour + now.minute / 60, dim: context.hues.dark ? .22 : 0).ink;
+    final sky = SkyTone.at(now.hour + now.minute / 60, dim: context.hues.dark ? .22 : 0);
     final canSend = one != null && one.status == VisitorStatus.expected && !one.sent && !one.isOf(me);
     final (line, below) = one == null ? _all(here, mine, now) : _about(one, me, now);
     return ScenePage(
       title: one?.name ?? 'Visitors',
-      ink: ink,
+      ink: sky.ink,
       height: 440,
       picture: 216,
-      headline: SceneTitle(line, above: University.mainGate, below: below, ink: ink),
+      headline: SceneTitle(line, above: University.mainGate, below: below, ink: sky.inkAt(.75)),
       scene: (context, clear) => GateScene(clear: clear, guests: here, planeKey: _plane, onSend: canSend ? () => _landed(one) : null),
       footer: one == null
           ? Builder(builder: (button) => CampusButton(me.wardId == null ? 'Expect a visitor' : 'I am coming to see ${context.campus.people.byId(me.wardId!).first}', icon: Icons.person_add_rounded, onTap: () => button.pushPaper(const VisitorForm(), paper: Paper.lilac)))

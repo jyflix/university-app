@@ -53,7 +53,7 @@ class DayScene extends StatelessWidget {
           duration: context.motion(Moves.brisk),
           curve: Moves.ease,
           builder: (context, grip, _) => RepaintBoundary(
-            child: CustomPaint(painter: _ArcPainter(hour, classes, dim, time, horizon: horizon, peak: peak, grip: grip, hint: hint && !context.calm)),
+            child: CustomPaint(painter: _ArcPainter(hour, classes, dim, time, horizon: horizon, peak: peak, grip: grip, hint: hint)),
           ),
         ),
         RepaintBoundary(child: CustomPaint(painter: _GroundsPainter(hour, classes, dim, time, room: room))),

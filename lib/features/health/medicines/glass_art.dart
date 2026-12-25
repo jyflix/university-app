@@ -147,18 +147,23 @@ class CartonPainter extends CustomPainter {
 }
 
 /// A glass on the shelf with [count] pieces in it. Below [HealthStore.lowStock]
-/// it glows amber.
+/// it glows amber. While [filling] runs, everything above [had] falls in.
 class GlassPainter extends CustomPainter {
-  GlassPainter(this.name, this.count, this.light, {this.time}) : super(repaint: time);
+  GlassPainter(this.name, this.count, this.light, {this.time, int? had, this.filling})
+      : had = had ?? count,
+        super(repaint: Listenable.merge([time, filling]));
   final String name;
-  final int count;
+  final int count, had;
   final IndoorLight light;
 
   /// Only given to glasses that glow.
   final ValueNotifier<double>? time;
+  final Animation<double>? filling;
 
   /// Pieces that fill the glass to the shoulder.
   static const full = 56;
+
+  static int _pieces(Medicine m, int count) => m.piece == Piece.roll ? (count * .45).ceil() : math.min(count, full);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -175,27 +180,33 @@ class GlassPainter extends CustomPainter {
       ..drawPath(glassPath(m.glass, r), Paint()..color = light.on(const Color(0xFFE6F6F1)).withValues(alpha: light.night ? .2 : .6))
       ..save()
       ..clipPath(glassPath(m.glass, r.deflate(2)));
+    // The lid goes up, the new ones fall one after another, and it shuts.
+    final t = filling?.value ?? 1;
     // Pieces lie in staggered rows, each a little out of line.
     final piece = w / 10.4, across = m.piece == Piece.roll ? 3 : 5;
     final radius = across == 3 ? piece * 1.62 : piece;
-    final n = m.piece == Piece.roll ? (count * .45).ceil() : math.min(count, full);
+    final n = _pieces(m, count), lying = math.min(n, _pieces(m, had));
     final d = Dice(name.length * 7);
     for (var i = 0; i < n; i++) {
       final row = i ~/ across, col = i % across;
       final step = (w - 6 - radius * 2) / (across - 1 + .5);
       final at = Offset(r.left + 3 + radius + (col + (row.isOdd ? .5 : 0)) * step, r.bottom - 3 - radius - row * radius * (m.piece == Piece.capsule ? 1.22 : 1.62)) + Offset((d.unit() - .5) * 2, (d.unit() - .5) * 2);
+      final turn = (d.unit() - .5) * 1.5;
+      final fell = i < lying ? 1.0 : ((t - .16 - .5 * (i - lying) / (n - lying)) / .2).clamp(0.0, 1.0);
+      if (fell == 0) break;
+      final high = (1 - fell * fell) * (at.dy - r.top + radius);
       canvas
         ..save()
-        ..translate(at.dx, at.dy)
-        ..rotate((d.unit() - .5) * 1.5);
+        ..translate(at.dx, at.dy - high)
+        ..rotate(turn + (1 - fell) * 2);
       paintPiece(canvas, m, radius, light, seed: i * 3 + row);
       canvas.restore();
     }
     canvas.restore();
     paintGlassFront(canvas, m.glass, r, light);
-    paintLid(canvas, m.glass, r, light);
+    paintLid(canvas, m.glass, r, light, lift: w * .2 * (Curves.easeOut.transform((t / .12).clamp(0, 1)) - Curves.bounceOut.transform(((t - .84) / .16).clamp(0, 1))));
   }
 
   @override
-  bool shouldRepaint(GlassPainter old) => old.name != name || old.count != count || old.light != light || old.time != time;
+  bool shouldRepaint(GlassPainter old) => old.name != name || old.count != count || old.had != had || old.light != light || old.time != time || old.filling != filling;
 }

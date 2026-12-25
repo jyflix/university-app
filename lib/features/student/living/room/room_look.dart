@@ -162,6 +162,9 @@ class RoomPlan {
 
   /// Middle of the foot of each thing on the desk.
   Offset get gullak => Offset(w * .592, deskTop);
+
+  /// How tall the gullak is. A full one is a little bigger.
+  double pot(double fill) => (31 + 9 * fill) * u;
   Offset get tiffin => Offset(w * .736, deskTop);
   Offset get parcel => Offset(w * .895, floor + 12);
 

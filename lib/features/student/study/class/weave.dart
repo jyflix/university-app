@@ -18,13 +18,26 @@ class Weave extends StatefulWidget {
 class _WeaveState extends State<Weave> with SingleTickerProviderStateMixin, Arrives {
   late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1250));
 
+  /// The bands of the week that was here before, while they are pulled out.
+  List<(int, ClassSession)> _old = const [];
+
   static const _from = 9 * 60 - 18, _to = 16 * 60 + 10, _perMinute = 1.26;
   static const _rail = 36.0, _head = 50.0, _gap = 5.0;
 
   static double _y(num minutes) => _head + (minutes - _from) * _perMinute;
 
+  static List<(int, ClassSession)> _bands(List<List<ClassSession>> days) => [for (final (d, day) in days.indexed) for (final c in day) (d, c)];
+
   @override
   void arrived() => context.calm ? _c.value = 1 : _c.forward();
+
+  @override
+  void didUpdateWidget(Weave old) {
+    super.didUpdateWidget(old);
+    if (old.monday == widget.monday) return;
+    _old = _bands(old.days);
+    context.calm ? _c.value = 1 : _c.forward(from: 0);
+  }
 
   @override
   void dispose() {
@@ -36,19 +49,39 @@ class _WeaveState extends State<Weave> with SingleTickerProviderStateMixin, Arri
   Widget build(BuildContext context) {
     final h = context.hues;
     final now = widget.now;
-    final today = now.difference(widget.monday).inHours ~/ 24;
+    final today = now.weekday - 1;
     final minute = now.hour * 60 + now.minute;
-    final here = !now.isBefore(widget.monday) && today < 6;
+    final here = today < 6 && DateTime(now.year, now.month, now.day - today) == widget.monday;
     final showNow = here && minute > _from && minute < _to;
+    final line = _y(minute.clamp(_from, _to)), fade = context.motion(Moves.brisk);
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.1,
       child: LayoutBuilder(builder: (context, box) {
         final slot = (box.maxWidth - _rail + _gap) / 6;
-        final all = [for (final (d, day) in widget.days.indexed) for (final c in day) (d, c)];
+        final all = _bands(widget.days);
+        Widget band(int d, ClassSession c, _Shuttle Function() clip, {required bool gone}) => Positioned(
+              left: _rail + slot * d,
+              width: slot - _gap,
+              top: _y(c.slot.start),
+              height: c.minutes * _perMinute,
+              child: AnimatedBuilder(
+                animation: _c,
+                builder: (context, child) => gone && _c.isCompleted ? const SizedBox() : ClipRect(clipper: clip(), child: child),
+                child: gone ? ExcludeSemantics(child: IgnorePointer(child: _Band(c, now))) : _Band(c, now),
+              ),
+            );
         return SizedBox(
           height: _y(_to) + 16,
           child: Stack(clipBehavior: Clip.none, children: [
-            Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _LoomPainter(slot, h.dark ? const Color(0xFF6A6078) : const Color(0xFFBDB3C9), h.line, here ? today : -1, h.bloomText)))),
+            Positioned.fill(
+              child: AnimatedSwitcher(
+                duration: fade,
+                child: RepaintBoundary(
+                  key: ValueKey(here ? today : -1),
+                  child: CustomPaint(size: Size.infinite, painter: _LoomPainter(slot, h.dark ? const Color(0xFF6A6078) : const Color(0xFFBDB3C9), h.line, here ? today : -1, h.bloomText)),
+                ),
+              ),
+            ),
             for (var t = 9; t <= 16; t++)
               Positioned(left: 0, top: _y(t * 60) - 9, width: _rail - 6, child: Text('${t > 12 ? t - 12 : t}', style: T.figureSmall.weight(560).tint(h.inkSoft))),
             for (var d = 0; d < 6; d++)
@@ -58,40 +91,30 @@ class _WeaveState extends State<Weave> with SingleTickerProviderStateMixin, Arri
                 top: 0,
                 child: Column(children: [
                   Text(Fmt.weekdayShort(DateTime(widget.monday.year, widget.monday.month, widget.monday.day + d)), style: T.tiny.weight(here && d == today ? 740 : 540).tint(here && d == today ? h.bloomText : h.inkSoft)),
-                  Text('${DateTime(widget.monday.year, widget.monday.month, widget.monday.day + d).day}', style: T.figure.size(19).tint(here && d == today ? h.bloomText : h.ink)),
+                  RollingNumber(DateTime(widget.monday.year, widget.monday.month, widget.monday.day + d).day, style: T.figure.size(19).tint(here && d == today ? h.bloomText : h.ink), duration: Moves.brisk),
                 ]),
               ),
             // Behind the bands, so it never crosses out a name.
-            if (showNow)
-              AnimatedPositioned(
-                duration: context.motion(Moves.settle),
-                left: 0,
-                right: 0,
-                top: _y(minute) - 1,
-                height: 2,
-                child: ColoredBox(color: h.bad.withValues(alpha: .6)),
-              ),
-            for (final (i, (d, c)) in all.indexed)
-              Positioned(
-                left: _rail + slot * d,
-                width: slot - _gap,
-                top: _y(c.slot.start),
-                height: c.minutes * _perMinute,
-                child: AnimatedBuilder(
-                  animation: _c,
-                  builder: (context, child) => ClipRect(clipper: _Shuttle(Moves.ease.transform(((_c.value * 1.8) - i / all.length * .8).clamp(0, 1)), i.isOdd), child: child),
-                  child: _Band(c, now),
-                ),
-              ),
-            if (showNow)
-              AnimatedPositioned(
-                duration: context.motion(Moves.settle),
-                left: _rail + slot * today - 7,
-                width: slot - _gap + 14,
-                top: _y(minute) - 7,
-                height: 14,
-                child: IgnorePointer(child: CustomPaint(painter: _NowPainter(h.bad, h.ground))),
-              ),
+            AnimatedPositioned(
+              duration: context.motion(Moves.settle),
+              left: 0,
+              right: 0,
+              top: line - 1,
+              height: 2,
+              child: AnimatedOpacity(duration: fade, opacity: showNow ? 1 : 0, child: ColoredBox(color: h.bad.withValues(alpha: .6))),
+            ),
+            // The old bands leave to the one side while the new ones follow
+            // from the other.
+            for (final (i, (d, c)) in _old.indexed) band(d, c, () => _Shuttle(1 - Curves.easeIn.transform((_c.value / .3).clamp(0, 1)), i.isEven), gone: true),
+            for (final (i, (d, c)) in all.indexed) band(d, c, () => _Shuttle(Moves.ease.transform(((_c.value * 1.8) - i / all.length * .8).clamp(0, 1)), i.isOdd), gone: false),
+            AnimatedPositioned(
+              duration: context.motion(Moves.settle),
+              left: _rail + slot * today.clamp(0, 5) - 7,
+              width: slot - _gap + 14,
+              top: line - 7,
+              height: 14,
+              child: IgnorePointer(child: AnimatedOpacity(duration: fade, opacity: showNow ? 1 : 0, child: CustomPaint(painter: _NowPainter(h.bad, h.ground)))),
+            ),
           ]),
         );
       }),

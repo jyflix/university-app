@@ -29,6 +29,7 @@ class _JarSceneState extends State<JarScene> with TickerProviderStateMixin {
 
   /// The roll of the day drops onto the spike, once this page shows again.
   late final _landing = AnimationController(vsync: this, duration: const Duration(milliseconds: 1050), value: 1);
+  Timer? _drops;
   int? _rolls;
   JarWords? _words;
   String _said = '';
@@ -74,12 +75,17 @@ class _JarSceneState extends State<JarScene> with TickerProviderStateMixin {
     });
     context.watch<InboxStore>();
     final rolls = rollsOf(context.campus, context.campus.clock.now).length;
-    if (rolls > (_rolls ?? rolls) && !context.calm) unawaited(_landing.forward(from: 0).whenComplete(() => mounted ? Buzz.thud(context) : null));
+    if (rolls > (_rolls ?? rolls) && !context.calm) _landing.value = 0;
     _rolls = rolls;
+    // Not before the page over this one goes away.
+    if (_landing.value == 0 && !(_drops?.isActive ?? false) && TickerMode.valuesOf(context).enabled) {
+      _drops = Timer(const Duration(milliseconds: 160), () => _landing.forward().whenComplete(() => mounted ? Buzz.thud(context) : null));
+    }
   }
 
   @override
   void dispose() {
+    _drops?.cancel();
     _landing.dispose();
     _liquid.dispose();
     _words?.dispose();

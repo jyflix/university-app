@@ -7,6 +7,12 @@ import 'kite_paint.dart';
 import 'roof_paint.dart';
 import 'ward_day.dart';
 
+/// The sky where the headline stands and the string runs. It is paler there
+/// than at its top, so at dusk dark ink reads longer.
+extension HalfwaySky on SkyTone {
+  SkyTone get halfway => SkyTone(Color.lerp(top, middle, .6)!, middle, low, night, glow: glow);
+}
+
 /// Lets the page below send a message up the string.
 class KiteString {
   _KiteSceneState? _scene;
@@ -179,7 +185,7 @@ class _KiteSceneState extends State<KiteScene> with SingleTickerProviderStateMix
     final day = widget.day;
     final night = day.spot == Spot.night;
     final dim = context.hues.dark ? .22 : 0.0;
-    final tone = SkyTone.at(widget.hour, dim: dim);
+    final tone = SkyTone.at(widget.hour, dim: dim).halfway;
     final flight = _flight!;
     return LayoutBuilder(builder: (context, box) {
       final size = box.biggest;
@@ -202,7 +208,8 @@ class _KiteSceneState extends State<KiteScene> with SingleTickerProviderStateMix
               behavior: HitTestBehavior.opaque,
               onTapUp: (d) => night && (d.localPosition - plan.window).distance < 34 ? widget.onTug() : _read(flight.bowAt(d.localPosition, day.marks.length)),
               child: Stack(fit: StackFit.expand, children: [
-                Sky(hour: widget.hour, dim: dim, horizon: .82, peak: .54, clouds: 4, seed: 9),
+                // With this seed clouds and stars keep clear of the headline.
+                Sky(hour: widget.hour, dim: dim, horizon: .82, peak: .54, clouds: 4, seed: 17371),
                 RepaintBoundary(child: CustomPaint(painter: TownPainter(plan: plan, hour: widget.hour, dim: dim, home: night || day.spot == Spot.room, blink: _blink))),
                 RepaintBoundary(child: CustomPaint(painter: RoofPainter(plan: plan, hour: widget.hour, dim: dim, time: flight.time))),
                 RepaintBoundary(

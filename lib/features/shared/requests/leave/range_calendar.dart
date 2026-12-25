@@ -26,7 +26,8 @@ class RangeCalendar extends StatefulWidget {
 }
 
 class _RangeCalendarState extends State<RangeCalendar> {
-  static const _weeks = 5, _row = 48.0;
+  static const _weeks = 5;
+  double get _row => MediaQuery.sizeOf(context).height < 700 ? 44 : 48;
   late final DateTime _first = DateTime(widget.today.year, widget.today.month, widget.today.day - widget.today.weekday + 1);
   DateTime? _anchor;
 

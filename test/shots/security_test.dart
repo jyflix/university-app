@@ -61,6 +61,7 @@ void main() {
     await snap(tester, 'visitors_long', const VisitorsPage(), tall: true);
     await snap(tester, 'guest', const GuestPage('vs-1'));
     await snap(tester, 'guest_in', const GuestPage('vs-4'), dark: true, hour: 19);
+    await snap(tester, 'guest_small', const GuestPage('vs-1'), small: true);
     await snap(tester, 'ask', const AskHostForm());
   });
   testWidgets('parcels', (tester) async {

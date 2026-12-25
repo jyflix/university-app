@@ -68,6 +68,8 @@ class _RepairsPageState extends State<RepairsPage> {
       title: 'Repairs',
       headline: headline,
       edge: SceneEdge.flat,
+      // Card and buttons fit below it on a normal phone.
+      height: 400,
       scene: KeyedSubtree(key: _scene, child: CrewScene(crew: crew, clear: SceneTitle.clearOf(context, headline), reaching: _over)),
       children: children,
     );

@@ -249,19 +249,21 @@ void main() {
     await _press(tester, 'Say we close in 15 minutes');
     expect(c.board.notices.first.body, contains('10:35 am'));
     expect(find.text('Everyone has been told'), findsOneWidget);
+    // The page goes back up by itself, so that the lamps are seen going out.
     await _press(tester, 'Lights out');
     await tester.tap(find.text('Turn them off'));
     await settle(tester, const Duration(milliseconds: 1500));
-    await tester.dragFrom(const Offset(8, 300), const Offset(0, 900));
-    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(ReadingRoomPicture).hitTestable(), findsOneWidget);
     await settle(tester, const Duration(seconds: 3));
     expect(c.library.seats, isEmpty);
     expect(find.text('Closed for the night.'), findsOneWidget);
+    expect(find.text('The lamps are out and the cat has the room.'), findsOneWidget);
     // Somebody who comes back to the room finds it as they left it.
     Navigator.of(tester.element(find.byType(RoomPage))).pushReplacement(MaterialPageRoute<void>(builder: (_) => const RoomPage(key: ValueKey('again')))).ignore();
     await settle(tester);
     expect(find.text('Closed for the night.'), findsOneWidget);
     await _press(tester, 'Open the room again');
-    expect(find.text('Lights out'), findsOneWidget);
+    await settle(tester, const Duration(seconds: 5));
+    expect(find.text('Nobody here. 0 of 48 seats taken.'), findsOneWidget);
   });
 }

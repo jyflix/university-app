@@ -210,7 +210,7 @@ class _FocusPageState extends State<FocusPage> with TickerProviderStateMixin {
               ]),
             ),
           ),
-        _Phase.grown => SceneTitle('It is in the grove', above: course.name, below: '$_minutes minutes. ${Fmt.plural(context.watch<GroveStore>().streak, 'day')} in a row.', ink: ink),
+        _Phase.grown => SceneTitle('It is in the grove', above: course.name, below: '$_minutes minutes${switch (context.watch<GroveStore>().streak) { < 2 => '', final n => ', $n days in a row' }}', ink: ink),
       };
 
   Widget _dial(FocusPlan plan, Color color) => FocusDial(

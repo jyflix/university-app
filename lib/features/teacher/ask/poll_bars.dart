@@ -107,9 +107,9 @@ int? leader(Poll p) {
 /// Says that nobody but Ira holds a phone here.
 String whoAnswers(BuildContext context, Poll poll) {
   final ira = poll.section == context.campus.people.persona(Role.student).section;
-  if (!poll.open) return 'This phone made up the answers${ira ? ', all but Ira’s' : ''}.';
+  if (!poll.open) return 'This phone made up the answers${ira ? ', all\u00A0but\u00A0Ira’s' : ''}.';
   if (!context.watch<Session>().live) return 'Living campus is off in the settings. ${ira ? 'Only Ira can answer.' : 'Nobody answers.'}';
-  return 'This phone makes up the answers${ira ? ', all but Ira’s' : ''}.';
+  return 'This phone makes up the answers${ira ? ', all\u00A0but\u00A0Ira’s' : ''}.';
 }
 
 /// A running question on a small board, for lists.
@@ -136,7 +136,7 @@ class PollCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Row(children: [
-                  Expanded(flex: 6, child: ChalkText(poll.options[i], size: 15)),
+                  Expanded(flex: 6, child: ChalkText(poll.options[i], size: 15, lines: 2)),
                   const SizedBox(width: 10),
                   Expanded(flex: 5, child: ChalkBar(poll.share(i), height: 15, seed: i + 2)),
                   SizedBox(width: 30, child: Align(alignment: Alignment.centerRight, child: RollingNumber(poll.countFor(i), style: T.figureSmall.tint(HallPalette.chalk)))),

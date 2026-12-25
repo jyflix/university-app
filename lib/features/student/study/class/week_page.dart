@@ -49,7 +49,7 @@ class _WeekPageState extends State<WeekPage> {
           duration: _drag == 0 ? context.motion(Moves.brisk) : Duration.zero,
           curve: Moves.ease,
           builder: (_, x, child) => Transform.translate(offset: Offset(x, 0), child: child),
-          child: Weave(key: ValueKey(_week), monday: monday, days: days, now: now),
+          child: Weave(monday: monday, days: days, now: now),
         ),
       ),
       const SizedBox(height: 16),

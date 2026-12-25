@@ -161,27 +161,41 @@ class _Found extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final h = context.hues;
     final library = context.watch<LibraryStore>();
     final list = found ?? ([...all]..sort((a, b) => a.title.compareTo(b.title)));
     if (list.isEmpty) return const Padding(padding: EdgeInsets.only(top: 20), child: EmptyState(compact: true, title: 'Not on this shelf', line: 'Try one word of the title, or the author’s last name.'));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHead(found == null ? 'Every book' : '${Fmt.plural(list.length, 'book')} found', top: 22),
       for (final (i, b) in list.indexed)
-        Builder(
-          key: ValueKey(b.id),
-          builder: (context) => CampusRow(
-            leading: BookThumb(b),
-            title: b.title,
-            sub: b.author,
-            trailing: Text(library.available(b.id) > 0 ? '${library.available(b.id)} free' : 'All out', style: T.label.tint(library.available(b.id) > 0 ? h.good : h.inkFaint)),
-            rule: i < list.length - 1,
-            onTap: () {
-              FocusScope.of(context).unfocus();
-              Navigator.of(context).push(BookRoute.over(context, b));
-            },
-          ),
-        ),
+        _FoundRow(b, free: library.available(b.id), rule: i < list.length - 1, key: ValueKey(b.id)),
     ]);
+  }
+}
+
+/// One book. Its small cover is what grows when you tap.
+class _FoundRow extends StatelessWidget {
+  const _FoundRow(this.book, {required this.free, required this.rule, super.key});
+  final Book book;
+  final int free;
+  final bool rule;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = context.hues;
+    late BuildContext cover;
+    return CampusRow(
+      leading: Builder(builder: (context) {
+        cover = context;
+        return BookThumb(book);
+      }),
+      title: book.title,
+      sub: book.author,
+      trailing: Text(free > 0 ? '$free free' : 'All out', style: T.label.tint(free > 0 ? h.good : h.inkFaint)),
+      rule: rule,
+      onTap: () {
+        FocusScope.of(context).unfocus();
+        Navigator.of(context).push(BookRoute.over(cover, book, cover: true));
+      },
+    );
   }
 }

@@ -55,13 +55,15 @@ class _PassPageState extends State<PassPage> {
     final there = _here && _passing == null && p.status != PassStatus.returned && p.status != PassStatus.cancelled;
     final gone = p.status == PassStatus.out && !_here;
     final words = _passing == null ? wordsForPass(p, who, now, here: _here) : (line: _passing!.out ? '${who.first} is off' : '${who.first} is in', below: _passing!.out ? dueBack(p, now) : latenessOf(p, now) ?? 'In time');
-    final headline = SceneTitle(words.line, above: 'Outpass ${p.code}', below: words.below, ink: BanyanCrown.ink, oneLine: true);
+    // On the smallest phones the face to compare comes up sooner.
+    final tiny = MediaQuery.sizeOf(context).height < 700;
+    final headline = SceneTitle(words.line, above: tiny ? null : 'Outpass ${p.code}', below: words.below, ink: BanyanCrown.ink, oneLine: true);
     final late = coming && p.lateAt(now);
     final early = going && snag != null && now.isBefore(p.leaveAt);
     return ScenePage(
       title: who.name,
       height: 430,
-      picture: 200,
+      picture: tiny ? 150 : 200,
       ink: BanyanCrown.ink,
       headline: headline,
       controller: _scroll,

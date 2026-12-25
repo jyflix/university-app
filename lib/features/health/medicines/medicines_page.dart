@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../core/core.dart';
 import 'glass_art.dart';
 import 'medicine.dart';
@@ -77,7 +79,7 @@ class _Shelf extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Column(children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.end, children: cells((name) => _Glass(name, health.shelf[name] ?? 0, tall, onTap: () => open(name)))),
+            Row(crossAxisAlignment: CrossAxisAlignment.end, children: cells((name) => _Glass(name, health.shelf[name] ?? 0, tall, key: ValueKey(name), onTap: () => open(name)))),
             Padding(
               padding: const EdgeInsets.fromLTRB(0, 11, 0, 13),
               child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: cells((name) => _Label(name, health.shelf[name] ?? 0, onTap: () => open(name))))),
@@ -89,25 +91,70 @@ class _Shelf extends StatelessWidget {
   }
 }
 
-class _Glass extends StatelessWidget {
-  const _Glass(this.name, this.count, this.tall, {required this.onTap});
+class _Glass extends StatefulWidget {
+  const _Glass(this.name, this.count, this.tall, {super.key, required this.onTap});
   final String? name;
   final int count;
   final double tall;
   final VoidCallback onTap;
 
   @override
+  State<_Glass> createState() => _GlassState();
+}
+
+class _GlassState extends State<_Glass> with SingleTickerProviderStateMixin {
+  late final _fills = AnimationController(vsync: this, duration: const Duration(milliseconds: 1700), value: 1);
+
+  /// What was in it when somebody last looked. A glass put up behind another
+  /// page has not been seen at all.
+  int? _seen;
+  Timer? _wait;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_seen == null) {
+      final here = context.calm || TickerMode.valuesOf(context).enabled;
+      _seen = here ? widget.count : 0;
+      if (!here) _fills.value = 0;
+    }
+    _look();
+  }
+
+  @override
+  void didUpdateWidget(_Glass old) {
+    super.didUpdateWidget(old);
+    if (old.count > widget.count || context.calm) _seen = widget.count;
+    if (_seen! < widget.count && old.count != widget.count) _fills.value = 0;
+    _look();
+  }
+
+  /// New ones fall in once the page over this one has gone.
+  void _look() {
+    if (_fills.value > 0 || (_wait?.isActive ?? false) || !TickerMode.valuesOf(context).enabled) return;
+    _wait = Timer(const Duration(milliseconds: 260), () => _fills.forward().whenComplete(() => _seen = widget.count));
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    _fills.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final name = widget.name, count = widget.count;
     final light = IndoorLight.of(context), low = count < HealthStore.lowStock;
     return Press(
-      onTap: onTap,
+      onTap: widget.onTap,
       give: .95,
       label: name == null ? 'Put something new on the shelf' : '$name, $count left${low ? ', running low' : ''}. Fill it up',
       child: SizedBox(
-        height: tall,
+        height: widget.tall,
         child: name == null
             ? Center(child: Icon(Icons.add_rounded, size: 34, color: light.ink.withValues(alpha: .6)))
-            : RepaintBoundary(child: CustomPaint(size: Size.infinite, painter: GlassPainter(name!, count, light, time: low ? Ambient.of(context) : null))),
+            : RepaintBoundary(child: CustomPaint(size: Size.infinite, painter: GlassPainter(name, count, light, time: low ? Ambient.of(context) : null, had: _seen, filling: _fills))),
       ),
     );
   }

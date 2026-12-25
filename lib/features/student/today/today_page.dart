@@ -1,4 +1,5 @@
 import '../../../core/core.dart';
+import '../study/work/work_list.dart' show WorkRow;
 import 'day_scene.dart';
 import 'desk.dart';
 
@@ -333,7 +334,6 @@ class _Due extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final h = context.hues;
     final now = context.watchNow();
     final me = context.me;
     final work = context.watch<WorkStore>();
@@ -344,18 +344,7 @@ class _Due extends StatelessWidget {
     if (due.isEmpty) return const SizedBox.shrink();
     return Column(children: [
       SectionHead('To hand in', action: 'All work', onAction: () => context.openLink(const AppLink(LinkKind.work))),
-      for (final (i, a) in due.indexed)
-        Appear(
-          index: i,
-          child: CampusRow(
-            leading: GlyphDisc(Icons.description_rounded, fill: h.tone(context.campus.timetable.course(a.code).tone).withValues(alpha: h.dark ? .28 : .16), ink: h.ink),
-            title: a.title,
-            sub: context.campus.timetable.course(a.code).name,
-            trailing: Pill(Fmt.day(a.due, now), tone: a.due.difference(now).inHours < 30 ? PillTone.warn : PillTone.plain),
-            onTap: () => context.openLink(AppLink(LinkKind.work, a.id)),
-            rule: i < due.length - 1,
-          ),
-        ),
+      for (final (i, a) in due.indexed) Appear(key: ValueKey(a.id), index: i, child: WorkRow(a, rule: i < due.length - 1)),
     ]);
   }
 }

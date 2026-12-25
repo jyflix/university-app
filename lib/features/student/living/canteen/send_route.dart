@@ -7,7 +7,10 @@ import 'tray_bar.dart';
 /// Takes the tray from the menu to the kitchen. The menu is cleared away, the
 /// one tray flies, and the kitchen comes up around it.
 class SendRoute extends MaterialPageRoute<void> {
-  SendRoute(Order order, {required Size tray}) : super(settings: RouteSettings(name: '${AppLink(LinkKind.order, order.id)}'), builder: (_) => OrderPage(order.id, tray: tray));
+  /// On the way out the token flies off, so the page may not be a frozen
+  /// picture with the token still in it.
+  SendRoute(Order order, {required Size tray})
+      : super(settings: RouteSettings(name: '${AppLink(LinkKind.order, order.id)}'), allowSnapshotting: false, builder: (_) => OrderPage(order.id, tray: tray));
 
   static const flight = Duration(milliseconds: 900);
 

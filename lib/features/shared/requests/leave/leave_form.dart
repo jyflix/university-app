@@ -41,6 +41,8 @@ class _LeaveFormState extends State<LeaveForm> {
     final days = range?.days ?? 0;
     final over = days > balance;
     final classes = range == null ? const <ClassSession>[] : classesDuring(campus.timetable, me.id, range);
+    // On a short screen the branch is lower, so that the question stays in sight.
+    final short = MediaQuery.sizeOf(context).height < 700;
     final colleagues = [for (final p in campus.people.ofRole(me.role)) if (p.id != me.id) p];
     return SlipForm(
       title: 'Ask for leave',
@@ -63,22 +65,24 @@ class _LeaveFormState extends State<LeaveForm> {
         SlipStep(
           label: 'Days off',
           question: 'Which days?',
+          // Always one line. With two, the calendar would move under the finger.
           hint: over
-              ? 'That is ${Fmt.plural(days, 'day')}, and you have ${balance < 0 ? 0 : balance}. Pick fewer.'
+              ? '${Fmt.plural(days, 'day')}, but you have ${balance > 0 ? balance : 'none'}.'
               : days == 0
-                  ? 'Drag across the days. Sundays count too.'
+                  ? 'Drag across them.'
                   : '${Fmt.plural(days, 'day')}. ${Fmt.plural(balance - days, 'day')} left after that.',
           value: range == null || over ? null : (days == 1 ? Fmt.date(range.from) : '${Fmt.date(range.from)} to ${Fmt.date(range.to)}'),
           ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SizedBox(height: 124, child: LeaveBranch(left: (balance - days).clamp(0, LeaveBranch.days), asked: waiting + days, top: 16, leaf: 31)),
-            const SizedBox(height: 12),
+            SizedBox(height: short ? 86 : 124, child: LeaveBranch(left: (balance - days).clamp(0, LeaveBranch.days), asked: waiting + days, top: short ? 8 : 16, leaf: short ? 23 : 31)),
+            SizedBox(height: short ? 8 : 12),
             RangeCalendar(
               today: today,
               value: range,
               marks: {for (var i = 0; i < 35; i++) if (DateTime(today.year, today.month, today.day + i) case final d when classesDuring(campus.timetable, me.id, (from: d, to: d)).isNotEmpty) d},
               onChanged: (r) => setState(() => _range = r),
             ),
-            if (me.role == Role.teacher) ...[const SizedBox(height: 8), Text('A dot is a day with classes.', style: T.small.tint(context.hues.inkSoft))],
+            const SizedBox(height: 8),
+            Text('Sundays count too.${me.role == Role.teacher ? ' A dot is a day with classes.' : ''}', style: T.small.tint(context.hues.inkSoft)),
           ]),
         ),
         SlipStep(

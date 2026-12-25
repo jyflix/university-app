@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../../core/core.dart';
 import '../library_words.dart';
+import 'night_cat.dart';
 
 /// The reading room from above: who sits where, the lamps, and closing time.
 class RoomPage extends StatefulWidget {
@@ -29,9 +30,11 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
   late List<double> _from = _lamps;
   late final _dim = AnimationController(vsync: this, duration: const Duration(milliseconds: 620))..addListener(_glow);
   bool _shutting = false;
+  final _scroll = ScrollController();
 
   @override
   void dispose() {
+    _scroll.dispose();
     _dim.dispose();
     super.dispose();
   }
@@ -60,6 +63,19 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
     context.campus.library.freeSeat(seat);
   }
 
+  /// The switches for the whole room are far below the picture. Whoever uses
+  /// one wants to see it.
+  Future<void> _look() async {
+    if (_scroll.offset < 40) return;
+    if (context.calm) return _scroll.jumpTo(0);
+    await _scroll.animateTo(0, duration: const Duration(milliseconds: 520), curve: Curves.easeInOutCubic);
+  }
+
+  Future<void> _open() async {
+    await _look();
+    if (mounted) _set(List.filled(_tables, true));
+  }
+
   /// Table by table: the lamps go out and the chairs are free.
   Future<void> _lightsOut() async {
     final library = context.campus.library;
@@ -70,6 +86,8 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
       _shutting = true;
       _asked = null;
     });
+    await _look();
+    if (!mounted) return;
     for (var t = 0; t < _tables; t++) {
       _switch(t, false);
       await Future<void>.delayed(context.motion(const Duration(milliseconds: 780)));
@@ -91,9 +109,10 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
     final now = context.watchNow();
     final dark = !_on.contains(true);
     final posted = context.watch<BoardStore>().notices.where((n) => n.title == _closing && sameDay(n.at, now)).firstOrNull;
-    final asked = _asked;
+    final asked = _asked, shut = dark && library.seatsTaken == 0;
     return CampusPage(
       title: 'Reading room',
+      controller: _scroll,
       children: [
         Text(
           switch (library.seatsTaken) {
@@ -105,21 +124,25 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
           style: T.lead.size(18).weight(560),
         ),
         const SizedBox(height: 14),
-        ReadingRoomPicture(
-          seats: library.seats,
-          lamps: _lamps,
-          onTap: (i) {
-            Buzz.tick(context);
-            setState(() => _asked = _asked == i ? null : i);
-          },
-          labelOf: (i) => 'Seat ${seatName(i)}, ${library.seats.containsKey(i) ? _name(campus, library.seats[i]!) : 'free'}',
-        ),
+        Stack(clipBehavior: Clip.none, children: [
+          ReadingRoomPicture(
+            seats: library.seats,
+            lamps: _lamps,
+            onTap: (i) {
+              Buzz.tick(context);
+              setState(() => _asked = _asked == i ? null : i);
+            },
+            labelOf: (i) => 'Seat ${seatName(i)}, ${library.seats.containsKey(i) ? _name(campus, library.seats[i]!) : 'free'}',
+          ),
+          // The picture runs over the side margins, and so does the cat.
+          Positioned(left: -Gap.page, right: -Gap.page, top: 0, bottom: 0, child: IgnorePointer(child: ClipRect(child: NightCat(here: shut && !_shutting, dark: 1 - _lamps[_tables ~/ 2])))),
+        ]),
         const SizedBox(height: 14),
         Swap(
           child: KeyedSubtree(
             key: ValueKey((asked, library.seats[asked])),
             child: asked == null
-                ? Text(dark && library.seatsTaken == 0 ? 'The chairs are up and the cat has the room.' : 'Touch a seat to see who is in it.', style: T.body.tint(h.inkSoft))
+                ? Text(shut ? 'The lamps are out and the cat has the room.' : 'Touch a seat to see who is in it.', style: T.body.tint(h.inkSoft))
                 : _Seat(asked, campus.people.find(library.seats[asked]), taken: library.seats.containsKey(asked), onFree: () => _free(asked)),
           ),
         ),
@@ -141,7 +164,7 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
           CampusRow(leading: const GlyphDisc(Icons.campaign_rounded), title: 'Everyone has been told', sub: 'Posted ${Fmt.dayTimeIn(posted.at, now)}', onTap: () => context.openLink(AppLink(LinkKind.notice, posted.id)), rule: false),
         const SizedBox(height: 10),
         if (dark && !_shutting)
-          CampusButton('Open the room again', icon: Icons.light_mode_rounded, tone: Tone.quiet, onTap: () => _set(List.filled(_tables, true)))
+          CampusButton('Open the room again', icon: Icons.light_mode_rounded, tone: Tone.quiet, onTap: () => unawaited(_open()))
         else
           CampusButton('Lights out', icon: Icons.nightlight_round, tone: Tone.quiet, onTap: _shutting ? null : () => unawaited(_lightsOut())),
       ],

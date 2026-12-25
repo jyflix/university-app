@@ -29,7 +29,7 @@ class _PondState extends State<Pond> with SingleTickerProviderStateMixin {
     Role.transport: Offset(.66, .355),
     Role.warden: Offset(.87, .49),
     Role.cafeteria: Offset(.645, .565),
-    Role.health: Offset(.4, .695),
+    Role.health: Offset(.445, .7),
     Role.facilities: Offset(.87, .67),
     Role.admissions: Offset(.62, .765),
     Role.accounts: Offset(.15, .78),
@@ -218,13 +218,14 @@ class _Water {
 
   void paint(Canvas canvas, Size size, double time) {
     final w = size.width, h = size.height, p = Paint();
-    // The bank dips in and out at both ends of the pond.
+    // The bank dips in and out at both ends of the pond. It goes on past the
+    // sides, because few screens are a whole number of steps wide.
     Path shore(double inset) {
       final path = Path()..moveTo(0, 9 + inset);
-      for (var x = 0.0; x <= w; x += 6) {
+      for (var x = 0.0; x < w + 6; x += 6) {
         path.lineTo(x, 9 + inset + math.sin(x / 47) * 6 + math.sin(x / 19 + 1) * 2);
       }
-      for (var x = w; x >= 0; x -= 6) {
+      for (var x = w + 6; x > -6; x -= 6) {
         path.lineTo(x, h - 9 - inset + math.sin(x / 53 + 2) * 6 + math.sin(x / 21) * 2);
       }
       return path..close();

@@ -55,7 +55,7 @@ class _Follow extends StatelessWidget {
                 const SizedBox(height: 14),
                 CampusButton(late ? 'Write to ${warden.first}' : 'Write to $name', tone: late ? Tone.bloom : Tone.quiet, icon: Icons.chat_bubble_rounded, onTap: () => context.writeTo(late ? warden : context.ward)),
               ],
-            PassStatus.returned => [Text('In at ${Fmt.time(pass.inAt!)}, ${Fmt.dayIn(pass.inAt!, now)}${late ? '. That was after the time on the slip.' : ', in good time.'}', style: T.body.size(16.5))],
+            PassStatus.returned => [Text('In at ${Fmt.time(pass.inAt!)}, ${Fmt.dayIn(pass.inAt!, now)}${late ? '. That was after the time on the slip.' : ', in\u00A0good\u00A0time.'}', style: T.body.size(16.5))],
             PassStatus.declined => [
                 Text(pass.declinedBy == Role.guardian ? 'You sent it back. $name can write a new one.' : '${warden.first} said no. $name can write a new one.', style: T.body.size(16.5)),
                 const SizedBox(height: 14),
@@ -82,7 +82,7 @@ class PassList extends StatelessWidget {
     final over = [for (final p in all) if (!p.active) p]..sort((a, b) => b.leaveAt.compareTo(a.leaveAt));
     final home = over.where((p) => p.status == PassStatus.returned).length;
     void open(Outpass p) => context.push(PassPage(p.id));
-    return CampusPage(title: 'Outpasses', lead: '$name writes one, you sign, ${context.campus.people.persona(Role.warden).first} stamps.', children: [
+    return CampusPage(title: 'Outpasses', lead: '$name writes one, you sign, ${context.campus.people.persona(Role.warden).first}\u00A0stamps.', children: [
       if (moving.isEmpty)
         EmptyState(title: 'Nothing to sign', line: 'A canary slip lands here the moment $name asks to go out.', compact: true)
       else

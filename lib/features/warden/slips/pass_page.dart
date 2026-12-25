@@ -1,4 +1,5 @@
 import '../../../core/core.dart';
+import '../rooms/pass_record.dart';
 import 'pass_facts.dart';
 import 'reason_sheet.dart';
 import 'stamp_page.dart';
@@ -83,7 +84,7 @@ class _Follow extends StatelessWidget {
   String _line(Person who, DateTime now, bool late) => switch (pass.status) {
         PassStatus.requested => 'A guardian signs first. Then it comes to your desk.',
         PassStatus.approved => 'Leaves ${Fmt.dayTimeIn(pass.leaveAt, now)}. The gate reads ${pass.code}.',
-        PassStatus.out => late ? '${Fmt.span(now.difference(pass.backBy))} past the time on the slip.' : 'Back by ${Fmt.dayTimeIn(pass.backBy, now)}.',
+        PassStatus.out => late ? '${Fmt.span(now.difference(pass.backBy))} past the time on the slip.' : 'Back by ${hourOrDay(pass.backBy, now)}.',
         PassStatus.returned => pass.lateAt(now) ? 'Came back ${Fmt.span(pass.inAt!.difference(pass.backBy))} late, ${Fmt.dayIn(pass.inAt!, now)}.' : 'Came back in time, ${Fmt.dayTimeIn(pass.inAt!, now)}.',
         PassStatus.declined => '${who.first} has read the reason and can ask again.',
         _ => 'Nobody has to do anything.',

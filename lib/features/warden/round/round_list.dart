@@ -12,19 +12,23 @@ class RoundList extends StatelessWidget {
     final c = context.campus;
     final roll = RollCall(c);
     final people = [...c.hostel.residents]..sort((a, b) => a.room!.compareTo(b.room!));
-    return CampusPage(
-      title: 'Roll call',
-      lead: '${roll.counted} of ${roll.total} counted. Tap a name when you see them, and once more if they are not in.',
-      slivers: [
-        for (var f = 1; f <= HostelStore.floors; f++)
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-            sliver: SliverList.list(children: [
-              SectionHead(floorName(f), top: f == 1 ? 6 : Gap.section),
-              for (final p in people) if (p.room!.startsWith('$f')) _Name(p),
-            ]),
-          ),
-      ],
+    // As dark as the round it is opened from.
+    return Theme(
+      data: campusTheme(Role.warden, Brightness.dark),
+      child: CampusPage(
+        title: 'Roll call',
+        lead: '${roll.counted} of ${roll.total} counted. Tap a name when you see them, and once more if they are not in.',
+        slivers: [
+          for (var f = 1; f <= HostelStore.floors; f++)
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: Gap.page),
+              sliver: SliverList.list(children: [
+                SectionHead(floorName(f), top: f == 1 ? 6 : Gap.section),
+                for (final p in people) if (p.room!.startsWith('$f')) _Name(p),
+              ]),
+            ),
+        ],
+      ),
     );
   }
 }

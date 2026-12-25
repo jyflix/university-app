@@ -108,25 +108,14 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
   Future<void> _finish(Offset v) async {
     if (_busy || _score == null) return;
     setState(() => _busy = true);
-    final width = MediaQuery.sizeOf(context).width;
-    final sub = _queue.first;
-    final thrown = v.distance > 0;
-    Buzz.thud(context);
-    if (!context.calm) {
-      final ring = _pen.forward(from: 0).orCancel.catchError((_) {});
-      // A thrown sheet is signed off in the air.
-      if (!thrown) {
-        await ring;
-        await Future<void>.delayed(const Duration(milliseconds: 90));
-      }
-      if (!mounted) return;
-    }
-    await _throwTo(Offset(width * 1.45, 0), v);
+    final sub = _queue.first, score = _score!, words = _feedback;
+    // Given is given, also when the page was left before the sheet was off.
+    await _off(v);
+    _work.grade(_a.id, sub.studentId, score: score, feedback: words.isEmpty ? null : words);
     if (!mounted) return;
-    _work.grade(_a.id, sub.studentId, score: _score!, feedback: _feedback.isEmpty ? null : _feedback);
     if (widget.only != null) {
       say(context, '${context.campus.people.byId(sub.studentId).first} has the mark now', icon: Icons.edit_rounded);
-      Navigator.of(context).pop();
+      if (ModalRoute.isCurrentOf(context) ?? false) Navigator.of(context).pop();
       return;
     }
     _next(() => _done.add(_queue.removeAt(0)));
@@ -134,6 +123,22 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) PetalBurst.fire(context, RoleLook.of(Role.teacher).flower);
     });
+  }
+
+  /// The ring goes round the mark, then the sheet leaves to the right.
+  Future<void> _off(Offset v) async {
+    final width = MediaQuery.sizeOf(context).width;
+    Buzz.thud(context);
+    if (!context.calm) {
+      final ring = _pen.forward(from: 0).orCancel.catchError((_) {});
+      // A thrown sheet is signed off in the air.
+      if (v == Offset.zero) {
+        await ring;
+        await Future<void>.delayed(const Duration(milliseconds: 90));
+      }
+      if (!mounted) return;
+    }
+    await _throwTo(Offset(width * 1.45, 0), v);
   }
 
   Future<void> _later(Offset v) async {
@@ -158,16 +163,11 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
   }
 
   Future<void> _writeOwn() async {
-    final field = TextEditingController(text: _own);
     final text = await showCampusSheet<String>(
       context,
       title: 'In red pen',
       lead: '${context.campus.people.byId(_queue.first.studentId).first} reads this next to the mark.',
-      builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        CampusField(label: 'Feedback', controller: field, lines: 3, maxLength: 140, autofocus: true),
-        const SizedBox(height: 14),
-        CampusButton('Write it on the sheet', onTap: () => Navigator.pop(sheet, field.text)),
-      ]),
+      builder: (_) => _OwnWords(_own),
     );
     if (text != null && mounted) setState(() => _own = text.trim());
   }
@@ -257,6 +257,32 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
       ]);
 }
 
+/// A remark that is not among the ready ones.
+class _OwnWords extends StatefulWidget {
+  const _OwnWords(this.start);
+  final String start;
+
+  @override
+  State<_OwnWords> createState() => _OwnWordsState();
+}
+
+class _OwnWordsState extends State<_OwnWords> {
+  late final _text = TextEditingController(text: widget.start);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        CampusField(label: 'Feedback', controller: _text, lines: 3, maxLength: 140, autofocus: true),
+        const SizedBox(height: 14),
+        CampusButton('Write it on the sheet', onTap: () => Navigator.pop(context, _text.text)),
+      ]);
+}
+
 /// Sheets still on the pile.
 class _Left extends StatelessWidget {
   const _Left(this.count);
@@ -266,8 +292,10 @@ class _Left extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         label: '$count left',
         child: ExcludeSemantics(
-          child: SizedBox(
+          child: Container(
             height: 44,
+            // Ends where the sheet below ends.
+            padding: const EdgeInsets.only(right: Gap.page - 14),
             child: Center(
               child: Row(children: [
                 RollingNumber(count, style: T.figure.size(23).tint(context.hues.ink), duration: const Duration(milliseconds: 420)),

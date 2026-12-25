@@ -46,7 +46,7 @@ class _RegisterPageState extends State<RegisterPage> {
           ? CampusPage(
               key: const ValueKey('list'),
               title: '${s.slot.section}, ${Fmt.dayIn(s.start, now)}',
-              lead: '${s.course.name} at ${Fmt.time(s.start)}, ${s.room}',
+              lead: '${s.course.name} at ${Fmt.time(s.start)}, ${s.room.replaceAll(' ', '\u00A0')}',
               actions: [flip],
               footer: foot,
               children: [RegisterList(lesson)],

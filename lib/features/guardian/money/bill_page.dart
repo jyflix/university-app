@@ -46,9 +46,11 @@ class _BillPageState extends State<BillPage> {
 
   void _pay() {
     setState(() => _asking = true);
-    _wait = Timer(context.calm ? Duration.zero : const Duration(milliseconds: 900), () {
+    final finance = context.campus.finance, me = context.me.id, id = widget.id, way = _way;
+    // The bank goes on with it, also when the page is left meanwhile.
+    Timer(context.calm ? Duration.zero : const Duration(milliseconds: 900), () {
+      finance.pay(id, method: way, byId: me);
       if (!mounted) return;
-      context.campus.finance.pay(widget.id, method: _way, byId: context.me.id);
       setState(() => (_asking = false, _fresh = true));
       _wait = Timer(context.calm ? Duration.zero : const Duration(milliseconds: 950), _print);
     });
@@ -208,7 +210,7 @@ class BillList extends StatelessWidget {
     final now = context.watchNow();
     final due = context.watch<FinanceStore>().dueFor(ward.id);
     final sum = due.fold(0, (s, i) => s + i.amount);
-    return CampusPage(title: 'Bills', lead: due.isEmpty ? null : '${Fmt.rupees(sum)} to pay. The first is due ${Fmt.dayIn(due.first.due, now)}.', children: [
+    return CampusPage(title: 'Bills', lead: due.isEmpty ? null : '${Fmt.rupees(sum)} to pay. The first is due\u00A0${Fmt.dayIn(due.first.due, now)}.', children: [
       if (due.isEmpty) EmptyState(title: 'All paid', line: 'New bills for ${ward.first} land here.', compact: true),
       for (final b in due) Padding(padding: const EdgeInsets.only(top: 12), child: BillSlip(b)),
       PaidThisYear(ward.id),

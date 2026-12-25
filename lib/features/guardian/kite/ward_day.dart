@@ -102,7 +102,7 @@ String _at(DateTime d, DateTime now) => sameDay(d, now) ? 'at ${Fmt.time(d)}' : 
   if (pass != null && pass.status == PassStatus.out) {
     final place = pass.destination.split(',').first;
     if (pass.lateAt(now)) return (Spot.late, '$name is ${Fmt.span(now.difference(pass.backBy))} late', 'Due back from $place ${_at(pass.backBy, now)}');
-    final back = sameDay(pass.backBy, now) ? ', back by ${_short(pass.backBy)}' : ' until ${Fmt.dayIn(pass.backBy, now)}';
+    final back = sameDay(pass.backBy, now) ? ', back\u00A0by\u00A0${_short(pass.backBy)}' : ' until ${Fmt.dayIn(pass.backBy, now)}';
     return (Spot.out, 'Out in $place$back', 'Left ${University.mainGate} ${pass.outAt == null ? 'today' : _at(pass.outAt!, now)}');
   }
 

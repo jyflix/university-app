@@ -48,8 +48,11 @@ void main() {
   }
 
   Future<void> tap(WidgetTester tester, Finder what, {int ms = 1000}) async {
-    await tester.ensureVisible(what);
-    await settle(tester, const Duration(milliseconds: 300));
+    // Nobody scrolls for something they can see.
+    if (what.hitTestable().evaluate().isEmpty) {
+      await Scrollable.ensureVisible(tester.element(what), alignment: .4);
+      await settle(tester, const Duration(milliseconds: 300));
+    }
     await tester.tap(what);
     await settle(tester, Duration(milliseconds: ms));
   }
@@ -318,6 +321,34 @@ void main() {
       expect(c.health.shelf['Cetirizine 10'], greaterThan(30));
       expect(find.text('Antiseptic is running low.'), findsOneWidget);
     });
+
+    for (final calm in [false, true]) {
+      testWidgets('a quick hand still counts right${calm ? ' without motion' : ''}', (tester) async {
+        final c = await open(tester, Role.health, const MedicinesPage(), calm: calm, size: const Size(360, 640), scale: 1.3);
+        final had = c.health.shelf['Cetirizine 10']!;
+        await tap(tester, find.text('Cetirizine 10'));
+        num shown() => tester.widget<RollingNumber>(find.byType(RollingNumber).last).value;
+        // One tap on the glass is one strip.
+        await tester.tapAt(tester.getTopLeft(find.byType(RestockPage)) + const Offset(180, 330));
+        await settle(tester);
+        expect(shown(), had + 1);
+        for (var i = 0; i < 2; i++) {
+          await tester.tap(find.text('Add ten'));
+          await tester.pump(const Duration(milliseconds: 60));
+        }
+        await settle(tester, const Duration(seconds: 2));
+        expect(shown(), had + 21);
+        await say(tester, 'Take them out');
+        expect(shown(), had);
+        // Whoever does not wait for the last one to fall has all ten as well.
+        await tester.tap(find.text('Add ten'));
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(find.byWidgetPredicate((w) => w is CampusButton && w.label.startsWith('Put ')));
+        await settle(tester, const Duration(seconds: 3));
+        expect(c.health.shelf['Cetirizine 10'], had + 10);
+        expect(find.bySemanticsLabel(RegExp('^Cetirizine 10, ${had + 10} left')), findsOneWidget);
+      });
+    }
 
     testWidgets('somebody booked arrives, and somebody leaves the list', (tester) async {
       final c = await open(tester, Role.health, const VisitPage('vt-3'));

@@ -15,6 +15,9 @@ class RoomMotion {
   /// A coin on its way into the gullak, 0 to 1. Null when there is none.
   double? coin;
 
+  /// The gullak is on the wallet page, or on its way there or back.
+  bool potAway = false;
+
   /// Where the bead of the lamp cord is, away from its resting place.
   Offset cord = Offset.zero;
 
@@ -45,7 +48,7 @@ class RoomLifePainter extends CustomPainter {
     _roommate(canvas, p, t);
     _papers(canvas, p, t);
     _tiffin(canvas, p, t);
-    _gullak(canvas, p, t);
+    if (!motion.potAway) _gullak(canvas, p, t);
     _lamp(canvas, p);
     _fan(canvas, p, t);
     _tags(canvas, p, t);
@@ -303,7 +306,7 @@ class RoomLifePainter extends CustomPainter {
 
   void _gullak(Canvas canvas, RoomPlan p, double t) {
     final u = p.u, foot = p.gullak;
-    final h = (31 + 9 * look.fill) * u;
+    final h = p.pot(look.fill);
     final coin = motion.coin;
     if (coin != null) {
       final fall = Curves.easeIn.transform((coin / .72).clamp(0.0, 1.0));
@@ -427,7 +430,7 @@ class RoomLifePainter extends CustomPainter {
 
     tag(RoomThing.fan, p.fan + const Offset(0, 9), Paper.buff, string: 11, side: .12);
     // Hung low, so they cover the desk and not the thing they belong to.
-    tag(RoomThing.gullak, p.gullak + Offset(0, -9 * u), Paper.white, string: 9 * u, side: .5, phase: 1);
+    if (!motion.potAway) tag(RoomThing.gullak, p.gullak + Offset(0, -9 * u), Paper.white, string: 9 * u, side: .5, phase: 1);
     tag(RoomThing.tiffin, p.tiffin + Offset(2 * u, -8 * u), Paper.pink, string: 8 * u, side: .4, phase: 2);
     tag(RoomThing.books, Offset(p.shelf.right - 37 * u - 4, p.shelf.bottom - 2), Paper.mint, string: 5, side: .4, phase: 3);
     // On the string of lights, over the head of the bed.

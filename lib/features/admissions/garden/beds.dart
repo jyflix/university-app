@@ -32,10 +32,12 @@ class SeatBeds extends StatelessWidget {
               child: SizedBox(
                 width: size.width,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Wrap(spacing: 7, children: [
-                    Text(p.short, style: T.label.tint(h.ink)),
-                    Text(left == 0 ? 'full' : '$left left', style: T.label.weight(480).tint(h.inkSoft)),
-                  ]),
+                  ExcludeSemantics(
+                    child: Wrap(spacing: 7, children: [
+                      Text(p.short, style: T.label.tint(h.ink)),
+                      Text(left == 0 ? 'full' : '$left left', style: T.label.weight(480).tint(h.inkSoft)),
+                    ]),
+                  ),
                   const SizedBox(height: 6),
                   TweenAnimationBuilder<double>(
                     tween: Tween(end: filled.toDouble()),

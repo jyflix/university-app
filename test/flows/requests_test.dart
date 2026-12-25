@@ -1,4 +1,5 @@
 import 'package:campus/core/core.dart';
+import 'package:campus/features/shared/requests/leave/range_calendar.dart';
 import 'package:campus/features/shared/requests/requests.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -201,10 +202,23 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('30').first);
     await settle(tester);
-    expect(find.textContaining('Pick fewer'), findsOneWidget);
+    expect(find.text('17 days, but you have 10.'), findsOneWidget);
     await tester.tap(find.text('Next'));
     await settle(tester);
     expect(find.text('Which days?'), findsWidgets);
+  });
+
+  testWidgets('the calendar stays where it is while days are picked', (tester) async {
+    await open(tester, const AppLink(LinkKind.leave), role: Role.teacher, size: const Size(360, 690), scale: 1.3);
+    await tap(tester, 'Ask for leave');
+    double top() => tester.getTopLeft(find.byType(RangeCalendar)).dy;
+    final before = top();
+    expect(find.text('Which days?').hitTestable(), findsOneWidget);
+    for (final day in ['16', '30']) {
+      await tester.tap(find.text(day).first);
+      await settle(tester);
+      expect(top(), closeTo(before, 2), reason: day);
+    }
   });
 
   testWidgets('expecting a guest and throwing them the pass', (tester) async {

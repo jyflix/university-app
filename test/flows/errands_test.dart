@@ -75,6 +75,31 @@ void main() {
     expect(find.text('Put it back'), findsNothing);
   });
 
+  testWidgets('a book found by its name grows out of its row and shrinks back into it', (tester) async {
+    final t = await open(tester, const AppLink(LinkKind.loan));
+    final book = t.campus.library.books[4];
+    await tester.tap(find.byIcon(Icons.search_rounded));
+    await settle(tester);
+    await tester.enterText(find.byType(EditableText), book.title);
+    await settle(tester);
+    final row = find.descendant(of: find.byType(CampusRow), matching: find.text(book.title));
+    final cover = tester.getCenter(find.descendant(of: find.ancestor(of: row, matching: find.byType(CampusRow)), matching: find.byType(BookThumb)));
+    await tester.tap(row);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect((tester.getCenter(find.byType(Book3D)) - cover).distance, lessThan(12));
+    await settle(tester);
+    expect(find.text('Put it back'), findsOneWidget);
+    await tester.tap(find.text('Put it back'));
+    await tester.pump();
+    var last = Offset.zero;
+    while (find.byType(Book3D).evaluate().isNotEmpty) {
+      last = tester.getCenter(find.byType(Book3D));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect((last - cover).distance, lessThan(12));
+  });
+
   testWidgets('a sign on the road becomes your stop, and boarding puts you on the bus', (tester) async {
     final t = await open(tester, const AppLink(LinkKind.trip, 'r-town'));
     expect(find.textContaining('reaches Clock market'), findsWidgets);

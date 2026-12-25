@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import '../../../../core/core.dart';
 import 'coin_box.dart';
 import 'gullak_art.dart';
+import 'gullak_spot.dart';
 
 /// The gullak with a round window cut into its belly, so the coins show. Drag
 /// it to shake it: the coins slosh, and you feel them knock.
@@ -20,6 +21,9 @@ class GullakView extends StatefulWidget {
 
 class _GullakViewState extends State<GullakView> with SingleTickerProviderStateMixin {
   static const _pot = 200.0;
+
+  /// From the bottom of the picture up to the shelf it stands on.
+  static const _foot = 24.0;
   static const _most = 40;
 
   /// What one coin stands for. Chosen once, so adding money adds coins.
@@ -37,6 +41,9 @@ class _GullakViewState extends State<GullakView> with SingleTickerProviderStateM
   bool _begun = false;
   double _sinceKnock = 1;
   double _still = 0;
+
+  /// The pot is still on its way here from the desk in the room.
+  bool _away = false;
 
   int get _coins => math.min(_most, (widget.balance / _worth).round());
 
@@ -178,10 +185,71 @@ class _GullakViewState extends State<GullakView> with SingleTickerProviderStateM
             child: CustomPaint(
               size: const Size(double.infinity, GullakView.height),
               painter: _GullakPainter(this, context.hues.dark, _frame),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: _foot),
+                  child: SizedBox.fromSize(
+                    size: gullakSize(_pot),
+                    child: GullakSpot(
+                      tone: _tone(context.hues.dark),
+                      onAway: (away) {
+                        _away = away;
+                        _frame.value++;
+                      },
+                      draw: _draw,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
       );
+
+  static Color Function(Color) _tone(bool dark) => dark ? (c) => Color.lerp(c, const Color(0xFF1B1533), .14)! : (c) => c;
+
+  /// The pot, with its window cut so far [open]. Closed, it has the painted
+  /// band it shows in the room.
+  void _draw(Canvas canvas, double size, double open, Color Function(Color) on) {
+    const h = _pot;
+    canvas
+      ..save()
+      ..scale(size / h)
+      ..drawOval(Rect.fromCenter(center: const Offset(0, -h * 1.02), width: h * .2, height: h * .16), Paint()..color = on(clayDark));
+    final body = gullakPath(h);
+    canvas
+      ..drawPath(body, Paint()..color = on(clay))
+      ..save()
+      ..clipPath(body)
+      ..drawOval(const Rect.fromLTWH(h * .1, -h * 1.08, h * .9, h * 1.3), Paint()..color = on(clayDark).withValues(alpha: .5))
+      ..drawOval(const Rect.fromLTWH(-h * .46, -h * .93, h * .3, h * .16), Paint()..color = on(clayLight).withValues(alpha: .7));
+    if (open < 1) paintGullakBand(canvas, h, (c) => on(c).withValues(alpha: 1 - open));
+    final white = Paint()..color = on(const Color(0xFFFFF4E2)).withValues(alpha: open);
+    for (var i = -7; i <= 7; i++) {
+      canvas.drawCircle(Offset(i * h * .075, -h * (.13 + .55 * math.sqrt(math.max(0, 1 - i * i / 62)))) - const Offset(0, h * .145), h * .012, white);
+    }
+    canvas.restore();
+    paintGullakSlot(canvas, h, on);
+    if (open > 0) _window(canvas, open, on);
+    canvas.restore();
+  }
+
+  void _window(Canvas canvas, double open, Color Function(Color) on) {
+    final hole = Rect.fromCenter(center: const Offset(0, -_pot * .4), width: _box.rx * 2 * open, height: _box.ry * 2 * open);
+    canvas
+      ..drawOval(hole.inflate(6 * open), Paint()..color = on(clayLight))
+      ..drawOval(hole.inflate(1.5 * open), Paint()..color = on(clayDark))
+      ..drawOval(hole, Paint()..color = on(const Color(0xFF4A1E14)))
+      ..save()
+      ..clipPath(Path()..addOval(hole))
+      ..drawOval(hole.shift(const Offset(0, 10)), Paint()..color = on(const Color(0xFF5C281A)))
+      ..translate(hole.center.dx, hole.center.dy);
+    for (var i = 0; i < _box.at.length; i++) {
+      paintCoin(canvas, _box.at[i], _box.r, on, turn: _box.turn[i], silver: i % 4 == 3);
+    }
+    canvas.restore();
+  }
 }
 
 class _GullakPainter extends CustomPainter {
@@ -191,14 +259,16 @@ class _GullakPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    Color on(Color c) => dark ? Color.lerp(c, const Color(0xFF1B1533), .14)! : c;
+    final on = _GullakViewState._tone(dark);
     const h = _GullakViewState._pot;
-    final floor = size.height - 24;
+    final floor = size.height - _GullakViewState._foot;
     canvas
       ..drawRRect(RRect.fromLTRBR(0, floor, size.width, floor + 13, const Radius.circular(4)), Paint()..color = on(const Color(0xFFBE7A4B)))
       ..drawRRect(RRect.fromLTRBAndCorners(0, floor + 7, size.width, floor + 13, bottomLeft: const Radius.circular(4), bottomRight: const Radius.circular(4)), Paint()..color = on(const Color(0xFF9A5B36)))
       ..drawRect(Rect.fromLTRB(28, floor + 13, 40, floor + 24), Paint()..color = on(const Color(0xFF74402A)))
-      ..drawRect(Rect.fromLTRB(size.width - 40, floor + 13, size.width - 28, floor + 24), Paint()..color = on(const Color(0xFF74402A)))
+      ..drawRect(Rect.fromLTRB(size.width - 40, floor + 13, size.width - 28, floor + 24), Paint()..color = on(const Color(0xFF74402A)));
+    if (s._away) return;
+    canvas
       ..drawOval(Rect.fromCenter(center: Offset(size.width / 2 + s._x, floor), width: h * .8, height: 9), Paint()..color = const Color(0xFF1C1030).withValues(alpha: .22))
       ..save()
       ..translate(size.width / 2 + s._x, floor)
@@ -216,38 +286,8 @@ class _GullakPainter extends CustomPainter {
       paintCoin(canvas, Offset.zero, s._box.r * 1.1, on);
       canvas.restore();
     }
-
-    canvas.drawOval(Rect.fromCenter(center: const Offset(0, -h * 1.02), width: h * .2, height: h * .16), Paint()..color = on(clayDark));
-    final body = gullakPath(h);
-    canvas
-      ..drawPath(body, Paint()..color = on(clay))
-      ..save()
-      ..clipPath(body)
-      ..drawOval(const Rect.fromLTWH(h * .1, -h * 1.08, h * .9, h * 1.3), Paint()..color = on(clayDark).withValues(alpha: .5))
-      ..drawOval(const Rect.fromLTWH(-h * .46, -h * .93, h * .3, h * .16), Paint()..color = on(clayLight).withValues(alpha: .7));
-    final white = Paint()..color = on(const Color(0xFFFFF4E2));
-    for (var i = -7; i <= 7; i++) {
-      canvas.drawCircle(Offset(i * h * .075, -h * (.13 + .55 * math.sqrt(math.max(0, 1 - i * i / 62)))) - const Offset(0, h * .145), h * .012, white);
-    }
+    s._draw(canvas, h, 1, on);
     canvas.restore();
-    paintGullakSlot(canvas, h, on);
-
-    final box = s._box;
-    final hole = Rect.fromCenter(center: const Offset(0, -h * .4), width: box.rx * 2, height: box.ry * 2);
-    canvas
-      ..drawOval(hole.inflate(6), Paint()..color = on(clayLight))
-      ..drawOval(hole.inflate(1.5), Paint()..color = on(clayDark))
-      ..drawOval(hole, Paint()..color = on(const Color(0xFF4A1E14)))
-      ..save()
-      ..clipPath(Path()..addOval(hole))
-      ..drawOval(hole.shift(const Offset(0, 10)), Paint()..color = on(const Color(0xFF5C281A)))
-      ..translate(hole.center.dx, hole.center.dy);
-    for (var i = 0; i < box.at.length; i++) {
-      paintCoin(canvas, box.at[i], box.r, on, turn: box.turn[i], silver: i % 4 == 3);
-    }
-    canvas
-      ..restore()
-      ..restore();
   }
 
   @override

@@ -158,11 +158,14 @@ class CounterPainter extends CustomPainter {
     if (t <= .3) return;
     final fall = Curves.bounceOut.transform((t - .3) / .7), sway = math.sin(time.value * 1.3) * .03 + (1 - fall) * .3;
     const paper = Rect.fromLTRB(-13, -7, 13, 33);
+    // It comes out of the air above the desk.
+    final seen = ((t - .3) / .12).clamp(0.0, 1.0);
     canvas
       ..save()
-      ..translate(tip.dx, tip.dy + 13 - 110 * (1 - fall))
-      ..rotate(-.05 + sway)
-      ..drawRect(paper.shift(const Offset(2, 3)), Paint()..color = const Color(0xFF2A0F1E).withValues(alpha: .26));
+      ..translate(tip.dx, tip.dy + 13 - 150 * (1 - fall))
+      ..rotate(-.05 + sway);
+    if (seen < 1) canvas.saveLayer(paper.inflate(8), Paint()..color = Colors.white.withValues(alpha: seen));
+    canvas.drawRect(paper.shift(const Offset(2, 3)), Paint()..color = const Color(0xFF2A0F1E).withValues(alpha: .26));
     final edge = Path()
       ..moveTo(paper.left, paper.top)
       ..lineTo(paper.right, paper.top)
@@ -179,12 +182,12 @@ class CounterPainter extends CustomPainter {
         ..drawLine(Offset(-9, 5.0 + i * 4.6), Offset(1, 5.0 + i * 4.6), print)
         ..drawLine(Offset(5, 5.0 + i * 4.6), Offset(9, 5.0 + i * 4.6), print);
     }
-    canvas
-      ..drawOval(Rect.fromCenter(center: const Offset(4, 25), width: 13, height: 7), Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..color = light.on(const Color(0xFFC03A3A)))
-      ..restore();
+    canvas.drawOval(Rect.fromCenter(center: const Offset(4, 25), width: 13, height: 7), Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..color = light.on(const Color(0xFFC03A3A)));
+    if (seen < 1) canvas.restore();
+    canvas.restore();
     if (fall > .9) canvas.drawLine(tip, tip + const Offset(0, 12), pin);
   }
 

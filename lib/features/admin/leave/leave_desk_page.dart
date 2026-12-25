@@ -1,3 +1,5 @@
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+
 import '../../../core/core.dart';
 import 'cover.dart';
 import 'leave_scene.dart';
@@ -14,6 +16,7 @@ class LeaveDeskPage extends StatefulWidget {
 
 class _LeaveDeskPageState extends State<LeaveDeskPage> {
   final _scroll = ScrollController();
+  final _slip = GlobalKey();
 
   /// Who takes the classes. Null until somebody chose, then `(id)` or `(null)`
   /// for nobody.
@@ -30,12 +33,14 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
     _show();
   }
 
-  /// Brings the stamp into view.
-  void _show() {
-    if (!_scroll.hasClients) return;
-    const to = 150.0;
-    context.calm ? _scroll.jumpTo(to) : _scroll.animateTo(to, duration: Moves.settle, curve: Moves.ease);
-  }
+  /// Goes up as far as the stamp stays in view, so that whoever leaves can be
+  /// seen leaving as well.
+  void _show() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final slip = _slip.currentContext?.findRenderObject();
+        if (!mounted || slip == null || !_scroll.hasClients) return;
+        final to = RenderAbstractViewport.of(slip).getOffsetToReveal(slip, 1).offset.clamp(0.0, _scroll.position.maxScrollExtent);
+        context.calm ? _scroll.jumpTo(to) : _scroll.animateTo(to, duration: Moves.settle, curve: Moves.ease);
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +88,7 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
       footer: waiting ? _decide(context, plan, l, cover) : _after(context, next),
       children: [
         const SizedBox(height: 22),
-        LeaveSlip(l),
+        LeaveSlip(l, key: _slip),
         const SizedBox(height: 12),
         Text('${who.first} has ${store.balance(who.id)} of 12 days left this year.', style: T.small.tint(context.hues.inkSoft)),
         if (waiting && plan.classes.isNotEmpty) ...[
@@ -116,7 +121,13 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
 
   static (String, String) _board(CoverPlan plan, Person who, DateTime now) {
     final s = plan.classes.firstOrNull ?? plan.settled.firstOrNull;
-    if (s == null) return (who.role == Role.teacher ? 'No class' : who.title, 'Away ${Fmt.onDay(plan.leave.from, now)}');
+    if (s == null) {
+      final l = plan.leave, away = 'Away ${l.days == 1 ? Fmt.onDay(l.from, now) : 'for ${Fmt.plural(l.days, 'day')}'}';
+      return (
+        who.role == Role.teacher ? 'No class' : who.styled,
+        switch (l.status) { LeaveStatus.pending => '$away?', LeaveStatus.approved => away, LeaveStatus.declined => 'On duty' },
+      );
+    }
     return (s.course.name, '${s.slot.section}, ${Fmt.weekdayShort(s.start)} ${Fmt.timeShort(s.start)}');
   }
 

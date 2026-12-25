@@ -72,13 +72,13 @@ class _InterviewPartState extends State<InterviewPart> {
         child: at == null
             ? SizedBox(key: const ValueKey('none'), width: double.infinity, child: Text(_open ? 'Pick a day, then turn the clock.' : 'Nothing agreed yet.', style: T.body.tint(h.inkSoft)))
             : Row(key: ValueKey(at), children: [
-                _DayLeaf(at),
+                ExcludeSemantics(child: _DayLeaf(at)),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(over ? Fmt.weekday(at) : Fmt.time(at), style: T.figure.size(26).tint(h.ink)),
+                    Text(over ? 'We have talked' : Fmt.time(at), style: T.figure.size(26).tint(h.ink)),
                     const SizedBox(height: 4),
-                    Text(over ? 'They came to the Clock Tower.' : '${Fmt.day(at, now)}, in the Clock Tower', style: T.body.tint(h.inkSoft)),
+                    Text('${Fmt.day(at, now)}, in the Clock Tower', style: T.body.tint(h.inkSoft)),
                   ]),
                 ),
               ]),

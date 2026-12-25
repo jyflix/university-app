@@ -84,6 +84,7 @@ class _MedicinePickState extends State<MedicinePick> {
             ),
           for (final MapEntry(key: name, value: times) in widget.picked.entries)
             if (times != null) _Dose(name, times, key: ValueKey(name), onChanged: (to) => widget.onDose(name, to)),
+          if (_doubt != null || widget.picked.isNotEmpty) const SizedBox(height: 14),
         ]),
       ),
     ]);

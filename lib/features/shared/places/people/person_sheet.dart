@@ -1,4 +1,5 @@
 import '../../../../core/core.dart';
+import '../map/place_now.dart';
 
 /// Students' and guardians' numbers are only for people who work here.
 bool mayReachStudents(Person me) => me.role != Role.student && me.role != Role.guardian;
@@ -13,6 +14,7 @@ Future<void> showPersonSheet(BuildContext context, Person person) => showCampusS
 /// Where somebody can be found at this hour, and the place on the map.
 ({String line, String? place}) whereabouts(Campus c, Person p) {
   final now = c.clock.now;
+  String from(String place, DateTime? opens) => opens == null ? place : '$place, ${Fmt.dayTimeIn(opens, now)}';
   switch (p.role) {
     case Role.teacher:
       final s = c.timetable.teacherNowOrNext(p.id, now);
@@ -21,12 +23,12 @@ Future<void> showPersonSheet(BuildContext context, Person person) => showCampusS
       return (line: 'Next class ${Fmt.dayTimeIn(s.start, now)}, ${s.room}', place: 'banyan');
     case Role.student:
       final s = c.timetable.nowOrNext(p.section ?? '', now);
-      if (s == null || s.phase(now) != SessionPhase.live) return (line: 'Between classes', place: null);
+      if (s == null || s.phase(now) != SessionPhase.live) return (line: 'No class now', place: null);
       return (line: 'In class until ${Fmt.time(s.end)}', place: null);
     case Role.guardian:
       return (line: 'Not on campus', place: null);
     case Role.cafeteria:
-      return (line: University.canteen, place: 'canteen');
+      return (line: from(University.canteen, kitchenOpens(now)), place: 'canteen');
     case Role.security:
       return p.title.contains(University.sideGate) ? (line: University.sideGate, place: null) : (line: University.mainGate, place: 'gate');
     case Role.warden:
@@ -40,7 +42,7 @@ Future<void> showPersonSheet(BuildContext context, Person person) => showCampusS
     case Role.facilities:
       return (line: 'Wherever something is broken', place: null);
     case Role.admin || Role.admissions || Role.accounts:
-      return (line: 'Clock Tower', place: 'admin');
+      return (line: from('Clock Tower', countersOpen(now)), place: 'admin');
   }
 }
 

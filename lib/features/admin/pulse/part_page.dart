@@ -35,7 +35,7 @@ class PartPage extends StatelessWidget {
       edge: SceneEdge.flat,
       height: 360,
       share: .46,
-      headline: SceneTitle(reading.line, above: part.label, below: reading.below, ink: ink, size: 29),
+      headline: SceneTitle(paired(reading.line), above: part.label, below: paired(reading.below), ink: ink, size: 29),
       scene: (context, clear) => _WheelPicture(part, reading, clear: clear, hour: now.hour + now.minute / 60),
       children: [
         if (slips.isEmpty) Padding(padding: const EdgeInsets.only(top: Gap.section), child: EmptyState(title: empty, line: 'The wheel turns by itself.', compact: true)) else _Slips(kind, slips, title: '$title, ${slips.length}'),

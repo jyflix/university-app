@@ -20,6 +20,9 @@ class TripView extends StatefulWidget {
 
 class _TripViewState extends State<TripView> {
   final _dash = GlobalKey<DashState>();
+
+  /// Keeps a thumb on the button while the row around it gives way.
+  final _call = GlobalKey();
   TransitStore get _transit => context.campus.transit;
 
   void _walk() => context.push(const WalkPage());
@@ -45,13 +48,15 @@ class _TripViewState extends State<TripView> {
     final ink = SkyTone.at(hour, dim: context.hues.dark ? .22 : 0).ink;
     final says = _say(transit, route, trip, now, mine);
     final headline = SceneTitle(says.line, above: '${route.name}, ${route.bus}', below: says.below, ink: ink, size: wheelSize, oneLine: true);
-    final queue = trip.status == TripStatus.parked ? [for (final p in transit.riders(route.id)) if (!trip.onBoard.contains(p.id)) p] : const <Person>[];
+    // Nobody waits at the Bus Bay the evening before.
+    final soon = trip.status == TripStatus.parked && sameDay(transit.nextDeparture(route.id), now);
+    final queue = soon ? [for (final p in transit.riders(route.id)) if (!trip.onBoard.contains(p.id)) p] : const <Person>[];
     final scene = RoadScene(route: route, trip: lookOf(transit, route.id), hour: hour, clear: SceneTitle.clearOf(context, headline), queue: queue, onBoard: mine ? _board : null);
     final start = trip.startedAt ?? transit.nextDeparture(route.id);
     final over = ModalRoute.canPopOf(context) ?? false;
     final children = [
       const SizedBox(height: 4),
-      if (mine) ..._controls(transit, route, trip) else _Driver(route),
+      if (mine) ..._controls(transit, route, trip) else _Driver(route, call: _call),
       const SectionHead('The stops'),
       StopLine(route: route, trip: trip, start: start),
       if (!over) const _OtherBuses(),
@@ -103,8 +108,9 @@ class _TripViewState extends State<TripView> {
 
 /// Who drives it, for a bus that is not yours.
 class _Driver extends StatelessWidget {
-  const _Driver(this.route);
+  const _Driver(this.route, {required this.call});
   final BusRoute route;
+  final Key call;
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +121,7 @@ class _Driver extends StatelessWidget {
       sub: p.title,
       rule: false,
       onTap: () => context.showPerson(p),
-      trailing: RoundButton(Icons.call_rounded, label: 'Call ${p.first}', onTap: () => context.call(p)),
+      trailing: RoundButton(Icons.call_rounded, key: call, label: 'Call ${p.first}', onTap: () => context.call(p)),
     );
   }
 }

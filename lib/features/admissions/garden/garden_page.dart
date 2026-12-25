@@ -87,9 +87,12 @@ class _GardenPageState extends State<GardenPage> {
     final light = GreenhouseLight.of(context, now);
     final picked = store.all.where((a) => a.id == _picked && !a.withdrawn).firstOrNull ?? _first(store, now);
     final (line, below) = _say(store, now);
-    // On a short screen the plants need the room more than the words do.
-    final short = MediaQuery.sizeOf(context).height < 720 || MediaQuery.textScalerOf(context).scale(10) > 12;
+    // On a short screen the plants need the room more than the words do, and
+    // the button for the picked one comes before the numbers.
+    final low = MediaQuery.sizeOf(context).height < 720, short = low || MediaQuery.textScalerOf(context).scale(10) > 12;
     final headline = SceneTitle(line, above: short ? null : '${Fmt.greeting(light.hour)}, ${context.me.first}', below: short ? null : below, ink: light.sky.ink);
+    final rail = GrowthRail(counts: {for (final s in Stage.values) s: store.count(s)}, here: _here, onGo: (s) => _house.currentState?.walkTo(s));
+    final inHand = picked == null ? null : InHand(picked, onMoveOn: () => _grow(picked.id), onRemind: () => _remind(picked), onTalked: () => talked(context, picked), onOpen: () => _open(picked.id));
     return SceneHome(
       title: 'Garden',
       height: 468,
@@ -111,10 +114,8 @@ class _GardenPageState extends State<GardenPage> {
       ),
       headline: headline,
       children: [
-        SizedBox(height: short ? 0 : 4),
-        GrowthRail(counts: {for (final s in Stage.values) s: store.count(s)}, here: _here, onGo: (s) => _house.currentState?.walkTo(s), short: short),
-        SizedBox(height: short ? 14 : 22),
-        if (picked != null) InHand(picked, onMoveOn: () => _grow(picked.id), onRemind: () => _remind(picked), onTalked: () => talked(context, picked), onOpen: () => _open(picked.id)),
+        const SizedBox(height: 4),
+        if (low && inHand != null) ...[inHand, const SizedBox(height: 22), rail] else ...[rail, const SizedBox(height: 22), ?inHand],
         ..._waiting(store, now),
         SectionHead('Seats', trailing: _Legend()),
         SeatBeds(onOpen: (p) => context.push(FilesPage(programmeId: p.id))),

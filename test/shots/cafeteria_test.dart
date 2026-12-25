@@ -211,7 +211,7 @@ void main() {
 
     testWidgets('state walkin $look', (tester) async {
       await open(tester, const WalkInPage(), dark: dark);
-      for (final d in ['Masala dosa', 'Masala dosa', 'Indori poha', 'Rajma chawal']) {
+      for (final d in ['Masala dosa', 'Masala dosa', 'Indori poha', 'Aloo paratha']) {
         await tester.tap(find.text(d).first);
         await tester.pump(const Duration(milliseconds: 100));
       }

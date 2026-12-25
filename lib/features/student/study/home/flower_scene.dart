@@ -52,9 +52,20 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
   /// of them can be read before the last one has settled.
   double _written(int i) => Curves.easeInOut.transform(_since(180 + i * _each, 460 + i * _each) * _names.value);
 
+  /// The page this scene lies on. The scene moves a little slower than it.
+  ScrollPosition? _page;
+
+  /// A name goes before it would slide under the face and the bell.
+  double _clearOfBar(Rect name) {
+    final page = _page;
+    if (page == null || !page.hasPixels) return 1;
+    return ((name.top - page.pixels * .58 - MediaQuery.paddingOf(context).top - 50) / 26).clamp(0.0, 1.0);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _page = Scrollable.maybeOf(context)?.position;
     if (_begun) return;
     _begun = true;
     context.calm ? _open.value = 1 : _open.forward();
@@ -156,6 +167,8 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
         final words = [
           for (final c in _codes) (TextPainter(text: TextSpan(text: context.campus.timetable.course(c).nick, style: _Name.style), textDirection: TextDirection.ltr, textScaler: scale)..layout()).width,
         ];
+        Rect place(int i) => plan.label((i + (_spin.value / FlowerPlan.step).round()) % FlowerPlan.petals, label);
+        double shown(int i) => _written(i) * _clearOfBar(place(i));
         return Stack(fit: StackFit.expand, children: [
           RepaintBoundary(child: CustomPaint(painter: SquaredPaper(look))),
           GestureDetector(
@@ -173,9 +186,9 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
                   look: look,
                   read: _read,
                   spin: () => _spin.value,
-                  leaders: _written,
+                  leaders: shown,
                   time: Ambient.of(context),
-                  moves: Listenable.merge([_open, _lift, _spin, _names, widget.missed]),
+                  moves: Listenable.merge([_open, _lift, _spin, _names, widget.missed, _page]),
                   labelBox: label,
                   words: words,
                 ),
@@ -183,14 +196,13 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
             ),
           ),
           AnimatedBuilder(
-            animation: Listenable.merge([_names, _open, widget.missed]),
+            animation: Listenable.merge([_names, _open, widget.missed, _page]),
             builder: (context, _) {
               final missed = widget.missed.value.round();
-              final slots = (_spin.value / FlowerPlan.step).round();
               return MediaQuery(
                 data: MediaQuery.of(context).copyWith(textScaler: scale),
                 child: Stack(children: [
-                  for (final (i, code) in _codes.indexed) _name(context, i, code, plan, plan.label((i + slots) % FlowerPlan.petals, label), look, missed),
+                  for (final (i, code) in _codes.indexed) _name(context, code, plan, place(i), look, missed, shown: shown(i)),
                   Positioned.fromRect(
                     rect: Rect.fromCircle(center: plan.center, radius: plan.radius * .21),
                     child: IgnorePointer(
@@ -213,15 +225,15 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
         ]);
       });
 
-  Widget _name(BuildContext context, int i, String code, FlowerPlan plan, Rect at, NotebookLook look, int missed) {
-    final written = _written(i), after = widget.forecast.after(code, missed), toRight = at.center.dx > plan.center.dx;
+  Widget _name(BuildContext context, String code, FlowerPlan plan, Rect at, NotebookLook look, int missed, {required double shown}) {
+    final after = widget.forecast.after(code, missed), toRight = at.center.dx > plan.center.dx;
     return Positioned.fromRect(
       // It comes off the petal, towards the margin.
-      rect: at.translate((toRight ? -12 : 12) * (1 - written), 0),
+      rect: at.translate((toRight ? -12 : 12) * (1 - shown), 0),
       child: IgnorePointer(
-        ignoring: written < .5,
+        ignoring: shown < .5,
         child: Opacity(
-          opacity: written * (widget.picked == null || widget.picked == code ? 1 : .55),
+          opacity: shown * (widget.picked == null || widget.picked == code ? 1 : .55),
           child: _Name(
             course: context.campus.timetable.course(code),
             percent: (after.rate * 100).round(),

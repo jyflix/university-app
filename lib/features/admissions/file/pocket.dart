@@ -132,7 +132,7 @@ class _Line extends StatelessWidget {
               builder: (_, t, _) => CustomPaint(size: const Size.square(22), painter: _TickPainter(t)),
             ),
             const SizedBox(width: 13),
-            Expanded(child: Text(name, style: T.body.weight(inside ? 560 : 520).tint(Hues.slipInk))),
+            Expanded(child: ExcludeSemantics(child: Text(name, style: T.body.weight(inside ? 560 : 520).tint(Hues.slipInk)))),
             if (!inside && onTap != null)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),

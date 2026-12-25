@@ -10,6 +10,9 @@ Path gullakPath(double h) => Path()
   ..cubicTo(h * .62, -h * .26, h * .5, -h * .06, h * .3, 0)
   ..close();
 
+/// The room it takes, knob and all.
+Size gullakSize(double h) => Size(h * 1.24, h * 1.1);
+
 const clay = Color(0xFFD0603A), clayDark = Color(0xFFA64527), clayLight = Color(0xFFE88A5E);
 
 /// The pot with its painted band and slot. [light] turns a colour into how it

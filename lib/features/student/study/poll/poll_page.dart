@@ -31,6 +31,7 @@ class PollPage extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: _Option(
+            index: i,
             text: option,
             votes: poll.countFor(i),
             share: poll.share(i),
@@ -63,7 +64,8 @@ class PollPage extends StatelessWidget {
 /// An answer: a key standing up from the page until the vote, then a bar that
 /// fills with the class.
 class _Option extends StatelessWidget {
-  const _Option({required this.text, required this.votes, required this.share, required this.show, required this.mine, required this.voters, required this.onTap});
+  const _Option({required this.index, required this.text, required this.votes, required this.share, required this.show, required this.mine, required this.voters, required this.onTap});
+  final int index;
   final String text;
   final int votes;
   final double share;
@@ -115,17 +117,22 @@ class _Option extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 14, 10),
                   child: Row(children: [
-                    if (mine) ...[Icon(Icons.check_circle_rounded, size: 22, color: h.bloomText), const SizedBox(width: 9)],
+                    _Tick(mine),
                     Expanded(child: Text(text, style: T.lead.weight(mine ? 720 : 600).tint(h.ink))),
-                    if (show) ...[
-                      const SizedBox(width: 10),
-                      if (voters.isNotEmpty) FaceStack(voters.reversed.take(3).toList(), size: 26, max: 3, edge: h.well),
-                      const SizedBox(width: 8),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(minWidth: 26),
-                        child: Align(widthFactor: 1, alignment: Alignment.centerRight, child: RollingNumber(votes, style: T.figure.tint(h.ink), duration: const Duration(milliseconds: 420))),
+                    if (show)
+                      Appear(
+                        index: index,
+                        from: const Offset(16, 0),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          const SizedBox(width: 10),
+                          if (voters.isNotEmpty) FaceStack(voters.reversed.take(3).toList(), size: 26, max: 3, edge: h.well),
+                          const SizedBox(width: 8),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(minWidth: 26),
+                            child: Align(widthFactor: 1, alignment: Alignment.centerRight, child: RollingNumber(votes, style: T.figure.tint(h.ink), duration: const Duration(milliseconds: 420))),
+                          ),
+                        ]),
                       ),
-                    ],
                   ]),
                 ),
               ),
@@ -135,6 +142,30 @@ class _Option extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Marks your own answer. It comes in from the left and makes the words move
+/// over.
+class _Tick extends StatelessWidget {
+  const _Tick(this.on);
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: on ? 1 : 0, end: on ? 1 : 0),
+        duration: context.motion(Moves.brisk),
+        curve: Moves.ease,
+        builder: (_, v, child) => v == 0
+            ? const SizedBox()
+            : ClipRect(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: v,
+                  child: Transform.scale(scale: .3 + .7 * v, child: Opacity(opacity: v.clamp(0, 1), child: child)),
+                ),
+              ),
+        child: Padding(padding: const EdgeInsets.only(right: 9), child: Icon(Icons.check_circle_rounded, size: 22, color: context.hues.bloomText)),
+      );
 }
 
 class _KeyPainter extends CustomPainter {

@@ -1,9 +1,10 @@
 import 'dart:math' as math;
 
 import '../../../../core/core.dart';
+import '../arrives.dart';
 
 /// Time left as a pencil that gets shorter the more of the line is written.
-class PencilTimer extends StatelessWidget {
+class PencilTimer extends StatefulWidget {
   const PencilTimer({super.key, required this.left, required this.tone});
 
   /// Share of the time that is left, 0 to 1.
@@ -11,11 +12,21 @@ class PencilTimer extends StatelessWidget {
   final Color tone;
 
   @override
+  State<PencilTimer> createState() => _PencilTimerState();
+}
+
+class _PencilTimerState extends State<PencilTimer> with Arrives {
+  bool _writes = false;
+
+  @override
+  void arrived() => setState(() => _writes = true);
+
+  @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 1, end: left),
+        tween: Tween(begin: 1, end: _writes ? widget.left : 1),
         duration: context.motion(const Duration(milliseconds: 1100)),
         curve: Moves.inOut,
-        builder: (context, v, _) => CustomPaint(size: const Size(double.infinity, 22), painter: _PencilPainter(v, tone, context.hues.inkFaint)),
+        builder: (context, v, _) => CustomPaint(size: const Size(double.infinity, 22), painter: _PencilPainter(v, widget.tone, context.hues.inkFaint)),
       );
 }
 
@@ -124,12 +135,15 @@ class _RingPainter extends CustomPainter {
 
 /// Words that are written letter by letter, in red pen.
 class PenLine extends StatelessWidget {
-  const PenLine(this.text, {super.key});
-  final String text;
+  const PenLine(this.words, {super.key});
+  final String words;
+
+  /// The last word never stands alone on a line.
+  String get text => words.replaceFirst(RegExp(r' (?=\S+$)'), '\u00A0');
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: text,
+        label: words,
         child: ExcludeSemantics(
           child: TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),

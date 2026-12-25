@@ -87,7 +87,7 @@ class _GrovePageState extends State<GrovePage> with TickerProviderStateMixin, Ar
     final picked = _chosen == null || _chosen! >= trees.length ? null : trees[_chosen!];
     final (line, more) = switch (picked) {
       final t? => (table.course(t.$3).name, _when(t, now)),
-      _ when trees.isEmpty => ('Tall trees took longer', 'Every course has a colour of its own'),
+      _ when trees.isEmpty => ('Longer makes a taller tree', 'Every course has its own colour'),
       _ => ('Tall trees took longer', 'Tap one to see what it was for'),
     };
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -149,7 +149,7 @@ class _GrovePageState extends State<GrovePage> with TickerProviderStateMixin, Ar
                     child: SceneTitle(
                       trees.isEmpty ? 'An empty field' : Fmt.plural(trees.length, 'tree'),
                       above: 'Focus grove',
-                      below: trees.isEmpty ? 'The first tree takes 25 minutes' : '${Fmt.span(Duration(minutes: grove.minutesTotal))} of quiet work, ${Fmt.plural(grove.streak, 'day')} in a row',
+                      below: trees.isEmpty ? 'The first tree takes 25 minutes' : '${Fmt.span(Duration(minutes: grove.minutesTotal))} of quiet work${grove.streak < 2 ? '' : ', ${grove.streak} days in a row'}',
                       ink: DayScene.inkAt(hour, dim),
                     ),
                   ),

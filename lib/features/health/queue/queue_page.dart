@@ -41,9 +41,9 @@ class QueuePage extends StatelessWidget {
       children: [
         const SizedBox(height: 20),
         if (inside != null) ...[
-          PatientFile(inside, key: ValueKey(inside.id)),
-          const SizedBox(height: 16),
           CampusButton('Write the note', icon: Icons.edit_note_rounded, onTap: note),
+          const SizedBox(height: 18),
+          PatientFile(inside, key: ValueKey(inside.id)),
         ] else if (next != null)
           CampusButton('Next, please', icon: Icons.meeting_room_rounded, onTap: () {
             Buzz.tap(context);

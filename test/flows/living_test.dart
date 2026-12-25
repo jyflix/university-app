@@ -198,6 +198,38 @@ void main() {
     expect(find.text('Pay and send it in'), findsOneWidget);
   });
 
+  for (final (how, calm, scrolled) in [('flies to the wallet page and home again', false, false), ('stays there without motion', true, false), ('stays there once the room is scrolled away', false, true)]) {
+    testWidgets('the pot on the desk $how', (tester) async {
+      usePhone(tester);
+      final t = testCampus(role: Role.student);
+      await tester.pumpWidget(stage(campus: t.campus, session: t.session, calm: calm, onLink: (context, link) => context.push(livingPage(context, link)!), child: const LivingTab()));
+      await settle(tester, _second);
+      if (scrolled) {
+        await tester.dragFrom(const Offset(200, 700), const Offset(0, -420));
+        await settle(tester, _second);
+      }
+      final pot = find.byWidgetPredicate((w) => w is CustomPaint && '${w.painter.runtimeType}' == '_FlyingGullak');
+      Future<void> midway() async {
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(pot, calm || scrolled ? findsNothing : findsOneWidget);
+        await settle(tester, _second);
+        expect(pot, findsNothing);
+      }
+
+      final handle = tester.ensureSemantics();
+      await tester.pump();
+      await tester.tap(scrolled ? find.text('Wallet') : label('Your wallet').first);
+      handle.dispose();
+      await midway();
+      expect(find.byType(WalletPage), findsOneWidget);
+      Navigator.of(tester.element(find.byType(WalletPage))).pop();
+      await midway();
+      expect(find.byType(WalletPage), findsNothing);
+    });
+  }
+
   testWidgets('the wallet shakes, asks and takes money', (tester) async {
     final campus = await open(tester, const WalletPage());
     await tester.fling(find.byType(GullakView), const Offset(120, 0), 900);

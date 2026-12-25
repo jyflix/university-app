@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/physics.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../../core/core.dart';
 import '../jobs/parts_used.dart';
@@ -23,6 +24,9 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
   final _scroll = ScrollController();
   String? _open;
 
+  /// The buttons under the open drawer.
+  final _deeds = GlobalKey();
+
   @override
   void dispose() {
     _pull.dispose();
@@ -31,6 +35,8 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
   }
 
   Future<void> _slide(double to, {double speed = 0}) async {
+    // What lies under the drawer has to be there first.
+    afterFrame(this, () => _look(to == 1));
     if (context.calm) {
       _pull.value = to;
     } else {
@@ -49,7 +55,17 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
     setState(() => _open = part);
     _pull.value = 0;
     _slide(1);
-    if (_scroll.hasClients && _scroll.offset > 0) _scroll.animateTo(0, duration: const Duration(milliseconds: 380), curve: Moves.ease);
+  }
+
+  /// Down as far as it takes to see the buttons under an open drawer, and back
+  /// up to the cabinet once it is shut.
+  void _look(bool out) {
+    final deeds = _deeds.currentContext?.findRenderObject();
+    if (!_scroll.hasClients) return;
+    final under = out && deeds != null ? RenderAbstractViewport.of(deeds).getOffsetToReveal(deeds, 1).offset + (1 - _pull.value) * OpenDrawer.depth + 18 : 0.0;
+    final to = math.max(0.0, under);
+    if ((to - _scroll.offset).abs() < 1) return;
+    context.calm ? _scroll.jumpTo(to) : _scroll.animateTo(to, duration: const Duration(milliseconds: 460), curve: Moves.ease);
   }
 
   void _drag(String part, double by) {
@@ -90,20 +106,28 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
       ink: light.ink,
       edge: SceneEdge.flat,
       controller: _scroll,
-      headline: title,
+      // An open drawer moves the page up a little. The headline is gone before
+      // it slides under the round buttons.
+      headline: SceneHeadline(
+        like: title,
+        child: AnimatedBuilder(animation: _scroll, child: title, builder: (_, title) => Opacity(opacity: _scroll.hasClients ? (1 - _scroll.offset / 44).clamp(0, 1) : 1, child: title)),
+      ),
       scene: Cabinet(parts: parts, clear: SceneTitle.clearOf(context, title), open: open, pull: _pull, onPull: _drag, onDrop: _drop, onTap: _toggle),
       children: [
         if (open != null) ...[
-          OpenDrawer(part: open, count: parts[open] ?? 0, pull: _pull, onPull: (by) => _drag(open, by), onDrop: _drop),
+          OpenDrawer(key: const ValueKey('drawer'), part: open, count: parts[open] ?? 0, pull: _pull, onPull: (by) => _drag(open, by), onDrop: _drop),
           AnimatedBuilder(
+            key: const ValueKey('handling'),
             animation: _pull,
             builder: (context, child) => ClipRect(child: Align(alignment: Alignment.topCenter, heightFactor: _pull.value.clamp(0.0, 1.0), child: Opacity(opacity: _pull.value.clamp(0.0, 1.0), child: child))),
-            child: _Handling(part: open, count: parts[open] ?? 0, went: wentTo(open, store.all), onChanged: (n) => store.restock(open, n - (parts[open] ?? 0)), onShut: () => _toggle(open)),
+            child: _Handling(deeds: _deeds, part: open, count: parts[open] ?? 0, went: wentTo(open, store.all), onChanged: (n) => store.restock(open, n - (parts[open] ?? 0)), onShut: () => _toggle(open)),
           ),
         ],
-        SectionHead('All drawers', top: open == null ? 22 : Gap.section),
+        SectionHead('All drawers', key: const ValueKey('all'), top: open == null ? 22 : Gap.section),
         for (final (i, e) in parts.entries.indexed)
           CampusRow(
+            // Each keeps its own number when a drawer comes out above them.
+            key: ValueKey(e.key),
             title: e.key,
             sub: stockWord(e.value),
             leading: PartPicture(e.key),
@@ -127,7 +151,8 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
 /// Under the open drawer: how many there are, take out, put in, and where the
 /// last ones went.
 class _Handling extends StatelessWidget {
-  const _Handling({required this.part, required this.count, required this.went, required this.onChanged, required this.onShut});
+  const _Handling({required this.deeds, required this.part, required this.count, required this.went, required this.onChanged, required this.onShut});
+  final Key deeds;
   final String part;
   final int count;
   final List<({Job job, int n})> went;
@@ -158,7 +183,7 @@ class _Handling extends StatelessWidget {
         }),
       ]),
       const SizedBox(height: 14),
-      Row(children: [
+      Row(key: deeds, children: [
         Expanded(child: CampusButton('Put in 10', icon: Icons.add_rounded, tone: Tone.quiet, onTap: () {
           Buzz.tap(context);
           onChanged(count + 10);

@@ -64,21 +64,34 @@ class FoundPage extends StatelessWidget {
               rule: false,
             ),
             const SizedBox(height: 14),
-            if (item.returned)
-              Text(mine ? 'It is back with you.' : 'It is back with its owner.', style: T.lead)
-            else if (mine) ...[
-              Text('Say at the gate what makes it yours. Security checks, then hands it over.', style: T.body.tint(h.inkSoft)),
-              const SizedBox(height: 16),
-              Handoff(to: Role.security, doing: 'to hand it back', link: AppLink(LinkKind.found, id)),
-            ] else if (owner != null)
-              Text(me.role == Role.security ? '${owner.name} says it is theirs. Ask what makes it theirs before you hand it over.' : 'Somebody has asked for it. If they are wrong, it comes back to the shelf.',
-                  style: T.body.tint(h.inkSoft))
-            else if (finder.id == me.id)
-              Text('Nobody has asked for it yet.', style: T.body.tint(h.inkSoft)),
+            Swap(
+              child: Column(key: ValueKey('${item.claimedBy} ${item.returned}'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (item.returned)
+                  Text(mine ? 'It is back with you.' : 'It is back with its owner.', style: T.lead)
+                else if (_standing(context, item, owner) case final line?)
+                  Text(line, style: T.body.tint(h.inkSoft)),
+                if (mine && !item.returned) ...[
+                  const SizedBox(height: 16),
+                  Handoff(to: Role.security, doing: 'to hand it back', link: AppLink(LinkKind.found, id)),
+                ],
+              ]),
+            ),
           ]),
         ),
       ],
     );
+  }
+
+  /// Where it stands between the shelf, the gate and whoever asked.
+  String? _standing(BuildContext context, FoundItem item, Person? owner) {
+    final me = context.me;
+    final guard = me.role == Role.security;
+    if (owner?.id == me.id) return 'Say at the gate what makes it yours. Security checks, then hands it over.';
+    if (owner != null) return guard ? '${owner.name} says it is theirs. Ask what makes it theirs before you hand it over.' : 'Somebody has asked for it. If they are wrong, it comes back to the shelf.';
+    // The only news about a thing on the shelf goes to somebody who asked for
+    // it in vain.
+    if (!guard && context.campus.inbox.of(me.id).any((n) => n.link == AppLink(LinkKind.found, id))) return 'Security did not think it is yours. Show the gate something that proves it, then ask again.';
+    return item.byId == me.id ? 'Nobody has asked for it yet.' : null;
   }
 }
 

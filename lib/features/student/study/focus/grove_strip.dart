@@ -52,7 +52,7 @@ class GroveStrip extends StatelessWidget {
       Row(children: [
         Expanded(
           child: Text(
-            grove.streak == 0 ? 'Work without the phone and a tree grows' : '${Fmt.plural(grove.streak, 'day')} in a row, ${Fmt.span(Duration(minutes: grove.minutesTotal))} in all',
+            grove.trees.isEmpty ? 'Work without the phone and a tree grows' : '${grove.streak < 2 ? '' : '${grove.streak} days in a row, '}${Fmt.span(Duration(minutes: grove.minutesTotal))} in all',
             style: T.body.tint(context.hues.inkSoft),
           ),
         ),

@@ -1,4 +1,5 @@
 import '../../../core/core.dart';
+import '../rooms/pass_record.dart';
 import 'away_strip.dart';
 
 /// The outpass book: slips to stamp on top, then who is away when, then every
@@ -107,7 +108,7 @@ class _BookRow extends StatelessWidget {
   String _state(DateTime now) => switch (pass.status) {
         PassStatus.requested => 'Waiting for a guardian to sign',
         PassStatus.approved => 'Stamped, leaves ${Fmt.dayTimeIn(pass.leaveAt, now)}',
-        PassStatus.out => pass.lateAt(now) ? '${Fmt.span(now.difference(pass.backBy))} late' : 'Out, back by ${Fmt.dayTimeIn(pass.backBy, now)}',
+        PassStatus.out => pass.lateAt(now) ? '${Fmt.span(now.difference(pass.backBy))} late' : 'Out, back by ${hourOrDay(pass.backBy, now)}',
         PassStatus.returned => 'Back ${Fmt.dayTimeIn(pass.inAt!, now)}${pass.lateAt(now) ? ', late' : ''}',
         PassStatus.declined => 'Declined${pass.declineReason == null ? '' : '. ${pass.declineReason}'}',
         _ => '',

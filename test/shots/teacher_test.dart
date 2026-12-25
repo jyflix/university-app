@@ -78,7 +78,7 @@ void main() {
     final t = await _open(tester, const TeacherToday());
     final g = await tester.startGesture(const Offset(20, 390));
     for (var x = 20.0; x < 300; x += 14) {
-      await g.moveTo(Offset(x, 390 - (x > 200 ? 0 : 0)));
+      await g.moveTo(Offset(x, 390));
       await tester.pump(const Duration(milliseconds: 16));
     }
     await shoot(tester, 'sweep_1', dpr: 1.6);

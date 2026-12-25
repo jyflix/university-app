@@ -78,7 +78,7 @@ class AwayStrip extends StatelessWidget {
       height: _row,
       child: Press(
         onTap: () => context.openLink(AppLink(LinkKind.outpass, p.id)),
-        label: '${who.name} to ${p.destination}, ${Fmt.dayTimeIn(p.leaveAt, now)} until ${Fmt.dayTimeIn(p.backBy, now)}',
+        label: '${who.name} to ${p.destination}, ${Fmt.dayTimeIn(p.leaveAt, now)} until ${sameDay(p.leaveAt, p.backBy) ? Fmt.time(p.backBy) : Fmt.dayTimeIn(p.backBy, now)}',
         give: .98,
         child: ExcludeSemantics(
           child: Row(children: [

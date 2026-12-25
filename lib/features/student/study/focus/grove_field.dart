@@ -18,8 +18,10 @@ List<GroveSpot> plantOut(List<(int, DateTime, String)> trees, Size size, {requir
     final row = rows - 1 - (n - 1 - i) % rows;
     final near = rows == 1 ? .6 : (row + .6) / rows;
     final d = Dice(i * 31 + 7);
-    final x = (i + .5) / n * (size.width - 84) + 42 + (d.unit() - .5) * 14;
-    out.add((index: i, base: Offset(x, ground + depth * near), height: treeHeight(trees[i].$1) * scale * (.74 + .3 * near)));
+    final height = treeHeight(trees[i].$1) * scale * (.74 + .3 * near), half = height * .52;
+    // A tree is as wide as it is tall, and its crown stays in the field.
+    final x = math.max(half, math.min(size.width - half, (i + .5) / n * (size.width - 84) + 42 + (d.unit() - .5) * 14));
+    out.add((index: i, base: Offset(x, ground + depth * near), height: height));
   }
   return out..sort((a, b) => a.base.dy.compareTo(b.base.dy));
 }

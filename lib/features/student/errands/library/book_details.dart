@@ -2,7 +2,7 @@ import '../../../../core/core.dart';
 
 /// The sheet under a book in your hands: what it is about, whether you can
 /// have it, and the button that keeps it for you.
-class BookDetails extends StatelessWidget {
+class BookDetails extends StatefulWidget {
   const BookDetails(this.book, {super.key, required this.onBack});
   final Book book;
 
@@ -10,7 +10,31 @@ class BookDetails extends StatelessWidget {
   final VoidCallback onBack;
 
   @override
+  State<BookDetails> createState() => _BookDetailsState();
+}
+
+class _BookDetailsState extends State<BookDetails> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// On a small phone the slip that comes of it would land below the edge, so
+  /// the sheet moves up to it.
+  void _keep(LibraryStore library) {
+    Buzz.thud(context);
+    library.reserve(widget.book.id, context.me.id);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: context.motion(Moves.brisk) + const Duration(milliseconds: 1), curve: Moves.ease);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final book = widget.book;
     final h = context.hues;
     final media = MediaQuery.of(context);
     final library = context.watch<LibraryStore>();
@@ -30,6 +54,7 @@ class BookDetails extends StatelessWidget {
         // It grows and shrinks with what it says, and the book above moves along.
         child: Resize(
           child: SingleChildScrollView(
+            controller: _scroll,
             padding: EdgeInsets.fromLTRB(Gap.page, 22, Gap.page, media.padding.bottom + 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
               Semantics(header: true, child: Text(book.title, style: T.title.size(24))),
@@ -73,16 +98,13 @@ class BookDetails extends StatelessWidget {
                       CampusButton(
                         free > 0 ? 'Keep it for me' : 'Join the queue',
                         icon: free > 0 ? Icons.bookmark_add_rounded : Icons.hourglass_empty_rounded,
-                        onTap: () {
-                          Buzz.thud(context);
-                          library.reserve(book.id, me.id);
-                        },
+                        onTap: () => _keep(library),
                       ),
                   ],
                 ),
               ),
               const SizedBox(height: 4),
-              CampusButton('Put it back', tone: Tone.ghost, onTap: onBack),
+              CampusButton('Put it back', tone: Tone.ghost, onTap: widget.onBack),
             ]),
           ),
         ),

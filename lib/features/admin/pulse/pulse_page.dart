@@ -66,7 +66,7 @@ class _PulsePageState extends State<PulsePage> {
 
   ({String above, String line, String below}) _say(BuildContext context, Map<Part, Reading> readings, List<Decision> waiting, SosAlert? alert, Emergency? emergency, double hour) {
     final people = context.campus.people;
-    if (_front case final part?) return (above: part.label, line: readings[part]!.line, below: readings[part]!.below);
+    if (_front case final part?) return (above: part.label, line: paired(readings[part]!.line), below: paired(readings[part]!.below));
     if (alert != null) {
       final who = people.byId(alert.personId).first;
       return (above: '${alert.what}, ${alert.place}', line: '$who needs help', below: alert.responderId == null ? 'Nobody is on the way yet.' : '${people.byId(alert.responderId!).first} is on the way.');

@@ -40,7 +40,7 @@ class _GatePageState extends State<GatePage> {
     final campus = context.campus;
     final id = caller.link.id!;
     setState(() => _passing = caller);
-    if (_scroll.hasClients && _scroll.offset > 0) _scroll.animateTo(0, duration: context.motion(Moves.brisk), curve: Moves.ease);
+    if (_scroll.hasClients && _scroll.offset > 0) context.calm ? _scroll.jumpTo(0) : _scroll.animateTo(0, duration: Moves.brisk, curve: Moves.ease);
     if (caller.link.kind == LinkKind.visitor) {
       Buzz.thud(context);
       campus.gate.checkIn(id);

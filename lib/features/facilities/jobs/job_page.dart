@@ -15,6 +15,9 @@ class JobPage extends StatefulWidget {
 
 class _JobPageState extends State<JobPage> {
   final _bench = GlobalKey<BenchState>();
+
+  /// Keep a thumb on the buttons of whoever asked while their row gives way.
+  final _call = GlobalKey(), _write = GlobalKey();
   final _note = TextEditingController();
   final _used = <String, int>{};
 
@@ -102,9 +105,9 @@ class _JobPageState extends State<JobPage> {
           rule: false,
           onTap: () => context.showPerson(asker),
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            RoundButton(Icons.call_rounded, label: 'Call ${asker.first}', onTap: () => context.call(asker)),
+            RoundButton(Icons.call_rounded, key: _call, label: 'Call ${asker.first}', onTap: () => context.call(asker)),
             const SizedBox(width: 8),
-            RoundButton(Icons.edit_rounded, label: 'Write to ${asker.first}', onTap: () => context.writeTo(asker)),
+            RoundButton(Icons.edit_rounded, key: _write, label: 'Write to ${asker.first}', onTap: () => context.writeTo(asker)),
           ]),
         ),
       ],

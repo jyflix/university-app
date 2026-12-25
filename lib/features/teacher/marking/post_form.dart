@@ -90,7 +90,7 @@ class _PostWorkFormState extends State<PostWorkForm> {
           half: true,
           question: 'When is it due?',
           hint: past ? 'That time has passed.' : null,
-          value: _day == null || past ? null : Fmt.dayTime(_due, now),
+          value: _day == null || past ? null : dueLine(_due, now),
           // As far ahead as the strip shows without sliding it.
           onTurn: () => setState(() => _day ??= dateOnly(now).add(const Duration(days: 3))),
           ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

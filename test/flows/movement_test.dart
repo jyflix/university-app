@@ -22,11 +22,11 @@ import '../support/stage.dart';
 
 const _r = 'r-lake';
 
-Future<Campus> _open(WidgetTester tester, Role role, Widget child, {bool calm = false, void Function(Campus c)? before, List<AppLink>? links}) async {
-  usePhone(tester, size: const Size(390, 1400));
+Future<Campus> _open(WidgetTester tester, Role role, Widget child, {bool calm = false, Size size = const Size(390, 1400), double scale = 1, void Function(Campus c)? before, List<AppLink>? links}) async {
+  usePhone(tester, size: size);
   final t = testCampus(role: role);
   before?.call(t.campus);
-  await tester.pumpWidget(stage(campus: t.campus, session: t.session, calm: calm, onLink: (_, l) => links?.add(l), child: child));
+  await tester.pumpWidget(stage(campus: t.campus, session: t.session, calm: calm, textScale: scale, onLink: (_, l) => links?.add(l), child: child));
   await settle(tester, const Duration(seconds: 4));
   return t.campus;
 }
@@ -35,6 +35,17 @@ void _checked(Campus c) {
   for (final i in TransitStore.checklist) {
     c.transit.check(_r, i, ok: true);
   }
+}
+
+/// A tap as people do it: the finger stays for a moment. Rows and buttons then
+/// both begin to give way, and the button has to win.
+Future<void> _thumb(WidgetTester tester, Finder at) async {
+  final finger = await tester.startGesture(tester.getCenter(at));
+  for (var i = 0; i < 9; i++) {
+    await tester.pump(const Duration(milliseconds: 17));
+  }
+  await finger.up();
+  await settle(tester);
 }
 
 /// Moves a finger clockwise around [middle] by [turns].
@@ -169,6 +180,12 @@ void main() {
       expect(find.bySemanticsLabel(waits(riders[0])), findsNothing, reason: 'the Bus Bay is far behind');
     });
 
+    testWidgets('nobody waits at the Bus Bay the evening before', (tester) async {
+      await _open(tester, Role.transport, const TripView(_r), before: (c) => c.clock.jumpTo(23));
+      expect(find.bySemanticsLabel(RegExp('waits. Let them on')), findsNothing);
+      expect(find.text('Next run at 7:30 tomorrow'), findsWidgets);
+    });
+
     testWidgets('rain that was reported is seen', (tester) async {
       final c = await _open(tester, Role.transport, const TripView(_r), before: (c) => c.transit.start(_r));
       expect(find.bySemanticsLabel(RegExp('in the rain')), findsNothing);
@@ -240,6 +257,27 @@ void main() {
       expect(links.last.id, 'jb-1');
     });
 
+    testWidgets('takes a free job from the list, and the plan shows it', (tester) async {
+      final links = <AppLink>[];
+      final c = await _open(tester, Role.facilities, const JobsPage(), links: links);
+      await tester.drag(find.text('Yours, in this order'), const Offset(0, -320));
+      await settle(tester);
+      await _thumb(tester, find.widgetWithText(CampusButton, 'Take it').hitTestable().last);
+      expect(c.jobs.byId('jb-1').assigneeId, Cast.fixer);
+      expect(links, isEmpty, reason: 'the card stays shut');
+      expect(find.text('Open the card').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('a thumb on a button in a row does not open the row', (tester) async {
+      final links = <AppLink>[];
+      await _open(tester, Role.facilities, const JobPage('jb-3'), links: links);
+      await _thumb(tester, find.byIcon(Icons.edit_rounded));
+      await _thumb(tester, find.byIcon(Icons.call_rounded));
+      await _open(tester, Role.transport, const TripView('r-town'), links: links);
+      await _thumb(tester, find.byIcon(Icons.call_rounded));
+      expect([for (final l in links) l.kind], [LinkKind.write, LinkKind.call, LinkKind.call]);
+    });
+
     testWidgets('starts, notes the parts, turns the bolt', (tester) async {
       final c = await _open(tester, Role.facilities, const JobPage('jb-3'));
       final stock = c.jobs.parts['Fan capacitor']!;
@@ -286,6 +324,22 @@ void main() {
       await settle(tester);
       expect(find.text('Where they went'), findsNothing);
     });
+
+    for (final (size, scale) in [(const Size(390, 760), 1.0), (const Size(360, 560), 1.3)]) {
+      testWidgets('an open drawer can be reached and shut at ${size.width.round()} by ${size.height.round()}', (tester) async {
+        final c = await _open(tester, Role.facilities, const StorePage(), size: size, scale: scale);
+        final had = c.jobs.parts['Door hinge']!;
+        await tester.tap(find.bySemanticsLabel(RegExp('^Door hinge')).first);
+        await settle(tester, const Duration(seconds: 2));
+        await tester.tap(find.text('Put in 10').hitTestable());
+        await settle(tester);
+        expect(c.jobs.parts['Door hinge'], had + 10);
+        await tester.tap(find.text('Shut it').hitTestable());
+        await settle(tester, const Duration(seconds: 2));
+        expect(find.text('Shut it'), findsNothing);
+        expect(tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels, 0, reason: 'back up at the cabinet');
+      });
+    }
 
     for (final calm in [false, true]) {
       testWidgets('the plain button does the same${calm ? ' without motion' : ''}', (tester) async {

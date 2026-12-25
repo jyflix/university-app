@@ -54,7 +54,15 @@ class _PeoplePageState extends State<PeoplePage> {
         else
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-            sliver: SliverList.builder(itemCount: found.length, itemBuilder: (context, i) => PersonRow(found[i], key: ValueKey(found[i].id), rule: i < found.length - 1)),
+            sliver: SliverList.builder(
+              itemCount: found.length,
+              // Whoever stays while the list gets shorter keeps their row.
+              findChildIndexCallback: (key) => switch (found.indexWhere((p) => ValueKey(p.id) == key)) { -1 => null, final i => i },
+              itemBuilder: (context, i) {
+                final row = PersonRow(found[i], rule: i < found.length - 1);
+                return KeyedSubtree(key: ValueKey(found[i].id), child: i < 9 ? Appear(index: i, child: row) : row);
+              },
+            ),
           ),
       ],
     );

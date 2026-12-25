@@ -13,7 +13,7 @@ class CrewLayout {
   final double clear;
   final int crew;
 
-  double get floor => size.height - 46;
+  double get floor => size.height - 32;
   double get person => (floor - clear - 26).clamp(84.0, 176.0);
   Offset feet(int i) => Offset(size.width * (crew == 1 ? .4 : (i + .5) / crew - .03), floor + 6);
 

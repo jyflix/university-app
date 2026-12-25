@@ -51,7 +51,7 @@ class CampusView extends StatefulWidget {
   /// Writes the name under every place, not only on the flag.
   final bool names;
 
-  /// Where buttons lie over the picture. No name is written there.
+  /// Where buttons lie over the picture. Names and flags keep clear of them.
   final List<Rect> covered;
 
   /// For screen readers: what happens when a place is activated.
@@ -79,6 +79,7 @@ class CampusView extends StatefulWidget {
 
 class _CampusViewState extends State<CampusView> {
   final _plate = CampusPlate();
+  final _wind = _Wind();
 
   @override
   void dispose() {
@@ -92,7 +93,7 @@ class _CampusViewState extends State<CampusView> {
     _plate.show(widget.life, context.hues.dark ? .22 : 0);
     return Stack(fit: StackFit.expand, children: [
       RepaintBoundary(child: CustomPaint(painter: _CampusPainter(_plate, widget.camera, widget.springs, widget.walk, time))),
-      CustomPaint(painter: _FlagPainter(_plate.tone, widget.camera, widget.springs, time, widget.names, widget.covered, widget.onOpen)),
+      CustomPaint(painter: _FlagPainter(_plate.tone, widget.camera, widget.springs, time, context.calm ? null : _wind, widget.names, widget.covered, widget.onOpen)),
     ]);
   }
 }
@@ -156,13 +157,36 @@ class _CampusPainter extends CustomPainter {
 /// What a flag is longer than its name: margins, a small arrow and the notch.
 const _flagTail = 42.0;
 
+/// Swings a flag round its pole when the other side has more room.
+class _Wind {
+  final Map<String, double> _sides = {};
+  double _last = 0, _way = 0;
+
+  /// Lets time pass, and forgets the flags that are down.
+  void blow(double time, Iterable<String> up) {
+    _way = (time - _last).clamp(0.0, .05) * 8;
+    _last = time;
+    _sides.removeWhere((id, _) => !up.contains(id));
+  }
+
+  /// On its way to [to]: 1 is right, -1 is left, and in between the cloth is
+  /// seen from the edge.
+  double side(String id, double to) {
+    final was = _sides[id] ?? to;
+    return math.sin((_sides[id] = was + (to - was).clamp(-_way, _way)) * math.pi / 2);
+  }
+}
+
 /// Name flags. They keep their size on the screen however near the camera is.
 class _FlagPainter extends CustomPainter {
-  _FlagPainter(this.tone, this.camera, this.springs, this.time, this.names, this.covered, this.onOpen) : super(repaint: Listenable.merge([time, camera, springs]));
+  _FlagPainter(this.tone, this.camera, this.springs, this.time, this.wind, this.names, this.covered, this.onOpen) : super(repaint: Listenable.merge([time, camera, springs]));
   final SkyTone tone;
   final ValueNotifier<Camera> camera;
   final PlaceSprings springs;
   final ValueNotifier<double> time;
+
+  /// Null in calm mode, where flags change sides at once.
+  final _Wind? wind;
   final bool names;
   final List<Rect> covered;
   final ValueChanged<String>? onOpen;
@@ -178,6 +202,7 @@ class _FlagPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (names) _names(canvas, size);
+    wind?.blow(time.value, springs.flags);
     for (final id in springs.flags.toList()) {
       _flag(canvas, size, id, springs.flagOf(id));
     }
@@ -204,7 +229,7 @@ class _FlagPainter extends CustomPainter {
     final taken = <Rect>[
       ...covered,
       for (final id in springs.flags)
-        if (Layout.outline(id).getBounds() case final r) ...[Rect.fromPoints(cam.toScreen(r.topLeft), cam.toScreen(r.bottomRight)).deflate(6), _flagBox(id, size, cam)],
+        if (Layout.outline(id).getBounds() case final r) ...[Rect.fromPoints(cam.toScreen(r.topLeft), cam.toScreen(r.bottomRight)).deflate(6), _flagBox(id, size, cam, covered)],
     ];
     for (final p in Layout.order.reversed) {
       final alpha = show * (1 - springs.flagOf(p.id)).clamp(0.0, 1.0);
@@ -227,8 +252,8 @@ class _FlagPainter extends CustomPainter {
     final foot = cam.toScreen(Layout.top(id)) - Offset(0, math.max(0, springs.liftOf(id)) * cam.zoom);
     final text = _word(id);
     final long = text.width + _flagTail, high = 27.0;
-    // Flies towards whichever side has room.
-    final side = foot.dx + long > size.width - 8 ? -1.0 : 1.0;
+    final to = _fliesLeft(id, size, cam, covered) ? -1.0 : 1.0;
+    final side = wind?.side(id, to) ?? to;
     final top = foot - Offset(0, 35 * up);
     canvas
       ..drawLine(foot, top, Paint()
@@ -306,16 +331,28 @@ class _FlagPainter extends CustomPainter {
 }
 
 /// Whether [screen] is on the raised flag.
-bool flagHit(Offset screen, Size size, Camera camera, PlaceSprings springs) {
+bool flagHit(Offset screen, Size size, Camera camera, PlaceSprings springs, {List<Rect> covered = const []}) {
   final id = springs.chosen;
   if (id == null) return false;
-  return _flagBox(id, size, camera).inflate(6).contains(screen);
+  return _flagBox(id, size, camera, covered).inflate(6).contains(screen);
 }
 
 /// Where the flag of a place flies once it is up.
-Rect _flagBox(String id, Size size, Camera camera) {
+Rect _flagBox(String id, Size size, Camera camera, List<Rect> covered) => _flagOn(id, camera, left: _fliesLeft(id, size, camera, covered));
+
+Rect _flagOn(String id, Camera camera, {required bool left}) {
   final foot = camera.toScreen(Layout.top(id));
   final long = _FlagPainter._word(id).width + _flagTail;
-  final left = foot.dx + long > size.width - 8 ? foot.dx - long : foot.dx;
-  return Rect.fromLTWH(left, foot.dy - 37, long, 34);
+  return Rect.fromLTWH(left ? foot.dx - long : foot.dx, foot.dy - 37, long, 34);
+}
+
+/// A flag flies to the right, unless less of it is lost on the left: over the
+/// edge of the screen or under a button.
+bool _fliesLeft(String id, Size size, Camera camera, List<Rect> covered) {
+  double lost(bool left) {
+    final box = _flagOn(id, camera, left: left);
+    return covered.where(box.overlaps).fold(math.max(0.0, box.right - size.width + 8) + math.max(0.0, 8 - box.left), (sum, r) => sum + r.intersect(box).width);
+  }
+
+  return lost(true) < lost(false);
 }

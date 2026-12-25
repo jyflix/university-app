@@ -48,7 +48,7 @@ class Heap extends ChangeNotifier {
   static const _gravity = 1500.0;
 
   void drop(double x) {
-    final p = Pill(Offset(x + (_dice.unit() - .5) * radius, box.top - radius * 5), pills.length)..spin = (_dice.unit() - .5) * 12;
+    final p = Pill(Offset(x + (_dice.unit() - .5) * radius, box.top - radius * 2.8), pills.length)..spin = (_dice.unit() - .5) * 12;
     p.was = p.at - Offset((_dice.unit() - .5) * 1.4, 6.5);
     pills.add(p);
     _wake();

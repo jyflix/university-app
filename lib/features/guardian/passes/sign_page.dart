@@ -74,22 +74,26 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
 
   Future<void> _sign() async {
     if (_sent || !_ready) return;
-    final store = context.campus.outpass;
+    final store = context.campus.outpass, id = widget.pass.id;
+    final written = _auto ? null : _ink.strokes;
     setState(() => _sent = true);
     Buzz.tap(context);
-    final written = _auto ? null : _ink.strokes;
-    if (!context.calm) {
-      await _dry.forward().orCancel.catchError((_) {});
-      if (!mounted) return;
-      if (_scroll.hasClients && _scroll.offset > 0) await _scroll.animateTo(0, duration: const Duration(milliseconds: 280), curve: Curves.easeInOut);
-      if (!mounted) return;
-      final from = _slip.currentContext!.findRenderObject()! as RenderBox;
-      final face = _face.currentContext!.findRenderObject()! as RenderBox;
-      _goal = face.localToGlobal(face.size.center(Offset.zero)) - from.localToGlobal(from.size.center(Offset.zero));
-      Buzz.thud(context);
-      await _fly.forward().orCancel.catchError((_) {});
-    }
-    store.consent(widget.pass.id, ink: written);
+    if (!context.calm) await _send();
+    // Signed is signed, also when the page was left before the slip was off.
+    store.consent(id, ink: written);
+  }
+
+  /// The ink dries, then the slip flies to the warden.
+  Future<void> _send() async {
+    await _dry.forward().orCancel.catchError((_) {});
+    if (!mounted) return;
+    if (_scroll.hasClients && _scroll.offset > 0) await _scroll.animateTo(0, duration: const Duration(milliseconds: 280), curve: Curves.easeInOut);
+    if (!mounted) return;
+    final from = _slip.currentContext!.findRenderObject()! as RenderBox;
+    final face = _face.currentContext!.findRenderObject()! as RenderBox;
+    _goal = face.localToGlobal(face.size.center(Offset.zero)) - from.localToGlobal(from.size.center(Offset.zero));
+    Buzz.thud(context);
+    await _fly.forward().orCancel.catchError((_) {});
   }
 
   Future<void> _refuse() async {
@@ -121,12 +125,13 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
             child: FaceAvatar.of(warden, key: _face, size: 38),
           ),
           const SizedBox(width: 11),
-          Expanded(child: Text('${warden.styled} stamps it after you', style: T.body.weight(540).tint(context.hues.inkSoft))),
+          Expanded(child: Text('${warden.styled} stamps it after\u00A0you', style: T.body.weight(540).tint(context.hues.inkSoft))),
         ]),
         const SizedBox(height: 14),
         AnimatedBuilder(
           animation: _fly,
-          child: KeyedSubtree(key: _slip, child: _paper(context)),
+          // Once it is on its way, the slip of the next page is the one that flies between pages.
+          child: HeroMode(enabled: !_sent, child: KeyedSubtree(key: _slip, child: _paper(context))),
           builder: (context, child) {
             final t = _fly.value;
             final up = Curves.easeOut.transform((t / .26).clamp(0, 1));
@@ -192,7 +197,7 @@ class _Clashes extends StatelessWidget {
     final nights = dateOnly(pass.backBy).difference(dateOnly(pass.leaveAt)).inDays;
     final away = nights == 0 ? 'Back the same day' : '${Fmt.plural(nights, 'night')} away';
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(missed.isEmpty ? '$away. No classes missed' : '$away. ${Fmt.plural(missed.length, 'class', 'classes')} missed', style: T.heading),
+      Text(missed.isEmpty ? '$away. No\u00A0classes\u00A0missed' : '$away. ${missed.length}\u00A0${missed.length == 1 ? 'class' : 'classes'}\u00A0missed', style: T.heading),
       const SizedBox(height: 4),
       Text(
         missed.isEmpty ? 'Nothing on the timetable falls inside this trip.' : missed.take(3).map((s) => '${s.course.name} ${Fmt.dayTimeIn(s.start, now)}').join(', '),

@@ -28,6 +28,8 @@ class _JobsPageState extends State<JobsPage> {
   void _take(Job j) {
     Buzz.thud(context);
     context.campus.jobs.take(j.id, context.me.id);
+    // From the list, the plan goes and shows where it is.
+    if (_picked != j.id) _pick(j);
   }
 
   void _pick(Job? j) {
@@ -126,19 +128,29 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Press(onTap: onOpen, give: .98, child: SlipHero(id: '${LinkKind.job}-${job.id}', child: JobSlip(job, compact: true, lift: 1.4))),
         const SizedBox(height: 14),
-        if (job.assigneeId == null)
-          IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(child: CampusButton('Take it', icon: Icons.front_hand_rounded, onTap: onTake)),
-            const SizedBox(width: 10),
-            Expanded(child: CampusButton('Open the card', tone: Tone.quiet, onTap: onOpen)),
-          ]))
-        else
-          CampusButton(job.assigneeId == context.me.id && job.status == JobStatus.started ? 'Carry on' : 'Open the card', icon: Icons.arrow_forward_rounded, onTap: onOpen),
+        Swap(
+          up: 0,
+          child: job.assigneeId == null
+              ? IntrinsicHeight(
+                  key: const ValueKey('free'),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Expanded(child: CampusButton('Take it', icon: Icons.front_hand_rounded, onTap: onTake)),
+                    const SizedBox(width: 10),
+                    Expanded(child: CampusButton('Open the card', tone: Tone.quiet, onTap: onOpen)),
+                  ]),
+                )
+              : CampusButton(
+                  job.assigneeId == context.me.id && job.status == JobStatus.started ? 'Carry on' : 'Open the card',
+                  key: const ValueKey('taken'),
+                  icon: Icons.arrow_forward_rounded,
+                  onTap: onOpen,
+                ),
+        ),
       ]);
 }
 
 /// One open job. The tile on the left shows it on the plan.
-class _JobRow extends StatelessWidget {
+class _JobRow extends StatefulWidget {
   const _JobRow(this.job, {required this.now, required this.rule, required this.onTap, required this.onPin, this.onTake});
   final Job job;
   final DateTime now;
@@ -147,19 +159,29 @@ class _JobRow extends StatelessWidget {
   final VoidCallback? onTake;
 
   @override
+  State<_JobRow> createState() => _JobRowState();
+}
+
+class _JobRowState extends State<_JobRow> {
+  /// A row that gives way under a thumb builds what is in it anew. The keys
+  /// keep the thumb on the button it came down on.
+  final _tile = GlobalKey(), _take = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
+    final job = widget.job, now = widget.now;
     final ink = PlanInk.of(context);
     final who = context.campus.people.find(job.assigneeId);
     final mine = who?.id == context.me.id;
     return CampusRow(
       title: job.title,
       sub: '${job.place}, ${mine || who == null ? 'asked ${Fmt.ago(job.raisedAt, now)}' : 'with ${who.first}'}',
-      leading: Press(onTap: onPin, give: .9, label: 'Show ${job.title} on the plan', child: JobTile(job.kind, paper: ink.paper, color: mine ? ink.mark : ink.line)),
-      trailing: onTake != null
-          ? CampusButton('Take it', small: true, wide: false, tone: Tone.quiet, onTap: onTake)
+      leading: Press(key: _tile, onTap: widget.onPin, give: .9, label: 'Show ${job.title} on the plan', child: JobTile(job.kind, paper: ink.paper, color: mine ? ink.mark : ink.line)),
+      trailing: widget.onTake != null
+          ? CampusButton('Take it', key: _take, small: true, wide: false, tone: Tone.quiet, onTap: widget.onTake)
           : (job.status == JobStatus.started ? const Pill('Begun', tone: PillTone.bloom, icon: Icons.handyman_rounded) : (job.urgent ? const Pill('Urgent', tone: PillTone.bad, icon: Icons.priority_high_rounded) : null)),
-      onTap: onTap,
-      rule: rule,
+      onTap: widget.onTap,
+      rule: widget.rule,
     );
   }
 }

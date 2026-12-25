@@ -2,6 +2,7 @@ import 'package:campus/core/core.dart';
 import 'package:campus/features/shared/places/map/campus_view.dart';
 import 'package:campus/features/shared/places/map/layout.dart';
 import 'package:campus/features/shared/places/map/map_page.dart';
+import 'package:campus/features/shared/places/map/place_now.dart';
 import 'package:campus/features/shared/places/notices/board_page.dart';
 import 'package:campus/features/shared/places/notices/notice_page.dart';
 import 'package:campus/features/shared/places/people/people_page.dart';
@@ -106,6 +107,49 @@ void main() {
     expect(find.text('Your walk ended here'), findsOneWidget);
   });
 
+  testWidgets('no flag flies under a button, even on a small phone', (tester) async {
+    usePhone(tester, size: const Size(360, 640), inset: const EdgeInsets.only(top: 24));
+    final t = testCampus(role: Role.student);
+    for (final place in University.places) {
+      await tester.pumpWidget(stage(campus: t.campus, session: t.session, calm: true, textScale: 1.3, child: MapPage(key: ValueKey(place.id), open: place.id)));
+      await settle(tester, const Duration(milliseconds: 600));
+      final view = tester.widget<CampusView>(find.byType(CampusView));
+      expect(view.springs.chosen, place.id);
+      expect(view.covered, hasLength(2));
+      for (final button in [for (final r in view.covered) ...[r.centerLeft + const Offset(22, 0), r.centerRight - const Offset(22, 0)]]) {
+        expect(flagHit(button, const Size(360, 640), view.camera.value, view.springs, covered: view.covered), isFalse, reason: '${place.name} at $button');
+      }
+    }
+  });
+
+  test('what a place says fits the hour and the day', () {
+    PlaceNow at(String place, int day, int hour, [int minute = 0]) => placeNow(testCampus(at: DateTime(2026, 7, day, hour, minute)).campus, University.place(place));
+    // The 14th is a Tuesday, the 18th a Saturday.
+    expect(at('admin', 14, 10).line, endsWith('in line'));
+    expect(at('admin', 14, 7).below, 'They open today at 9:00 am');
+    expect((at('admin', 14, 23).line, at('admin', 14, 23).below), ('Counters are closed', 'They open tomorrow at 9:00 am'));
+    expect(at('admin', 18, 18).below, 'They open Monday at 9:00 am');
+    expect(at('banyan', 14, 18).line, 'Classes are over');
+    expect(at('banyan', 19, 18).line, 'No classes today');
+    expect(at('bus', 14, 10, 20).line, 'Station bus at 4:20 pm');
+    expect((at('canteen', 14, 23).line, at('canteen', 14, 23).below), ('Kitchen is closed', 'Breakfast from 7:30 am'));
+  });
+
+  test('where people are fits the hour too', () {
+    String at(Role role, int day, int hour) {
+      final c = testCampus(at: DateTime(2026, 7, day, hour)).campus;
+      return whereabouts(c, c.people.persona(role)).line;
+    }
+
+    expect(at(Role.admin, 14, 10), 'Clock Tower');
+    expect(at(Role.admin, 14, 23), 'Clock Tower, tomorrow at 9:00 am');
+    expect(at(Role.accounts, 18, 20), 'Clock Tower, Monday at 9:00 am');
+    expect(at(Role.cafeteria, 14, 10), University.canteen);
+    expect(at(Role.cafeteria, 14, 5), '${University.canteen}, today at 7:30 am');
+    expect(at(Role.student, 14, 23), 'No class now');
+    expect(at(Role.health, 14, 23), University.clinic);
+  });
+
   testWidgets('taking a ticket and giving it back', (tester) async {
     final t = await _open(tester, _page(LinkKind.event, 'ev-4'));
     CampusEvent event() => t.campus.board.events.firstWhere((e) => e.id == 'ev-4');
@@ -164,6 +208,11 @@ void main() {
     await _tap(tester, 'This is mine');
     expect(t.campus.board.found.firstWhere((f) => f.id == 'fd-1').claimedBy, Cast.student);
     expect(find.byType(Handoff), findsOneWidget);
+    t.campus.board.reject('fd-1');
+    await settle(tester);
+    expect(find.byType(Handoff), findsNothing);
+    expect(find.textContaining('Security did not think it is yours'), findsOneWidget);
+    expect(find.text('This is mine'), findsOneWidget);
   });
 
   testWidgets('handing something in puts it on the shelf', (tester) async {

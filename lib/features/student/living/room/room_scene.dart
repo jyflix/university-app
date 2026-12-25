@@ -4,6 +4,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../../../core/core.dart';
+import '../money/gullak_art.dart';
+import '../money/gullak_spot.dart';
 import 'life_painter.dart';
 import 'room_look.dart';
 import 'room_painter.dart';
@@ -90,6 +92,15 @@ class RoomSceneState extends State<RoomScene> with TickerProviderStateMixin {
     _poke.forward(from: 0);
   }
 
+  /// It wobbles a little when it is set down on the desk again. This is said
+  /// while the tree is being built, so nothing here may ask the context.
+  void _potAway(bool away) {
+    _set(() => _motion.potAway = away);
+    if (away) return;
+    _motion.poked = RoomThing.gullak;
+    _poke.forward(from: 0);
+  }
+
   void _tap(RoomThing thing) {
     poke(thing);
     widget.onOpen(thing);
@@ -160,6 +171,10 @@ class RoomSceneState extends State<RoomScene> with TickerProviderStateMixin {
               RepaintBoundary(child: CustomPaint(painter: RoomLifePainter(look, light, plan, time, _motion, _tags, moved: _moved))),
             ]);
           },
+        ),
+        Positioned.fromRect(
+          rect: Alignment.bottomCenter.inscribe(gullakSize(plan.pot(look.fill)), Rect.fromCenter(center: plan.gullak, width: 0, height: 0)),
+          child: GullakSpot(tone: (c) => RoomLight(look.hour, dark: look.dark, lamp: _lamp.value).on(c, .8), onAway: _potAway, reach: box.maxHeight * .5),
         ),
         for (final (thing, label) in _spots(look))
           Positioned.fromRect(rect: plan.target(thing), child: Press(label: label, onTap: () => _tap(thing), child: const SizedBox.expand())),

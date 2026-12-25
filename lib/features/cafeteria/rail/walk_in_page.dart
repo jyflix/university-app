@@ -1,10 +1,12 @@
 import '../../../core/core.dart';
 import '../orders.dart';
 import 'token_page.dart';
+import 'tray.dart';
 import 'who_sheet.dart';
 
 /// Somebody stands at the counter and says what they want. Dishes are tapped
-/// as they are said, the money is taken, and the token prints.
+/// as they are said and land on the tray, the money is taken, and the token
+/// prints.
 class WalkInPage extends StatefulWidget {
   const WalkInPage({super.key});
 
@@ -13,13 +15,27 @@ class WalkInPage extends StatefulWidget {
 }
 
 class _WalkInPageState extends State<WalkInPage> {
-  final _lines = <String, int>{};
+  final _lines = <String, int>{}, _flying = <String, int>{};
+  final _tray = GlobalKey<TrayState>(), _air = GlobalKey<PlatesInTheAirState>();
   Person? _who;
 
-  void _change(Dish d, int by) {
-    final n = (_lines[d.id] ?? 0) + by;
+  /// One more, thrown from its place on the menu.
+  void _add(Dish d, Offset from) {
+    final n = (_lines[d.id] ?? 0) + 1;
     if (n > d.stock) return say(context, 'Only ${d.stock} ${dishInside(d)} left', icon: Icons.warning_rounded, paper: Paper.pink);
     Buzz.tap(context);
+    setState(() {
+      _lines[d.id] = n;
+      if (!context.calm) _flying[d.id] = (_flying[d.id] ?? 0) + 1;
+    });
+    if (context.calm) return;
+    final to = _tray.currentState!.spot(_lines.keys.toList().indexOf(d.id), _lines.length);
+    _air.currentState!.toss(d.id, from: from, to: to, onLand: () => setState(() => _flying[d.id] = _flying[d.id]! - 1));
+  }
+
+  void _less(Dish d) {
+    Buzz.tap(context);
+    final n = (_lines[d.id] ?? 0) - 1;
     setState(() => n <= 0 ? _lines.remove(d.id) : _lines[d.id] = n);
   }
 
@@ -41,19 +57,12 @@ class _WalkInPageState extends State<WalkInPage> {
     final h = context.hues;
     final total = canteen.priceOf(_lines);
     final dangers = dangersIn(context.campus, _lines.keys, _who?.id ?? walkInId);
-    return CampusPage(
+    final page = CampusPage(
       title: 'At the counter',
       lead: _lines.isEmpty ? 'Tap what they ask for.' : 'Tap a number to take one off.',
       footer: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Resize(
-          alignment: Alignment.topLeft,
-          child: _lines.isEmpty
-              ? const SizedBox(width: double.infinity)
-              : Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Text([for (final e in _lines.entries) '${e.value} ${dishInside(canteen.dish(e.key))}'].join(', '), maxLines: 2, overflow: TextOverflow.ellipsis, style: T.label.tint(h.inkSoft)),
-                ),
-        ),
+        Tray(key: _tray, lines: {..._lines}, flying: {..._flying}, onLess: _less),
+        const SizedBox(height: 12),
         CampusButton(_lines.isEmpty ? 'Nothing on it yet' : 'Take ${Fmt.rupees(total)} and print', icon: Icons.print_rounded, onTap: _lines.isEmpty ? null : _take),
       ]),
       children: [
@@ -87,14 +96,16 @@ class _WalkInPageState extends State<WalkInPage> {
         for (final s in MenuSection.values) ...[
           SectionHead(s.label, top: 22),
           LayoutBuilder(builder: (context, box) {
-            final wide = (box.maxWidth - 20) / 3;
+            // Three on a phone, more where there is room.
+            final across = (box.maxWidth / 126).floor().clamp(3, 6), wide = (box.maxWidth - 10 * (across - 1)) / across;
             return Wrap(spacing: 10, runSpacing: 14, children: [
-              for (final d in canteen.inSection(s)) SizedBox(width: wide, child: _DishTile(d, _lines[d.id] ?? 0, onAdd: () => _change(d, 1), onLess: () => _change(d, -1))),
+              for (final d in canteen.inSection(s)) SizedBox(width: wide, child: _DishTile(d, _lines[d.id] ?? 0, onAdd: (from) => _add(d, from), onLess: () => _less(d))),
             ]);
           }),
         ],
       ],
     );
+    return Stack(children: [page, Positioned.fill(child: PlatesInTheAir(key: _air))]);
   }
 }
 
@@ -103,7 +114,9 @@ class _DishTile extends StatelessWidget {
   const _DishTile(this.d, this.n, {required this.onAdd, required this.onLess});
   final Dish d;
   final int n;
-  final VoidCallback onAdd;
+
+  /// Called with the middle of the plate on the screen.
+  final ValueChanged<Offset> onAdd;
   final VoidCallback onLess;
 
   @override
@@ -111,11 +124,15 @@ class _DishTile extends StatelessWidget {
     final h = context.hues;
     return Stack(clipBehavior: Clip.none, children: [
       Press(
-        onTap: d.soldOut ? null : onAdd,
+        onTap: d.soldOut
+            ? null
+            : () {
+                final box = context.findRenderObject()! as RenderBox;
+                onAdd(box.localToGlobal(Offset(box.size.width / 2, 44)));
+              },
         give: .92,
         label: '${d.name}, ${Fmt.rupees(d.price)}${d.soldOut ? ', sold out' : ''}${n > 0 ? ', $n on the order' : ''}',
-        child: SizedBox(
-          width: double.infinity,
+        child: ExcludeSemantics(
           child: Column(children: [
             AnimatedContainer(
               duration: context.motion(Moves.brisk),
@@ -134,17 +151,22 @@ class _DishTile extends StatelessWidget {
         Positioned(
           right: -4,
           top: -6,
-          child: Press(
-            onTap: onLess,
-            give: .8,
-            label: 'One ${d.name} less',
-            child: Padding(
-              padding: const EdgeInsets.all(2),
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                decoration: BoxDecoration(color: h.bloom, shape: BoxShape.circle),
-                alignment: Alignment.center,
-                child: RollingNumber(n, style: T.figure.tint(h.onBloom), duration: const Duration(milliseconds: 260)),
+          child: Appear(
+            from: Offset.zero,
+            scale: .3,
+            curve: Moves.bouncy,
+            child: Press(
+              onTap: onLess,
+              give: .8,
+              label: 'One ${d.name} less',
+              child: Padding(
+                padding: const EdgeInsets.all(2),
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                  decoration: BoxDecoration(color: h.bloom, shape: BoxShape.circle),
+                  alignment: Alignment.center,
+                  child: RollingNumber(n, style: T.figure.tint(h.onBloom), duration: const Duration(milliseconds: 260)),
+                ),
               ),
             ),
           ),

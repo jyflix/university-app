@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
-import '../../../core/core.dart';
+import 'package:flutter/physics.dart';
+
+import '../../../core/core.dart' hide Pill;
 import 'glass_art.dart';
 import 'heap.dart';
 import 'medicine.dart';
@@ -16,7 +19,7 @@ class RestockPage extends StatefulWidget {
   State<RestockPage> createState() => _RestockPageState();
 }
 
-class _RestockPageState extends State<RestockPage> with SingleTickerProviderStateMixin {
+class _RestockPageState extends State<RestockPage> with TickerProviderStateMixin {
   /// More does not fit into one glass.
   static const _most = 120;
 
@@ -25,62 +28,109 @@ class _RestockPageState extends State<RestockPage> with SingleTickerProviderStat
   Heap? _heap;
   int _more = 0;
 
-  /// The box: where it is held, and whether it pours.
-  final _box = ValueNotifier<({double x, bool pours})>((x: .5, pours: false));
-  Timer? _pour;
+  /// The box: where it is held across the glass, and how far it is tipped over.
+  late final _hold = AnimationController.unbounded(vsync: this, value: .5);
+  late final _tip = AnimationController.unbounded(vsync: this);
+
+  /// The finger is down.
+  bool _held = false;
+
+  /// Pieces that 'Add ten' still owes.
+  int _due = 0;
   int _poured = 0;
+  Timer? _next;
 
   int get _room => math.max(0, _most - _had - _more);
 
   @override
   void dispose() {
-    _pour?.cancel();
-    _box.dispose();
+    _next?.cancel();
+    _hold.dispose();
+    _tip.dispose();
     _heap?.dispose();
     super.dispose();
   }
 
+  /// Brings the box somewhere like a hand would, with a little give.
+  void _move(AnimationController part, double to, {double stiffness = 300, double damping = 20}) {
+    if (context.calm) {
+      part.value = to;
+    } else {
+      part.animateWith(SpringSimulation(SpringDescription(mass: 1, stiffness: stiffness, damping: damping), part.value, to, part.velocity));
+    }
+  }
+
+  void _over(double x) => _move(_hold, x.clamp(0.0, 1.0), stiffness: 520, damping: 40);
+
   void _start(double x) {
     if (_room == 0) return;
-    _poured = 0;
-    _box.value = (x: x, pours: true);
-    _drip();
+    _held = true;
+    _over(x);
+    _pour();
   }
 
-  /// The longer it pours, the faster it comes.
-  void _drip() {
-    _pour?.cancel();
-    if (!mounted || !_box.value.pours) return;
-    if (_room == 0) return _stop();
-    final heap = _heap!, at = _box.value.x;
-    heap.drop(heap.box.left + heap.box.width * (.2 + .6 * at));
-    setState(() => _more++);
-    _pour = Timer(Duration(milliseconds: math.max(34, 130 - ++_poured * 6)), _drip);
-  }
-
-  void _stop() {
-    _pour?.cancel();
-    _box.value = (x: _box.value.x, pours: false);
-  }
-
-  Future<void> _ten() async {
-    final n = math.min(10, _room);
+  void _ten() {
+    final n = math.min(10, _room - _due);
     if (context.calm) {
       _heap!.lay(n);
       setState(() => _more += n);
       return;
     }
-    for (var i = 0; i < n && mounted; i++) {
-      final heap = _heap!;
-      heap.drop(heap.box.left + heap.box.width * (.3 + .04 * i));
-      setState(() => _more++);
-      await Future<void>.delayed(const Duration(milliseconds: 45));
+    _due += n;
+    if (_due == n && !_held) _pour();
+  }
+
+  /// Tips the box. Nothing falls before it is over.
+  void _pour() {
+    _poured = 0;
+    _move(_tip, 1);
+    _next?.cancel();
+    _next = Timer(context.motion(const Duration(milliseconds: 110)), _drip);
+  }
+
+  void _drip() {
+    if (_room == 0 || !_held && _due == 0) return _back();
+    if (!_held) {
+      // From one side of the glass to the other.
+      _due--;
+      _over(.5 - .32 * math.cos(_poured * .34));
     }
+    _one();
+    // The longer you hold it, the faster it comes.
+    _next = Timer(Duration(milliseconds: _held ? math.max(34, 130 - _poured * 6) : 52), _drip);
+  }
+
+  void _one() {
+    final heap = _heap!;
+    context.calm ? heap.lay(1) : heap.drop(heap.box.left + heap.box.width * _across(_hold.value));
+    _poured++;
+    setState(() => _more++);
+  }
+
+  void _letGo() {
+    if (!_held) return;
+    _held = false;
+    // A tap is over before the first one falls, and still counts.
+    if (_poured == 0) _one();
+    if (_due == 0) _back();
+  }
+
+  void _back() {
+    _next?.cancel();
+    _held = false;
+    _due = 0;
+    _move(_tip, 0, damping: 17);
+  }
+
+  void _out() {
+    _back();
+    _heap!.keep(math.min(_had, _most));
+    setState(() => _more = 0);
   }
 
   void _save() {
     Buzz.thud(context);
-    context.campus.health.restock(widget.name, _more);
+    context.campus.health.restock(widget.name, _more + _due);
     Navigator.of(context).pop();
   }
 
@@ -88,11 +138,12 @@ class _RestockPageState extends State<RestockPage> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     final light = IndoorLight.of(context);
     final asked = _had == 0 ? 'None on the shelf yet' : '${howMany(_had, widget.name)} on the shelf';
+    final hint = _room == 0 ? 'No more fits' : (_more == 0 ? 'Hold your finger over the glass and it pours.' : 'with the new ones');
     return ScenePage(
       title: widget.name,
       height: 470,
       share: .58,
-      picture: 236,
+      picture: 218,
       ink: light.ink,
       edge: SceneEdge.flat,
       headline: SceneTitle(widget.name, below: asked, ink: light.ink),
@@ -110,49 +161,49 @@ class _RestockPageState extends State<RestockPage> with SingleTickerProviderStat
         return EagerDrag(
           catches: (at) => at.dy > clear,
           onStart: (at) => _start((at.dx / size.width).clamp(0, 1)),
-          onMove: (d) => _box.value = (x: (d.localPosition.dx / size.width).clamp(0, 1), pours: _box.value.pours),
-          onEnd: (_) => _stop(),
+          onMove: (d) => _over(d.localPosition.dx / size.width),
+          onEnd: (_) => _letGo(),
           child: Semantics(
             label: 'The glass, ${howMany(_had + _more, widget.name)}',
             onTapHint: 'Add ten',
             onTap: _room == 0 ? null : _ten,
-            child: RepaintBoundary(child: CustomPaint(size: size, painter: _PourPainter(heap, _box, _medicine, glass, light))),
+            child: RepaintBoundary(child: CustomPaint(size: size, painter: _PourPainter(heap, _hold, _tip, _medicine, glass, light))),
           ),
         );
       }),
       footer: CampusButton(_more == 0 ? 'Nothing added yet' : 'Put ${howMany(_more, widget.name)} on the shelf', icon: _more == 0 ? null : Icons.check_rounded, onTap: _more == 0 ? null : _save),
       children: [
-        const SizedBox(height: 18),
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        const SizedBox(height: 14),
+        Row(children: [
           RollingNumber(_had + _more, style: T.figureLarge, duration: const Duration(milliseconds: 240)),
-          const SizedBox(width: 9),
-          Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 7), child: Text(_room == 0 ? 'No more fits' : (_more == 0 ? 'in the glass' : 'with the new ones'), style: T.body.tint(context.hues.inkSoft)))),
+          const SizedBox(width: 12),
+          Expanded(child: Swap(up: 8, alignment: Alignment.centerLeft, child: Text(hint, key: ValueKey(hint), style: T.body.tint(context.hues.inkSoft)))),
         ]),
-        const SizedBox(height: 4),
-        Text('${_medicine.use.isEmpty ? '' : '${_medicine.use}. '}Hold your finger over the glass and it pours.', style: T.body.tint(context.hues.inkSoft)),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
         Row(children: [
           Expanded(child: CampusButton('Add ten', icon: Icons.add_rounded, small: true, tone: Tone.quiet, onTap: _room == 0 ? null : _ten)),
           const SizedBox(width: 10),
-          Expanded(
-            child: CampusButton('Take them out', small: true, tone: Tone.quiet, onTap: _more == 0
-                ? null
-                : () {
-                    _heap!.keep(math.min(_had, _most));
-                    setState(() => _more = 0);
-                  }),
-          ),
+          Expanded(child: CampusButton('Take them out', small: true, tone: Tone.quiet, onTap: _more == 0 ? null : _out)),
         ]),
+        if (_medicine.use.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Text('Good for', style: T.small.tint(context.hues.inkSoft)),
+          const SizedBox(height: 2),
+          Text(_medicine.use, style: T.lead.tint(context.hues.ink)),
+        ],
       ],
     );
   }
 }
 
+/// Where across the glass the mouth of the box is when it is held at [x].
+double _across(double x) => .2 + .6 * x;
+
 /// The shelf, the glass and the box that pours into it.
 class _PourPainter extends CustomPainter {
-  _PourPainter(this.heap, this.box, this.medicine, this.glass, this.light) : super(repaint: Listenable.merge([heap, box]));
+  _PourPainter(this.heap, this.hold, this.tip, this.medicine, this.glass, this.light) : super(repaint: Listenable.merge([heap, hold, tip]));
   final Heap heap;
-  final ValueNotifier<({double x, bool pours})> box;
+  final AnimationController hold, tip;
   final Medicine medicine;
   final Rect glass;
   final IndoorLight light;
@@ -167,38 +218,44 @@ class _PourPainter extends CustomPainter {
       ..drawOval(Rect.fromCenter(center: glass.bottomCenter + const Offset(10, 3), width: glass.width * 1.1, height: 10), p..color = const Color(0x33102A20));
     // An open glass, whatever its shape on the shelf: the lid is off.
     canvas.drawPath(glassPath(Glass.jar, glass), p..color = light.on(const Color(0xFFE6F6F1)).withValues(alpha: light.night ? .2 : .6));
-    final inside = glassPath(Glass.jar, glass.deflate(2));
-    for (final pill in heap.pills) {
+    void piece(Pill pill) {
       canvas
         ..save()
-        ..clipPath(pill.at.dy > glass.top + 30 ? inside : (Path()..addRect(Offset.zero & size)))
         ..translate(pill.at.dx, pill.at.dy)
         ..rotate(pill.angle);
       paintPiece(canvas, medicine, heap.radius, light, seed: pill.seed * 3);
       canvas.restore();
     }
+
+    bool above(Pill pill) => pill.at.dy < glass.top + 30;
+    canvas
+      ..save()
+      ..clipPath(glassPath(Glass.jar, glass.deflate(2)));
+    heap.pills.where((pill) => !above(pill)).forEach(piece);
+    canvas.restore();
+    heap.pills.where(above).forEach(piece);
     paintGlassFront(canvas, Glass.jar, glass, light);
     canvas.drawRRect(RRect.fromLTRBR(glass.left - 5, glass.top - 5, glass.right + 5, glass.top + 6, const Radius.circular(6)), p..color = const Color(0xFFFFFFFF).withValues(alpha: light.night ? .4 : .85));
     _carton(canvas, p);
   }
 
   void _carton(Canvas canvas, Paint p) {
-    final (:x, :pours) = box.value;
-    final mouth = Offset(glass.left + glass.width * (.2 + .6 * x), glass.top - 26);
+    final t = tip.value;
+    final mouth = Offset(glass.left + glass.width * _across(hold.value), glass.top - 17);
     canvas
       ..save()
-      ..translate(mouth.dx, mouth.dy)
-      ..rotate(pours ? -.98 : -.12)
-      ..translate(pours ? 0 : 6, pours ? 0 : 4);
-    const w = 74.0, h = 46.0;
+      // Lifted off the rim, then over.
+      ..translate(mouth.dx + 6 * (1 - t), mouth.dy + 5 * (1 - t))
+      ..rotate(ui.lerpDouble(-.1, -.74, t)! + hold.velocity.clamp(-4, 4) * .035);
+    const w = 64.0, h = 40.0;
     // It hangs from its open end, which stays over the glass.
     canvas
       ..translate(0, -h * .5)
       ..drawRRect(RRect.fromLTRBR(0, 0, w, h, const Radius.circular(4)), p..color = light.on(const Color(0xFFFFFBF2)))
       ..drawRect(const Rect.fromLTRB(0, h * .62, w, h), p..color = light.on(boxColor(medicine)))
       ..drawPath(Path()..addPolygon(const [Offset(0, 0), Offset(-12, -7), Offset(-9, 3), Offset(0, 9)], true), p..color = light.on(const Color(0xFFE4DCC8)))
-      ..drawRect(const Rect.fromLTRB(w * .62, 9, w * .8, 14), p..color = light.on(const Color(0xFF35A06F)))
-      ..drawRect(const Rect.fromLTRB(w * .685, 4, w * .735, 19), p)
+      ..drawRect(const Rect.fromLTRB(w * .62, 8, w * .8, 12.5), p..color = light.on(const Color(0xFF35A06F)))
+      ..drawRect(const Rect.fromLTRB(w * .68, 3.5, w * .74, 17), p)
       ..restore();
   }
 

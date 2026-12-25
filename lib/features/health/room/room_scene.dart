@@ -152,15 +152,50 @@ class _RoomSceneState extends State<RoomScene> with SingleTickerProviderStateMix
         layer(DeskPainter(plan, light, jar: (health.shelf['Lozenges'] ?? 0) / 40)),
         touch(plan.jar, 'The jar. Open the medicine shelf', widget.onShelf),
         if (inside != null) touch(plan.pad, 'The note pad. Write the note', widget.onNote),
-        if (queue.length > RoomPlan.seats)
-          Positioned(
-            right: plan.size.width - plan.opening.right + 8,
-            top: plan.opening.top + 8,
-            child: IgnorePointer(child: Pill('${queue.length - RoomPlan.seats} more standing')),
+        Positioned(
+          right: plan.size.width - plan.opening.right + 10,
+          top: plan.rail + 2,
+          child: IgnorePointer(
+            child: Swap(up: -8, alignment: Alignment.topRight, child: inside == null && queue.length > RoomPlan.seats ? _Sign('${queue.length - RoomPlan.seats} more standing', light, key: ValueKey(queue.length)) : const SizedBox()),
           ),
+        ),
       ]);
     });
   }
+}
+
+/// A paper sign that hangs from the rail, just above the heads on the bench.
+class _Sign extends StatelessWidget {
+  const _Sign(this.text, this.light, {super.key});
+  final String text;
+  final IndoorLight light;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        painter: _SignPainter(light),
+        child: Padding(padding: const EdgeInsets.fromLTRB(9, 9.5, 9, 3), child: Text(text, textScaler: TextScaler.noScaling, style: T.style(12, 660, width: 94, height: 1.15).tint(Hues.slipInk))),
+      );
+}
+
+class _SignPainter extends CustomPainter {
+  _SignPainter(this.light);
+  final IndoorLight light;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final board = RRect.fromLTRBR(0, 7, size.width, size.height, const Radius.circular(3.5));
+    final string = Paint()
+      ..color = light.on(const Color(0xFF8A5A2B))
+      ..strokeWidth = 1.4;
+    canvas
+      ..drawLine(const Offset(12, 0), const Offset(12, 8), string)
+      ..drawLine(Offset(size.width - 12, 0), Offset(size.width - 12, 8), string)
+      ..drawRRect(board.shift(const Offset(0, 2)), Paint()..color = const Color(0x40241C30))
+      ..drawRRect(board, Paint()..color = light.on(const Color(0xFFFFF4E2)));
+  }
+
+  @override
+  bool shouldRepaint(_SignPainter old) => old.light != light;
 }
 
 /// Sideways pulls move the door. Everything else goes through to the page and

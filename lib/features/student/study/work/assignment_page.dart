@@ -86,9 +86,10 @@ class _AssignmentPageState extends State<AssignmentPage> {
           _ => null,
         },
         children: [
-          _Recipient(key: _face, teacher: teacher, course: course, jumps: _landings),
+          _Recipient(face: _face, teacher: teacher, course: course, jumps: _landings),
           const SizedBox(height: 14),
-          Opacity(key: _sheet, opacity: flying ? 0 : 1, child: _Sheet(a: a, course: course, teacher: teacher, handed: handed)),
+          // Gone the moment the plane is made of it, back once it has landed.
+          AnimatedOpacity(key: _sheet, duration: flying ? Duration.zero : context.motion(Moves.brisk), opacity: flying ? 0 : 1, child: _Sheet(a: a, course: course, teacher: teacher, handed: handed)),
           // Only the sheet and the face it flies to stay in sight.
           AnimatedOpacity(
             duration: context.motion(const Duration(milliseconds: 260)),
@@ -126,20 +127,26 @@ class _AssignmentPageState extends State<AssignmentPage> {
 
 /// Who gets it. The face jumps when a plane lands there.
 class _Recipient extends StatelessWidget {
-  const _Recipient({super.key, required this.teacher, required this.course, required this.jumps});
+  const _Recipient({required this.face, required this.teacher, required this.course, required this.jumps});
+
+  /// Marks where the plane has to go.
+  final GlobalKey face;
   final Person teacher;
   final Course course;
   final int jumps;
 
   @override
   Widget build(BuildContext context) => Row(children: [
-        TweenAnimationBuilder<double>(
-          key: ValueKey(jumps),
-          tween: Tween(begin: jumps == 0 ? 1 : 1.3, end: 1),
-          duration: context.motion(const Duration(milliseconds: 600)),
-          curve: Moves.bouncy,
-          builder: (_, s, child) => Transform.scale(scale: s, child: child),
-          child: FaceAvatar.of(teacher, size: 44),
+        KeyedSubtree(
+          key: face,
+          child: TweenAnimationBuilder<double>(
+            key: ValueKey(jumps),
+            tween: Tween(begin: jumps == 0 ? 1 : 1.3, end: 1),
+            duration: context.motion(const Duration(milliseconds: 600)),
+            curve: Moves.bouncy,
+            builder: (_, s, child) => Transform.scale(scale: s, child: child),
+            child: FaceAvatar.of(teacher, size: 44),
+          ),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -271,7 +278,7 @@ class _Handed extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('On the teacher’s desk', style: T.title.size(23)),
       const SizedBox(height: 4),
-      Text(early ? 'Handed in ${Fmt.ago(handed.at, now)}. You can swap it until ${Fmt.dayTimeIn(a.due, now)}.' : 'Handed in ${Fmt.dayTimeIn(handed.at, now)}. The deadline has passed, so it stays there.', style: T.body.tint(h.inkSoft)),
+      Text(early ? 'Handed in ${Fmt.ago(handed.at, now)}. You can swap it until\u00A0${Fmt.dayTimeIn(a.due, now).replaceAll(' ', '\u00A0')}.' : 'Handed in ${Fmt.dayTimeIn(handed.at, now)}. The deadline has passed, so it stays there.', style: T.body.tint(h.inkSoft)),
       const SizedBox(height: 18),
       if (teacher.id == Cast.teacher) Handoff(to: Role.teacher, doing: 'to mark it', link: AppLink(LinkKind.work, a.id)),
       if (early) ...[

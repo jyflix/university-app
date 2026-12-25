@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:campus/core/core.dart';
 import 'package:campus/features/guardian/guardian_module.dart';
 import 'package:campus/features/guardian/ira/ira_page.dart';
+import 'package:campus/features/guardian/kite/kite_scene.dart';
 import 'package:campus/features/guardian/money/bill_page.dart';
 import 'package:campus/features/guardian/money/money_page.dart';
 import 'package:campus/features/guardian/money/pot_scene.dart';
@@ -264,12 +267,42 @@ void main() {
     });
   }
 
-  testWidgets('leaving while the bank is asked does nothing bad', (tester) async {
-    await open(tester, const BillPage('iv-2'));
+  testWidgets('a bill is paid also when the page is left while the bank is asked', (tester) async {
+    final c = await open(tester, const BillPage('iv-2'));
     await tester.drag(find.byIcon(Icons.currency_rupee_rounded), const Offset(330, 0));
     await settle(tester, const Duration(milliseconds: 300));
+    expect(c.finance.byId('iv-2').status, InvoiceStatus.due);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
+    expect(c.finance.byId('iv-2').status, InvoiceStatus.paid);
+  });
+
+  testWidgets('a signature counts also when the page is left at once', (tester) async {
+    final c = await open(tester, const PassPage('op-2'));
+    await tester.tap(find.text('Sign for me'));
+    await settle(tester, const Duration(seconds: 3));
+    await tester.tap(find.text('Sign'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+    expect(c.outpass.byId('op-2').status, PassStatus.consented);
+  });
+
+  testWidgets('going back the moment a pass is signed does no harm', (tester) async {
+    final c = await open(tester, const PassList());
+    await tester.tap(find.text('Ira to Old Town, Vanagiri'));
+    await settle(tester, const Duration(seconds: 2));
+    await tester.tap(find.text('Sign for me'));
+    await settle(tester, const Duration(seconds: 3));
+    await tester.tap(find.text('Sign'));
+    while (c.outpass.byId('op-2').status == PassStatus.requested) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tap(find.bySemanticsLabel('Back').last);
+    await settle(tester, const Duration(seconds: 2));
+    expect(find.text('Outpasses'), findsWidgets);
+    expect(find.text('Signed'), findsNothing);
   });
 
   testWidgets('the badges count what waits', (tester) async {
@@ -318,6 +351,23 @@ void main() {
   });
 
   group('the roof at any hour', () {
+    test('the words in the sky can be read', () {
+      double contrast(Color a, Color b) {
+        final x = a.computeLuminance(), y = b.computeLuminance();
+        return (math.max(x, y) + .05) / (math.min(x, y) + .05);
+      }
+
+      for (final dim in [0.0, .22]) {
+        for (var h = 0.0; h < 24; h += .1) {
+          final sky = SkyTone.at(h, dim: dim);
+          // The greeting, the headline and the line below it.
+          for (final deep in [.5, .65, .8]) {
+            expect(contrast(sky.halfway.ink, Color.lerp(sky.top, sky.middle, deep)!), greaterThan(3.7), reason: '${h.toStringAsFixed(1)} o’clock, $deep down');
+          }
+        }
+      }
+    });
+
     for (final (name, at) in [
       ('early', DateTime(2026, 7, 14, 5, 50)),
       ('sunday', DateTime(2026, 7, 19, 11)),

@@ -49,9 +49,10 @@ class _PollPageState extends State<PollPage> {
             child: ChalkGrain(
               board: look.board,
               child: Padding(
-                padding: EdgeInsets.fromLTRB(16, media.padding.top + 8, 16, 0),
+                padding: EdgeInsets.only(top: media.padding.top + 8),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Row(children: [
+                    const SizedBox(width: 16),
                     RoundButton(Icons.arrow_back_rounded, label: 'Back', onTap: () => Navigator.maybePop(context), fill: chip, ink: HallPalette.chalk),
                     const Spacer(),
                     if (poll.open)
@@ -70,10 +71,12 @@ class _PollPageState extends State<PollPage> {
                           ),
                         ),
                       ),
+                    const SizedBox(width: 16),
                   ]),
                   Expanded(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.only(top: 10, bottom: 8),
+                      // The chalk ring round the winner may reach into the margin.
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
                       child: MediaQuery.withClampedTextScaling(
                         maxScaleFactor: 1.2,
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

@@ -78,6 +78,33 @@ void main() {
     expect(c.leave.pending.length + c.papers.pending.length, 4);
   });
 
+  testWidgets('a decided slip has nowhere to go back to and slides off the desk', (tester) async {
+    final c = await open(tester, const PulsePage());
+    final finger = await tester.startGesture(tester.getCenter(find.byType(CaughtSlip).first));
+    for (var i = 0; i < 24; i++) {
+      await finger.moveBy(const Offset(-6, -9));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await finger.up();
+    await settle(tester, const Duration(seconds: 2));
+    c.leave.decide(tester.widget<LeaveDeskPage>(find.byType(LeaveDeskPage)).id, approve: true);
+    await settle(tester, const Duration(seconds: 2));
+    await tester.tap(find.bySemanticsLabel(RegExp('^Back')).hitTestable().first);
+    await tester.pump();
+    var top = 0.0;
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (find.byType(LeaveDeskPage).evaluate().isEmpty) break;
+      final y = tester.getTopLeft(find.byType(LeaveDeskPage)).dy;
+      expect(y, greaterThanOrEqualTo(top));
+      top = y;
+    }
+    expect(top, greaterThan(300));
+    await settle(tester, const Duration(seconds: 2));
+    expect(find.byType(LeaveDeskPage), findsNothing);
+    expect(find.byType(CaughtSlip), findsNWidgets(3));
+  });
+
   testWidgets('more slips than the works hold wait on the desk', (tester) async {
     await open(tester, const PulsePage(), set: (c) {
       for (var i = 0; i < 4; i++) {
@@ -94,8 +121,8 @@ void main() {
     final inside = c.hostel.countOf(Presence.room), about = c.hostel.countOf(Presence.campus);
     final late = c.hostel.countOf(Presence.late), out = c.hostel.countOf(Presence.out) + late;
     expect(inside + about + out, c.hostel.residents.length);
-    expect(find.text('$inside of ${c.hostel.residents.length} at ${University.hostel} are in'), findsWidgets);
-    expect(find.text('$about elsewhere on campus, $out out on a pass, $late of them late.'), findsWidgets);
+    expect(find.text(paired('$inside of ${c.hostel.residents.length} at ${University.hostel} are in')), findsWidgets);
+    expect(find.text(paired('$about elsewhere on campus, $out out on a pass, $late of them late.')), findsWidgets);
     expect(find.text('Out on a pass, $out'), findsOneWidget);
   });
 
@@ -159,6 +186,14 @@ void main() {
       await tap(tester, find.text('Grant and cancel'));
       expect(c.leave.byId('lv-1').status, LeaveStatus.approved);
       expect(friday(c).cancelled, isTrue);
+    });
+
+    testWidgets('somebody who does not teach: the duty board follows the decision', (tester) async {
+      final c = await open(tester, const LeaveDeskPage('lv-2'));
+      expect(find.text('Away tomorrow?'), findsOneWidget);
+      await tap(tester, find.text('Grant it'));
+      expect(c.leave.byId('lv-2').status, LeaveStatus.approved);
+      expect(find.text('Away tomorrow'), findsOneWidget);
     });
 
     testWidgets('declined with a reason, the class stays', (tester) async {
