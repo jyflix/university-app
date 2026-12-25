@@ -156,12 +156,12 @@ class Sky extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(size: Size.infinite, painter: SkyPainter(hour: hour, time: Ambient.of(context), dim: dim, sun: sun, clouds: clouds, horizon: horizon, peak: peak, seed: seed)),
+        child: CustomPaint(size: Size.infinite, painter: SkyPainter(hour: hour, time: Ambient.of(context), dim: dim, sun: sun, clouds: clouds, horizon: horizon, peak: peak, seed: seed, lift: SkyPainter.bar - MediaQuery.paddingOf(context).top)),
       );
 }
 
 class SkyPainter extends CustomPainter {
-  SkyPainter({required this.hour, required this.time, this.dim = 0, this.sun = true, this.clouds = 5, this.horizon = .78, this.peak = .2, this.seed = clearSky}) : super(repaint: time);
+  SkyPainter({required this.hour, required this.time, this.dim = 0, this.sun = true, this.clouds = 5, this.horizon = .78, this.peak = .2, this.seed = clearSky, this.lift = 0}) : super(repaint: time);
   final double hour;
   final ValueNotifier<double> time;
   final double dim;
@@ -170,6 +170,13 @@ class SkyPainter extends CustomPainter {
   final double horizon;
   final double peak;
   final int seed;
+
+  /// How much higher than usual the clouds sail. Where the bar of the phone is
+  /// lower than [bar] the headline stands higher, and they stay above it.
+  final double lift;
+
+  /// The bar of the phone on which the clouds were set.
+  static const bar = 47.0;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -233,14 +240,15 @@ class SkyPainter extends CustomPainter {
       final speed = 2.4 + depth * 4;
       final span = size.width + w * 2;
       final x = (d.unit() * span + time.value * speed) % span - w;
-      final y = size.height * (.1 + d.unit() * .4);
+      // A strip of sky has no headline.
+      final y = size.height * (.1 + d.unit() * .4) - (size.height > 300 ? lift : 0);
       final tint = Color.lerp(const Color(0xFFFFFFFF), tone.middle, .22 + tone.night * .6)!;
       paintCloud(canvas, Offset(x, y), w, tint.withValues(alpha: (.5 + depth * .4) * (1 - tone.night * .62)));
     }
   }
 
   @override
-  bool shouldRepaint(SkyPainter old) => old.hour != hour || old.dim != dim || old.sun != sun || old.clouds != clouds || old.horizon != horizon || old.time != time;
+  bool shouldRepaint(SkyPainter old) => old.hour != hour || old.dim != dim || old.sun != sun || old.clouds != clouds || old.horizon != horizon || old.lift != lift || old.time != time;
 }
 
 /// A flat-bottomed cloud, [w] wide, sitting on [at].

@@ -54,7 +54,7 @@ Everyone also has the Campus tab: a map to pinch and pan, notices, events with t
 
 **People are flowers.** Every role has a flower that blooms on this kind of campus in some part of the year. Its colour runs through that person's app, and a new tab opens out of it.
 
-**Places are alive.** Each home screen is one drawn scene that shows real state: the queue at the gate, the tickets on the rail, the lit windows. All of it is painted in code. There are no image files in the app.
+**Places are alive.** Each home screen is one drawn scene that shows real state: the queue at the gate, the tickets on the rail, the lit windows. All of it is painted in code. Apart from the icon there are no image files in the app.
 
 **Motion can be turned down.** With the phone's own setting for less motion, or the switch in Settings, every scene stands still on a good frame. Every gesture has a plain button, with or without motion.
 
