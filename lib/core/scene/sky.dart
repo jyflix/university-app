@@ -89,16 +89,22 @@ class SkyTone {
   /// Something far away: it fades into the horizon. [far] runs from 0 to 1.
   Color haze(Color color, double far) => Color.lerp(on(color), low, far)!;
 
+  /// Words lie on the upper half. Around sunrise and sunset it passes from
+  /// bright to dark within minutes and nearly all at once, because on the way
+  /// neither ink reads well.
   static const _marks = [
     (0.0, SkyTone(Color(0xFF0C0F2C), Color(0xFF181C49), Color(0xFF2D2C61), 1)),
     (4.3, SkyTone(Color(0xFF11163A), Color(0xFF2B2A60), Color(0xFF5A4580), 1)),
-    (5.6, SkyTone(Color(0xFF33488C), Color(0xFF9C6E9C), Color(0xFFF2A07E), .55, glow: .7)),
+    (5.35, SkyTone(Color(0xFF4C4C8C), Color(0xFF8F5E8E), Color(0xFFE0907E), .62, glow: .6)),
+    (5.7, SkyTone(Color(0xFF7C82BE), Color(0xFFE09C98), Color(0xFFFFBE8A), .48, glow: .75)),
     (6.8, SkyTone(Color(0xFF74AEE4), Color(0xFFF6C9AE), Color(0xFFFFE2A8), .08, glow: .7)),
     (9.0, SkyTone(Color(0xFF63B3EC), Color(0xFFA9DAF3), Color(0xFFE6F4EF), 0, glow: .08)),
     (12.5, SkyTone(Color(0xFF52A9EC), Color(0xFF97D3F5), Color(0xFFDFF3F5), 0)),
     (15.8, SkyTone(Color(0xFF63AFE6), Color(0xFFB2DAEB), Color(0xFFFBEBC6), 0, glow: .16)),
     (17.6, SkyTone(Color(0xFF6E93D4), Color(0xFFF7B788), Color(0xFFFFD58E), .1, glow: .85)),
-    (18.7, SkyTone(Color(0xFF3E3F87), Color(0xFFD4607D), Color(0xFFFFA069), .42, glow: 1)),
+    (18.15, SkyTone(Color(0xFF8084C6), Color(0xFFF0987F), Color(0xFFFFC07C), .24, glow: .95)),
+    (18.45, SkyTone(Color(0xFF6A5C9E), Color(0xFFC4627C), Color(0xFFFFA56C), .34, glow: 1)),
+    (18.8, SkyTone(Color(0xFF403F88), Color(0xFFA84D7C), Color(0xFFF98F6A), .46, glow: 1)),
     (19.7, SkyTone(Color(0xFF1A1D4E), Color(0xFF4A3879), Color(0xFF9A5487), .8, glow: .25)),
     (21.0, SkyTone(Color(0xFF0D1030), Color(0xFF1C1F4F), Color(0xFF38326B), 1)),
     (24.0, SkyTone(Color(0xFF0C0F2C), Color(0xFF181C49), Color(0xFF2D2C61), 1)),

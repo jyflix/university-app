@@ -15,7 +15,7 @@ void main() {
         final sky = SkyTone.at(h, dim: dim);
         void reads(Color ink, List<double> down) {
           for (final d in down) {
-            expect(_contrast(ink, Color.lerp(sky.top, sky.middle, d)!), greaterThan(3.6), reason: '${h.toStringAsFixed(1)} o’clock, $d down');
+            expect(_contrast(ink, Color.lerp(sky.top, sky.middle, d)!), greaterThan(4), reason: '${h.toStringAsFixed(1)} o’clock, $d down');
           }
         }
 
