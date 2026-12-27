@@ -1,0 +1,34 @@
+name: Something is wrong
+description: The app does something it should not, or not what it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: What did you do, as which role, what did you see, and what did you expect? A picture helps.
+      placeholder: |
+        1. As Guardian, open the outpass that waits for a signature.
+        2. Tap "Sign for me" twice, quickly.
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options: [Android phone, Android tablet, iPhone, iPad, Emulator or simulator]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the app, and of the system
+      placeholder: 1.2.0 on Android 15
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Text size, dark mode or reduced motion, if you have changed them. The output of `flutter doctor -v` if you built it yourself.

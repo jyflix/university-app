@@ -1,0 +1,22 @@
+name: An idea
+description: Something the app could do, or do better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: who
+    attributes:
+      label: Who needs it, and what for?
+      description: For example, "A warden on the night shift wants to see who is still out, without scrolling."
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How could it look?
+      description: Words, a sketch, a picture from another app. Skip this if you do not know yet.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you build it?
+      options:
+        - label: I would like to try

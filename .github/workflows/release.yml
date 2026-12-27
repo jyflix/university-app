@@ -1,0 +1,139 @@
+# Publishes a release for every new version: when the version in pubspec.yaml
+# has no release yet, the app is built, signed and published with the notes from
+# CHANGELOG.md. See docs/releasing.md.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [pubspec.yaml, .github/workflows/release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  version:
+    name: Is there a new version?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.look.outputs.version }}
+      go: ${{ steps.look.outputs.go }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_KEY: ${{ secrets.ANDROID_SIGNING != '' }}
+        run: |
+          version=$(awk '/^version:/ {split($2, v, "+"); print v[1]}' pubspec.yaml)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::Version $version is out already."
+          elif [ "$HAS_KEY" != true ]; then
+            echo "::warning::No release: the secret ANDROID_SIGNING is missing. See docs/releasing.md."
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  android:
+    name: Build for Android
+    needs: version
+    if: needs.version.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Unpack the signing key
+        env:
+          ANDROID_SIGNING: ${{ secrets.ANDROID_SIGNING }}
+        run: echo "$ANDROID_SIGNING" | base64 --decode | tar -xz -C android
+      - run: flutter pub get
+      - name: Build one file for the phones of the last years and one for all
+        run: |
+          mkdir -p dist
+          flutter build apk --release --target-platform android-arm64
+          mv build/app/outputs/flutter-apk/app-release.apk "dist/gulmohar-$VERSION-android.apk"
+          flutter build apk --release
+          mv build/app/outputs/flutter-apk/app-release.apk "dist/gulmohar-$VERSION-android-all-processors.apk"
+      - name: Check who signed them
+        run: |
+          for file in dist/*.apk; do
+            "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$file" | tee signer.txt
+            ! grep -q "CN=Android Debug" signer.txt
+          done
+      - uses: actions/upload-artifact@v5
+        with:
+          name: android
+          path: dist/
+
+  ios:
+    name: Build for iOS
+    needs: version
+    if: needs.version.outputs.go == 'true'
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      # Only Apple's signature opens an iPhone, and that needs an account of your
+      # own. So this proves that the app builds, and the simulator gets a file.
+      - run: flutter build ios --release --no-codesign
+      - run: flutter build ios --debug --simulator
+      - name: Pack the app for the simulator
+        run: |
+          mkdir -p dist
+          ditto -c -k --keepParent build/ios/iphonesimulator/Runner.app "dist/gulmohar-$VERSION-ios-simulator.zip"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ios
+          path: dist/
+
+  publish:
+    name: Publish
+    needs: [version, android, ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Take the notes from the change log
+        run: |
+          awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[|^\[[0-9]/ {on=0} on' CHANGELOG.md > notes.md
+          cat .github/release-footer.md >> notes.md
+          sed -i "s/{version}/$VERSION/g" notes.md
+          cat notes.md
+      - run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - run: gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --title "Gulmohar $VERSION" --notes-file notes.md

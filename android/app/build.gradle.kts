@@ -1,8 +1,23 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// The key a release is signed with. Neither the key nor its passwords belong in the
+// repository: they come from android/key.properties on your own computer, or from
+// environment variables on a build server. The file wins when both are there.
+val keyProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+/** An empty variable counts as none: that is how GitHub passes a secret that is not set. */
+fun releaseKey(property: String, variable: String): String? =
+    keyProperties.getProperty(property)
+        ?: providers.environmentVariable(variable).orNull?.takeIf { it.isNotBlank() }
 
 android {
     namespace = "edu.gulmohar.campus"
@@ -28,11 +43,23 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        releaseKey("storeFile", "ANDROID_KEYSTORE_FILE")?.let { path ->
+            create("release") {
+                storeFile = file(path)
+                storePassword = releaseKey("storePassword", "ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = releaseKey("keyAlias", "ANDROID_KEY_ALIAS")
+                keyPassword = releaseKey("keyPassword", "ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Signed with the debug key, so `flutter run --release` works. Use a
-            // key of your own before publishing to a store.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without a key of your own the debug key signs, so that `flutter run --release`
+            // works for everybody. Such a file is not for publishing: no store takes it, and a
+            // phone does not accept a later version with another key as its update.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 }
