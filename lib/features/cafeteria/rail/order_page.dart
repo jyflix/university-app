@@ -5,8 +5,8 @@ import '../orders.dart';
 import 'order_care.dart';
 import 'order_row.dart';
 
-/// One order: the kitchen with only its ticket in it, the slip, and what has
-/// happened to it so far.
+/// The page of one order: the kitchen with only its ticket in it, what was
+/// ordered, and what has happened to it so far.
 class OrderPage extends StatelessWidget {
   const OrderPage(this.id, {super.key});
   final String id;

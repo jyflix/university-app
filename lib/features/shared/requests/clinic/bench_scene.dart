@@ -11,11 +11,14 @@ import 'waiting_person.dart';
 class BenchScene extends StatefulWidget {
   const BenchScene({super.key, required this.clear, this.mine, this.onSit});
 
-  /// Where the headline ends.
+  /// Where the headline ends, in pixels from the top.
   final double clear;
+
+  /// The visit of whoever looks at the scene, or null when they have none.
   final Visit? mine;
 
-  /// I can sit down now: the booking is for today and I am not on the bench.
+  /// Called when I sit down. Null when I cannot: I am on the bench already, or
+  /// have no booking for today.
   final VoidCallback? onSit;
 
   @override
@@ -182,7 +185,8 @@ class _Room {
   Rect get sign => Rect.fromLTWH(door.left, door.top - 27, door.width, 22);
   Rect get benchBox => Rect.fromLTRB(_left - 4, bench, size.width + 10, floor + 6);
 
-  /// Wall above the heads, or nothing when the headline takes it.
+  /// The window in the wall above the heads, or null when the headline leaves
+  /// no room for it.
   Rect? get window {
     final r = Rect.fromLTRB(size.width * .4, clear + 18, size.width * .86, bench - pitch - 14);
     return r.height < 26 ? null : r;
@@ -247,7 +251,7 @@ class _CorridorBrush {
     _bench();
   }
 
-  /// The neem tree that gave the house its name looks in.
+  /// The window, and outside it the neem tree that gave the house its name.
   void _window(Rect w) {
     c
       ..drawRRect(
@@ -471,7 +475,7 @@ class _FreeSeat extends StatelessWidget {
   );
 }
 
-/// Points towards the bench until you go there.
+/// An arrow towards the bench. It is gone while you drag yourself there.
 class _Nudge extends StatelessWidget {
   const _Nudge();
 

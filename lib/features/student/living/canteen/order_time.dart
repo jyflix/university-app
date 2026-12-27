@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import '../../../../core/core.dart';
 
-/// Guesses about time, the way the person at the counter would make them.
+/// Estimates of how long an order takes, and a short name for it.
 extension OrderTime on CanteenStore {
   int _slowest(Iterable<String> dishes) =>
       dishes.fold(0, (most, id) => math.max(most, dish(id).minutes));
@@ -11,12 +11,13 @@ extension OrderTime on CanteenStore {
   int waitFor(Map<String, int> lines) =>
       math.max(waitMinutes, waitMinutes - 4 + _slowest(lines.keys));
 
-  /// Tokens the kitchen will start before [o].
+  /// How many orders the kitchen will start before [o].
   int aheadOf(Order o) => o.status == OrderStatus.placed
       ? withStatus(OrderStatus.placed).where((x) => x.placedAt.isBefore(o.placedAt)).length
       : 0;
 
-  /// About how many minutes are left. At least one, until it is ready.
+  /// About how many minutes are left until [o] is ready: at least 1 while it
+  /// waits or cooks, and 0 afterwards.
   int minutesLeft(Order o, DateTime now) {
     final cooking = _slowest(o.lines.keys);
     return switch (o.status) {

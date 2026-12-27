@@ -2,8 +2,9 @@ import 'dart:math' as math;
 
 import '../../../../core/core.dart';
 
-/// Throws a dish from the menu onto the tray, in an arc. [to] is asked at every
-/// frame, because the tray moves when something else lands on it.
+/// Lets the picture of a dish fly from the menu onto the tray, in an arc. [to]
+/// is asked on every frame, because the tray moves when something else lands on
+/// it.
 void flyDish(
   BuildContext context,
   String dish, {
@@ -40,7 +41,7 @@ class _Flight extends StatefulWidget {
 }
 
 class _FlightState extends State<_Flight> with SingleTickerProviderStateMixin {
-  // Farther throws take a little longer.
+  // A longer way takes a little more time.
   late final _c = AnimationController(
     vsync: this,
     duration: Duration(

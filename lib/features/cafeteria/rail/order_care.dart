@@ -3,8 +3,8 @@ import '../orders.dart';
 import 'cancel_order.dart';
 import 'order_row.dart';
 
-/// Opens the ticket somebody tapped: everything on it, and the next step as a
-/// button for hands that would rather not pull.
+/// Opens a sheet with everything on an order, and its next step as a button for
+/// those who would rather not pull the ticket.
 Future<void> showOrderSheet(BuildContext context, Order o) => showCampusSheet<void>(
   context,
   title: 'Token ${o.token}',
@@ -37,13 +37,14 @@ class OrderExtras extends StatelessWidget {
   const OrderExtras(this.o, {super.key, this.onLeave});
   final Order o;
 
-  /// Closes the sheet this stands in.
+  /// Closes the sheet that the buttons stand in. Null when they are on a page.
   final VoidCallback? onLeave;
 
   @override
   Widget build(BuildContext context) {
     final who = context.campus.people.find(o.personId);
-    // The sheet is gone by the time the next page opens.
+    // The sheet is gone by the time the next page opens, and its context with
+    // it.
     final page = Navigator.of(context).context;
     return Column(
       children: [

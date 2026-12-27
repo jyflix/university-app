@@ -1,6 +1,7 @@
 import '../../../../core/core.dart';
 
-/// Times and food of the hostel mess, in words.
+/// The opening hours of the hostel mess, in words, and what it serves. Hours are
+/// numbers: 7.5 is half past seven.
 extension MessTime on Meal {
   static double hourOf(DateTime d) => d.hour + d.minute / 60;
 
@@ -16,7 +17,9 @@ extension MessTime on Meal {
       Fmt.time(DateTime(2000, 1, 1, h.floor(), ((h % 1) * 60).round()));
 }
 
-/// The meal on now or next, and the day it is on.
+/// The meal that is being served or comes next, and the day it is on. `now` is
+/// true while it is served. After dinner it is tomorrow's breakfast, and `today`
+/// is false.
 ({Meal meal, DateTime day, bool today, bool now}) nextMeal(DateTime now) {
   final hour = MessTime.hourOf(now);
   final meal = Meal.around(hour);

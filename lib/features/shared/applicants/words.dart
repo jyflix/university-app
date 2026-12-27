@@ -1,10 +1,12 @@
 import '../../../core/core.dart';
 
+/// What the stages of an application are called, in the greenhouse and in the
+/// office.
 extension StageWords on Stage {
   /// How far a plant has grown, 0 to 4.
   double get level => index.toDouble();
 
-  /// Painted on the bench: `Seeds`.
+  /// The plants of this stage, as painted on their bench: `Seeds`.
   String get many => switch (this) {
     Stage.enquiry => 'Seeds',
     Stage.applied => 'Sprouts',
@@ -23,6 +25,7 @@ extension StageWords on Stage {
   };
 }
 
+/// What the app says about an applicant and their file.
 extension ApplicantWords on Applicant {
   String get first => name.split(' ').first;
 
@@ -32,7 +35,7 @@ extension ApplicantWords on Applicant {
       if (!value) key,
   ];
 
-  /// What pulling the plant up means in the office.
+  /// What it is called in the office when the file moves on to the next stage.
   String get moveOn => switch (stage) {
     Stage.enquiry => 'Take the application',
     Stage.applied => 'Verify the papers',
@@ -41,7 +44,7 @@ extension ApplicantWords on Applicant {
     Stage.enrolled => 'Enrolled',
   };
 
-  /// Said when it is done.
+  /// The message once the file has moved on to the stage it is in.
   String get movedOn => switch (stage) {
     Stage.applied => '$first has applied',
     Stage.verified => '$first’s papers are in order',
@@ -58,15 +61,15 @@ extension ApplicantWords on Applicant {
     _ => null,
   };
 
-  /// Why the file cannot move on right now, or null when it can. Something is
-  /// missing, or the interview is still to come.
+  /// Why the file cannot move on right now, or null when it can: something is
+  /// missing, the registrar has the offer, or the interview is still to come.
   String? holds(DateTime now) =>
       need ??
       (atRegistrar
           ? 'Waits for the seal'
           : (talksLater(now) ? 'Interview ${Fmt.dayTimeIn(interviewAt!, now)}' : null));
 
-  /// Nothing is missing, the applicant only has to come.
+  /// Whether the interview has a time and is still to come.
   bool talksLater(DateTime now) => stage == Stage.verified && (interviewAt?.isAfter(now) ?? false);
 
   /// One line on where the file stands.
@@ -99,7 +102,7 @@ extension ApplicantWords on Applicant {
       notes.any((n) => n.text.startsWith('Reminded') && sameDay(n.at, now));
 }
 
-/// The interview took place sooner than planned.
+/// Records that the interview has taken place sooner than planned, and says so.
 void talked(BuildContext context, Applicant a) {
   context.campus.admissions.interviewed(a.id);
   Buzz.tap(context);
@@ -111,8 +114,8 @@ void talked(BuildContext context, Applicant a) {
   );
 }
 
-/// Writes to somebody about what is missing, and keeps a note of it. Nothing
-/// leaves this phone.
+/// Notes in the file that the applicant was reminded of what is missing. No
+/// message is really sent.
 void remind(BuildContext context, Applicant a) {
   final about = a.stage == Stage.verified
       ? 'an interview time'

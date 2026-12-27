@@ -4,13 +4,16 @@ import '../../../../core/core.dart';
 import 'poster_art.dart';
 
 /// An event as a printed poster: one picture, one very large title, and the
-/// small print. Fills the width it is given at three to four.
+/// small print. It fills the width it is given and is a third taller than wide.
 class Poster extends StatelessWidget {
   const Poster(this.event, {super.key, this.shift = 0, this.lift = 1});
   final CampusEvent event;
 
   /// Slides the layers of the picture while the poster is tilted, -1 to 1.
   final double shift;
+
+  /// How far the poster stands off the page, which sets its shadow. 1 is the
+  /// usual height.
   final double lift;
 
   @override
@@ -68,7 +71,8 @@ class Poster extends StatelessWidget {
   }
 }
 
-/// The part of a title after its colon, as a title of its own.
+/// The part of a title after its colon, beginning with a capital, or the whole
+/// title when it has no colon.
 String mainTitle(String title) {
   final main = title.contains(': ') ? title.substring(title.indexOf(': ') + 2) : title;
   return main[0].toUpperCase() + main.substring(1);

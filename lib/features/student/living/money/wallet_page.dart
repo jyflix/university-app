@@ -2,7 +2,8 @@ import '../../../../core/core.dart';
 import 'ask_guardian.dart';
 import 'gullak_view.dart';
 
-/// Canteen money: the gullak, what a week costs, and every coin in and out.
+/// The page of the canteen wallet: the balance as coins in a gullak, the spending
+/// of the last seven days, and every payment in and out.
 class WalletPage extends StatefulWidget {
   const WalletPage({super.key});
 
@@ -102,7 +103,7 @@ class _WalletPageState extends State<WalletPage> {
   }
 }
 
-/// Seven days of spending against the daily limit.
+/// A chart of the spending on each of the last seven days, with the daily limit.
 class _Week extends StatelessWidget {
   const _Week(this.wallet, this.id, this.now);
   final WalletStore wallet;

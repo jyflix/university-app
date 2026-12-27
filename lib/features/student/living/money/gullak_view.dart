@@ -7,8 +7,9 @@ import 'coin_box.dart';
 import 'gullak_art.dart';
 import 'gullak_spot.dart';
 
-/// The gullak with a round window cut into its belly, so the coins show. Drag
-/// it to shake it: the coins slosh, and you feel them knock.
+/// The gullak on the wallet page, with a round window in its belly that shows the
+/// coins. A drag shakes it: the coins tumble, and the phone ticks when they
+/// knock.
 class GullakView extends StatefulWidget {
   const GullakView({super.key, required this.balance});
   final int balance;
@@ -23,11 +24,12 @@ class GullakView extends StatefulWidget {
 class _GullakViewState extends State<GullakView> with SingleTickerProviderStateMixin {
   static const _pot = 200.0;
 
-  /// From the bottom of the picture up to the shelf it stands on.
+  /// How far the shelf with the pot is above the bottom of the picture.
   static const _foot = 24.0;
   static const _most = 40;
 
-  /// What one coin stands for. Chosen once, so adding money adds coins.
+  /// How many rupees one coin stands for. It is chosen once, so more money always
+  /// means more coins.
   late final int _worth = const [
     10,
     20,
@@ -41,7 +43,8 @@ class _GullakViewState extends State<GullakView> with SingleTickerProviderStateM
   late final Ticker _ticker = createTicker(_step);
   final _frame = ValueNotifier(0);
 
-  /// Coins above the pot, each with how long it has been falling.
+  /// The coins above the pot: for how many seconds each has been falling. A
+  /// negative number is the time until it starts.
   final _falling = <double>[];
   Duration _last = Duration.zero;
   double _x = 0, _speed = 0, _push = 0;
@@ -51,7 +54,7 @@ class _GullakViewState extends State<GullakView> with SingleTickerProviderStateM
   double _sinceKnock = 1;
   double _still = 0;
 
-  /// The pot is still on its way here from the desk in the room.
+  /// Whether the pot is still flying here from the desk in the room, or back.
   bool _away = false;
 
   int get _coins => math.min(_most, (widget.balance / _worth).round());
@@ -118,10 +121,10 @@ class _GullakViewState extends State<GullakView> with SingleTickerProviderStateM
     final dt = ((now - _last).inMicroseconds / 1e6).clamp(0.0, 1 / 30);
     _last = now;
     if (dt == 0) return;
-    // The pot follows the finger, or springs home.
+    // The pot follows the finger, or springs back to the middle.
     final before = _speed;
     if (_held) {
-      // It resists more the farther it is pulled.
+      // The farther it is pulled, the less it follows.
       final goal = 84 * math.atan(_drag / 84);
       _speed = (goal - _x) / dt;
       _x = goal;
@@ -223,8 +226,8 @@ class _GullakViewState extends State<GullakView> with SingleTickerProviderStateM
   static Color Function(Color) _tone(bool dark) =>
       dark ? (c) => Color.lerp(c, const Color(0xFF1B1533), .14)! : (c) => c;
 
-  /// The pot, with its window cut so far [open]. Closed, it has the painted
-  /// band it shows in the room.
+  /// Draws the pot with its window [open] so far, 0 to 1. When the window is
+  /// closed, the pot has the painted band that it shows in the room.
   void _draw(Canvas canvas, double size, double open, Color Function(Color) on) {
     const h = _pot;
     canvas

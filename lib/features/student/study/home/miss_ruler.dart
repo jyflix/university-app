@@ -257,7 +257,7 @@ class _WoodPainter extends CustomPainter {
         Paint()..color = lit(tones[n - 1]),
       );
     }
-    // The hole every ruler hangs from.
+    // The hole to hang the ruler up by.
     canvas
       ..drawCircle(const Offset(26, h - 16), 4.5, Paint()..color = lit(const Color(0xFF8A5F2A)))
       ..restore();
@@ -276,7 +276,8 @@ class _GlassPainter extends CustomPainter {
   _GlassPainter(this.held, this.hint, this.step) : super(repaint: hint);
   final bool held;
 
-  /// Until it was moved once, the cursor nudges itself along now and then.
+  /// The ambient clock, until the cursor has been moved once. As long as it is
+  /// set, the cursor nudges itself along now and then to show that it slides.
   final ValueNotifier<double>? hint;
   final double step;
 

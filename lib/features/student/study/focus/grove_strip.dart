@@ -3,7 +3,8 @@ import 'focus_page.dart';
 import 'grove_field.dart';
 import 'grove_page.dart';
 
-/// The latest trees, seen through a low window on the Study tab.
+/// The latest trees of the grove in a low strip on the Study tab, with the one
+/// that is still growing.
 class GroveStrip extends StatelessWidget {
   const GroveStrip({super.key});
 
@@ -15,7 +16,7 @@ class GroveStrip extends StatelessWidget {
     final tone = SkyTone.at(hour, dim: context.hues.dark ? .22 : 0);
     final last = grove.trees.length > 6 ? grove.trees.sublist(grove.trees.length - 6) : grove.trees;
     final time = Ambient.of(context);
-    // Still growing, because the app was closed on the way.
+    // A tree goes on growing while the focus page is closed.
     final young = switch (grove.growing) {
       (final minutes, final from, final code) => (
         left: Duration(minutes: (grove.doneAt!.difference(now).inSeconds / 60).ceil()),

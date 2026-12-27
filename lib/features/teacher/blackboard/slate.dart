@@ -1,8 +1,9 @@
 import '../../../core/core.dart';
 import '../../shared/blackboard/drawing.dart';
 
-/// A blackboard under a finger: what is on it, what the hand holds, and every
-/// step back.
+/// The state of a blackboard while somebody draws on it: what is on it, what the
+/// hand holds, and the last 60 steps to undo. All places are in the units of
+/// the board, [Blackboard.wide] by [Blackboard.high].
 class Slate extends ChangeNotifier {
   Slate(Iterable<BoardMark> marks) : _marks = [...marks];
   List<BoardMark> _marks;
@@ -12,11 +13,12 @@ class Slate extends ChangeNotifier {
   bool get empty => _marks.isEmpty;
   bool get canUndo => _before.isNotEmpty;
 
-  /// The chalk in the hand. With the duster in it, the one to go back to.
+  /// The chalk in the hand, or the one used last while the hand holds the
+  /// [duster].
   ChalkColor chalk = ChalkColor.white;
   bool duster = false;
 
-  /// The line that is being drawn.
+  /// The line that is being drawn, as x and y in turn. Null between lines.
   List<int>? line;
 
   /// Where the finger is, on the board. Null when it is not on it.
@@ -125,7 +127,7 @@ class Slate extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// What the duster covers.
+  /// The size of the patch that the duster wipes at once.
   static const wipes = Size(190, 130);
 
   void _wipe(Offset at) {

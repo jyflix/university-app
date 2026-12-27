@@ -89,7 +89,8 @@ class ChalkRing extends CustomPainter {
     final a = math.max(size.width, 26) * .5 + 9, b = size.height * .5 + 3;
     final path = Path();
     for (var i = 0; i <= 44 * t; i++) {
-      // A little more than round, and wider at the end than at the start.
+      // A little more than one full turn, and wider at the end than at the
+      // start.
       final k = i / 44, w = -2.2 + k * 7.1, r = .94 + .13 * k;
       final p = c + Offset(math.cos(w) * a * r, math.sin(w) * b * r);
       i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
@@ -109,7 +110,8 @@ class ChalkRing extends CustomPainter {
   bool shouldRepaint(ChalkRing old) => old.t != t || old.color != color;
 }
 
-/// Says that nobody but Ira holds a phone here.
+/// Says where the answers to [poll] come from. The app makes them up, except
+/// for those of Ira, the student whose role can be played.
 String whoAnswers(BuildContext context, Poll poll) {
   final ira = poll.section == context.campus.people.persona(Role.student).section;
   if (!poll.open) return 'This phone made up the answers${ira ? ', all\u00A0but\u00A0Ira’s' : ''}.';

@@ -23,7 +23,8 @@ class _JobPageState extends State<JobPage> {
     super.dispose();
   }
 
-  /// Up to the picture first, that is where it happens.
+  /// Tries out the repaired thing. The page scrolls up first, because that
+  /// happens in the picture.
   void _try() {
     if (_scroll.offset > 0) {
       context.calm
@@ -170,7 +171,8 @@ class _JobPageState extends State<JobPage> {
     );
   }
 
-  /// Who has to act now, as long as it is somebody you can be.
+  /// The role that has to act now, and what it has to do. Null when that is
+  /// nobody, or nobody you can be.
   (Role, String)? _next(Job job, {required bool mine}) => switch (job.status) {
     JobStatus.raised => (Role.warden, 'to give it to someone'),
     JobStatus.assigned ||

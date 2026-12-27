@@ -4,18 +4,18 @@ import 'dart:ui' as ui;
 import '../../../core/core.dart';
 
 /// The library's date stamp: a violet handle on a frame with two wheels, one
-/// for the day and one for the month. The wheels turn from [from] to the date
-/// [days] later, so every day in between rolls past.
+/// for the day and one for the month. The wheels start at [from], and [paint]
+/// turns them on by a number of days, so every day in between rolls past.
 class DateStampArt {
   DateStampArt(this.from);
   final DateTime from;
   final _words = <String, TextPainter>{};
 
-  /// Width and height, standing on its rubber.
+  /// Width and height when it stands upright.
   static const size = Size(92, 98);
 
-  /// Paints it standing at the origin. [press] pushes the handle down on its
-  /// spring, 0 to 1.
+  /// Paints it standing at the origin, with the wheels [days] after [from].
+  /// [press] pushes the handle down on its spring, 0 to 1.
   void paint(Canvas canvas, LibraryLight light, {required double days, double press = 0}) {
     canvas
       ..save()
@@ -76,7 +76,7 @@ class DateStampArt {
         RRect.fromRectAndRadius(const Rect.fromLTWH(-37, -5, 74, 5), const Radius.circular(1.6)),
         p..color = Hues.stampInk,
       );
-    // The knurled ends you turn the wheels by.
+    // The ridged knobs at both ends that turn the wheels.
     for (final s in const [-1.0, 1.0]) {
       final r = Rect.fromCenter(center: Offset(s * 42.5, -25), width: 7, height: 24);
       canvas.drawRRect(

@@ -26,15 +26,15 @@ class TokenPaper extends StatefulWidget {
   });
   final Order order;
 
-  /// Little room: the dishes in one line instead of one below the other, so
-  /// that the stub is on the screen.
+  /// Whether there is little room. The dishes then stand in one line instead of
+  /// one below the other, so that the stub is still on the screen.
   final bool short;
 
   /// Where the stub goes, on the screen, and how wide it is there.
   final ({Offset at, double wide}) Function() hand;
   final VoidCallback onPrinted;
 
-  /// It has come off, and is on its way.
+  /// Called when the stub has come off the paper.
   final VoidCallback onLoose;
   final VoidCallback onGiven;
 
@@ -43,14 +43,14 @@ class TokenPaper extends StatefulWidget {
 }
 
 class TokenPaperState extends State<TokenPaper> with TickerProviderStateMixin {
-  /// How far it is pulled before the paper gives.
+  /// How many pixels the stub is pulled before it tears off.
   static const _holds = 54.0;
 
-  /// 1 while a finger pulls, and back to 0 on a spring when it lets go too
-  /// early.
+  /// How much of [_pull] the paper follows: 1 while a finger pulls, and back to
+  /// 0 on a spring when it lets go too early.
   late final _slack = AnimationController.unbounded(vsync: this, value: 1);
 
-  /// The stub catches up with the finger that tore it off.
+  /// Brings the stub up to the finger that tore it off.
   late final _catch = AnimationController(vsync: this, duration: const Duration(milliseconds: 150));
   late final _fly = AnimationController(vsync: this, duration: const Duration(milliseconds: 680));
   late final _rise = AnimationController(vsync: this, duration: const Duration(milliseconds: 360));
@@ -64,7 +64,8 @@ class TokenPaperState extends State<TokenPaper> with TickerProviderStateMixin {
   /// right, -1 on the left.
   double _corner = 1;
 
-  // The way through the air.
+  // The flight to the customer: where it starts, where it ends, how fast it
+  // sets off, and how small the stub is at the end.
   ({Offset at, double turn, double size}) _from = (at: Offset.zero, turn: 0, size: 1);
   Offset _to = Offset.zero, _speed = Offset.zero;
   double _small = 1;
@@ -119,7 +120,8 @@ class TokenPaperState extends State<TokenPaper> with TickerProviderStateMixin {
     widget.onLoose();
   }
 
-  /// Tears the stub off and hands it over. Done when the customer has it.
+  /// Tears the stub off, unless a finger has, and sends it to the customer.
+  /// Completes when they have it.
   Future<void> give() => _given ??= _give();
 
   Future<void> _give() async {
@@ -154,14 +156,15 @@ class TokenPaperState extends State<TokenPaper> with TickerProviderStateMixin {
     widget.onGiven();
   }
 
-  /// What is left goes up to the rail.
+  /// Moves the rest of the paper up and away, towards the rail.
   Future<void> lift() async {
     if (context.calm) return;
     Buzz.tick(context);
     await _rise.forward(from: 0);
   }
 
-  /// Where the middle of the stub is, seen from its place on the paper.
+  /// Where the middle of the stub is, measured from its place on the paper, and
+  /// how far it is turned and scaled.
   ({Offset at, double turn, double size}) _pose() => switch (_by) {
     _By.paper => _torn((_pull * _slack.value).distance / _holds),
     _By.finger => () {
@@ -175,7 +178,7 @@ class TokenPaperState extends State<TokenPaper> with TickerProviderStateMixin {
     _ => _flight(_fly.value),
   };
 
-  /// Still hanging by one corner, [part] of the way off.
+  /// The stub while it still hangs by one corner, [part] of the way off.
   ({Offset at, double turn, double size}) _torn(double part) {
     final r = part.clamp(0.0, 1.0);
     if (r == 0) return (at: Offset.zero, turn: 0, size: 1);
@@ -188,8 +191,8 @@ class TokenPaperState extends State<TokenPaper> with TickerProviderStateMixin {
     );
   }
 
-  /// Leaves with the speed of the finger, swings round and comes down into the
-  /// hand from above.
+  /// The stub in the air, [t] from 0 to 1. It leaves with the speed of the
+  /// finger, swings round and comes down into the hand from above.
   ({Offset at, double turn, double size}) _flight(double t) {
     final time = _fly.duration!.inMilliseconds / 1000, t2 = t * t, t3 = t2 * t;
     final at =
@@ -238,7 +241,8 @@ class TokenPaperState extends State<TokenPaper> with TickerProviderStateMixin {
           );
   }
 
-  /// A short tug to free it from the printer, then up and away.
+  /// The way of the paper to the rail: a short tug to free it from the printer,
+  /// then up and away.
   static Offset _climb(double t) {
     final tug = math.sin(math.min(1, t / .3) * math.pi) * 8,
         up = Curves.easeInCubic.transform(((t - .14) / .86).clamp(0, 1));
@@ -260,7 +264,7 @@ class TokenPaperState extends State<TokenPaper> with TickerProviderStateMixin {
           TapGestureRecognizer.new,
           (r) => r.onTap = _out ? () => unawaited(give()) : null,
         ),
-        // Paper in a hand comes first, the page scrolls everywhere else.
+        // A finger on the stub pulls it before the page can scroll.
         PanGestureRecognizer: GestureRecognizerFactoryWithHandlers<PanGestureRecognizer>(
           PanGestureRecognizer.new,
           (r) => r
@@ -297,7 +301,8 @@ class _Ticket extends StatelessWidget {
   final Order order;
   final bool short;
 
-  /// More lines than this and the stub would hang below the screen.
+  /// The most dishes that get a line of their own. With more, the stub would
+  /// hang below the screen.
   static const _most = 3;
 
   @override

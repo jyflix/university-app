@@ -15,7 +15,8 @@ class Turns {
   static Set<String> of(String section) => _had.putIfAbsent(section, () => {});
 }
 
-/// The lights go down, a spotlight hops from face to face, slows, and stays.
+/// Picks somebody from a section at random. The lights go down, and a spotlight
+/// hops from face to face, slows, and stays on one.
 class PickPage extends StatefulWidget {
   const PickPage(this.section, {super.key, this.seed});
   final String section;

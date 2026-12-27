@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import '../../../../core/core.dart';
 
-/// A ring to turn, one full round an hour. What grows inside it grows with
-/// the time.
+/// A ring that is turned to choose a time in minutes. One full round is an hour.
+/// [child] is shown inside the ring.
 class FocusDial extends StatefulWidget {
   const FocusDial({
     super.key,
@@ -19,6 +19,8 @@ class FocusDial extends StatefulWidget {
   final double size;
   final Widget child;
 
+  /// The shortest and the longest time, and the distance between two notches, in
+  /// minutes.
   static const least = 5, most = 90, step = 5;
 
   @override
@@ -26,7 +28,8 @@ class FocusDial extends StatefulWidget {
 }
 
 class _FocusDialState extends State<FocusDial> {
-  /// Minutes under the finger, between notches. Null when nobody turns it.
+  /// The exact minutes under the finger, which can lie between two notches. Null
+  /// when nobody turns the ring.
   double? _turning;
   double _grip = 0;
 
@@ -103,7 +106,7 @@ class _DialPainter extends CustomPainter {
   final Color color;
   final bool held;
 
-  /// The face is paper at every hour, so its ink never changes.
+  /// The face is light paper in both themes, so its ink never changes.
   static const _ink = Hues.slipInk;
 
   @override

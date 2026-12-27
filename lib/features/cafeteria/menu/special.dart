@@ -3,8 +3,8 @@ import 'chalk.dart';
 
 const _head = 'Today’s special: ';
 
-/// Today's special lives on the campus notice board, so everyone sees it. This
-/// finds it there.
+/// Today's special: the notice about it and the dish, or null when [cookId] has
+/// not pinned one today. It is kept nowhere but on the campus notice board.
 (Notice, Dish)? specialNow(BoardStore board, CanteenStore canteen, String cookId, DateTime now) {
   for (final n in board.notices) {
     if (n.byId != cookId || !sameDay(n.at, now) || !n.title.startsWith(_head)) continue;
@@ -14,7 +14,8 @@ const _head = 'Today’s special: ';
   return null;
 }
 
-/// Takes the old special down and pins the new one for the whole campus.
+/// Makes [d] today's special: takes the notice about the old one down and pins a
+/// new one for everybody except guardians.
 void pinSpecial(BuildContext context, Dish d) {
   final campus = context.campus;
   final me = context.me.id;
@@ -33,7 +34,7 @@ void pinSpecial(BuildContext context, Dish d) {
   say(context, '${d.name} is on the notice board', icon: Icons.push_pin_rounded);
 }
 
-/// Picks a dish to be the special.
+/// Lets the cook pick a dish in a sheet and pins it as today's special.
 Future<void> pickSpecial(BuildContext context) async {
   final canteen = context.campus.canteen;
   final d = await showCampusSheet<Dish>(
@@ -70,7 +71,8 @@ Future<void> pickSpecial(BuildContext context) async {
   if (d != null && context.mounted) pinSpecial(context, d);
 }
 
-/// The framed corner of the slate.
+/// The framed box on the slate with today's special, or with the offer to pick
+/// one when [now] is null.
 class SpecialBox extends StatelessWidget {
   const SpecialBox(this.now, {super.key, required this.onPick});
   final (Notice, Dish)? now;

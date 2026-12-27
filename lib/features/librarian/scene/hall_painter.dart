@@ -6,8 +6,8 @@ import 'desk_plan.dart';
 import 'hall_case.dart';
 import 'peepal.dart';
 
-/// The hall behind the desk: walls of books, the big window, and the people
-/// who read there now. It only changes with the light and the loans.
+/// The hall behind the desk: walls of books, the big window, and the people who
+/// are in the reading room. What moves by itself is in `HallLifePainter`.
 class HallPainter extends CustomPainter {
   HallPainter(this.plan, this.shelf, this.light, this.readers);
   final DeskPlan plan;
@@ -36,7 +36,7 @@ class HallPainter extends CustomPainter {
     _readers(canvas);
   }
 
-  /// Shelves up in the dark, behind the headline.
+  /// The dim upper shelves, behind the headline.
   void _shade(Canvas canvas, Rect r, int seed) {
     final p = Paint()..color = light.wallDeep;
     canvas.drawRect(r, p);
@@ -131,7 +131,7 @@ class HallPainter extends CustomPainter {
           );
       }
     }
-    // Its near end hides the first book.
+    // The end panel of the case, beside the window.
     canvas
       ..drawRect(Rect.fromLTWH(r.right - 8, -4, 8, r.bottom + 4), p..color = light.wood)
       ..drawRect(Rect.fromLTWH(r.right - 8, -4, 2, r.bottom + 4), p..color = light.woodLight);
@@ -142,7 +142,7 @@ class HallPainter extends CustomPainter {
     final b = s.box;
     if (s.loan == null) return paintSpine(canvas, s.book, b, light);
     if (!s.late) {
-      // A mint card stands in for it.
+      // Out, but not late: a mint card stands in for it.
       final card = Rect.fromLTRB(b.left + 1, b.bottom - b.height * .62, b.right - 1.2, b.bottom);
       canvas
         ..drawRect(card, p..color = light.on(Paper.mint.day))
@@ -287,8 +287,9 @@ class HallPainter extends CustomPainter {
 
   /// The real people in the reading room, as far as they fit behind the desk.
   void _readers(Canvas canvas) {
-    // The tag on the longest gap hangs at the near end. It is as large on a
-    // small phone, so there it needs more of the wall.
+    // Leave room for the tag of the latest book at the left end of the case. It
+    // has the same size in pixels everywhere, so on a small phone it takes up
+    // more of the wall.
     final from = plan.caseFrom + math.max(128, 104 / plan.u), to = plan.w - 96;
     final fit = math.min(readers.length, to < from ? 0 : ((to - from) / 50).floor() + 1);
     for (var i = 0; i < fit; i++) {

@@ -11,9 +11,11 @@ class BookCase extends StatelessWidget {
   final List<Book> books;
   final ValueChanged<Book> onOpen;
 
-  /// A new book that is just being put on the shelf.
+  /// The id of a new book that is just being put on the shelf.
   final String? arriving;
 
+  /// How much larger the lettering is for the text size of the phone, 1 to
+  /// 1.15.
   static double scaleOf(BuildContext context) =>
       MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.15);
 
@@ -118,7 +120,7 @@ class _ArrivingState extends State<_Arriving> with SingleTickerProviderStateMixi
   @override
   void initState() {
     super.initState();
-    // The page it was written on has to be gone first.
+    // The page with the card for the new book has to be gone first.
     _wait = Timer(const Duration(milliseconds: 480), () async {
       if (!mounted) return;
       if (context.calm) {

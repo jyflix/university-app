@@ -164,7 +164,7 @@ class KitePainter extends CustomPainter {
     );
     for (final (i, m) in marks.indexed) {
       final (at, along) = flight.bow(i);
-      // They tie themselves on one after another.
+      // The bows appear one after another.
       final tied = Moves.bouncy.transform(((flight.aloft - .35 - i * .11) / .6).clamp(0, 1));
       if (tied <= 0) continue;
       canvas
@@ -199,7 +199,7 @@ class KitePainter extends CustomPainter {
         foot = Offset(0, r);
     final p = Paint();
     Path cut(List<Offset> x) => Path()..addPolygon(x, true);
-    // The little fin a kite sits on.
+    // The little fin at the bottom corner.
     canvas
       ..drawPath(
         cut(const [Offset(0, r * .72), Offset(-r * .27, r * 1.2), Offset(r * .27, r * 1.2)]),

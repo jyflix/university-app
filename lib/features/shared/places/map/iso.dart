@@ -34,7 +34,7 @@ class IsoBrush {
     ..style = PaintingStyle.fill
     ..color = tone.on(c);
 
-  /// A colour that gives its own light.
+  /// A colour that gives its own light, so the time of day does not change it.
   Paint glow(Color c, [double alpha = 1]) => _p
     ..style = PaintingStyle.fill
     ..color = c.withValues(alpha: alpha);

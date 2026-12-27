@@ -10,7 +10,7 @@ import '../../../core/core.dart';
 class NightCat extends StatefulWidget {
   const NightCat({super.key, required this.here, required this.dark});
 
-  /// The room belongs to the cat.
+  /// Whether the cat should be in the room. A change makes it walk in or out.
   final bool here;
 
   /// How dark the room is, 0 to 1.
@@ -38,7 +38,8 @@ class _NightCatState extends State<NightCat> with SingleTickerProviderStateMixin
     } else if (_way.value <= 1) {
       unawaited(_way.animateTo(1, duration: _in));
     }
-    // One that is just leaving goes out first and then turns back.
+    // A cat that is just leaving goes out first. [_arrived] then sends it
+    // back in.
   }
 
   void _arrived(AnimationStatus status) {
@@ -77,7 +78,8 @@ class _CatPainter extends CustomPainter {
   /// The middle table of the picture, and the free floor on either side of it.
   static const _table = 221.0, _near = 288.0, _far = 154.0;
 
-  /// From the neck to the root of the tail, and the tail.
+  /// The length of the back, from the neck to the root of the tail, and the
+  /// length of the tail.
   static const _back = 25.0, _tail = 25.0;
 
   static double _part(double v, double from, double to) =>
@@ -161,7 +163,8 @@ class _CatPainter extends CustomPainter {
       return Offset(-math.sin(a) * (r + off), r - math.cos(a) * (r + off) + sway);
     }
 
-    // It lies around the middle of the ring, and walks over its own middle.
+    // The point of the cat that is placed on its spot: the middle of the ring
+    // when it lies, the middle of its back when it walks.
     final rest = Offset.lerp(on(long / 2), Offset(1, r - 3), curl)!;
     canvas
       ..scale(1.12 + .16 * lift)
@@ -202,7 +205,7 @@ class _CatPainter extends CustomPainter {
       )
       ..drawCircle(head, 6.4, fill..color = brush.color)
       ..restore();
-    // Paws, two by two across.
+    // The paws, in two pairs. They are tucked away once it curls up.
     if (curl < .6) {
       for (final (i, s) in const [3.0, 3.0, 21.0, 21.0].indexed) {
         final side = i.isEven ? 1.0 : -1.0;
@@ -219,7 +222,7 @@ class _CatPainter extends CustomPainter {
         ..strokeWidth = 12.4 + breath
         ..color = coat,
     );
-    // No hole is left in the ring.
+    // Fill the hole in the middle of the ring.
     if (curl > .7) canvas.drawCircle(Offset(0, r), r, fill..color = coat);
     // Stripes run across the back.
     brush

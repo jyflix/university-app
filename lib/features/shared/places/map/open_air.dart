@@ -157,7 +157,7 @@ void paintGround(IsoBrush b, Rect r, bool floodlit) {
   }
 }
 
-/// Where a parked bus stands, by route.
+/// Where the bus of a route stands on the plan while it is parked.
 Offset _bayOf(int route) => Offset(planSize * (.725 + route * .085), planSize * .862);
 
 /// The bay with its roof and the buses that are in.

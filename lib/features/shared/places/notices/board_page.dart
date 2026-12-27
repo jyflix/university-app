@@ -16,7 +16,7 @@ class _BoardPageState extends State<BoardPage> {
   /// Null shows every kind.
   NoticeKind? _kind;
 
-  /// The notice pinned a moment ago. It lands with a thud.
+  /// The id of the notice pinned a moment ago. It drops onto the board.
   String? _fresh;
 
   Future<void> _pin() async {

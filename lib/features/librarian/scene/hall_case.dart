@@ -11,10 +11,10 @@ class Slot {
   /// Where it stands, in the units of [DeskPlan].
   final Rect box;
 
-  /// Whoever has the copy that belongs here. Null while it stands on the shelf.
+  /// The loan of the copy that belongs here. Null while it stands on the shelf.
   final Loan? loan;
 
-  /// Days it should have been back.
+  /// How many days the copy is late. 0 while it is not.
   final int days;
 
   bool get late => days > 0;
@@ -57,7 +57,8 @@ class HallCase {
 
   final List<Slot> slots = [];
 
-  /// The gap nearest to a finger at [at], in units.
+  /// The gap or card nearest to a finger at [at], in units. Null when none is
+  /// close.
   Slot? gapAt(Offset at) {
     Slot? best;
     var near = 26.0;
@@ -69,10 +70,10 @@ class HallCase {
     return best;
   }
 
-  /// The place a copy of [bookId] goes back to.
+  /// The place where a returned copy of [bookId] slides in.
   Slot? home(String bookId) => slots.where((s) => s.book.id == bookId).firstOrNull;
 
-  /// Changes when the picture does.
+  /// A text that changes whenever the picture has to be painted again.
   late final String key = [for (final s in slots) '${s.book.id}${s.loan?.id ?? ''}${s.days}']
       .join();
 }

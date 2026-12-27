@@ -2,7 +2,8 @@ import 'dart:math' as math;
 
 import '../../../../core/core.dart';
 
-/// The drawn objects that can stand on the shelf.
+/// The kinds of lost things that have a drawing. What somebody writes down is
+/// matched to one of them by its words.
 enum Thing {
   bottle('Water bottle', ['bottle', 'flask']),
   calculator('Calculator', ['calculator']),
@@ -34,10 +35,11 @@ enum Thing {
 class ThingPicture extends StatelessWidget {
   const ThingPicture(this.what, {super.key, required this.tone, this.size = 104});
 
-  /// Its name, as somebody wrote it down.
+  /// Its name, as somebody wrote it down. It decides on the drawing, and on the
+  /// colour when it mentions one.
   final String what;
 
-  /// The colour it was filed with, for a name without one.
+  /// The number of the colour to use when the name does not mention one.
   final int tone;
   final double size;
 

@@ -1,8 +1,8 @@
 import '../../../../core/core.dart';
 import 'room_look.dart';
 
-/// The still parts of the room: walls, floor and furniture. The window is left
-/// open for the sky behind it.
+/// Draws the parts of the room that do not move: walls, floor and furniture. The
+/// window is left open, because the view is drawn behind it.
 class RoomPainter extends CustomPainter {
   RoomPainter(this.look, this.light, this.plan);
   final RoomLook look;
@@ -34,7 +34,7 @@ class RoomPainter extends CustomPainter {
       ..addRect(open);
     canvas.drawPath(wall, Paint()..color = light.wall);
 
-    // The oil-painted lower wall every hostel has.
+    // The lower part of the wall, in the darker oil paint common in hostels.
     final y = p.floor - 88 * p.u;
     final dado = light.on(const Color(0xFFF0AE76), .12);
     canvas
@@ -63,8 +63,8 @@ class RoomPainter extends CustomPainter {
     }
   }
 
-  /// The window, laid across the wall and the floor by the sun. It moves from
-  /// one side of the room to the other as the day goes.
+  /// The patch of sunlight that falls through the window. It moves from one side
+  /// of the room to the other in the course of the day.
   void _sunbeam(Canvas canvas, RoomPlan p) {
     final day = ((look.hour - sunrise) / (sunset - sunrise)).clamp(0.0, 1.0);
     final lean = (.5 - day) * 150 * p.u;
@@ -184,7 +184,7 @@ class RoomPainter extends CustomPainter {
     _rug(canvas, p);
   }
 
-  /// A striped dhurrie, cut off by the front of the picture.
+  /// A dhurrie, a striped cotton rug. The lower edge of the picture cuts it off.
   void _rug(Canvas canvas, RoomPlan p) {
     final y = p.floor + 14, h = p.size.height;
     final l = p.w * .41, r = p.w * .76;
@@ -209,7 +209,8 @@ class RoomPainter extends CustomPainter {
     }
   }
 
-  /// A print of a gulmohar, where the bill hangs when there is one.
+  /// A picture of a gulmohar tree. It hangs where the bills hang when there are
+  /// some.
   void _print(Canvas canvas, RoomPlan p) {
     final u = p.u;
     canvas
@@ -362,7 +363,7 @@ class RoomPainter extends CustomPainter {
       ..drawRect(Rect.fromLTRB(d.left, d.bottom - 1.8 * u, d.right, d.bottom), wood);
   }
 
-  /// Ira's bag, dropped under the desk.
+  /// The student's bag under the desk.
   void _bag(Canvas canvas, RoomPlan p) {
     final u = p.u;
     final c = Offset(p.desk.left + 47 * u, p.floor + 5);
@@ -428,7 +429,8 @@ class RoomPainter extends CustomPainter {
       final bw = (9 + thick * 8) * u, bh = (26 + height * 18) * u;
       if (x + bw > limit) break;
       final spine = Rect.fromLTWH(x, s.top - bh, bw, bh);
-      // Neighbours of one colour still read as two books.
+      // A little lighter than the first, so that two books of the same colour
+      // side by side can be told apart.
       final color = x > s.left + 6 * u
           ? Color.lerp(Hues.toneSolid(tone), const Color(0xFFFFFFFF), .2)!
           : Hues.toneSolid(tone);

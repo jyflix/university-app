@@ -9,8 +9,8 @@ import 'desk_plan.dart';
 import 'hall_case.dart';
 import 'hall_painter.dart';
 
-/// The pictures of one book on the desk, kept so that its cover is measured
-/// once and not on every frame.
+/// The book on the desk. Its cover is painted into a picture once and not on
+/// every frame. Call [dispose] when the book is gone.
 class DeskBook {
   DeskBook(this.book) {
     final r = ui.PictureRecorder();
@@ -20,7 +20,8 @@ class DeskBook {
   final Book book;
   late final ui.Picture _cover;
 
-  /// Laid out large and drawn small, so the title stays sharp.
+  /// The size the cover is painted at. It is drawn smaller, [wide] units
+  /// across, so the title stays sharp.
   static const cover = Size(168, 240);
   static const wide = 62.0;
   static const _k = wide / 168;
@@ -95,7 +96,7 @@ class PropsPainter extends CustomPainter {
   final HallCase shelf;
   final ValueNotifier<double> time;
 
-  /// Points the way to somebody who has not done this before.
+  /// Whether to show what can be moved, for somebody who has not done it yet.
   final bool hint;
 
   @override
@@ -121,7 +122,8 @@ class PropsPainter extends CustomPainter {
     return t < 1.1 ? math.sin(t / 1.1 * math.pi * 2).abs() * (1 - t / 1.4) : 0;
   }
 
-  /// Paper right under the desk lamp stays bright at night.
+  /// The colour of paper right under the desk lamp, which stays bright at
+  /// night.
   Color _lit(Color c) => Color.lerp(c, light.on(c), .45)!;
 
   void _slip(Canvas canvas) {
@@ -239,7 +241,7 @@ class PropsPainter extends CustomPainter {
     }
   }
 
-  /// The book goes back into its own gap.
+  /// The returned book sliding into its own gap, with [t] from 0 to 1.
   void _shelve(Canvas canvas, Book back, double t) {
     final box = shelf.home(back.id)?.box;
     if (box == null || t >= 1) return;

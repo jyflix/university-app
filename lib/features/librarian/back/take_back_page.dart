@@ -6,11 +6,12 @@ import '../library_words.dart';
 import '../scene/desk_job.dart';
 import '../scene/issue_desk.dart';
 
-/// Takes any book back. A late one is settled first, in plain arithmetic.
+/// Takes any book back. For a late one, the page shows how the fine adds up and
+/// asks whether it is paid.
 class TakeBackPage extends StatefulWidget {
   const TakeBackPage({super.key, this.loan});
 
-  /// The loan that ends, when it is known already.
+  /// The loan to end. Null when the librarian still has to find it.
   final Loan? loan;
 
   @override

@@ -61,7 +61,8 @@ class _DayPageState extends State<DayPage> {
   }
 }
 
-/// The stack under the finger, in words.
+/// The picked stack of plates in words: how many portions of the dish were
+/// sold, what they came to and what is left.
 class _Sold extends StatelessWidget {
   const _Sold(this.of, {required this.first});
   final (Dish, int) of;
@@ -88,7 +89,7 @@ class _Sold extends StatelessWidget {
   }
 }
 
-/// Today's mark, in petals.
+/// The average of today's ratings, one to five petals, and the lowest of them.
 class _Thoughts extends StatelessWidget {
   const _Thoughts();
 

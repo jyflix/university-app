@@ -11,10 +11,10 @@ abstract final class Envelope {
       inside = Color(0xFF7E241B);
   static const wax = Color(0xFFB4170F);
 
-  /// Width over height.
+  /// Width divided by height.
   static const ratio = 1.62;
 
-  /// How far down the closed flap reaches.
+  /// How far down the closed flap reaches, as a share of the height.
   static const reach = .6;
 
   static const _relief = BlossomSpec(
@@ -34,6 +34,7 @@ abstract final class Envelope {
 
   static Color _lit(Color c, bool dark) => dark ? Color.lerp(c, const Color(0xFF1A1230), .16)! : c;
 
+  /// The back wall with its shadow. It is painted first, below the letter.
   static void back(Canvas canvas, Size size, {required bool dark}) {
     final r = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(7));
     canvas
@@ -46,7 +47,8 @@ abstract final class Envelope {
       ..drawRRect(r, Paint()..color = _lit(inside, dark));
   }
 
-  /// The three folds of the front. Everything above the notch shows the letter.
+  /// The front, made of three folds. It is painted over the letter, which shows
+  /// above the notch in the middle.
   static void pocket(Canvas canvas, Size size, {required bool dark}) {
     final w = size.width, h = size.height;
     canvas
@@ -79,8 +81,9 @@ abstract final class Envelope {
       ..restore();
   }
 
-  /// The flap turned [open] of the way over its hinge, with the light on it
-  /// changing as it goes. Past half way its lining shows.
+  /// The flap, turned over its hinge: [open] is 0 when it is closed and 1 when it
+  /// points straight up. The light on it changes on the way, and past half way
+  /// its lining shows.
   static void flap(Canvas canvas, Size size, double open, {required bool dark}) {
     final w = size.width, h = size.height;
     final a = open * math.pi;
@@ -134,8 +137,8 @@ abstract final class Envelope {
     canvas.restore();
   }
 
-  /// Wax with the university flower pressed into it. [broken] cracks it in two
-  /// and lets the halves fall.
+  /// The wax seal with the university flower pressed into it. As [broken] goes
+  /// from 0 to 1, it cracks in two and the halves fall.
   static void seal(Canvas canvas, Offset at, double r, {double broken = 0}) {
     final blob = Path();
     for (var i = 0; i <= 48; i++) {
@@ -200,6 +203,7 @@ abstract final class Envelope {
     half(1);
   }
 
+  /// The middle of the seal on an envelope of [size]: near the tip of the flap.
   static Offset sealAt(Size size) => Offset(size.width / 2, size.height * reach * .93);
 }
 

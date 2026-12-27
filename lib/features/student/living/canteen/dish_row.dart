@@ -12,13 +12,13 @@ class DishRow extends StatefulWidget {
   });
   final Dish dish;
 
-  /// How many are on the tray.
+  /// How many of this dish are on the tray.
   final int onTray;
 
-  /// Things in it the person is allergic to.
+  /// What is in the dish that the student is allergic to.
   final List<String> warns;
 
-  /// Gets the place of the picture on the screen.
+  /// Called on a tap, with the place of the picture on the screen.
   final ValueChanged<Rect> onAdd;
   final bool rule;
 
@@ -127,7 +127,7 @@ class _DishRowState extends State<DishRow> {
   }
 }
 
-/// A plus that becomes the number on the tray.
+/// A plus sign, or the number on the tray once there is one.
 class _Plus extends StatelessWidget {
   const _Plus({required this.count, required this.off});
   final int count;

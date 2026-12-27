@@ -60,7 +60,8 @@ class CounterToken extends StatelessWidget {
           children: [
             Text('${order.token}', style: T.figureLarge.size(34)),
             const SizedBox(width: 14),
-            // A cancelled one is no good at the counter, and the stamp goes here.
+            // A cancelled token is of no use at the counter. This part fades to
+            // make room for the stamp.
             Expanded(
               child: AnimatedOpacity(
                 opacity: order.status == OrderStatus.cancelled ? .14 : 1,

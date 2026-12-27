@@ -14,6 +14,7 @@ const mayPin = {
   Role.transport,
 };
 
+/// The icon of each kind of notice.
 extension NoticeKindLook on NoticeKind {
   IconData get icon => switch (this) {
     NoticeKind.general => Icons.campaign_rounded,
@@ -25,14 +26,14 @@ extension NoticeKindLook on NoticeKind {
   };
 }
 
-/// A sheet of paper held up by one small blossom, the flower of whoever pinned
-/// it. A little askew, always by the same amount.
+/// A notice as a sheet of paper, held up by one small blossom: the flower of
+/// whoever pinned it. It hangs a little askew, always by the same amount.
 class NoticeSheet extends StatelessWidget {
   const NoticeSheet(this.notice, {super.key, required this.unread, this.lines = 2, this.lift = .7});
   final Notice notice;
   final bool unread;
 
-  /// How much of the text to show.
+  /// How many lines of the text to show. With 0 there is only the title.
   final int lines;
   final double lift;
 
@@ -156,7 +157,7 @@ class _New extends StatelessWidget {
   );
 }
 
-/// The top of the board, on the Campus tab.
+/// The first notices of the board, for the Campus tab.
 class NoticeStrip extends StatelessWidget {
   const NoticeStrip({super.key});
 

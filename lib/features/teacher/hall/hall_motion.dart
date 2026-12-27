@@ -11,7 +11,8 @@ class Seat {
   /// Somebody sits there.
   final bool here;
 
-  /// In colour. False while the register does not know about them.
+  /// Painted in colour. False, and so in pencil grey, while the register has no
+  /// mark for them.
   final bool lit;
 
   /// Up from the bench, because it is their turn.
@@ -82,12 +83,12 @@ class Sitter {
   /// Up from the bench as the finger passes: 0 seated, 1 at the top.
   double get hop => since < _air ? math.sin(since / _air * math.pi) : 0;
 
-  /// The soft landing after it.
+  /// The soft landing after the [hop]: from 0 to 1 and back.
   double get land =>
       since >= _air && since < _air + .2 ? math.sin((since - _air) / .2 * math.pi) : 0;
   static const _air = .32;
 
-  /// Sets out for what the seat was told.
+  /// Starts the movement towards what the seat was told last.
   void _hear() {
     final s = _told!;
     _wait = 0;

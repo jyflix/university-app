@@ -15,7 +15,8 @@ class ClinicPage extends StatefulWidget {
 }
 
 class _ClinicPageState extends State<ClinicPage> {
-  /// The visit on show. Kept, so the note arrives here when the visit ends.
+  /// The visit on show. It stays when the visit ends, so that the doctor's note
+  /// can be read here.
   late String? _id = widget.id;
 
   @override

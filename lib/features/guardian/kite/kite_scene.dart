@@ -11,15 +11,16 @@ import 'ward_day.dart';
 class KiteString {
   _KiteSceneState? _scene;
 
-  /// Runs the paper message up to the kite, or answers with the far lamp at
-  /// night. [onDelivered] is called when it gets there.
+  /// Runs a paper message up to the kite and calls [onDelivered] when it gets
+  /// there. At night, or without motion, [onDelivered] is called at once; at
+  /// night the lamp in the student's window blinks as well.
   void send(VoidCallback onDelivered) =>
       _scene == null ? onDelivered() : _scene!._send(onDelivered);
 }
 
-/// Sunil's roof at the present hour. The kite is the student: where it flies
-/// says where they are, the bows on its tail are the day, and pulling it down
-/// sends them a thought.
+/// The guardian on the roof of their house, flying a kite, at the present hour.
+/// The kite stands for the student: where it flies says where they are, the
+/// bows on its tail are their day, and pulling it down sends them a greeting.
 class KiteScene extends StatefulWidget {
   const KiteScene({
     super.key,
@@ -42,7 +43,8 @@ class KiteScene extends StatefulWidget {
   /// The words over the picture. The kite stays below them.
   final SceneTitle headline;
 
-  /// The kite was pulled far enough and let go.
+  /// Called when the kite was pulled far enough and let go, or when the
+  /// student's window was tapped at night.
   final VoidCallback onTug;
 
   /// Shows that the kite can be pulled.
@@ -64,7 +66,7 @@ class _KiteSceneState extends State<KiteScene> with SingleTickerProviderStateMix
   bool _taut = false;
   bool _pulled = false;
 
-  /// How far down counts as a tug.
+  /// How many pixels the kite has to be pulled down for a greeting to be sent.
   static const _enough = 46.0;
 
   @override
@@ -149,7 +151,8 @@ class _KiteSceneState extends State<KiteScene> with SingleTickerProviderStateMix
     if (tugged) widget.onTug();
   }
 
-  /// Ties a small paper tag to a bow, for a while.
+  /// Shows a small paper tag beside bow [i] for a while, or takes it away when
+  /// [i] is null.
   void _read(int? i) {
     _hush?.cancel();
     if (i == null) {
@@ -294,7 +297,7 @@ class _KiteSceneState extends State<KiteScene> with SingleTickerProviderStateMix
   }
 }
 
-/// What one bow says.
+/// The paper tag that says what one bow stands for.
 class _Tag extends StatelessWidget {
   const _Tag(
     this.mark, {
@@ -307,7 +310,8 @@ class _Tag extends StatelessWidget {
   final Offset at;
   final Size size;
 
-  /// Left of the bow where there is room, so the rest of the tail stays free.
+  /// Whether the tag stands to the left of the bow. It does where there is room,
+  /// so that it does not cover the rest of the tail.
   final bool beside;
   final VoidCallback onClose;
 

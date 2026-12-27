@@ -54,7 +54,7 @@ class CounterPainter extends CustomPainter {
         grain,
       );
     }
-    // Daylight falls through the window and lies on the wood.
+    // The patch of daylight that falls through the window onto the wood.
     final day = 1 - light.lamps;
     if (day > .1) {
       canvas.drawPath(
@@ -247,7 +247,7 @@ class CounterPainter extends CustomPainter {
       ..drawCircle(at + const Offset(0, -11.5), 3, p..color = light.on(const Color(0xFF3A3346)));
   }
 
-  /// The open tin with its violet pad.
+  /// The open tin with the violet ink pad, where the stamp stands.
   void _pad(Canvas canvas) {
     final p = Paint();
     final at = plan.pad + const Offset(0, 1);

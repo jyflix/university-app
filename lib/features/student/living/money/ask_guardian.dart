@@ -1,11 +1,13 @@
 import '../../../../core/core.dart';
 
-/// The person who fills this student's wallet and pays the bills.
+/// The guardian of the student who is signed in. They fill the wallet and pay the
+/// bills.
 Person guardianOf(BuildContext context) =>
     context.campus.people.find(context.me.guardianId) ??
     context.campus.people.persona(Role.guardian);
 
-/// Writes to the guardian with the slip it is [about], and says so.
+/// Sends the guardian a message with a link to what it is [about], and shows a
+/// short notice that it was sent.
 void _write(BuildContext context, String text, {required AppLink about}) {
   final chat = context.campus.chat;
   final me = context.me, to = guardianOf(context);
@@ -13,7 +15,8 @@ void _write(BuildContext context, String text, {required AppLink about}) {
   say(context, 'Sent to ${to.name}', icon: Icons.chat_bubble_rounded);
 }
 
-/// Picks an amount and asks the guardian for it. True when it was sent.
+/// Lets the student pick an amount, starting at [amount] rupees, and asks the
+/// guardian for it. Returns whether the message was sent.
 Future<bool> askForMoney(BuildContext context, {int amount = 500}) async {
   final to = guardianOf(context);
   final picked = await showCampusSheet<int>(
@@ -45,7 +48,8 @@ void askForLimit(BuildContext context) => _write(
   about: WalletStore.limit,
 );
 
-/// Adds money without asking anybody. Nothing real is charged.
+/// Lets the student add money to the wallet themselves. It is a trial payment,
+/// and no real money moves.
 Future<void> addByUpi(BuildContext context) async {
   final me = context.me;
   final wallet = context.campus.wallet;
@@ -58,6 +62,8 @@ Future<void> addByUpi(BuildContext context) async {
   if (picked != null) wallet.topUp(me.id, picked, byId: me.id);
 }
 
+/// The content of both sheets: an amount to choose, and a button that closes the
+/// sheet with it. With [slide] the button has to be slid.
 class _Amounts extends StatefulWidget {
   const _Amounts({required this.amount, required this.verb, this.slide = false});
   final int amount;

@@ -1,6 +1,7 @@
 import '../../../core/core.dart';
 
-/// The spine of a book as a widget, measured once.
+/// The spine of a book as a widget. Its lettering is laid out once and not on
+/// every frame.
 class SpineView extends StatefulWidget {
   const SpineView(this.book, this.size, {super.key, required this.light});
   final Book book;

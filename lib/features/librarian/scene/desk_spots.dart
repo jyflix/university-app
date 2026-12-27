@@ -5,8 +5,8 @@ import 'desk_job.dart';
 import 'desk_plan.dart';
 import 'hall_case.dart';
 
-/// The things on the desk and the gaps on the shelf, for people who hear the
-/// screen. Fingers go through to the picture.
+/// Makes the things on the desk and the gaps on the shelf known to screen
+/// readers. It shows nothing, and touches go through to the picture.
 class DeskSpots extends StatelessWidget {
   const DeskSpots(
     this.plan,

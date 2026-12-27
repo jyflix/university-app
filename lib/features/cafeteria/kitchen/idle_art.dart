@@ -10,8 +10,8 @@ import 'ticket_art.dart';
 const _drinks = {'chai', 'coffee', 'lassi', 'soda'};
 bool isDrink(String dishId) => _drinks.contains(dishId);
 
-/// The cook's checked towel over the rail. It hangs there while there is
-/// nothing to cook. [down] unrolls it.
+/// The cook's checked towel, which hangs over the rail while there is nothing to
+/// cook. [down] is how far it is unrolled, 0 to 1.
 void paintTowel(Canvas canvas, Offset at, double long, double down, double t, KitchenLight light) {
   if (down < .02) return;
   const w = 62.0;
@@ -184,9 +184,9 @@ void paintEmptyGlass(Canvas canvas, Offset foot, double h, String dishId, Kitche
   canvas.drawLine(foot + Offset(-w * .27, -h * .8), foot + Offset(-w * .22, -h * .3), shine);
 }
 
-/// What they thought of it: a flower in a soda bottle with one petal for every
-/// mark. [open] unfolds it, [fallen] drops the petals it did not earn onto the
-/// counter. Without a [mark] it stays a bud.
+/// The customer's rating as a flower in a soda bottle: it keeps one petal for
+/// every point of [mark]. [open] unfolds it and [fallen] drops the other petals
+/// onto the counter, both 0 to 1. Without a [mark] it stays a bud.
 void paintThanks(
   Canvas canvas,
   Offset foot,
@@ -368,7 +368,8 @@ const _crumpled = [
   Offset(-.98, .32),
 ];
 
-/// Where the ball folds away from the light, and how dark it is there.
+/// The shaded folds of the paper ball: how dark each one is, and its corners
+/// for a ball with the radius 1.
 const _folds = [
   (.3, [Offset(.32, -.86), Offset(.7, -.74), Offset(.84, -.3), Offset(.44, -.34)]),
   (.55, [Offset(.84, -.3), Offset(1, .08), Offset(.8, .5), Offset(.56, .1)]),

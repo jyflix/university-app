@@ -8,7 +8,8 @@ import 'results/result_page.dart';
 import 'work/assignment_page.dart';
 import 'work/work_list.dart';
 
-/// Attendance, work, exams and results.
+/// The student's second tab, with attendance, work, exams and results. Its
+/// content is [StudyHome].
 class StudyTab extends StatelessWidget {
   const StudyTab({super.key});
 
@@ -16,7 +17,8 @@ class StudyTab extends StatelessWidget {
   Widget build(BuildContext context) => const StudyHome();
 }
 
-/// Pages of the study area.
+/// The student's page for a [link] to a class, a piece of work, a result or a
+/// poll. Null for every other kind of link.
 Widget? studyPage(BuildContext context, AppLink link) => switch (link) {
   AppLink(kind: LinkKind.register, :final id?) => ClassPage(id),
   AppLink(kind: LinkKind.register) => const StudentWeek(),

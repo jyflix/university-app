@@ -20,7 +20,7 @@ class WaitingPerson extends StatefulWidget {
   final Offset at;
   final double width;
 
-  /// Went through the door.
+  /// Whether they have gone through the door, in to the doctor.
   final bool gone;
   final bool me;
 

@@ -1,11 +1,12 @@
 import '../../../core/core.dart';
 
-/// The sign in the window of the canteen, seen from the kitchen. Turned round,
-/// it keeps the phones waiting while the rail is worked off.
+/// The open and closed sign of the canteen. Turned round, it stops orders from
+/// phones for ten minutes, so that the kitchen can catch up.
 class PauseSign extends StatelessWidget {
   const PauseSign({super.key, this.small = false});
 
-  /// One line among others on the page.
+  /// Whether it is a small sign with its text beside it, for a page with other
+  /// things on it.
   final bool small;
 
   static const _minutes = 10;

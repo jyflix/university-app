@@ -4,7 +4,8 @@ import '../mess/mess_page.dart';
 import '../mess/mess_time.dart';
 import '../mess/mess_tray.dart';
 
-/// The order that is moving, or a counter full of things to order.
+/// The canteen on the "Living" tab: the token of the open order, or else some
+/// dishes to choose from.
 class CanteenPart extends StatelessWidget {
   const CanteenPart({super.key});
 
@@ -100,7 +101,7 @@ class CanteenPart extends StatelessWidget {
   }
 }
 
-/// The next meal in the hostel mess, on its tray.
+/// The mess on the "Living" tab: the meal that is on or comes next, on its tray.
 class MessPart extends StatelessWidget {
   const MessPart({super.key});
 

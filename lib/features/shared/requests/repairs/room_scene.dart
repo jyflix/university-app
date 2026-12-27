@@ -7,14 +7,14 @@ import '../../../../core/core.dart';
 class RepairRoom extends StatelessWidget {
   const RepairRoom({super.key, required this.clear, required this.jobs, required this.onThing});
 
-  /// Where the headline ends.
+  /// Where the headline ends, in pixels from the top.
   final double clear;
 
   /// The job to show on each thing. A thing without one works.
   final Map<JobKind, Job> jobs;
   final void Function(BuildContext thing, JobKind kind) onThing;
 
-  /// Order from back to front.
+  /// The six things in the order they are painted, from back to front.
   static const _kinds = [
     JobKind.other,
     JobKind.water,
@@ -100,7 +100,8 @@ class RepairRoom extends StatelessWidget {
     );
   }
 
-  /// The router hangs above the broom, so neither may reach into the other.
+  /// The part of [r] that can be touched. The router hangs above the broom, so
+  /// both get less, or one would cover the other.
   Rect _reach(Rect r, JobKind kind) => switch (kind) {
     JobKind.network => Rect.fromLTRB(r.left, r.top, r.right, r.top + r.height * .5),
     JobKind.cleaning => Rect.fromLTRB(r.left, r.top + r.height * .32, r.right, r.bottom),

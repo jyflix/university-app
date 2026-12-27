@@ -16,13 +16,14 @@ class GateScene extends StatelessWidget {
     this.planeKey,
   });
 
-  /// Where the headline ends.
+  /// Where the headline ends, in pixels from the top.
   final double clear;
 
   /// In the order they are expected.
   final List<Visitor> guests;
 
-  /// Shows a paper plane made of the pass. Called when it has landed.
+  /// Called when the paper plane made of the pass has landed. Null when there is
+  /// no pass to send, and so no plane.
   final VoidCallback? onSend;
   final GlobalKey<PaperPlaneState>? planeKey;
 
@@ -135,7 +136,8 @@ class _Gate {
   double inside(int i, int of) =>
       of == 1 ? (left + right) / 2 : left + (right - left) * (i == 0 ? .32 : .7);
 
-  /// Two hours away is at the far end. Two guests do not stand in one spot.
+  /// Where [v] stands on the road, from the left. Two hours or more before their
+  /// time they are at the far end. Two guests never stand on the same spot.
   double road(List<Visitor> coming, Visitor v, DateTime now) {
     double free(Visitor v) =>
         size.width * (.66 + .2 * (v.expectedAt.difference(now).inMinutes / 120).clamp(0, 1));
@@ -210,7 +212,8 @@ class _GateBrush {
     if (tone.night > .2) paintLamp(c, Offset(size.width * .72, floor), tall * .95, tone);
   }
 
-  /// Roots that came down from the branches and became trunks.
+  /// The banyan tree, with roots that came down from the branches and became
+  /// trunks.
   void _banyan(Offset base, double h) {
     final leaf = Paint()..color = tone.on(const Color(0xFF2F7549));
     final lit = Paint()..color = tone.on(const Color(0xFF4C9A5C));
@@ -384,14 +387,14 @@ class _Walker extends StatelessWidget {
   final double floor;
   final double height;
 
-  /// When they are due. Null once they are inside.
+  /// When they are due, or that they are going home. Null while they are inside.
   final String? tag;
 
-  /// Has the pass in hand.
+  /// Whether they have the pass in hand.
   final bool holds;
   final bool raised;
 
-  /// Turned from the gate.
+  /// Whether they have turned their back to the gate, on the way home.
   final bool away;
 
   static const _width = 88.0;

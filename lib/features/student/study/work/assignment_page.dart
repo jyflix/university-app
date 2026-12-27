@@ -32,7 +32,8 @@ class _AssignmentPageState extends State<AssignmentPage> {
     super.dispose();
   }
 
-  /// Nothing while it is scrolled away.
+  /// The box of the widget with [key], measured from the corner of the page. Null
+  /// when the widget is not built, because it is scrolled out of view.
   Rect? _boxOf(GlobalKey key) => switch (key.currentContext?.findRenderObject()) {
     final RenderBox box =>
       box.localToGlobal(Offset.zero, ancestor: _stage.currentContext!.findRenderObject()) &
@@ -67,7 +68,8 @@ class _AssignmentPageState extends State<AssignmentPage> {
     }
     if (!mounted || _flight != null) return;
     final from = _boxOf(_sheet), to = _boxOf(_face);
-    // Somebody has scrolled on meanwhile. It is handed in all the same.
+    // The sheet or the face is out of view, so no plane can fly. The work is
+    // handed in all the same.
     if (from == null || to == null) return _landed();
     Buzz.thud(context);
     setState(() => _flight = (from: from, to: to.center));
@@ -126,7 +128,8 @@ class _AssignmentPageState extends State<AssignmentPage> {
           children: [
             _Recipient(face: _face, teacher: teacher, course: course, jumps: _landings),
             const SizedBox(height: 14),
-            // Gone the moment the plane is made of it, back once it has landed.
+            // The sheet disappears when the plane starts, because it is folded from
+            // it, and comes back once the plane has landed.
             AnimatedOpacity(
               key: _sheet,
               duration: flying ? Duration.zero : context.motion(Moves.brisk),
@@ -178,7 +181,8 @@ class _AssignmentPageState extends State<AssignmentPage> {
     );
   }
 
-  /// Files that could plausibly be on the phone for this piece of work.
+  /// Made-up names of files to choose from, as they could be on the student's
+  /// phone for this piece of work.
   static List<String> _filesFor(Assignment a, Person me) {
     final slug = a.title.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '_');
     final code = a.code.startsWith('CS');
@@ -190,7 +194,7 @@ class _AssignmentPageState extends State<AssignmentPage> {
   }
 }
 
-/// Who gets it. The face jumps when a plane lands there.
+/// The teacher who gets the work. The face jumps when a plane lands on it.
 class _Recipient extends StatelessWidget {
   const _Recipient({
     required this.face,
@@ -199,10 +203,12 @@ class _Recipient extends StatelessWidget {
     required this.jumps,
   });
 
-  /// Marks where the plane has to go.
+  /// The key of the face, which tells the page where the plane has to land.
   final GlobalKey face;
   final Person teacher;
   final Course course;
+
+  /// How many planes have landed. The face jumps when the number changes.
   final int jumps;
 
   @override
@@ -343,7 +349,7 @@ class _Choices extends StatelessWidget {
   }
 }
 
-/// What happens to work that has left the desk.
+/// What has happened to the work since it was handed in.
 class _Handed extends StatelessWidget {
   const _Handed({required this.a, required this.handed, required this.teacher, required this.now});
   final Assignment a;

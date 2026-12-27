@@ -8,7 +8,8 @@ import 'shelf_flow.dart';
 
 enum _Show { all, out, late, wanted }
 
-/// The whole collection, as it stands.
+/// The whole collection in its bookcase, with a search and a choice of what to
+/// show. New books are added here.
 class ShelvesPage extends StatefulWidget {
   const ShelvesPage({super.key});
 
@@ -33,7 +34,7 @@ class _ShelvesPageState extends State<ShelvesPage> {
   Future<void> _add() async {
     final draft = await context.push<BookDraft>(const AddBookPage());
     if (draft == null || !mounted) return;
-    // The case is on screen again before the new book goes in.
+    // Wait until the case is on screen again before the new book goes in.
     await Future<void>.delayed(context.motion(const Duration(milliseconds: 380)));
     if (!mounted) return;
     _search.clear();

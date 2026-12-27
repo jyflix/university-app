@@ -6,9 +6,9 @@ import 'kitchen_layout.dart';
 import 'kitchen_light.dart';
 import 'ticket_art.dart';
 
-/// What is left on the counter of an order that is through. An eaten one sent
-/// its plate back, and a flower with a petal for every mark it got. A cancelled
-/// one ends as a ball of paper.
+/// What is left on the counter of an order that is over. One that was handed over
+/// leaves an empty plate, and a flower with a petal for every point of its
+/// rating. A cancelled one leaves its ticket as a ball of paper.
 class Leftovers extends StatefulWidget {
   const Leftovers(
     this.order, {
@@ -23,7 +23,8 @@ class Leftovers extends StatefulWidget {
   final KitchenLight light;
   final TicketInk ink;
 
-  /// It has only just happened, so the ticket is still on its way out.
+  /// Whether the order has only just ended. The ticket is still on its way out
+  /// then, so the leftovers wait a moment.
   final bool late;
 
   @override
@@ -158,7 +159,7 @@ class _LeftoversPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// It bounces twice and rolls a little.
+  /// The ball of paper. It bounces twice and rolls a little.
   void _thrown(Canvas canvas, Size s) {
     const r = 25.0;
     final deep = s.height - layout.counter;

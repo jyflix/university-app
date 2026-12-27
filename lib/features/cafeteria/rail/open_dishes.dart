@@ -1,7 +1,7 @@
 import '../../../core/core.dart';
 
-/// How many of each dish are open right now, over all tickets. Six dosas on
-/// four tickets are one job at the stove.
+/// How many of each dish are still to be made, over all tickets. The cook can
+/// make six dosas from four tickets in one go.
 class OpenDishes extends StatelessWidget {
   const OpenDishes({super.key});
 

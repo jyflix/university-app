@@ -14,6 +14,7 @@ class DeskPlan {
   /// Pixels in one unit.
   final double u;
 
+  /// Height of the room below the headline, in units.
   static const tall = 256.0;
 
   /// Pixels between the headline and the first shelf.
@@ -28,16 +29,21 @@ class DeskPlan {
   /// Clear height between two boards.
   static const row = 41.0;
 
-  /// The slit in the side of the returns box. Books end here.
+  /// Where the slit in the side of the returns box is, from the left. Books
+  /// disappear here.
   static const slit = 112.0;
 
   /// How tall a reader is.
   static const reader = 178.0;
 
+  /// Width of the scene, in units.
   double get w => size.width / u;
 
-  /// Pixels above the first unit: the wall behind the headline.
+  /// Height of the wall behind the headline, in pixels. The units start below
+  /// it.
   double get top => size.height - tall * u;
+
+  /// The same height in units.
   double get above => top / u;
 
   Rect get mat {
@@ -53,22 +59,28 @@ class DeskPlan {
 
   Rect get window => Rect.fromCenter(center: Offset(book.dx - 6, 55), width: 142, height: 108);
 
-  /// The bookcase with the real books. The other one, on the left, only fills
-  /// the wall.
+  /// The left edge of the bookcase with the real books. The other one, on the
+  /// left of the window, only fills the wall.
   double get caseFrom => window.right + 16;
 
-  /// Shoes of whoever is [place] in the queue, 0 at the desk.
+  /// Where the shoes of number [place] in the queue are. 0 stands at the desk,
+  /// 1 waits behind, and the rest are out of the picture on the left.
   Offset stand(int place) => switch (place) {
     0 => Offset(book.dx, 12 + reader),
     1 => Offset(book.dx - 116, 15 + reader),
     _ => const Offset(-70, 15 + reader),
   };
 
-  /// The way out.
+  /// Where people go when they leave, out of the picture on the right.
   Offset get out => Offset(w + 74, 12 + reader);
 
+  /// A point given in units, in pixels of the scene.
   Offset px(Offset unit) => Offset(unit.dx * u, top + unit.dy * u);
+
+  /// A rectangle given in units, in pixels of the scene.
   Rect pxRect(Rect r) => px(r.topLeft) & (r.size * u);
+
+  /// A point given in pixels of the scene, in units.
   Offset unit(Offset px) => Offset(px.dx / u, (px.dy - top) / u);
 
   @override

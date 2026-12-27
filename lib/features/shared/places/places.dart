@@ -11,7 +11,8 @@ import 'people/people_page.dart';
 
 export 'campus_tab.dart';
 
-/// Pages about places, buses, events, notices and lost things.
+/// The page for a [link] to a place, a bus, an event, a notice or a lost thing.
+/// Null for any other link.
 Widget? placesPage(BuildContext context, AppLink link) => switch (link) {
   AppLink(kind: LinkKind.map, :final id) => MapPage(open: id),
   AppLink(kind: LinkKind.trip, :final id) => BusPage(

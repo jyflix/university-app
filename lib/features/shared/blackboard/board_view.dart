@@ -1,13 +1,14 @@
 import '../../../core/core.dart';
 import 'drawing.dart';
 
-/// What was on the board, in its frame. Once it can be seen it draws itself
-/// the way it was drawn in class. A tap draws it again.
+/// The blackboard of a class, in its frame. Once it is on the screen it draws
+/// itself the way it was drawn in class. A tap draws it again.
 class BoardView extends StatefulWidget {
   const BoardView(this.board, {super.key, this.wiped = false});
   final Blackboard board;
 
-  /// The board in the room is wiped first. The drawing comes back all the same.
+  /// Whether the board in the room has been wiped. The duster is shown going
+  /// over it first, then the drawing comes back all the same.
   final bool wiped;
 
   @override
@@ -100,7 +101,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin, In
   }
 }
 
-/// Appears from the left.
+/// Uncovers the heading from the left, as if it were being written.
 class _Written extends CustomClipper<Rect> {
   _Written(this.t);
   final double t;
@@ -158,13 +159,13 @@ class BoardFrame extends StatelessWidget {
   final Widget heading;
   final Widget child;
 
-  /// At the end of the heading.
+  /// Stands at the end of the heading.
   final Widget? corner;
 
   /// Lies over the whole board and its ledge.
   final Widget? over;
 
-  /// In place of the small ledge with its bits of chalk.
+  /// Replaces the small ledge with its bits of chalk.
   final Widget? ledge;
 
   @override

@@ -10,7 +10,8 @@ import 'requests/leave/leave_form.dart';
 import 'requests/repairs/job_form.dart';
 import 'requests/visitors/visitor_form.dart';
 
-/// What anybody on campus can do, whatever their role.
+/// The deeds that do not belong to one role. Those that make no sense for
+/// [role] are left out.
 List<Deed> sharedDeeds(Role role) {
   final works = role != Role.student && role != Role.guardian;
   Deed link(String title, IconData icon, String kind, String words) =>
@@ -31,7 +32,7 @@ List<Deed> sharedDeeds(Role role) {
       'broken fix fan light bulb switch tap leak leaking water wifi internet network plug socket chair table door lock dirty clean cleaning noise noisy work',
     ),
     if (role != Role.health && role != Role.guardian)
-      // Whoever has a token goes back to it.
+      // Whoever already has a token sees it instead of a new form.
       Deed(
         'See the doctor',
         icon: Icons.medical_services_rounded,

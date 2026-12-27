@@ -1,8 +1,8 @@
 import '../../../../core/core.dart';
 import 'poster.dart';
 
-/// Announces something that is on. What is written here is printed as a poster,
-/// which finds its picture by itself. Closes with the id of the event.
+/// The form that announces an event. It is printed as a poster, whose picture
+/// is picked from the words written here. Closes with the id of the event.
 class EventForm extends StatefulWidget {
   const EventForm({super.key});
 
@@ -19,7 +19,7 @@ class _EventFormState extends State<EventForm> {
   Place? _place;
   int? _seats;
 
-  /// Where a crowd fits.
+  /// The ids of the places to choose from: those where a crowd fits.
   static const _places = ['hall', 'ground', 'canteen', 'library', 'banyan', 'admin'];
   static const _sizes = {
     30: 'A class, 30',

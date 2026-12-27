@@ -15,6 +15,8 @@ class _PostWorkFormState extends State<PostWorkForm> {
   final _brief = TextEditingController();
   String? _section;
   DateTime? _day;
+
+  /// When it is due on that day, in minutes after midnight.
   int _time = 23 * 60 + 45;
   int? _points;
 
@@ -133,7 +135,7 @@ class _PostWorkFormState extends State<PostWorkForm> {
           question: 'When is it due?',
           hint: past ? 'That time has passed.' : null,
           value: _day == null || past ? null : Fmt.dayTime(_due, now),
-          // As far ahead as the strip shows without sliding it.
+          // Three days ahead is as far as the strip shows without sliding it.
           onTurn: () => setState(() => _day ??= dayPlus(now, 3)),
           ask: (_) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

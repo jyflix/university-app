@@ -8,6 +8,8 @@ import 'poll_page.dart';
 /// tap. Your own is written on the board as you type it.
 class AskPage extends StatefulWidget {
   const AskPage({super.key, this.section});
+
+  /// The section to ask. Null means the one whose class is on or comes next.
   final String? section;
 
   @override
@@ -178,7 +180,7 @@ class _AskPageState extends State<AskPage> {
 
   void _drop(int i) => setState(() {
     final gone = _options.removeAt(i);
-    // The field still holds it until this frame is over.
+    // The text field still uses its controller until this frame is over.
     WidgetsBinding.instance.addPostFrameCallback((_) => gone.dispose());
   });
 }

@@ -1,13 +1,13 @@
 import '../../../core/core.dart';
 
-/// What the person at the desk is there for.
+/// What the person at the desk is there for: a [LendJob] or a [BackJob].
 @immutable
 sealed class DeskJob {
   const DeskJob(this.who, this.book);
   final Person? who;
   final Book? book;
 
-  /// Nothing is missing, so it can be done now.
+  /// Whether nothing is missing, so that it can be done now.
   bool get ready => who != null && book != null;
 
   @override
@@ -26,7 +26,7 @@ sealed class DeskJob {
 final class LendJob extends DeskJob {
   const LendJob(super.who, super.book, {this.allowed = true});
 
-  /// The rules let them have it.
+  /// Whether the rules let them have it. See [whyNot].
   final bool allowed;
 
   @override
@@ -39,8 +39,8 @@ final class BackJob extends DeskJob {
   final Loan loan;
 }
 
-/// Everyone at the desk, first come first served: people whose book has come
-/// in, then people whose book is due today or tomorrow. Nobody stands there
+/// Everyone at the desk: first the people whose reserved book can be handed
+/// over, then those whose book is due today or tomorrow. Nobody stands there
 /// twice.
 List<DeskJob> deskQueue(Campus campus, DateTime now) {
   final library = campus.library;

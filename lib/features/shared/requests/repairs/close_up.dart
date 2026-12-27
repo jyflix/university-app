@@ -83,8 +83,8 @@ void _draw(
   canvas.restore();
 }
 
-/// On the floor of [_Wall], as large as the room between the names allows. The
-/// router hangs on its shelf, so its cable may end above the floor.
+/// Puts the thing on the floor of [_Wall], as large as the room between the
+/// names allows. The router hangs on the wall, so less of its height counts.
 Placement _place(Size size, JobKind kind, double left, double right) => Placement.fit(
   size,
   kind == JobKind.power
@@ -139,7 +139,7 @@ class PartPicker extends StatelessWidget {
   final Fault? fault;
   final ValueChanged<Fault> onPick;
 
-  /// The others have their name on the right.
+  /// The parts with their name on the left. The others have it on the right.
   static const _left = {Fault.dry, Fault.drain, Fault.fan, Fault.web, Fault.floor, Fault.hinge};
 
   @override

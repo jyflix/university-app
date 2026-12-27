@@ -6,6 +6,8 @@ import '../../../core/core.dart';
 class PaperPile extends StatelessWidget {
   const PaperPile(this.count, {super.key, this.max = 40});
   final int count;
+
+  /// The pile never shows more layers than this.
   final int max;
 
   @override

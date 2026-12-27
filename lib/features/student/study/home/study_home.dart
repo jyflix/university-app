@@ -10,8 +10,9 @@ import 'forecast.dart';
 import 'miss_ruler.dart';
 import 'study_links.dart';
 
-/// The Study tab. Attendance is a flower in a notebook with a ruler across it;
-/// below lie the envelope, the work, the exams and the grove.
+/// The Study tab. Attendance is a flower in a notebook, with a ruler below it
+/// that shows what missed classes would do. Then come a sealed result, an open
+/// poll, the work, the exams, the grove and the links to further pages.
 class StudyHome extends StatefulWidget {
   const StudyHome({super.key});
 
@@ -54,8 +55,9 @@ class _StudyHomeState extends State<StudyHome> {
         ..watch<TimetableStore>();
       final forecast = Forecast.of(context.campus, context.me, context.watchNow(), code: picked);
       final ink = NotebookLook.of(context).pencil;
-      // Neither the ruler nor the flower moves when a petal is held up or
-      // the ruler is slid.
+      // The room is always measured for the headline without a chosen course
+      // or missed classes, so the flower and the ruler stay in place when the
+      // headline changes.
       final like = _verdict(context, forecast, null, 0, ink);
       return SceneHome(
         title: 'Study',
@@ -94,9 +96,11 @@ SceneTitle _verdict(BuildContext context, Forecast f, String? picked, int missed
   return SceneTitle(say.line, above: say.above, below: say.below, ink: ink, oneLine: true);
 }
 
+/// The three lines of the headline.
 typedef _Say = ({String above, String line, String below});
 
-/// The verdict on [missed] more absences.
+/// What the headline says about [missed] more absences, for the course [picked]
+/// or for all courses when it is null.
 _Say _say(BuildContext context, Forecast f, String? picked, int missed) {
   final table = context.campus.timetable;
   String nick(String code) => table.course(code).nick;

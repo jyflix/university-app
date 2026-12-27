@@ -10,8 +10,8 @@ import 'room_look.dart';
 import 'room_painter.dart';
 import 'room_tag.dart';
 
-/// Ira's room, cut open like a doll's house, at the present hour. Everything
-/// in it is a real thing on campus, and a door to its page.
+/// The painted room of the student, in the light of the present hour. The things
+/// in it show what is in the stores, and a touch on one opens its page.
 class RoomScene extends StatefulWidget {
   const RoomScene({
     super.key,
@@ -23,7 +23,7 @@ class RoomScene extends StatefulWidget {
   });
   final RoomLook look;
 
-  /// Where the headline over the room ends.
+  /// Where the headline over the room ends, in pixels from the top.
   final double? clear;
   final bool lamp;
   final ValueChanged<bool> onLamp;
@@ -33,6 +33,7 @@ class RoomScene extends StatefulWidget {
   State<RoomScene> createState() => RoomSceneState();
 }
 
+/// Public, so that the page around the scene can [poke] the fan.
 class RoomSceneState extends State<RoomScene> with TickerProviderStateMixin {
   final _motion = RoomMotion();
   final _moved = ValueNotifier(0);
@@ -61,7 +62,7 @@ class RoomSceneState extends State<RoomScene> with TickerProviderStateMixin {
   bool _held = false;
   bool _clicked = false;
 
-  /// How far the finger went. Next to nothing is a tap.
+  /// How far the finger has moved on the lamp cord. Hardly at all counts as a tap.
   double _travel = 0;
 
   static bool _open(RoomLook l) => l.order == OrderStatus.ready;
@@ -115,8 +116,8 @@ class RoomSceneState extends State<RoomScene> with TickerProviderStateMixin {
     _poke.forward(from: 0);
   }
 
-  /// It wobbles a little when it is set down on the desk again. This is said
-  /// while the tree is being built, so nothing here may ask the context.
+  /// Takes the gullak off the desk, or puts it back, and then it wobbles a little.
+  /// This is called while the tree is being built, so it must not use the context.
   void _potAway(bool away) {
     _set(() => _motion.potAway = away);
     if (away) return;
@@ -172,7 +173,7 @@ class RoomSceneState extends State<RoomScene> with TickerProviderStateMixin {
     }
   }
 
-  /// A tap does what a pull does.
+  /// A tap on the cord switches the lamp as well, and the cord swings.
   void _tug() {
     _switch();
     if (context.calm) return;
@@ -253,7 +254,7 @@ class RoomSceneState extends State<RoomScene> with TickerProviderStateMixin {
                 child: RawGestureDetector(
                   behavior: HitTestBehavior.opaque,
                   excludeFromSemantics: true,
-                  // The page would scroll when the cord is pulled.
+                  // Takes the drag at once. Otherwise the page would scroll.
                   gestures: {
                     EagerPan: GestureRecognizerFactoryWithHandlers<EagerPan>(
                       EagerPan.new,
@@ -289,7 +290,7 @@ class RoomSceneState extends State<RoomScene> with TickerProviderStateMixin {
   }
 }
 
-/// What the window looks out on: the campus sky, the hills and a gulmohar.
+/// Draws the view from the window: the sky, the hills and a gulmohar tree.
 class _OutsidePainter extends CustomPainter {
   _OutsidePainter(this.hour, this.dim, this.time) : super(repaint: time);
   final double hour;

@@ -1,8 +1,8 @@
 import '../../../core/core.dart';
 import '../kite/ward_day.dart';
 
-/// Results term by term. A term stays sealed here until the student has
-/// opened it: they get to know first.
+/// Results term by term. A term stays sealed here until the student has opened
+/// it, so that they are the first to know.
 class ResultsPage extends StatefulWidget {
   const ResultsPage({super.key, this.termId});
   final String? termId;

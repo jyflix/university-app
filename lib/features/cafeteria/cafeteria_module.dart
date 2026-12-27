@@ -8,7 +8,8 @@ import 'rail/pause_sign.dart';
 import 'rail/rail_page.dart';
 import 'rail/walk_in_page.dart';
 
-/// Joseph's kitchen: the ticket rail, the chalkboard menu and the day's takings.
+/// The cook's part of the app, the canteen kitchen that Joseph runs: the rail
+/// with the order tickets, the menu on a slate and the day's takings.
 final cafeteriaModule = RoleModule(
   tabs: [
     RoleTab(

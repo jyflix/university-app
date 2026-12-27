@@ -2,7 +2,8 @@ import '../../../core/core.dart';
 import 'mess_page.dart';
 import 'needs.dart';
 
-/// The next meal of the hostel mess in a few words, opening its pots.
+/// A row with the next meal of the hostel mess and how many are coming. It opens
+/// the [MessPage].
 class MessRow extends StatelessWidget {
   const MessRow({super.key});
 

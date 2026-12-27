@@ -7,7 +7,7 @@ class DayThread extends StatelessWidget {
   final ClassSession session;
   final DateTime now;
 
-  /// The thread ends here.
+  /// Whether this is the last class of the day, where the thread ends.
   final bool last;
 
   @override

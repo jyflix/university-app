@@ -18,7 +18,8 @@ Future<void> showClassSheet(BuildContext context, String sessionId) {
   );
 }
 
-/// Whose class it really is, when somebody stands in. Nothing otherwise.
+/// A sentence that says whose class it really is, when the teacher stands in for
+/// somebody. Empty otherwise, without [before] and [after].
 String standsIn(BuildContext context, ClassSession s, {String before = '', String after = ''}) =>
     s.teacherId != context.me.id || s.course.teacherId == s.teacherId
     ? ''

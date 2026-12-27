@@ -2,19 +2,20 @@ import 'dart:ui' as ui;
 
 import '../../../core/core.dart';
 
-/// The light and the materials of the Annapurna kitchen, the same steel and
-/// tiles that students see through the hatch, from the cook's side.
+/// The colours of the canteen kitchen, Annapurna, at one hour of the day. The
+/// cook sees the same steel and tiles that students see through the hatch.
 @immutable
 class KitchenLight {
   const KitchenLight(this.hour, {required this.dark});
   final double hour;
 
-  /// The night theme keeps the kitchen dimmer, whatever the hour.
+  /// Whether the app wears its dark theme. It keeps the kitchen dimmer at any
+  /// hour.
   final bool dark;
 
   SkyTone get sky => SkyTone.at(hour, dim: dark ? .22 : 0);
 
-  /// How much the lamps under the hood have to do, 0 to 1.
+  /// How brightly the lamps under the hood shine, 0 to 1.
   double get lamps => ui.lerpDouble(dark ? .6 : .12, 1, SkyTone.at(hour).night)!;
 
   static const cream = Color(0xFFFFF4E2);
@@ -33,14 +34,15 @@ class KitchenLight {
   /// Text on the hood.
   Color get ink => dark ? cream : Hues.slipInk;
 
-  /// A thing in the kitchen under the present light.
+  /// [color] as it looks on a thing in the kitchen in this light.
   Color on(Color color) =>
       Color.lerp(color, const Color(0xFF1B1533), dark ? .24 : .1 * SkyTone.at(hour).night)!;
 
-  /// Paper under the lamps stays bright enough to read.
+  /// [color] as it looks on paper, which stays bright enough to read.
   Color paper(Color color) => dark ? Color.lerp(color, const Color(0xFF2A2036), .1)! : color;
 
-  /// The wall, which falls further back when it is dark.
+  /// [color] as it looks on the wall, which darkens more than the things in front
+  /// of it.
   Color wall(Color color) =>
       Color.lerp(color, const Color(0xFF14122E), dark ? .5 : .2 * SkyTone.at(hour).night)!;
 

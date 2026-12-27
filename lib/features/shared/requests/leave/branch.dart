@@ -24,16 +24,17 @@ class LeaveBranch extends StatefulWidget {
   /// Days asked for and not decided.
   final int asked;
 
-  /// Where the branch hangs.
+  /// Where the branch hangs, in pixels from the top.
   final double top;
 
-  /// Paints the garden at this hour behind it. Null leaves the ground clear,
-  /// for forms.
+  /// The hour of the day, from 0 to 24, for the light in the garden behind the
+  /// branch. Null leaves the garden out, for forms.
   final double? hour;
 
   /// Length of a leaf.
   final double leaf;
 
+  /// The days of leave in a year, one leaf for each.
   static const days = 12;
 
   @override
@@ -151,7 +152,8 @@ class _BranchPainter extends CustomPainter {
   final ValueNotifier<double> time;
   final Animation<double> gust;
 
-  /// What is near catches the moon, or it would sink into the night behind it.
+  /// The light on whatever is near. At night it is brighter than the light on
+  /// the hills, or the branch would be lost in the dark.
   late final _near = SkyTone(tone.top, tone.middle, tone.low, tone.night * .62, glow: tone.glow);
 
   static const _green = [Color(0xFF3F8A52), Color(0xFF5BA764), Color(0xFF2F7549)];
@@ -222,7 +224,7 @@ class _BranchPainter extends CustomPainter {
         ..save()
         ..translate(o.dx, o.dy)
         ..rotate((1 - down) * swing + down * lying + wobble * .6)
-        // Lying down it is seen at a slant.
+        // A leaf on the ground is seen at a slant, so it looks flatter.
         ..scale(1, 1 - .28 * down);
       _leaf(canvas, branch.leaf * (.94 + (i * 3 % 4) * .04), tone.on(color));
       canvas.restore();

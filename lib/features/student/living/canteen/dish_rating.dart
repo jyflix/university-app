@@ -2,15 +2,16 @@ import 'dart:math' as math;
 
 import '../../../../core/core.dart';
 
-/// Rates with the five petals of a gulmohar. Touch the petal you mean, or go
-/// around the flower with a finger, and they open one after another.
+/// Rates an order from 1 to 5 with the petals of a gulmohar flower. Touch the
+/// petal you mean, or go around the flower with a finger, and the petals open
+/// one after another.
 class DishRating extends StatefulWidget {
   const DishRating({super.key, required this.value, required this.onRate});
 
-  /// 1 to 5, or null before it was rated.
+  /// The rating so far, 1 to 5, or null when there is none.
   final int? value;
 
-  /// Called when the finger leaves the flower.
+  /// Called with the number of petals when the finger leaves the flower.
   final ValueChanged<int> onRate;
 
   static const words = [
@@ -103,7 +104,8 @@ class _DishRatingState extends State<DishRating> {
 class _PetalsPainter extends CustomPainter {
   _PetalsPainter(this.open, this.bud, this.line);
 
-  /// Petals in colour. A fraction is a petal on its way.
+  /// How many petals are in colour. With a fraction, the last one is still
+  /// opening.
   final double open;
   final Color bud;
   final Color line;

@@ -9,6 +9,7 @@ import 'send_route.dart';
 import 'tray_bar.dart';
 import 'tray_sheet.dart';
 
+/// The filters above the menu.
 enum _Sift {
   popular('Popular today', Icons.local_fire_department_rounded),
   quick('Under 5 minutes', Icons.bolt_rounded),
@@ -20,12 +21,13 @@ enum _Sift {
   final IconData icon;
 }
 
-/// The canteen menu. Dishes fly onto a steel tray, and paying sends the tray
-/// through the kitchen hatch.
+/// The menu of the canteen. A tap on a dish puts it on the steel tray at the
+/// foot, and paying sends the tray to the kitchen on the page of the order.
 class MenuPage extends StatefulWidget {
   const MenuPage({super.key, this.start = const {}});
 
-  /// What is already on the tray.
+  /// What is on the tray at the start: dish ids and how many of each. When it is
+  /// empty, the student finds the tray as they left it.
   final Map<String, int> start;
 
   @override
@@ -33,7 +35,8 @@ class MenuPage extends StatefulWidget {
 }
 
 class _MenuPageState extends State<MenuPage> {
-  /// What was asked for, and the part of it that has landed on the tray.
+  /// What the student has chosen, and the part of it that has landed on the tray.
+  /// The rest is still in the air. Both map dish ids to how many of each.
   late final Map<String, int> _tray;
   late final Map<String, int> _landed = Map.of(_tray);
   final _trayBar = GlobalKey<TrayBarState>();
@@ -41,13 +44,14 @@ class _MenuPageState extends State<MenuPage> {
   _Sift? _sift;
   bool _paying = false;
 
-  /// Dishes that were added in spite of an allergy.
+  /// Dishes the student has added in spite of an allergy. The question is not
+  /// asked again for these.
   final _accepted = <String>{};
 
-  /// What had to come off the tray, in words.
+  /// One sentence for each dish that had to come off the tray.
   List<String> _gone = const [];
 
-  /// The guardian was asked to make it possible.
+  /// Whether the guardian has been asked for money or for a higher daily limit.
   bool _asked = false;
 
   @override
@@ -58,8 +62,8 @@ class _MenuPageState extends State<MenuPage> {
     _tray = trays.putIfAbsent(me, () => {});
   }
 
-  /// Runs whenever the kitchen changes something. What has run out since comes
-  /// off the tray.
+  /// Runs whenever the kitchen changes something, and takes off the tray what has
+  /// run out meanwhile.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -117,7 +121,7 @@ class _MenuPageState extends State<MenuPage> {
       onLand: () {
         if (!mounted) return;
         Buzz.tap(context);
-        // It may have run out while this was in the air.
+        // The dish may have run out while it was in the air.
         final n = math.min((_landed[d.id] ?? 0) + 1, _tray[d.id] ?? 0);
         if (n > 0) setState(() => _landed[d.id] = n);
         bar.hit(bar.spotFor(d.id).center.dx);
@@ -329,7 +333,8 @@ class _MenuPageState extends State<MenuPage> {
   }
 }
 
-/// Why something does not work, in red over the button.
+/// A red line that says what is wrong: a dish has run out, or the order cannot
+/// be paid.
 class _Red extends StatelessWidget {
   const _Red(this.icon, this.line);
   final IconData icon;

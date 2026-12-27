@@ -5,7 +5,7 @@ import '../library_words.dart';
 class KeptBooks extends StatelessWidget {
   const KeptBooks({super.key, required this.onCall});
 
-  /// A reservation was touched.
+  /// Called with the reservation that was touched.
   final ValueChanged<Hold> onCall;
 
   @override

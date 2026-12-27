@@ -12,13 +12,14 @@ class KitchenLayout {
 
   bool get _low => size.height < 420;
 
-  /// Burners on the stove, and places on the counter, that are always there.
+  /// How many burners the stove has, and how many places the counter, before a
+  /// rush adds more.
   int get least => size.width > 460 ? 4 : 3;
 
   /// The lower edge of the hood. The headline is painted on the hood.
   double get hood => clear + (_low ? 16 : 21);
 
-  /// Where the clips hold on.
+  /// The height of the rail that the tickets are clipped to.
   double get rail => hood + (_low ? 16 : 20);
   double get _span => size.height - rail;
 
@@ -27,13 +28,15 @@ class KitchenLayout {
   double get stove => counter - math.max(25, _span * .14);
   double get panHeight => (_span * .15).clamp(20, 40);
 
-  /// Four fit side by side on a phone. They end well above the pans: what cooks
-  /// there wants to be seen, and its steam needs somewhere to go.
+  /// The size of a whole ticket. Four fit side by side on a phone. They end well
+  /// above the pans, so that the food and its steam can be seen.
   Size get ticket => Size(
     ((size.width - 52) / 4).clamp(77, 112),
     (stove - panHeight - rail - (_low ? 12 : 19)).clamp(56, 100),
   );
 
+  /// The size of the small stub that a ticket becomes on the stove and the
+  /// counter.
   Size get stub {
     final h = (counter - stove - 5).clamp(20.0, 32.0);
     return Size(h * 1.24, h);
@@ -47,7 +50,7 @@ class KitchenLayout {
       ? 14 + ticket.width / 2 + i * pitch
       : size.width / 2 + (i - (n - 1) / 2) * pitch;
 
-  /// How much of the rail lies beyond the right edge.
+  /// How many pixels of the rail do not fit on the screen with [n] tickets.
   double overhang(int n) => math.max(0, n * pitch - 8 + 28 - size.width);
 
   double burner(int i, int n) => size.width / n * (i + .5);
@@ -60,10 +63,12 @@ class KitchenLayout {
     height: 22,
   );
 
-  /// The spike stands in the corner, where its needle crosses no stub.
+  /// Where the bell stands, to the left of the spike. The spike is in the corner,
+  /// where its needle does not cross any stub.
   Offset get bell => Offset(size.width - 74, counter + 17);
   Offset get spike => Offset(size.width - 26, counter + 19);
 
+  /// The middle of place [i] on the counter when it has [n] of them.
   double place(int i, int n) => 8 + (size.width - 112) / n * (i + .5);
 
   /// Radius of a plate, and how far its middle lies below the counter's back

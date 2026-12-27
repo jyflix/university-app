@@ -11,7 +11,7 @@ class BookStand extends StatefulWidget {
   const BookStand(this.book, {super.key, required this.clear, required this.copiesIn});
   final Book book;
 
-  /// Where the headline ends.
+  /// Where the headline ends, in pixels from the top.
   final double clear;
   final int copiesIn;
 
@@ -28,7 +28,7 @@ class _BookStandState extends State<BookStand> with SingleTickerProviderStateMix
     super.dispose();
   }
 
-  /// Rests on whichever side is nearer.
+  /// Lets the book swing on to the front or the back, whichever is nearer.
   void _letGo(double speed) {
     final aim = ((_spin.value - speed * .0016) / math.pi).round() * math.pi;
     if (context.calm) {
@@ -202,7 +202,7 @@ class _StandPainter extends CustomPainter {
           ..close(),
         p..color = light.on(const Color(0xFF1F8A5F)),
       );
-    // Its brothers, flat on the table.
+    // The other copies, flat on the table.
     final spine = spineSize(book, 128);
     final art = SpineArt(book, spine, light: light.on);
     final d = Dice(stableHash(book.id));

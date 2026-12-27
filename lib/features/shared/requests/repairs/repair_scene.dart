@@ -7,7 +7,7 @@ import '../../../../core/core.dart';
 class RepairScene extends StatefulWidget {
   const RepairScene({super.key, required this.clear, required this.job, required this.fixer});
 
-  /// Where the headline ends.
+  /// Where the headline ends, in pixels from the top.
   final double clear;
   final Job job;
   final Person? fixer;
@@ -16,6 +16,7 @@ class RepairScene extends StatefulWidget {
   State<RepairScene> createState() => RepairSceneState();
 }
 
+/// Public, so that a button on the page can call [tryIt] as well.
 class RepairSceneState extends State<RepairScene> with SingleTickerProviderStateMixin {
   late final _run = AnimationController(
     vsync: this,
@@ -82,8 +83,8 @@ class RepairSceneState extends State<RepairScene> with SingleTickerProviderState
                   (canvas, size, time) {
                     final floor = size.height - 22;
                     final u = math.min((floor - clear) / 100, size.width * .72 / job.kind.wide);
-                    // Makes room for whoever repairs it. Beside a bus that takes
-                    // more of it.
+                    // Moves aside for whoever repairs it, and further
+                    // outdoors, where a bus is wide.
                     final x =
                         size.width * (.52 + (outdoors ? .19 : .12) * here) - job.kind.wide * u / 2;
                     canvas

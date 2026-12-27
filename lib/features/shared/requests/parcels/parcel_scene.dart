@@ -11,13 +11,15 @@ import 'box.dart';
 class ParcelScene extends StatelessWidget {
   const ParcelScene({super.key, required this.clear, required this.parcels, required this.onOpen});
 
-  /// Where the headline ends.
+  /// Where the headline ends, in pixels from the top.
   final double clear;
 
-  /// One is shown large, more stand next to each other.
+  /// The parcels on the shelf. One alone is shown large. Of several, the first
+  /// three stand next to each other. With none, a cat sleeps there.
   final List<Parcel> parcels;
 
-  /// Touching a box, when there is a page to open.
+  /// Called with the box that was touched. Null when there is no page to open,
+  /// and a touch shakes the box instead.
   final ValueChanged<Parcel>? onOpen;
 
   @override
@@ -175,8 +177,8 @@ class ParcelScene extends StatelessWidget {
   }
 }
 
-/// A parcel with its lilac tag. Shake it sideways, or let it be shaken with a
-/// touch when it opens nothing.
+/// A parcel with its lilac tag. Drag it sideways to shake it. Without an
+/// [onTap], a touch shakes it too.
 class ShakeBox extends StatefulWidget {
   const ShakeBox({super.key, required this.parcel, required this.unit, required this.onTap});
   final Parcel parcel;
@@ -207,7 +209,7 @@ class _ShakeBoxState extends State<ShakeBox> with SingleTickerProviderStateMixin
     _tilt.stop();
     final was = _tilt.value;
     _tilt.value = (was + dx * .006).clamp(-.42, .42);
-    // Something slides over inside.
+    // A tick, as if something slid across inside the box.
     if (was.sign != _tilt.value.sign || (was * 5).truncate() != (_tilt.value * 5).truncate()) {
       Buzz.tick(context);
     }

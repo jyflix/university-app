@@ -4,12 +4,13 @@ import '../../../../core/core.dart';
 import 'focus_page.dart';
 import 'grove_field.dart';
 
-/// Every tree ever planted, in a field that scrolls. Tap one to hear what it
-/// was for.
+/// Every tree the student has planted, in a field that scrolls sideways. A tap
+/// on a tree tells what it was planted for.
 class GrovePage extends StatefulWidget {
   const GrovePage({super.key, this.latest = false});
 
-  /// Tells about the newest tree at once, because it was planted just now.
+  /// Whether the newest tree is chosen from the start, because it was planted just
+  /// now.
   final bool latest;
 
   @override
@@ -20,7 +21,7 @@ class _GrovePageState extends State<GrovePage> with TickerProviderStateMixin, In
   late final _rise = AnimationController(vsync: this, duration: const Duration(milliseconds: 1050));
   late final _move = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
 
-  /// The tree spoken of, if any, and where its pin is or was.
+  /// Index of the chosen tree, or null. [_pin] stays set while the pin leaves.
   late int? _chosen = widget.latest && context.campus.grove.trees.isNotEmpty
       ? context.campus.grove.trees.length - 1
       : null;
@@ -67,7 +68,8 @@ class _GrovePageState extends State<GrovePage> with TickerProviderStateMixin, In
 
   void _tap(Offset at, List<GroveSpot> spots) {
     int? hit;
-    // Front trees last, so they win.
+    // The spots run from back to front, so where trees overlap the front one
+    // is hit.
     for (final s in spots) {
       if ((at.dx - s.base.dx).abs() < s.height * .36 &&
           at.dy < s.base.dy + 14 &&

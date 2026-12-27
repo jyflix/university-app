@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import '../../../core/core.dart';
 
-/// Six days of classes on a loom. Time runs down, and a red thread marks now.
+/// The classes of a week, Monday to Saturday, as cloth on a loom. Every day is
+/// a column and every class a band across it. Time runs down, and a red thread
+/// marks the present moment.
 class Weave extends StatefulWidget {
   const Weave({
     super.key,
@@ -16,7 +18,7 @@ class Weave extends StatefulWidget {
   final List<List<ClassSession>> days;
   final DateTime now;
 
-  /// What stands on a band, above and below.
+  /// The upper and the lower line of text on a band.
   final (String, String) Function(ClassSession c) words;
   final ValueChanged<ClassSession> onTap;
 
@@ -27,7 +29,7 @@ class Weave extends StatefulWidget {
 class _WeaveState extends State<Weave> with SingleTickerProviderStateMixin, InView {
   late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1250));
 
-  /// The bands of the week that was here before, while they are pulled out.
+  /// The bands of the week that was shown before, while they are pulled out.
   List<(int, ClassSession)> _old = const [];
 
   static const _from = 9 * 60 - 18, _to = 16 * 60 + 10, _perMinute = 1.26;
@@ -296,7 +298,7 @@ class _BandPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     if (cancelled) {
-      // Pulled out again: only loose ends are left.
+      // The band of a cancelled class is pulled out: only loose ends are left.
       final loose = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.6

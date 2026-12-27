@@ -1,8 +1,8 @@
 import '../../../../core/core.dart';
 import '../../../shared/blackboard/board_view.dart';
 
-/// Every blackboard that was kept, newest class first. Each draws itself as it
-/// comes into sight.
+/// Every blackboard that teachers kept for the student's section, newest class
+/// first. A tap on the heading of one opens its class.
 class BlackboardsPage extends StatelessWidget {
   const BlackboardsPage({super.key});
 

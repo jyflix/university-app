@@ -18,7 +18,8 @@ class ClassTab extends StatefulWidget {
 class _ClassTabState extends State<ClassTab> {
   String? _section;
 
-  /// Whoever needs nothing today is one line until somebody wants to see them.
+  /// The titles of the groups that are unfolded. People who are above the bar
+  /// are folded into one line per group at first.
   final _open = <String>{};
 
   /// Average share of classes attended per week, oldest first. The daily log
@@ -161,7 +162,7 @@ class _ClassTabState extends State<ClassTab> {
   };
 }
 
-/// A group as one line with a few faces. Everybody is under it.
+/// A group as one line with a few faces. A tap unfolds the list of everybody.
 class _Folded extends StatelessWidget {
   const _Folded(
     this.people, {

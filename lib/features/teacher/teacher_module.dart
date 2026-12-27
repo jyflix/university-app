@@ -12,6 +12,8 @@ import 'today/my_week.dart';
 import 'today/today_page.dart';
 import 'word/word_form.dart';
 
+/// The teacher: the day with its lecture hall, the people in each section, and
+/// the sheets to mark.
 final teacherModule = RoleModule(
   tabs: [
     RoleTab(
@@ -102,7 +104,8 @@ int _toMark(BuildContext context) {
   return work.byTeacher(context.me.id).fold(0, (sum, a) => sum + work.unmarked(a.id).length);
 }
 
-/// Without an id: the class that is on, or the next one.
+/// The page for a link to a register without an id: the class that is on, or the
+/// next one. Null when there is none.
 Widget? _registerNow(BuildContext context) {
   final s = context.campus.timetable.teacherNowOrNext(context.me.id, context.campus.clock.now);
   return s == null ? null : RegisterPage(s.id);

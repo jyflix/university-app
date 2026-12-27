@@ -14,7 +14,8 @@ class PenInk extends ChangeNotifier {
 
   bool get blank => strokes.isEmpty;
 
-  /// Long enough to be a name and not a slip of the thumb.
+  /// Whether enough was written to count as a signature and not as a slip of
+  /// the thumb.
   bool get signed => _length > 70;
 
   void begin(Offset at) {
@@ -64,7 +65,7 @@ class SignLine extends StatelessWidget {
   final Animation<double> dry;
   final String name;
 
-  /// The signature writes itself instead.
+  /// Whether the name is written for the guardian, who does not sign by hand.
   final bool auto;
   final VoidCallback onAuto;
   final bool enabled;
@@ -135,7 +136,7 @@ class SignLine extends StatelessWidget {
   );
 }
 
-/// Starts writing as soon as it is there.
+/// The name, written stroke by stroke as soon as this appears.
 class _Auto extends StatefulWidget {
   const _Auto(this.name, {required this.onDone});
   final String name;

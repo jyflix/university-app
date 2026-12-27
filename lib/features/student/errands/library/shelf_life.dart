@@ -27,7 +27,7 @@ class ShelfLifePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // The window has long left the screen.
+    // Nothing to draw once the window has been scrolled out of sight.
     if (motion.offset > size.width * 1.4) return;
     final f = ShelfFrame(size.height);
     canvas

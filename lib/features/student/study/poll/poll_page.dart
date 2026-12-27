@@ -1,12 +1,13 @@
 import '../../../../core/core.dart';
 import 'speech.dart';
 
-/// A question to the whole class. Press an answer in and the class fills up
-/// around it, live.
+/// A question from a teacher to the whole class. Once the student has answered,
+/// or the poll is closed, the page shows how the class has voted.
 class PollPage extends StatelessWidget {
   const PollPage(this.id, {super.key});
 
-  /// Null shows the one that is open now, or the last one asked.
+  /// The poll to show. Null, or an id that does not exist, shows the one that is
+  /// open at the moment, or else the last one asked.
   final String? id;
 
   @override
@@ -227,8 +228,8 @@ class _Option extends StatelessWidget {
   }
 }
 
-/// Marks your own answer. It comes in from the left and makes the words move
-/// over.
+/// The check mark on the student's own answer. It comes in from the left and
+/// moves the words over.
 class _Tick extends StatelessWidget {
   const _Tick(this.on);
   final bool on;

@@ -6,14 +6,16 @@ import '../room/room_tag.dart';
 import 'kitchen_painter.dart';
 import 'send_route.dart';
 
-/// The kitchen while it works on one order. With a [tray], that lands on the
-/// ledge first, goes over the counter to the cook, and [onIn] follows. The bell
-/// rings once when the food is ready.
+/// The picture of the kitchen while it works on one order. The bell rings once
+/// when the food is ready.
+///
+/// With a [tray], the order has just been paid for: the tray lands on the ledge
+/// and goes over the counter to the cook. Then [onIn] is called.
 class KitchenHatch extends StatefulWidget {
   const KitchenHatch(this.order, {super.key, required this.tray, required this.onIn});
   final Order order;
 
-  /// The size of a tray on its way here from the menu.
+  /// The size of the tray that is flying in from the menu, or null when none is.
   final Size? tray;
   final VoidCallback onIn;
 
@@ -38,7 +40,7 @@ class _KitchenHatchState extends State<KitchenHatch> with TickerProviderStateMix
   final _beats = <Timer>[];
   bool _begun = false;
 
-  /// The tray is with the cook.
+  /// Whether the tray has reached the cook, so that it is not drawn any more.
   bool _in = false;
 
   @override
@@ -158,7 +160,7 @@ class _KitchenHatchState extends State<KitchenHatch> with TickerProviderStateMix
     );
   }
 
-  /// The tray hops off the ledge, over the counter and down to the cook.
+  /// Moves the [landed] tray off the ledge, over the counter and down to the cook.
   Widget _over(Widget landed, Size tray) => AnimatedBuilder(
     animation: _arrive,
     child: landed,
@@ -191,7 +193,7 @@ class _KitchenHatchState extends State<KitchenHatch> with TickerProviderStateMix
   );
 }
 
-/// Hides what has gone behind the counter.
+/// Hides the part of the tray that is behind the counter already.
 class _AboveCounter extends CustomClipper<Rect> {
   const _AboveCounter();
 

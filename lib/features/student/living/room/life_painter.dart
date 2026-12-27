@@ -6,7 +6,8 @@ import '../steam.dart';
 import 'room_look.dart';
 import 'room_tag.dart';
 
-/// Things that move because of the room and the finger, not the clock.
+/// The movements in the room that something sets off, such as a touch or new
+/// money. The `RoomScene` sets the values, and the [RoomLifePainter] draws them.
 class RoomMotion {
   /// Which thing was touched last, and how far its wobble has run (0 to 1).
   RoomThing? poked;
@@ -15,20 +16,22 @@ class RoomMotion {
   /// A coin on its way into the gullak, 0 to 1. Null when there is none.
   double? coin;
 
-  /// The gullak is on the wallet page, or on its way there or back.
+  /// Whether the gullak is on the wallet page, or on its way there or back. The
+  /// desk is then empty.
   bool potAway = false;
 
-  /// Where the bead of the lamp cord is, away from its resting place.
+  /// How far the bead of the lamp cord is from its resting place, in pixels.
   Offset cord = Offset.zero;
 
-  /// How open the lid of the tiffin is.
+  /// How far the lid of the lunch box is open. 0 is closed, 1 is open.
   double lid = 0;
 
   double wobble(RoomThing t) =>
       poked == t && poke < 1 ? math.sin(poke * 17) * math.pow(1 - poke, 2) : 0;
 }
 
-/// The moving parts of the room: fan, steam, curtains, tags, the roommate.
+/// Draws the parts of the room that move, such as the fan, the steam, the
+/// curtains, the paper tags and the roommate. It lies over the `RoomPainter`.
 class RoomLifePainter extends CustomPainter {
   RoomLifePainter(
     this.look,
@@ -66,7 +69,7 @@ class RoomLifePainter extends CustomPainter {
   void _fan(Canvas canvas, RoomPlan p, double t) {
     final c = p.fan, reach = p.fanReach;
     final ailing = look.fanAiling;
-    // Dragging, catching, dragging again. A healthy one just turns.
+    // A fan that needs a repair turns unevenly: it slows down and catches up.
     final spin = !look.power
         ? .7
         : ailing
@@ -93,7 +96,7 @@ class RoomLifePainter extends CustomPainter {
     const squash = .17;
     Offset at(double a, double r, double off) =>
         Offset(math.cos(a) * r - math.sin(a) * off, (math.sin(a) * r + math.cos(a) * off) * squash);
-    // Far blades first.
+    // The blades at the back are drawn first.
     final angles = [for (var i = 0; i < 3; i++) (spin + i * math.pi * 2 / 3) % (math.pi * 2)]
       ..sort((a, b) => math.sin(a).compareTo(math.sin(b)));
     canvas.drawOval(
@@ -207,7 +210,8 @@ class RoomLifePainter extends CustomPainter {
     );
   }
 
-  /// Along the wall from the bunk to the curtain rail. Only on after dark.
+  /// The string of lights along the wall, from the bunk to the curtain rail. It is
+  /// only lit after dark.
   void _fairyLights(Canvas canvas, RoomPlan p, double t) {
     final u = p.u;
     final wire = Path()..moveTo(p.wire(0).dx, p.wire(0).dy);
@@ -251,7 +255,7 @@ class RoomLifePainter extends CustomPainter {
     final wobble = motion.wobble(RoomThing.roommate);
     canvas.saveLayer(Rect.fromLTRB(0, p.upperBed - 60 * u, x + 10, p.upperBed + 20 * u), dim);
     if (look.asleep) {
-      // On their side, facing us, with the quilt going up and down.
+      // Asleep on their side, facing us. The quilt moves with the breath.
       final breath = math.sin(t * 1.25) * 1.3 * u;
       canvas
         ..save()
@@ -455,7 +459,7 @@ class RoomLifePainter extends CustomPainter {
       final fall = Curves.easeIn.transform((coin / .72).clamp(0.0, 1.0));
       final y = foot.dy - h * .8 - 66 * u * (1 - fall);
       if (coin < .72) {
-        // Turning as it drops, so it goes in edge first.
+        // The coin turns as it falls.
         canvas
           ..save()
           ..translate(foot.dx, y)
@@ -577,14 +581,15 @@ class RoomLifePainter extends CustomPainter {
       ..restore();
   }
 
-  /// Paper stays readable in the dark, only a little dimmer.
+  /// The colour of [p] in the light of the room. It gets only a little darker at
+  /// night, so the words stay readable.
   Color _paper(Paper p) => Color.lerp(p.day, light.on(p.day, .5), .3)!;
 
   TextPainter? _words(RoomThing thing) =>
       look.tags[thing] == null ? null : tags.of(look.tags[thing]!, plan.u < .8 ? 12 : 12.5);
 
-  /// The bills beside the bed and the parcels by the door say themselves what
-  /// there is to say.
+  /// The bills beside the bed and the parcels by the door. They carry their words
+  /// themselves and need no tag.
   void _papers(Canvas canvas, RoomPlan p, double t) {
     final due = _words(RoomThing.bill), to = _words(RoomThing.parcel);
     if (look.bills > 0 && due != null) {
@@ -638,7 +643,8 @@ class RoomLifePainter extends CustomPainter {
     }
 
     tag(RoomThing.fan, p.fan + const Offset(0, 9), Paper.buff, string: 11, side: .12);
-    // Hung low, so they cover the desk and not the thing they belong to.
+    // The tags on the desk hang low, so that they cover the desk and not the
+    // thing they belong to.
     if (!motion.potAway) {
       tag(
         RoomThing.gullak,
@@ -665,7 +671,7 @@ class RoomLifePainter extends CustomPainter {
       side: .4,
       phase: 3,
     );
-    // On the string of lights, over the head of the bed.
+    // The roommate's name hangs from the string of lights, over the bed.
     final name = _words(RoomThing.roommate);
     if (name != null) {
       tag(

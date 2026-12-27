@@ -29,7 +29,7 @@ class LoanPage extends StatelessWidget {
     );
   }
 
-  /// The fine was left open when the book came back.
+  /// Marks the fine as paid, when it was left open as the book came back.
   void _settle(BuildContext context, Loan l) {
     context.campus.library.settleFine(l.id);
     Buzz.tap(context);

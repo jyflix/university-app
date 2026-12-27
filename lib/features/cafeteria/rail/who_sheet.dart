@@ -1,6 +1,7 @@
 import '../../../core/core.dart';
 
-/// Finds the person at the counter by name, room or class.
+/// Finds the person at the counter by name, room or class. Null when the sheet
+/// is closed without a choice.
 Future<Person?> showWhoSheet(BuildContext context) =>
     showCampusSheet<Person>(context, title: 'Whose is it?', builder: (_) => const _WhoSheet());
 
@@ -17,7 +18,7 @@ class _WhoSheetState extends State<_WhoSheet> {
   @override
   Widget build(BuildContext context) {
     final campus = context.campus;
-    // Before anything is typed: whoever was here last.
+    // Before anything is typed, it offers the people who ordered last.
     final found = _query.trim().isEmpty
         ? {for (final o in campus.canteen.orders) ?campus.people.find(o.personId)}
         : campus.people.search(_query);

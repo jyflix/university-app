@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart';
 
 import '../../../../core/core.dart';
 
-/// What the mess serves at one meal, on its steel tray. Skipping the meal turns
-/// the tray over.
+/// The steel tray with what the mess serves at one meal. When the meal is
+/// [skipped], the tray lies face down.
 class MessTray extends StatelessWidget {
   const MessTray(this.items, {super.key, this.width = 148, this.skipped = false});
   final List<String> items;
@@ -38,7 +38,7 @@ class MessTray extends StatelessWidget {
 class _TrayPainter extends CustomPainter {
   const _TrayPainter(this.items, this.dark);
 
-  /// Nothing when it lies face down.
+  /// The food on the tray. Empty while the tray lies face down.
   final List<String> items;
   final bool dark;
 

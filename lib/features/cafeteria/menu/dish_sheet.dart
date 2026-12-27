@@ -90,7 +90,7 @@ class _DishSheet extends StatelessWidget {
   }
 }
 
-/// Minus and plus wide enough for an elbow.
+/// A number with a large minus and a large plus button.
 class _BigStepper extends StatelessWidget {
   const _BigStepper(
     this.label,

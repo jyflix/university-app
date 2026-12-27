@@ -4,7 +4,8 @@ import '../../../core/core.dart';
 import 'book_page.dart';
 import 'spine_maker.dart';
 
-/// A book that has been written up but does not stand on a shelf yet.
+/// A new book as it was filled in on the [AddBookPage]. It is not in the
+/// catalogue until [shelve] is called.
 class BookDraft {
   const BookDraft({
     required this.title,
@@ -23,7 +24,7 @@ class BookDraft {
   final double height;
   final double thick;
 
-  /// Puts it in the catalogue.
+  /// Puts it in the catalogue and returns the new book.
   Book shelve(LibraryStore library) => library.addBook(
     title: title,
     author: author,
@@ -35,7 +36,8 @@ class BookDraft {
   );
 }
 
-/// Adds a book from elsewhere in the app and opens it.
+/// Opens the card for a new book from anywhere in the app, puts the book in the
+/// catalogue and shows its page. Does nothing more when the card is closed.
 Future<void> addBookFrom(BuildContext context) async {
   final draft = await context.push<BookDraft>(const AddBookPage());
   if (draft == null || !context.mounted) return;
@@ -43,12 +45,12 @@ Future<void> addBookFrom(BuildContext context) async {
   await context.push<void>(BookPage(book.id));
 }
 
-/// The card for a new book. Its last blank is the spine, which is made by
-/// pulling at it.
+/// The card for a new book. The last thing to fill in is the spine, which is
+/// pulled into shape. The page closes with a [BookDraft] as its result.
 class AddBookPage extends StatefulWidget {
   const AddBookPage({super.key, this.title, this.author});
 
-  /// What is known already, when somebody asked for it.
+  /// Title and author, when they are known already from a reader's wish.
   final String? title;
   final String? author;
 
@@ -71,7 +73,8 @@ class _AddBookPageState extends State<AddBookPage> {
     super.dispose();
   }
 
-  /// The next free number on the shelf.
+  /// The shelf mark for the next book of [section], one after its highest
+  /// number.
   String _mark(LibraryStore library, String section) {
     final last = [
       for (final b in library.books)

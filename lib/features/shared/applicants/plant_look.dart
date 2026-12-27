@@ -1,8 +1,9 @@
 import '../../../core/core.dart';
 
+/// The shapes a plant's leaves can have. A feather is made of small leaflets.
 enum LeafShape { lance, feather, heart, round }
 
-/// What one programme grows into.
+/// The kind of plant that all applicants of one programme grow into.
 class Species {
   const Species(this.flower, this.color, this.leaf, this.shape);
   final BlossomSpec flower;
@@ -81,8 +82,9 @@ class PlantLook {
   int get hashCode => Object.hash(seed, species);
 }
 
-/// Days without news make a plant hang its head. A file that has everything it
-/// needs stands up straight, however old it is. Runs from 0 to 1.
+/// How far a plant hangs its head, from 0 to 1. While [blocker] says what the
+/// file waits for, it sinks a little every day. Without one it stands up
+/// straight, however old the file is. A withdrawn application gives 1.
 double droopOf(Applicant a, String? blocker, DateTime now) {
   if (a.withdrawn) return 1;
   if (blocker == null || a.stage == Stage.enrolled) return 0;

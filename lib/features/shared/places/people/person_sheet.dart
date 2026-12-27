@@ -1,7 +1,8 @@
 import '../../../../core/core.dart';
 import '../map/place_now.dart';
 
-/// Students' and guardians' numbers are only for people who work here.
+/// Whether [me] may see the phone numbers of students and guardians. Only
+/// people who work here may.
 bool mayReachStudents(Person me) => me.role != Role.student && me.role != Role.guardian;
 
 /// Whom [me] can look up. Guardians are private people, so only staff find
@@ -20,7 +21,8 @@ Future<void> showPersonSheet(BuildContext context, Person person) => showCampusS
   builder: (_) => _PersonSheet(person),
 );
 
-/// Where somebody can be found at this hour, and the place on the map.
+/// Where somebody can be found at this hour, in words, and the id of the place
+/// on the map. The place is null when there is none to show.
 ({String line, String? place}) whereabouts(Campus c, Person p) {
   final now = c.clock.now;
   String from(String place, DateTime? opens) =>

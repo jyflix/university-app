@@ -3,7 +3,8 @@ import 'dart:async';
 import '../../../core/core.dart';
 import '../shelves/add_book_page.dart';
 
-/// Books readers miss on the shelves, newest first. Nothing while there are none.
+/// Books that readers miss on the shelves, newest first. Shows nothing while
+/// there are none.
 class Wishes extends StatelessWidget {
   const Wishes({super.key});
 
@@ -34,7 +35,7 @@ class WishSlip extends StatelessWidget {
   const WishSlip(this.wish, {super.key, this.whole = false});
   final BookWish wish;
 
-  /// The slip on its own page, with everything on it.
+  /// Whether the slip shows everything, as on its own page.
   final bool whole;
 
   @override
@@ -105,7 +106,8 @@ class WishPage extends StatefulWidget {
 }
 
 class _WishPageState extends State<WishPage> {
-  /// Stays on the page after the wish came true and left the list.
+  /// The wish as it was when the page opened. It is kept here because it leaves
+  /// the list once it has come true.
   late final BookWish? _wish = context.campus.library.wish(widget.id);
   Book? _got;
 

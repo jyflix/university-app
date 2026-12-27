@@ -29,7 +29,8 @@ Path _boughs(Rect box) => Path()
   ..moveTo(box.right - 14, box.top + 52)
   ..quadraticBezierTo(box.right - 34, box.top + 46, box.right - 50, box.top + 56);
 
-/// The tree the library is named after stands right outside.
+/// The boughs of the tree outside the window [box]. The library is named after
+/// it.
 void paintPeepalTrunk(Canvas canvas, Rect box, SkyTone tone) {
   canvas.drawPath(
     _boughs(box),
@@ -41,7 +42,8 @@ void paintPeepalTrunk(Canvas canvas, Rect box, SkyTone tone) {
   );
 }
 
-/// Its leaves, which are never still. Two or three greens and a young red one.
+/// The leaves on the boughs, in a few greens with a young red one. They sway
+/// with [time], in seconds.
 void paintPeepalLeaves(Canvas canvas, Rect box, SkyTone tone, double time) {
   const spots = [
     (-98.0, 18.0, 17.0),

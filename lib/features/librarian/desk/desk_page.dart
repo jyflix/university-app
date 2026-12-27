@@ -25,10 +25,12 @@ class _DeskPageState extends State<DeskPage> {
   final _desk = GlobalKey<IssueDeskState>();
   final _scroll = PageScroll();
 
-  /// How many people have been sent to the back by the bell.
+  /// How many people at the front of the queue are passed over. The bell adds
+  /// to it, and they stand at the back.
   int _turn = 0;
 
-  /// What was just done, until the next one steps up.
+  /// Headline and second line about what was just done, until the next reader
+  /// steps up.
   (String, String)? _news;
 
   @override
@@ -61,7 +63,8 @@ class _DeskPageState extends State<DeskPage> {
     );
   }
 
-  /// Calls the reader of one reservation up to the desk.
+  /// Calls the reader of one reservation up to the desk. When no copy is kept
+  /// for them yet, it opens the book instead.
   void _call(Hold h) {
     if (!context.campus.library.kept(h)) return unawaited(context.push(BookPage(h.bookId)));
     final all = deskQueue(context.campus, context.campus.clock.now);

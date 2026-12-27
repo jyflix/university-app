@@ -2,7 +2,8 @@ import 'dart:math' as math;
 
 import '../../../../core/core.dart';
 
-/// Time left as a pencil that gets shorter the more of the line is written.
+/// The time left until a deadline, as a pencil that writes a line: the longer
+/// the line, the less time and the less pencil is left.
 class PencilTimer extends StatefulWidget {
   const PencilTimer({super.key, required this.left, required this.tone});
 

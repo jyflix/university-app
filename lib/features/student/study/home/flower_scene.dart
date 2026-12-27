@@ -24,7 +24,7 @@ class FlowerScene extends StatefulWidget {
   /// Classes missed in the forecast, following a finger on the ruler.
   final ValueNotifier<double> missed;
 
-  /// Course held up, if any.
+  /// Code of the course whose petal is held up, or null.
   final String? picked;
   final ValueChanged<String?> onPick;
 
@@ -47,7 +47,7 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
   );
   late final _spin = AnimationController.unbounded(vsync: this)..addListener(_notch);
 
-  /// Labels and their pencil lines, which step aside while the flower turns.
+  /// Fades out the labels and their pencil lines while the flower turns.
   late final _names = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 520),
@@ -60,10 +60,12 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
 
   static const _codes = TimetableStore.attended;
 
-  /// Milliseconds the flower takes to open, one petal after the other.
+  /// How long the flower takes to open, and how much later each petal starts than
+  /// the one before it, in milliseconds.
   static const _opens = 1000.0, _each = 70.0;
 
-  /// How far the opening has come between two moments, in milliseconds.
+  /// How far the opening has come on the way from one moment to another, 0 to 1.
+  /// The moments are given in milliseconds after its start.
   double _since(double from, double to) =>
       ((_open.value * _opens - from) / (to - from)).clamp(0.0, 1.0);
 
@@ -72,10 +74,12 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
   double _written(int i) =>
       Curves.easeInOut.transform(_since(180 + i * _each, 460 + i * _each) * _names.value);
 
-  /// The page this scene lies on. The scene moves a little slower than it.
+  /// The scroll position of the page this scene lies on. The scene moves a little
+  /// slower than the page.
   ScrollPosition? _page;
 
-  /// A name goes before it would slide under the face and the bell.
+  /// How visible the label at [name] is, 0 to 1. It fades out before it would
+  /// slide under the face and the bell at the top of the screen.
   double _clearOfBar(Rect name) {
     final page = _page;
     if (page == null || !page.hasPixels) return 1;
@@ -134,7 +138,7 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
 
   // Turning ---------------------------------------------------------------
 
-  /// A soft tick each time a petal passes the next place.
+  /// Gives a soft tick each time the petals pass on to the next slot.
   void _notch() {
     final slot = (_spin.value / FlowerPlan.step).round();
     if (slot == _slot) return;
@@ -167,7 +171,7 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
     if (context.calm) {
       _spin.value = goal;
     } else {
-      // Long flicks coast into the next place, short ones spring there.
+      // Fast flicks coast into their slot, slow ones spring there.
       final coasts = speed.abs() > 5 && (goal - _spin.value).sign == speed.sign;
       await _spin
           .animateWith(
@@ -301,7 +305,7 @@ class _FlowerSceneState extends State<FlowerScene> with TickerProviderStateMixin
   }) {
     final after = widget.forecast.after(code, missed), toRight = at.center.dx > plan.center.dx;
     return Positioned.fromRect(
-      // It comes off the petal, towards the margin.
+      // The label slides from the petal towards the margin as it appears.
       rect: at.translate((toRight ? -12 : 12) * (1 - shown), 0),
       child: IgnorePointer(
         ignoring: shown < .5,

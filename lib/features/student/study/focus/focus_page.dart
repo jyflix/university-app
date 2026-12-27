@@ -32,7 +32,8 @@ class _FocusPageState extends State<FocusPage> with TickerProviderStateMixin {
           .code ??
       TimetableStore.attended.first;
 
-  /// This term's courses, the one of the current class first.
+  /// The courses to choose from. The one that is chosen when the page opens comes
+  /// first.
   late final _courses = [
     context.campus.timetable.course(_code),
     for (final c in TimetableStore.courses.take(7))
@@ -49,10 +50,12 @@ class _FocusPageState extends State<FocusPage> with TickerProviderStateMixin {
     curve: const Interval(0, .72, curve: Curves.easeInOutCubic),
   );
 
-  /// The sun is in its place, and the sky draws it from here on.
+  /// Whether the dial has reached its place in the sky. From then on [Sky] draws
+  /// the sun.
   bool _up = false;
 
-  /// Growth on screen. Follows the clock, or runs ahead of it in the demo.
+  /// How far the tree on the screen has grown, 0 to 1. It follows the campus
+  /// clock, or runs ahead to the end when the wait is skipped.
   late final _growth = AnimationController(vsync: this);
   bool _skipping = false;
   final _field = GlobalKey();
@@ -60,7 +63,8 @@ class _FocusPageState extends State<FocusPage> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    // Comes back to a tree that was growing when the app was closed.
+    // A tree may still be growing from an earlier visit. Then the page goes on
+    // with it.
     if (context.campus.grove.growing case (final minutes, final from, final code)?) {
       _minutes = minutes;
       _code = code;
@@ -378,8 +382,8 @@ class _FocusPageState extends State<FocusPage> with TickerProviderStateMixin {
     ),
   );
 
-  /// What there was to choose, on its way out. The face of the dial goes up in
-  /// front of the hills and comes to rest behind them.
+  /// The dial, the courses and the hint while they disappear after planting. The
+  /// face of the dial goes up in front of the hills and comes to rest behind them.
   Widget _leaving(FocusPlan plan, DialFlight flight, SkyTone tone, Color color, EdgeInsets pad) =>
       ExcludeSemantics(
         child: IgnorePointer(

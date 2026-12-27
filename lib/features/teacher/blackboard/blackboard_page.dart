@@ -300,7 +300,8 @@ class _WordFormState extends State<_WordForm> {
   );
 }
 
-/// Who has it now.
+/// Shown once the board is kept: who can look at it now, and a way to see it as
+/// the student does.
 class _After extends StatelessWidget {
   const _After(this.s, {required this.all});
   final ClassSession s;

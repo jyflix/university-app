@@ -8,7 +8,8 @@ import '../../../core/core.dart';
 typedef Part<V> = ({V value, String name, Offset at, bool left});
 
 /// A drawing with rings on the parts you can choose and their names beside it.
-/// The drawing gives way until no name covers any of it.
+/// [place] is told how much room the names need, so that none of them covers
+/// the drawing.
 class PointAt<V> extends StatelessWidget {
   const PointAt({
     super.key,
@@ -49,7 +50,7 @@ class PointAt<V> extends StatelessWidget {
     },
   );
 
-  /// What the longest name on one side takes away from the drawing.
+  /// The width that the longest name on one side takes away from the drawing.
   double _room(BuildContext context, bool left) {
     final paint = TextPainter(
       textDirection: TextDirection.ltr,
@@ -137,8 +138,9 @@ class PointAt<V> extends StatelessWidget {
 class Placement {
   const Placement(this.origin, this.unit);
 
-  /// As large as fits: [solid] is what the drawing covers in its own units.
-  /// It stands on [foot], in the middle if the names leave room for that.
+  /// As large as fits between the names, but no taller than [tallest]. [solid]
+  /// is what the drawing covers in its own units. It stands on [foot], in the
+  /// middle if the names on the [left] and the [right] leave room for that.
   factory Placement.fit(
     Size box,
     Rect solid, {
@@ -156,9 +158,11 @@ class Placement {
   final Offset origin;
   final double unit;
 
+  /// Where a point of the drawing is on the screen.
   Offset spot(Offset at) => origin + at * unit;
 
-  /// Everything painted now is in the units of the drawing.
+  /// Moves and scales [canvas], so that whatever is painted next can use the
+  /// units of the drawing.
   void apply(Canvas canvas) => canvas
     ..translate(origin.dx, origin.dy)
     ..scale(unit);

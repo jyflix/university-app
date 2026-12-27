@@ -3,7 +3,7 @@ import 'dart:async';
 import '../../../core/core.dart';
 import '../kite/ward_day.dart';
 
-/// A bill lying on a page. Opens it when tapped.
+/// A bill as a paper slip on a page. A tap opens it.
 class BillSlip extends StatelessWidget {
   const BillSlip(this.bill, {super.key});
   final Invoice bill;
@@ -16,7 +16,7 @@ class BillSlip extends StatelessWidget {
   );
 }
 
-/// Read a bill and pay it. Paying stamps it and prints the receipt.
+/// The page to read a bill and pay it. Paying stamps it and prints the receipt.
 class BillPage extends StatefulWidget {
   const BillPage(this.id, {super.key});
   final String id;
@@ -31,7 +31,8 @@ class _BillPageState extends State<BillPage> {
   String _way = 'UPI';
   bool _asking = false;
 
-  /// Paid while this page was open, so the receipt prints after the stamp.
+  /// Whether the bill was paid while this page was open. Then the receipt is
+  /// printed after the stamp.
   bool _fresh = false;
   bool _printing = false;
   bool _printed = false;
@@ -47,7 +48,7 @@ class _BillPageState extends State<BillPage> {
   void _pay() {
     setState(() => _asking = true);
     final finance = context.campus.finance, me = context.me.id, id = widget.id, way = _way;
-    // The bank goes on with it, also when the page is left meanwhile.
+    // The payment goes through even when the page is left in the meantime.
     Timer(context.calm ? Duration.zero : const Duration(milliseconds: 900), () {
       finance.pay(id, method: way, byId: me);
       if (!mounted) return;
@@ -147,7 +148,8 @@ class _BillPageState extends State<BillPage> {
     );
   }
 
-  /// The knob to slide, then the bank at work, then the way out.
+  /// The foot of the page: a knob to slide, which is busy while the bank is
+  /// asked, and a button to leave once the bill is paid.
   Widget _action(Invoice bill) {
     if (_fresh) {
       return CampusButton(
@@ -196,7 +198,7 @@ class _Slot extends StatelessWidget {
   );
 }
 
-/// Everything paid so far in this academic year.
+/// Every bill paid in the last 365 days, with the sum.
 class PaidThisYear extends StatelessWidget {
   const PaidThisYear(this.studentId, {super.key});
   final String studentId;

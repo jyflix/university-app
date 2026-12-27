@@ -3,12 +3,12 @@ import 'dart:math' as math;
 import '../../../core/core.dart';
 import 'chalk.dart';
 
-/// From here on a dish is running out.
+/// With this many portions left, or fewer, a dish is running low.
 const lowStock = 15;
 
-/// One dish on the slate. Draw a finger through it and it is sold out, rub it
-/// back and it is on the menu again. The number on the right is what is left:
-/// push it up or down.
+/// One dish on the slate. A finger drawn through it marks it as sold out, and
+/// rubbing the line out puts it back on the menu. The number on the right is how
+/// many portions are left, and can be pushed up or down.
 class DishLine extends StatefulWidget {
   const DishLine(
     this.d, {
@@ -82,7 +82,7 @@ class _DishLineState extends State<DishLine> with TickerProviderStateMixin {
 
   void _drag(double dx, double width) {
     _line.stop();
-    // Either way rubs a line out again.
+    // On a dish that is sold out, both directions rub the line out.
     _line.value += (widget.d.soldOut ? -dx.abs() : dx) / width;
   }
 
@@ -183,7 +183,8 @@ class _DishLineState extends State<DishLine> with TickerProviderStateMixin {
   }
 }
 
-/// Portions left. Push it up and down; a tick for every one.
+/// The number of portions left. It is pushed up and down, with a small buzz for
+/// every portion.
 class _StockDial extends StatefulWidget {
   const _StockDial(this.d, {required this.onChanged});
   final Dish d;
@@ -290,7 +291,7 @@ class _StockDialState extends State<_StockDial> {
   }
 }
 
-/// A box drawn round the number. Low stock is circled twice.
+/// The chalk line round the number. Low stock is circled twice.
 class _RingPainter extends CustomPainter {
   _RingPainter(this.color, {required this.low, required this.seed});
   final Color color;

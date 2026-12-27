@@ -1,7 +1,7 @@
 import '../../../../core/core.dart';
 
-/// Outline of a gullak, the clay pot money goes into, standing on the origin.
-/// [h] is its height without the knob.
+/// The outline of a gullak, the clay pot in which people save coins. It stands on
+/// the origin, and [h] is its height without the knob.
 Path gullakPath(double h) => Path()
   ..moveTo(-h * .3, 0)
   ..cubicTo(-h * .5, -h * .06, -h * .62, -h * .26, -h * .6, -h * .46)
@@ -10,13 +10,14 @@ Path gullakPath(double h) => Path()
   ..cubicTo(h * .62, -h * .26, h * .5, -h * .06, h * .3, 0)
   ..close();
 
-/// The room it takes, knob and all.
+/// The size of a gullak of height [h], including the knob.
 Size gullakSize(double h) => Size(h * 1.24, h * 1.1);
 
 const clay = Color(0xFFD0603A), clayDark = Color(0xFFA64527), clayLight = Color(0xFFE88A5E);
 
-/// The pot with its painted band and slot. [light] turns a colour into how it
-/// looks in the room.
+/// Draws a gullak of height [h] with its painted band and its slot, standing on
+/// [foot]. [light] turns a colour into what it looks like in the light of the
+/// room.
 void paintGullak(Canvas canvas, Offset foot, double h, Color Function(Color) light) {
   final body = gullakPath(h);
   canvas
@@ -43,7 +44,7 @@ void paintGullak(Canvas canvas, Offset foot, double h, Color Function(Color) lig
   canvas.restore();
 }
 
-/// Lime-white dots and a zigzag around the belly.
+/// Draws the band around the belly: white dots and a zigzag.
 void paintGullakBand(Canvas canvas, double h, Color Function(Color) light) {
   final white = Paint()..color = light(const Color(0xFFFFF4E2));
   final line = Paint()
@@ -76,7 +77,7 @@ void paintGullakBand(Canvas canvas, double h, Color Function(Color) light) {
   }
 }
 
-/// The slot in the shoulder that coins go through.
+/// Draws the slot near the top, where the coins go in.
 void paintGullakSlot(Canvas canvas, double h, Color Function(Color) light) => canvas
   ..drawRRect(
     RRect.fromRectAndRadius(
@@ -93,7 +94,7 @@ void paintGullakSlot(Canvas canvas, double h, Color Function(Color) light) => ca
     Paint()..color = const Color(0xFF3A1710),
   );
 
-/// A brass coin of radius [r], seen turned by [turn] radians.
+/// Draws a coin of radius [r], turned by [turn] radians.
 void paintCoin(
   Canvas canvas,
   Offset at,

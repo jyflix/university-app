@@ -26,12 +26,14 @@ class BoardLook {
   );
 }
 
-/// A drawing made ready to be painted, and how far the chalk goes for it.
+/// The marks of a blackboard, laid out so that they can be painted finished or
+/// only as far as the chalk has come.
 class Drawing {
   Drawing(List<BoardMark> marks) : _pieces = [for (final m in marks) _Piece.of(m)];
   final List<_Piece> _pieces;
 
-  /// The way of the chalk from the first mark to the last, lifted between them.
+  /// How far the chalk travels from the first mark to the last, in board units.
+  /// Lifting it between two marks counts as well.
   late final double length = _pieces.fold(0.0, (sum, p) => sum + p.length + _lift);
   static const _lift = 80.0;
 
@@ -149,7 +151,7 @@ class _Piece {
     paintStroke(canvas, part, mark.chalk);
   }
 
-  /// Where the chalk is when so much of the mark is done.
+  /// Where the chalk is when [share] of the mark is drawn, from 0 to 1.
   Offset tip(double share) {
     if (text case final text?) {
       return _corner +
@@ -170,14 +172,16 @@ class _Piece {
   }
 }
 
-/// The room a word takes, a finger's breadth and all.
+/// The space a word takes up on the board, with a margin so that a finger can
+/// hit it.
 Rect roomOf(BoardWord word) => Rect.fromCenter(
   center: Offset(word.x + .0, word.y + .0),
   width: _Piece.of(word).text!.width + 36,
   height: word.size + 34,
 );
 
-/// A line through all points, round where it was drawn round.
+/// A line along [points], which hold x and y in turn. Gentle turns become
+/// curves.
 Path smooth(List<int> points) {
   final path = Path();
   if (points.length < 4) return path;
@@ -203,7 +207,7 @@ Path smooth(List<int> points) {
   return path;
 }
 
-/// Presses [path] on: a soft edge of dust and the line itself.
+/// Draws [path] in chalk: a soft edge of dust and the line itself.
 void paintStroke(Canvas canvas, Path path, ChalkColor chalk) {
   final p = Paint()
     ..style = PaintingStyle.stroke

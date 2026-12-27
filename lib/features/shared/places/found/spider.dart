@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import '../../../../core/core.dart';
 
-/// Who lives on the shelf while nothing is waiting there: a spider that comes
+/// The spider that lives on the shelf while nothing is waiting there. It comes
 /// down its thread, has a look, and goes up again.
 class Spider extends StatelessWidget {
   const Spider({super.key, this.height = 110});

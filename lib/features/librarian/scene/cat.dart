@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import '../../../core/core.dart';
 
-/// The library's cat. It sleeps on the returns, and lifts its head when a book
-/// drops in underneath it.
+/// The library's cat. It sleeps on the returns box, and lifts its head when a
+/// book drops in underneath it.
 class CatPainter extends CustomPainter {
   CatPainter(this.at, this.unit, this.light, this.time, {required this.awakeUntil})
     : super(repaint: time);
@@ -14,7 +14,7 @@ class CatPainter extends CustomPainter {
   final LibraryLight light;
   final ValueNotifier<double> time;
 
-  /// Second of the ambient clock until which it keeps its eyes open.
+  /// Until when it keeps its eyes open, in seconds on the clock [time].
   final double awakeUntil;
 
   @override
@@ -46,7 +46,8 @@ class CatPainter extends CustomPainter {
       canvas.drawLine(Offset(x, -40 - breath), Offset(x - 2.5, -22 - breath * .5), stripe);
     }
     canvas.restore();
-    // The tail hangs over the edge of the box and thinks its own thoughts.
+    // The tail hangs over the edge of the box. It sways a little, and now and
+    // then it flicks.
     final flick = math.sin(t * 3.1) * (math.sin(t * .37) > .55 ? 7.0 : 1.4);
     canvas
       ..drawPath(

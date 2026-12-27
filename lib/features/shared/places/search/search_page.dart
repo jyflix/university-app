@@ -7,7 +7,7 @@ import '../people/person_sheet.dart';
 
 const _hint = 'What do you need?';
 
-/// Words around the one that matters.
+/// Small words that say nothing about what somebody is looking for.
 const _small = {
   'i',
   'im',
@@ -65,7 +65,8 @@ const _small = {
 };
 
 /// What somebody typed without the small words, so that a whole sentence can
-/// be asked: `my fan is broken` is about `fan` and `broken`.
+/// be asked: `my fan is broken` is about `fan` and `broken`. If there are only
+/// small words, they all stay.
 List<String> keywords(String typed) {
   final all = [
     for (final w in typed.toLowerCase().split(RegExp('[^a-z0-9’]+')))
@@ -78,8 +79,9 @@ List<String> keywords(String typed) {
   return strong.isEmpty ? all : strong;
 }
 
-/// The deeds that answer [asked], best first. Among equals the one that says
-/// nothing else comes first: `see` is all there is to `See what is on`.
+/// The deeds that answer [asked], best first. Among equals, the title with the
+/// fewest other words comes first. Small words do not count, so for `see` the
+/// title `See what is on` has none.
 List<Deed> answers(List<Deed> deeds, List<String> asked) {
   final out = <(int, int, int, Deed)>[];
   bool hits(String x, String w) => x.startsWith(w) || x.length > 3 && w.startsWith(x);
@@ -395,7 +397,7 @@ class _SearchPageState extends State<SearchPage> {
   }
 }
 
-/// What to do, and what people look for around this time of day.
+/// Suggestions: things to do, and what people look for around this time of day.
 class _Ideas extends StatelessWidget {
   const _Ideas({required this.deeds, required this.onAsk});
   final List<Deed> deeds;

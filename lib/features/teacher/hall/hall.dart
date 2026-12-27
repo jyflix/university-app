@@ -37,10 +37,14 @@ class Hall extends StatefulWidget {
   });
 
   final List<Person> people;
+
+  /// What the seat of the person at index [i] of [people] should look like.
   final Seat Function(int i) seat;
 
   /// Where the green board ends, from the top.
   final double boardBottom;
+
+  /// The hour of the day, with fractions. It lights the sky in the window.
   final double hour;
   final int rows;
 
@@ -59,8 +63,10 @@ class Hall extends StatefulWidget {
   /// The register lies open on the desk.
   final bool open;
 
-  /// A spotlight on its way from one seat to another.
+  /// Where the spotlight is that picks somebody at random. Null without one.
   final ValueNotifier<HallSpot?>? spot;
+
+  /// Seats with a chalk dot: they had their turn.
   final Set<int> dots;
 
   /// What the label above a touched face says.
@@ -70,7 +76,8 @@ class Hall extends StatefulWidget {
   final ValueChanged<int>? onHold;
   final String label;
 
-  /// Room for the top bar and three written lines.
+  /// The [boardBottom] that leaves room for the top bar and for [lines] pixels of
+  /// writing. The default is enough for three lines.
   static double boardBottomFor(BuildContext context, {double lines = 99}) =>
       MediaQuery.paddingOf(context).top +
       66 +
@@ -79,11 +86,12 @@ class Hall extends StatefulWidget {
   /// The board covers this share of the width. The window has the rest.
   static const boardWide = .775;
 
-  /// Whether names fit on the benches of a hall this high with a whole board.
+  /// Whether names fit on the benches of a hall of this [height], under a board
+  /// with room for all three lines.
   static bool fitsNames(BuildContext context, double height, int rows) =>
       (height - boardBottomFor(context) - 35) / rows > _nameRow;
 
-  /// Below this the benches are too narrow to write on.
+  /// The height a row needs, in pixels, for names on its bench.
   static const _nameRow = 58.0;
 
   @override
@@ -524,7 +532,8 @@ class _Above extends SingleChildLayoutDelegate {
   bool shouldRelayout(_Above old) => old.at != at || old.within != within;
 }
 
-/// A finger showing how: along the front bench, again and again.
+/// A painted finger that shows how to sweep: along the front bench, again and
+/// again.
 class _HintPainter extends CustomPainter {
   _HintPainter(this.layout, this.time) : super(repaint: time);
   final HallLayout layout;

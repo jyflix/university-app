@@ -12,7 +12,7 @@ String groupOf(Role r) => switch (r) {
   _ => r.label,
 };
 
-/// All roles as flowers. The chosen ones are open, the others are buds.
+/// Picks roles by their flowers. The chosen ones are open, the others are buds.
 class Bouquet extends StatelessWidget {
   const Bouquet({super.key, required this.picked, required this.onPick});
 
@@ -68,7 +68,7 @@ class Bouquet extends StatelessWidget {
                                 duration: context.motion(Moves.settle),
                                 curve: Moves.spring,
                                 builder: (context, open, _) => DecoratedBox(
-                                  // On a leaf, so that the white ones show on white paper too.
+                                  // Green, so that white flowers show up.
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: h.dark

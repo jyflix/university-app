@@ -1,7 +1,8 @@
 import '../../../../core/core.dart';
 import 'found_art.dart';
 
-/// Hands something in. Closes with the id of the new thing on the shelf.
+/// The form for handing in something that was found. Closes with the id of the
+/// new thing on the shelf.
 class FoundForm extends StatefulWidget {
   const FoundForm({super.key});
 

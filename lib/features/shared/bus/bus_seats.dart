@@ -63,7 +63,7 @@ class BusSeats extends StatelessWidget {
     );
   }
 
-  /// A window seat near the front.
+  /// The seat you are drawn in: at a window near the front.
   static const _mine = 4;
 }
 

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import '../../../core/core.dart';
 
-/// The slate in the kitchen passage and the chalks that lie under it.
+/// The colours of the menu: the slate and the chalks it is written with.
 abstract final class Chalk {
   static Color board(bool dark) => dark ? const Color(0xFF15211F) : const Color(0xFF243B36);
   static const white = Color(0xFFF6F2E6),
@@ -13,6 +13,7 @@ abstract final class Chalk {
       green = Color(0xFFA9E08F),
       red = Color(0xFFFF9C86);
 
+  /// The chalk that a section of the menu is written in.
   static Color of(MenuSection s) => switch (s) {
     MenuSection.breakfast => yellow,
     MenuSection.meals => pink,

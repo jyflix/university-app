@@ -1,11 +1,15 @@
 import '../../../core/core.dart';
 
-/// Where the student is, as far as the campus knows.
+/// Where the student is, as far as the campus knows. [out] is away with an
+/// outpass or on the bus, [late] is not back in time, and [night] covers the
+/// hours after half past nine as well as a missed roll call.
 enum Spot { classroom, campus, library, clinic, room, out, late, night }
 
+/// What a thing in the student's day is about.
 enum MarkKind { lesson, meal, gate, library, clinic }
 
-/// How something in the day went.
+/// How something in the day went. [plain] is neither good nor bad, and [off] is
+/// a class that was cancelled.
 enum MarkState { good, plain, now, ahead, late, missed, off }
 
 /// One thing in the day, tied to the kite's tail as a bow.
@@ -68,13 +72,13 @@ class WardDay {
   final Person ward;
   final Spot spot;
 
-  /// `Ira is in Data Structures`
+  /// Where the student is, as a headline: `Ira is in Data Structures`.
   final String line;
   final String below;
   final List<DayMark> marks;
 
-  /// The day of the student [context]'s person looks after. Rebuilds when any
-  /// of it changes.
+  /// Today, for the student of the guardian who is signed in. Rebuilds [context]
+  /// when anything about it changes.
   factory WardDay.watch(BuildContext context) {
     context
       ..watch<TimetableStore>()
@@ -99,6 +103,7 @@ class WardDay {
   }
 }
 
+/// Gives the guardian's pages the student they are about.
 extension WardContext on BuildContext {
   /// The student the signed-in guardian looks after.
   Person get ward => campus.people.byId(me.wardId!);

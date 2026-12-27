@@ -181,7 +181,7 @@ void _canteen(IsoBrush b, Rect r) {
       _door(b, w - 6, 14, 5, 9);
     })
     ..east(r, 14, (w) => b.windows(w, 2, 9, 1, 3, (_, _) => 1, east: true));
-  // Behind the ridge, so the roof hides its foot.
+  // The chimney stands behind the ridge, so the roof hides its foot.
   b
     ..box(stack, 25, const Color(0xFFB9573A), z: 10)
     ..box(stack.inflate(.8), 2, IsoBrush.cream, z: 34)
@@ -338,7 +338,8 @@ void _academic(IsoBrush b, Rect r, Set<String> rooms) {
     });
 }
 
-/// The reading room has 48 seats and 24 windows, so every window is two seats.
+/// The library. Its reading room has 48 seats and 24 windows, so every window
+/// stands for two seats.
 void _library(IsoBrush b, Rect r, Set<int> seats) {
   const wall = Color(0xFFF6E7CB), copper = Color(0xFF3F9C8F);
   const h = 25.0;

@@ -1,12 +1,13 @@
 import '../../../core/core.dart';
 import '../kite/ward_day.dart';
 
-/// The thought a guardian sends up the string. It arrives as an ordinary
-/// message, and only once in a while: a string pulled all day is a leash.
+/// The greeting a guardian sends by pulling the kite. The student gets it as an
+/// ordinary chat message. It can be sent once in three hours, so that nobody is
+/// pestered.
 class Tug {
   const Tug._(this.last, this.night);
 
-  /// When the last one went, if that is recent enough to wait.
+  /// When the last greeting was sent, or null when the next one may go.
   final DateTime? last;
   final bool night;
 

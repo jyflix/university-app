@@ -8,7 +8,8 @@ import 'hall_layout.dart';
 import 'hall_motion.dart';
 import 'hall_palette.dart';
 
-/// Colours of the four marks, the same on the benches and in the list.
+/// Names, colours and icons of the four marks, the same on the benches and in
+/// the list.
 extension MarkLook on Mark {
   String get label => switch (this) {
     Mark.present => 'Here',
@@ -143,7 +144,8 @@ class HallRowsPainter extends CustomPainter {
     void draw(ui.Image faces, double alpha) {
       _image.color = Color.fromRGBO(255, 255, 255, alpha);
       canvas.drawImageRect(faces, from, box, _image);
-      // The shirt goes on below the cut of the picture.
+      // The picture ends at the shirt. Its last lines are stretched down to
+      // where the person sat, so that no gap shows under them.
       if (high > .5) {
         canvas.drawImageRect(
           faces,
@@ -161,7 +163,8 @@ class HallRowsPainter extends CustomPainter {
     }
   }
 
-  /// Every few seconds someone blinks. Only then is a face drawn by hand.
+  /// Everybody blinks every few seconds. Only then is a face painted anew, instead
+  /// of copied from the [sheet].
   void _blink(Canvas canvas, Sitter who, Rect box, int s) {
     if (who.lit < 1 || who.hop > 0 || box.width < 40) return;
     final t = (time.value + s * 1.37) % (4.1 + s % 7 * .4);

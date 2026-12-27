@@ -2,8 +2,8 @@ import '../../../core/core.dart';
 import '../kite/kite_paint.dart';
 import '../kite/ward_day.dart';
 
-/// The day as the kite's tail, laid out straight so it can be read: one bow
-/// for each thing, in the order it happened. Good news is quiet.
+/// The student's day as a list: the kite's tail laid out straight, with one bow
+/// for each thing, in the order of the day.
 class DayLine extends StatelessWidget {
   const DayLine(this.marks, {super.key});
   final List<DayMark> marks;
@@ -38,7 +38,8 @@ class _Row extends StatelessWidget {
   final DayMark m;
   final bool last;
 
-  /// The next thing has happened too, so the thread between is drawn.
+  /// Whether the next thing in the list has happened too. Then the thread down
+  /// to it is drawn in red.
   final bool tied;
 
   @override

@@ -5,8 +5,9 @@ import '../../../core/core.dart';
 import '../shelves/shelf_flow.dart';
 import '../shelves/spine_view.dart';
 
-/// Reads the spine of a book. It is a demonstration, and says so: you touch the
-/// book you mean, and the light runs along the shelves and stops there.
+/// Pretends to scan the spine of a book, and says so: the camera stays off. You
+/// touch the book you mean, the light runs along the shelves and stops there,
+/// and the page closes with that [Book] as its result.
 class ScanPage extends StatefulWidget {
   const ScanPage({super.key});
 
@@ -30,7 +31,7 @@ class _ScanPageState extends State<ScanPage> with SingleTickerProviderStateMixin
     Buzz.tick(context);
     setState(() => _found = s);
     if (!context.calm) {
-      // Shelf after shelf, always at the same speed.
+      // The light runs shelf after shelf, always at the same speed.
       _sweep.duration = Duration(
         milliseconds: (380 + 900 * (s.row + s.box.center.dx / width)).round(),
       );

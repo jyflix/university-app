@@ -19,7 +19,7 @@ class IraPage extends StatefulWidget {
 class _IraPageState extends State<IraPage> {
   final _string = KiteString();
 
-  /// More sky than most pages give their picture, for the tail to fly in.
+  /// The picture is taller than on most pages, so that the kite's tail has room.
   static const _height = 470.0, _share = .575, _sky = 196.0;
 
   void _tug() {
@@ -120,7 +120,7 @@ class _Ride extends StatelessWidget {
   }
 }
 
-/// The passes that are moving now, those that need a signature first.
+/// The outpasses that are still open, those that need a signature first.
 class _ToSign extends StatelessWidget {
   const _ToSign();
 
@@ -214,7 +214,8 @@ class _Visit extends StatelessWidget {
   }
 }
 
-/// The button that does what pulling the kite does.
+/// A button that does the same as pulling the kite: it sends the student a
+/// short greeting. Beside it stands when the last one arrived.
 class _TugLine extends StatelessWidget {
   const _TugLine({required this.day, required this.tug, required this.onTug});
   final WardDay day;

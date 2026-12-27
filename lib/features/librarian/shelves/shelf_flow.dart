@@ -10,23 +10,26 @@ class Standing {
 
   final int row;
 
-  /// In pixels. The bottom is the board.
+  /// Where it stands in the case, in pixels. The bottom edge is on the board.
   final Rect box;
 
-  /// The loan that comes back first, on a card.
+  /// The loan that comes back first, while every copy is out. Null for a book.
   final Loan? loan;
 
   bool get isCard => loan != null;
 }
 
-/// Where a section starts, for the plate on the board.
+/// The plate on the board where a section starts: its name, the shelf, and the
+/// distance from the left in pixels.
 typedef Plate = ({String name, int row, double x});
 
-/// Something that is not a book, in the room left at the end of a shelf.
+/// An ornament in the room left at the end of a shelf, between two distances
+/// from the left in pixels.
 typedef Trinket = ({int row, double from, double to});
 
-/// Puts [books] on shelves in a case [width] pixels wide. A section stays
-/// together, the longest come first, and short ones fill the shelf after them.
+/// Works out where each book stands in a case [width] pixels wide. A section
+/// stays together, the longest come first, and short ones fill the shelf after
+/// them.
 class ShelfFlow {
   ShelfFlow(
     LibraryStore library,
@@ -102,7 +105,7 @@ class ShelfFlow {
 
   final double width;
 
-  /// Clear height of one shelf.
+  /// Clear height of one shelf, in pixels.
   final double tall;
   final List<Standing> spots = [];
   final List<Plate> plates = [];
@@ -113,7 +116,7 @@ class ShelfFlow {
   double get pitch => top + tall + board;
   double get height => rows * pitch;
 
-  /// Where [book] stands.
+  /// Where the book with the id [book] stands. Null when it is not in the case.
   Standing? of(String book) => spots.where((s) => s.book.id == book).firstOrNull;
 
   static double _measure(String s, TextStyle style) {
@@ -127,8 +130,9 @@ class ShelfFlow {
   }
 }
 
-/// The wood: a dark back, boards with a lit edge, a plate where a section
-/// starts, and a dot for every copy, light while it is in.
+/// Paints the empty case: a dark back, boards with a lit edge, a plate where a
+/// section starts, and a dot for every copy, light while it is in. The books
+/// themselves are widgets on top.
 class CasePainter extends CustomPainter {
   CasePainter(this.flow, this.light, this.available, {this.scale = 1});
   final ShelfFlow flow;
@@ -189,7 +193,7 @@ class CasePainter extends CustomPainter {
     }
   }
 
-  /// A money plant in a brass pot, or a globe, whichever is next.
+  /// A money plant in a brass pot on one shelf, a globe on the next.
   void _trinket(Canvas canvas, Trinket t) {
     final foot = Offset(
       math.min((t.from + t.to) / 2, t.from + 60),

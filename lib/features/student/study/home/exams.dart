@@ -1,7 +1,8 @@
 import '../../../../core/core.dart';
 
-/// The next exam on a tear-off calendar, and the hall ticket that gets you
-/// into all of them.
+/// The exams on the Study tab: the next one on a tear-off calendar, and the hall
+/// ticket, which lets a student into every exam with enough attendance. Shows
+/// nothing when no exam is ahead.
 class ExamSection extends StatelessWidget {
   const ExamSection({super.key});
 
@@ -98,7 +99,7 @@ class HallTicketPage extends StatelessWidget {
   }
 }
 
-/// How to get a course onto the ticket.
+/// A course that is not on the ticket, and how to get it there.
 class _Missing extends StatelessWidget {
   const _Missing(this.course, this.tally, this.teacher);
   final Course course;

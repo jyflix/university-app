@@ -3,7 +3,8 @@ import '../kite/kite_paint.dart';
 import '../kite/ward_day.dart';
 import 'kite_chart.dart';
 
-/// One class: whether the student was there, and what it does to the exam.
+/// The page of one class: whether the student was there, and what that means
+/// for the exam.
 class MissedPage extends StatelessWidget {
   const MissedPage(this.sessionId, {super.key});
   final String sessionId;
@@ -160,7 +161,8 @@ class _BowPainter extends CustomPainter {
   bool shouldRepaint(_BowPainter old) => old.state != state || old.color != color;
 }
 
-/// Attendance over the term: every course against the line, then every day.
+/// Attendance over the semester: a chart of all courses, then every day, then
+/// each course with what it means for the exam.
 class AttendancePage extends StatelessWidget {
   const AttendancePage({super.key});
 

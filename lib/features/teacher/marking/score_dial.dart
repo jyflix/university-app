@@ -25,7 +25,8 @@ class _ScoreDialState extends State<ScoreDial> with SingleTickerProviderStateMix
   )..addListener(_tell);
   bool _held = false;
 
-  /// Set while a button turns the ruler. The score is known already then.
+  /// True while a button turns the ruler. The new score is reported already, so
+  /// the notches on the way are not.
   bool _stepping = false;
 
   static const _gap = 24.0;

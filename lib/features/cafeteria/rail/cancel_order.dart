@@ -1,8 +1,8 @@
 import '../../../core/core.dart';
 import '../orders.dart';
 
-/// Asks why, then takes the ticket off the rail, gives the money back and tells
-/// whoever ordered. Something that ran out is sold out from then on.
+/// Asks the cook why, then cancels the order, gives the money back and tells
+/// whoever ordered. If a dish ran out, it is marked sold out as well.
 Future<void> cancelOrder(BuildContext context, Order o) async {
   final campus = context.campus;
   final dishes = [for (final id in o.lines.keys) campus.canteen.dish(id)];

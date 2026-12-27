@@ -9,6 +9,8 @@ import '../kitchen/ticket_art.dart';
 class TillLayout {
   TillLayout(this.size, this.clear, this.n);
   final Size size;
+
+  /// Where the headline ends, in pixels from the top.
   final double clear;
 
   /// How many stacks of plates.
@@ -26,13 +28,14 @@ class TillLayout {
   double get plate => math.min(pitch * .435, _room * .15).clamp(8, 30);
   double stack(int i) => _left + pitch * (i + .5);
 
-  /// Tallest a stack may get, with the dish on top and its number above.
+  /// The tallest a stack may get. The dish on top of it and the number above
+  /// that still fit under the headline.
   double get most => math.max(12, _room - plate * 2 - (festive ? 62 : 30));
 
-  /// A garland needs some wall under it.
+  /// Whether there is enough wall for a garland.
   bool get festive => _room > 170;
 
-  /// A short picture has no wall left for a clock beside the headline.
+  /// Whether there is room for a clock beside the headline.
   bool get roomy => size.height > 420;
 }
 
@@ -58,7 +61,7 @@ class TillPainter extends CustomPainter {
   final String takings;
   final int picked;
 
-  /// The stacks build up, 0 to 1.
+  /// How far the stacks have built up, 0 to 1.
   final Animation<double> grow;
 
   /// Seconds since the picked stack was touched.
@@ -275,7 +278,7 @@ class TillPainter extends CustomPainter {
       ..save()
       ..translate(r.left, r.bottom + 3)
       ..scale(u);
-    // Everything below in a box 130 wide, standing on y = 0.
+    // From here on the till is drawn 130 wide, with its foot on y = 0.
     final out = drawer.value;
     canvas
       ..drawPath(

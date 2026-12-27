@@ -4,9 +4,8 @@ import 'token_page.dart';
 import 'tray.dart';
 import 'who_sheet.dart';
 
-/// Somebody stands at the counter and says what they want. Dishes are tapped
-/// as they are said and land on the tray, the money is taken, and the token
-/// prints.
+/// Takes the order of somebody at the counter. The cook taps the dishes as they
+/// are said and they land on the tray, the money is taken, and the token prints.
 class WalkInPage extends StatefulWidget {
   const WalkInPage({super.key});
 
@@ -19,7 +18,8 @@ class _WalkInPageState extends State<WalkInPage> {
   final _tray = GlobalKey<TrayState>(), _air = GlobalKey<PlatesInTheAirState>();
   Person? _who;
 
-  /// One more, thrown from its place on the menu.
+  /// Adds one more of [d]. Its plate flies to the tray from its place on the
+  /// menu.
   void _add(Dish d, Offset from) {
     final n = (_lines[d.id] ?? 0) + 1;
     if (n > d.stock) {
@@ -59,7 +59,8 @@ class _WalkInPageState extends State<WalkInPage> {
   void _take() {
     final o = context.campus.canteen.walkIn(_who?.id ?? walkInId, _lines);
     Buzz.thud(context);
-    // The page comes in alive and not as a still, because it prints already.
+    // The next page slides in live and not as a still picture, because its
+    // printer is already running.
     context.goOn(AppLink(LinkKind.order, o.id), TokenPage(o.id));
   }
 

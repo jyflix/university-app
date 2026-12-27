@@ -30,7 +30,8 @@ class CampusPlate {
     return recorder.endRecording();
   }
 
-  /// Which gap between buildings, back to front, a thing at [at] belongs in.
+  /// The gap between the buildings that a thing at [at] is painted in, counted
+  /// from back to front.
   static int slotOf(Offset at) {
     if (at.dy > planSize * .975 || at.dx > planSize * .985) return Layout.order.length + 1;
     var slot = 0;
@@ -43,7 +44,8 @@ class CampusPlate {
     return slot;
   }
 
-  /// Repaints whatever changed since the last call.
+  /// Takes over the state of the campus, and repaints the kept pictures that
+  /// have changed since the last call. Call it before [paint].
   void show(CampusLife life, double dim) {
     final minute = (life.hour * 60).round();
     final tone = SkyTone.at(life.hour, dim: dim);
@@ -91,7 +93,8 @@ class CampusPlate {
     _life = life;
   }
 
-  /// [trail] is a walk drawn on the ground, [walker] someone on it.
+  /// Paints the campus as [show] was last told. [trail] paints a walk on the
+  /// ground, and [walker] is where somebody on it stands and how to paint them.
   void paint(
     Canvas canvas,
     double time,
@@ -197,8 +200,8 @@ class CampusPlate {
       Track(Layout.way(a, z)),
   ];
 
-  /// Everybody walks to and fro between two doors, a little to one side of the
-  /// path.
+  /// Where person [i] is, and whether they face right. Everybody walks to and
+  /// fro between two doors, a little to one side of the path.
   static (Offset, bool) _strollerAt(int i, double time) {
     final track = _strolls[i];
     final d = (time * (7 + i % 4) + i * 53) % (track.length * 2);
@@ -221,8 +224,9 @@ class CampusPlate {
     Offset(planSize * .725, planSize * .845),
   ]);
 
-  /// A bus on the road leaves by the gate towards Lake Road, and comes back
-  /// from town a while later.
+  /// Where a bus is and which way it heads, or null while it is out of the
+  /// picture. It leaves by the gate towards Lake Road, and comes back from town
+  /// a while later.
   static (Offset, Offset)? _busAt(int route, double time) {
     const speed = 26.0;
     final round = _out.length + _home.length + 260;
@@ -263,7 +267,8 @@ class CampusPlate {
     }
   }
 
-  /// One puff for every order on the rail, up to a point.
+  /// Smoke from the canteen. More orders on the rail make more puffs, nine at
+  /// most.
   static void _smoke(IsoBrush b, Offset from, int orders, double time) {
     final n = math.min(2 + orders, 9);
     for (var i = 0; i < n; i++) {
@@ -280,7 +285,7 @@ class CampusPlate {
     }
   }
 
-  /// Strings of little flags on whatever hosts something today.
+  /// Strings of little flags on a place that has an event today.
   static void _pennants(IsoBrush b, String id, Rect r, double time) {
     const tints = [
       Color(0xFFDB3515),

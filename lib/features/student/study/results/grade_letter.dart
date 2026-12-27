@@ -1,16 +1,16 @@
 import '../../../../core/core.dart';
 
-/// The statement of grades. When [fresh], it prints itself line by line, rolls
-/// up the average and throws petals once.
+/// The statement of grades of one term. When it is [fresh], it prints itself
+/// line by line, counts up to the average and throws petals once.
 class GradeLetter extends StatefulWidget {
   const GradeLetter(this.term, {super.key, required this.fresh, this.waits = false, this.onRead});
   final Term term;
   final bool fresh;
 
-  /// Nothing is printed yet, because the letter is still in its envelope.
+  /// Holds the printing back while the letter is still in its envelope.
   final bool waits;
 
-  /// Called once the average stands there.
+  /// Called once everything is printed and the average can be read.
   final VoidCallback? onRead;
 
   @override
@@ -53,7 +53,7 @@ class _GradeLetterState extends State<GradeLetter> with SingleTickerProviderStat
     _print.forward().orCancel.then((_) => _sum(), onError: (_) {});
   }
 
-  /// One tick per printed line.
+  /// Gives one tick per printed line.
   void _line() {
     final n = (_print.value * _lines).floor();
     if (n == _printed) return;
@@ -194,7 +194,7 @@ class _GradeLine extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              // Not in the narrow figures, where an O is a zero.
+              // Not in the narrow font for figures, where an O looks like a zero.
               SizedBox(
                 width: 48,
                 child: Text(

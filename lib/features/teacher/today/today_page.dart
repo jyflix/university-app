@@ -124,7 +124,8 @@ class _TeacherTodayState extends State<TeacherToday> {
     );
   }
 
-  /// A class that began while the app was open gets its register too.
+  /// Opens the register of every class that has begun today, also of one that
+  /// began while this page was on the screen.
   void _openRegisters(BuildContext context, DateTime now) {
     final c = context.campus;
     for (final s in c.timetable.teacherDay(context.me.id, now)) {

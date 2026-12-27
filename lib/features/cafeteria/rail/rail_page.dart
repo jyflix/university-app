@@ -10,7 +10,8 @@ import 'order_row.dart';
 import 'pause_sign.dart';
 import 'walk_in_page.dart';
 
-/// The kitchen, and under it the same orders as large rows.
+/// The cook's home: the kitchen with its tickets, and under it the same orders
+/// as large rows.
 class RailPage extends StatefulWidget {
   const RailPage({super.key});
 
@@ -21,7 +22,8 @@ class RailPage extends StatefulWidget {
 class _RailPageState extends State<RailPage> {
   final _scroll = PageScroll();
 
-  /// The arrows under the oldest ticket stay until somebody pulled one.
+  /// Whether a ticket has been pulled. Until then, arrows under the oldest one
+  /// show how.
   bool _pulled = false;
 
   @override
@@ -39,7 +41,8 @@ class _RailPageState extends State<RailPage> {
     final hour = now.hour + now.minute / 60;
     final ink = KitchenLight(hour, dark: context.hues.dark).ink;
     final say = kitchenSay(canteen, now);
-    // On a short screen the stove needs the line the name would take.
+    // On a short screen the name of the canteen is left out, so that the stove
+    // has more room.
     final short =
         MediaQuery.sizeOf(context).height < 720 || MediaQuery.textScalerOf(context).scale(10) > 12;
     final headline = SceneTitle(

@@ -12,7 +12,7 @@ class StudiesPage extends StatelessWidget {
       const CampusPage(title: 'Studies', children: [_Standing(), _Exams(), _Results()]);
 }
 
-/// Attendance against the exam line.
+/// Attendance, measured against the share that is needed to sit the exam.
 class _Standing extends StatelessWidget {
   const _Standing();
 
@@ -112,8 +112,8 @@ class _ExamRow extends StatelessWidget {
   );
 }
 
-/// The latest result, or the envelope it is still in, and the last work that
-/// came back.
+/// The latest result, or an envelope while the student has not opened it, and
+/// the last work that was marked.
 class _Results extends StatelessWidget {
   const _Results();
 
@@ -177,7 +177,7 @@ class _Results extends StatelessWidget {
   }
 }
 
-/// A result nobody has opened.
+/// The envelope beside a result that the student has not opened yet.
 class _Envelope extends StatelessWidget {
   const _Envelope();
 

@@ -9,6 +9,8 @@ import 'student_page.dart';
 class AttendanceSwarm extends StatefulWidget {
   const AttendanceSwarm({super.key, required this.people, required this.rate});
   final List<Person> people;
+
+  /// The share of classes somebody attended, from 0 to 1.
   final double Function(Person) rate;
 
   @override
@@ -20,7 +22,8 @@ class _AttendanceSwarmState extends State<AttendanceSwarm> {
 
   static const _face = 30.0, _axis = 30.0, _head = 40.0;
 
-  /// Faces roll in from the right and stop against whoever is there already.
+  /// Finds a place for every face, best attendance first: across by the rate,
+  /// then up until it is clear of the others. [from] is the rate at the left end.
   List<(Person, double rate, Offset)> _place(double width, double from) {
     final sorted = [...widget.people]..sort((a, b) => widget.rate(b).compareTo(widget.rate(a)));
     final out = <(Person, double, Offset)>[];

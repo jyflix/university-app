@@ -1,7 +1,8 @@
 import '../../../core/core.dart';
 import 'pot_scene.dart';
 
-/// Sends what is in the pot, or takes it out again.
+/// The buttons below the pot: send the money that was dropped in to the
+/// student, or take it out again.
 class SendLine extends StatelessWidget {
   const SendLine({super.key, required this.fill, required this.ward});
   final PotFill fill;
@@ -58,13 +59,13 @@ String? lasts(WalletStore wallet, String id, DateTime now) {
   if (pace < 5) return null;
   final left = (wallet.balance(id) / pace).floor();
   if (left < 1) return 'Less than a day of spending';
-  // The number stays with its word when the line has to turn.
+  // A line break never comes between the number and its word.
   return left > 60
       ? 'Enough for two months and more'
       : 'Lasts about ${Fmt.plural(left, 'day').replaceAll(' ', '\u00A0')}';
 }
 
-/// What was spent on each of the last seven days.
+/// A chart of what was spent on each of the last seven days, today included.
 class SpentWeek extends StatefulWidget {
   const SpentWeek(this.studentId, {super.key});
   final String studentId;
@@ -82,7 +83,7 @@ class _SpentWeekState extends State<SpentWeek> {
     final wallet = context.watch<WalletStore>();
     final days = [for (var i = 6; i >= 0; i--) DateTime(now.year, now.month, now.day - i)];
     final spent = [for (final d in days) wallet.spentOn(widget.studentId, d)];
-    // Today is often still empty, so the chart opens on yesterday then.
+    // While nothing was spent today, the chart opens on yesterday.
     final on = _on ?? (spent.last > 0 ? 6 : 5);
     final where = [
       for (final e in wallet.entries(widget.studentId))
@@ -124,7 +125,7 @@ class EntryRow extends StatelessWidget {
   final DateTime now;
   final bool rule;
 
-  /// Says the day too, where no heading does.
+  /// Whether the line names the day too, for places without a heading that does.
   final bool dated;
 
   @override

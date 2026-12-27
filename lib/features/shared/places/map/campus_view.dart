@@ -33,8 +33,9 @@ class Camera {
   int get hashCode => Object.hash(origin, zoom);
 }
 
-/// Someone out for a walk on the map: how much of the way is marked, and how
-/// much of it is walked.
+/// A walk shown on the map. `drawn` is how much of the way is marked on the
+/// ground and `done` how much of it is walked, both from 0 to 1. `wear` is the
+/// colour of the walker's clothes.
 typedef Walk = ({Track track, double drawn, double done, Color wear});
 
 /// The living campus, seen through [camera]. It paints only; whoever uses it
@@ -66,7 +67,8 @@ class CampusView extends StatefulWidget {
   /// For screen readers: what happens when a place is activated.
   final ValueChanged<String>? onOpen;
 
-  /// The place under a finger. Generous around small ones.
+  /// The id of the place under a finger, or null. A near miss counts too, so
+  /// that small places are easy to hit.
   static String? placeAt(Offset screen, Camera camera) {
     final w = camera.toWorld(screen);
     for (final p in Layout.order.reversed) {
@@ -195,7 +197,8 @@ class _CampusPainter extends CustomPainter {
   bool shouldRepaint(_CampusPainter old) => true;
 }
 
-/// What a flag is longer than its name: margins, a small arrow and the notch.
+/// How much longer a flag is than its name, for the margins, a small arrow and
+/// the notch.
 const _flagTail = 42.0;
 
 /// Swings a flag round its pole when the other side has more room.
@@ -203,15 +206,15 @@ class _Wind {
   final Map<String, double> _sides = {};
   double _last = 0, _way = 0;
 
-  /// Lets time pass, and forgets the flags that are down.
+  /// Moves on to [time], and forgets every flag that is not in [up].
   void blow(double time, Iterable<String> up) {
     _way = (time - _last).clamp(0.0, .05) * 8;
     _last = time;
     _sides.removeWhere((id, _) => !up.contains(id));
   }
 
-  /// On its way to [to]: 1 is right, -1 is left, and in between the cloth is
-  /// seen from the edge.
+  /// The side the flag of [id] is on while it swings towards [to]. 1 is right,
+  /// -1 is left, and at 0 the cloth is seen from the edge.
   double side(String id, double to) {
     final was = _sides[id] ?? to;
     return math.sin((_sides[id] = was + (to - was).clamp(-_way, _way)) * math.pi / 2);
@@ -415,7 +418,7 @@ class _FlagPainter extends CustomPainter {
             ),
       ];
 
-  /// Large enough for a finger, also where the building is small.
+  /// [r] made large enough for a finger where the building is small.
   static Rect _reach(Rect r) => Rect.fromCenter(
     center: r.center,
     width: math.max(r.width, 46),

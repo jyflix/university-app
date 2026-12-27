@@ -1,11 +1,11 @@
 import '../../../../core/core.dart';
 import 'person_sheet.dart';
 
-/// Everybody who works, teaches or studies here.
+/// The list of everybody on campus whom the person signed in may look up.
 class PeoplePage extends StatefulWidget {
   const PeoplePage({super.key, this.query = ''});
 
-  /// What to look for to begin with.
+  /// What the search field holds at first.
   final String query;
 
   @override
@@ -75,7 +75,7 @@ class _PeoplePageState extends State<PeoplePage> {
   }
 }
 
-/// A face, a name and what they do. Opens their sheet.
+/// A row with a face, a name and what they do. A tap opens their sheet.
 class PersonRow extends StatelessWidget {
   const PersonRow(this.person, {super.key, this.rule = true});
   final Person person;

@@ -3,7 +3,7 @@ import 'dart:async';
 import '../../../core/core.dart';
 import 'scan_page.dart';
 
-/// Picks a book by its title, writer or shelf, or by its spine.
+/// Picks a book by its title, writer or shelf, or by scanning its spine.
 class FindBook extends StatefulWidget {
   const FindBook({super.key, required this.onPick});
   final ValueChanged<Book> onPick;
@@ -18,7 +18,8 @@ class _FindBookState extends State<FindBook> {
   Future<void> _scan() async {
     final book = await context.push<Book>(const ScanPage());
     if (book == null || !mounted) return;
-    // The desk is back first, and then the book is laid on it.
+    // Wait until the scan page has slid away, so that the book is seen
+    // landing on the desk.
     if (!context.calm) await Future<void>.delayed(const Duration(milliseconds: 460));
     if (mounted) widget.onPick(book);
   }

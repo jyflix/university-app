@@ -22,10 +22,11 @@ class ResultPage extends StatefulWidget {
 class _ResultPageState extends State<ResultPage> {
   late final bool _wasOpen = context.campus.exams.opened(widget.termId);
 
-  /// The letter has left the envelope, and it lies on the page.
+  /// Whether the letter has left the envelope, and whether it lies on the page.
   late bool _out = _wasOpen, _down = _wasOpen;
 
-  /// Its last line has been read, so there is something to say about it.
+  /// Whether the letter is printed to its end. Only then does the page say what
+  /// the result means.
   late bool _read = _wasOpen;
 
   /// The letter is one and the same in the envelope and on the page, so it goes
@@ -92,7 +93,8 @@ class _Opening extends StatefulWidget {
   /// Where the letter comes to lie on the page below.
   final GlobalKey place;
 
-  /// The letter is out of the envelope, and it is on the page.
+  /// [onOut] is called when the letter has left the envelope, [onDown] when it has
+  /// arrived on the page.
   final VoidCallback onOut;
   final VoidCallback onDown;
 
@@ -351,7 +353,7 @@ class _AbovePocket extends CustomClipper<Rect> {
   bool shouldReclip(_AbovePocket old) => old.line != line;
 }
 
-/// Two chevrons that climb.
+/// Two chevrons that move upwards, to show that the letter is pulled up.
 class _Hint extends StatelessWidget {
   const _Hint();
 

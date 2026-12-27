@@ -1,8 +1,8 @@
 import '../../../core/core.dart';
 import '../kite/ward_day.dart';
 
-/// One piece of the student's work, as it came back: the same sheet, the same
-/// red pen.
+/// One assignment of the student: whether it is handed in, and the marks once
+/// the teacher has given them.
 class MarkedPage extends StatelessWidget {
   const MarkedPage(this.id, {super.key});
   final String id;

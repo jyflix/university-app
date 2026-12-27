@@ -4,8 +4,8 @@ import '../../../core/core.dart';
 import '../kitchen/kitchen_light.dart';
 import '../orders.dart';
 
-/// The steel tray at the counter. Whatever is called out lands on it, one plate
-/// for each dish with the number beside it. Touch a plate to take one off.
+/// The steel tray with what the customer has asked for so far: one plate for each
+/// dish, with the number on it. Touch a plate to take one off.
 class Tray extends StatefulWidget {
   const Tray({super.key, required this.lines, required this.flying, required this.onLess});
 
@@ -25,10 +25,12 @@ class Tray extends StatefulWidget {
 class TrayState extends State<Tray> {
   double _wide = 0;
 
-  /// The menu needs the room on a short screen.
+  /// The height of the tray, less on a short screen, where the menu needs the
+  /// room.
   double get _tall => MediaQuery.sizeOf(context).height < 720 ? 50 : 58;
 
-  /// Dishes that have just gone, and where they stood.
+  /// Dishes that were just taken off, by id, and how far from the left they
+  /// stood.
   final _gone = <String, double>{};
 
   /// The middle of the plate at [i] when there are [n] of them. Many of them
@@ -40,7 +42,7 @@ class TrayState extends State<Tray> {
     _tall / 2,
   );
 
-  /// The same on the screen.
+  /// The middle of the plate at [i] of [n], on the whole screen.
   Offset spot(int i, int n) =>
       (context.findRenderObject()! as RenderBox).localToGlobal(_spot(i, n));
 
@@ -137,7 +139,7 @@ class _Plate extends StatelessWidget {
           alignment: Alignment.center,
           children: [
             DishPicture(dish.id, size: Tray.plate),
-            // On the left, where the next plate does not cover it.
+            // The number is on the left, where the next plate does not cover it.
             if (n > 1)
               Positioned(
                 left: 0,
@@ -222,7 +224,7 @@ class _TrayPainter extends CustomPainter {
   bool shouldRepaint(_TrayPainter old) => old.light != light;
 }
 
-/// Plates on their way from the menu to the tray. Lies over the page.
+/// A layer over the page for the plates that fly from the menu to the tray.
 class PlatesInTheAir extends StatefulWidget {
   const PlatesInTheAir({super.key});
 
@@ -234,7 +236,8 @@ class PlatesInTheAirState extends State<PlatesInTheAir> {
   final _plates = <({int n, String id, Offset from, Offset to, VoidCallback onLand})>[];
   int _count = 0;
 
-  /// Throws a plate from one spot on the screen to another.
+  /// Throws a plate from one spot on the screen to another, and calls [onLand]
+  /// when it arrives.
   void toss(String id, {required Offset from, required Offset to, required VoidCallback onLand}) {
     final box = context.findRenderObject()! as RenderBox;
     setState(

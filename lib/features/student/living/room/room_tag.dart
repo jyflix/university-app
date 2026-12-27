@@ -21,8 +21,9 @@ class TagInk {
   }
 }
 
-/// A paper tag on a string, hanging from [hook] and swinging by [angle].
-/// [side] is the part of its width that hangs left of the string.
+/// Draws a paper tag on a string that hangs from [hook], turned by [angle] in
+/// radians. [string] is the length of the string, and [side] the share of the tag
+/// that is to the left of it.
 void paintTag(
   Canvas canvas,
   Offset hook,
@@ -60,8 +61,8 @@ void paintTag(
   canvas.restore();
 }
 
-/// Bills under one red pin, which is at the origin. The first carries [words],
-/// the others only show behind it.
+/// Draws up to three bills under one red pin, which is at the origin. The front
+/// one carries the [words]. [u] is the drawing unit of the room.
 void paintBills(
   Canvas canvas,
   int count,
@@ -111,8 +112,8 @@ void paintBills(
     );
 }
 
-/// Boxes standing on the origin. The lowest is as wide as the [words] on its
-/// label ask for.
+/// Draws parcels that stand on the origin. The lowest is wide enough for the
+/// [words] on its label. [u] is the drawing unit of the room.
 void paintParcels(
   Canvas canvas,
   int count,

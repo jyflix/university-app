@@ -1,7 +1,8 @@
 import '../../../../core/core.dart';
 
-/// A rail of marks with a notch at every letter grade. The thumb carries the
-/// letter it stands on. It stays under a finger and slides to a tap.
+/// A slider for the marks in one course, with a notch at every letter grade. The
+/// thumb shows the letter for its marks. It follows a finger and slides to where
+/// the rail is tapped.
 class MarkRail extends StatefulWidget {
   const MarkRail({
     super.key,
@@ -17,7 +18,10 @@ class MarkRail extends StatefulWidget {
   final Color color;
   final ValueChanged<int> onChanged;
 
+  /// The lowest and the highest marks that can be chosen.
   static const from = 30, to = 100;
+
+  /// The letter grades by the marks at which they begin.
   static const letters = {40: 'C', 50: 'B', 60: 'B+', 70: 'A', 80: 'A+', 90: 'O'};
   static const _thumb = 46.0;
 
@@ -33,7 +37,7 @@ class _MarkRailState extends State<MarkRail> {
         .round()
         .clamp(MarkRail.from, MarkRail.to);
     if (next == widget.marks) return;
-    // Only a new letter is worth feeling.
+    // The phone only vibrates when the letter changes.
     if (MarkRail.letters.keys.any((k) => (widget.marks < k) != (next < k))) Buzz.tap(context);
     widget.onChanged(next);
   }

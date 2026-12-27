@@ -5,7 +5,8 @@ import '../results/envelope.dart';
 import '../results/grades_page.dart';
 import '../results/result_page.dart';
 
-/// A sealed result, waiting. Gone once it has been opened.
+/// The envelope with a term's result that the student has not opened yet. Shows
+/// nothing when all of them have been opened.
 class ResultWaiting extends StatelessWidget {
   const ResultWaiting({super.key});
 
@@ -112,7 +113,7 @@ class StudyLinks extends StatelessWidget {
   }
 }
 
-/// The week in miniature, in the real colours.
+/// The student's week in miniature, in the colours of the courses.
 class _MiniWeave extends CustomPainter {
   _MiniWeave(this.days, this.tones, this.thread);
   final List<List<ClassSlot>> days;

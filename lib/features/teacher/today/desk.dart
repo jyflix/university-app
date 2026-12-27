@@ -2,8 +2,9 @@ import '../../../core/core.dart';
 import '../ask/poll_bars.dart';
 import '../register/register_hands.dart';
 
-/// Whatever waits for the teacher, as a pile of slips: registers left open,
-/// sheets to mark, and what came to the gate for them.
+/// Whatever waits for the teacher, as a pile of slips: registers left open, marks
+/// that students question, sheets to mark, leave without an answer, and the
+/// visitors and parcels at the gate.
 class TeacherDesk extends StatelessWidget {
   const TeacherDesk({super.key});
 
@@ -148,7 +149,7 @@ class LeaveRow extends StatelessWidget {
     final mine = store.of(me.id);
     bool ahead(Leave l) => !l.to.isBefore(dateOnly(now));
     final next = mine.where((l) => l.status == LeaveStatus.approved && ahead(l)).firstOrNull;
-    // The newest request says most.
+    // Only the newest request counts here. A refusal before it is old news.
     final turnedDown = mine.firstOrNull?.status == LeaveStatus.declined && ahead(mine.first)
         ? mine.first
         : null;

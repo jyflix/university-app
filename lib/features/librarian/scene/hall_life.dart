@@ -97,7 +97,8 @@ class HallLifePainter extends CustomPainter {
     }
   }
 
-  /// A paper tag on a thread. It keeps its size, so it can be read on any phone.
+  /// A paper tag on a thread. It keeps its size, so it can be read on any
+  /// phone.
   void _tag(Canvas canvas, Slot slot, TextPainter words, double t) {
     final hook = plan.px(slot.box.bottomCenter + const Offset(0, 4));
     final w = words.width + 16, h = words.height + 8;
@@ -105,7 +106,8 @@ class HallLifePainter extends CustomPainter {
       plan.px(Offset(plan.caseFrom, 0)).dx + 6,
       plan.size.width - w - 8,
     );
-    // On a small phone the counter comes up close, so it hangs higher there.
+    // On a small phone the counter is close below the shelf, so the tag hangs
+    // higher there.
     final low = plan.px(const Offset(0, DeskPlan.counter)).dy - 4 - hook.dy - h;
     final box = Rect.fromLTWH(left - hook.dx, math.min(7, low), w, h);
     canvas

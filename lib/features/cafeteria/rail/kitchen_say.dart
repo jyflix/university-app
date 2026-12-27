@@ -1,7 +1,8 @@
 import '../../../core/core.dart';
 import '../orders.dart';
 
-/// Minutes after which one ticket is the only thing worth saying.
+/// After this many minutes, the headline is about the ticket that has waited so
+/// long and nothing else.
 const _patience = 10;
 
 /// The headline of the kitchen: what it needs now, and what to do about it.

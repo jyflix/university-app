@@ -17,7 +17,8 @@ class _Air {
   });
   final double x;
 
-  /// 0 is as high as it goes, 1 as low as leaves the tail some sky.
+  /// 0 is as high as the kite can go, 1 as low as it can go and still leave room
+  /// for its tail.
   final double y;
   final double size;
   final double sway;
@@ -65,23 +66,25 @@ class KiteFlight extends ChangeNotifier {
   Size size = Size.zero;
   Offset hand = Offset.zero;
 
-  /// Height of the wall the kite leans on at night.
+  /// Top of the wall the kite leans on at night, measured from the top.
   double wall = 0;
 
-  /// Height of the roofs the tail stays clear of.
+  /// Top of the roofs the tail stays clear of, measured from the top.
   double roofs = 0;
   Spot spot = Spot.campus;
 
   /// Lines of the headline, which the kite flies beside or below.
   List<Rect> _words = const [];
 
-  /// The weight on the spring. The kite is there too, unless it loops.
+  /// Where the weight on the spring is. The kite is drawn there, except while it
+  /// flies a loop.
   Offset _body = Offset.zero;
   Offset _speed = Offset.zero;
   double _lean = 0;
   double scale = 1;
 
-  /// How far through a loop the kite is, or null. It flies one for joy.
+  /// How far through a loop the kite is, from 0 to 1, or null. It flies one when
+  /// the paper message has reached it.
   double? _loop;
   double get _turned => _loop == null ? 0 : 2 * math.pi * Curves.easeInOut.transform(_loop!);
 
@@ -92,19 +95,19 @@ class KiteFlight extends ChangeNotifier {
   final string = List.filled(_links + 1, Offset.zero);
   final _stringBefore = List.filled(_links + 1, Offset.zero);
 
-  /// Two joints for every bow.
+  /// The joints of the tail, two for every bow.
   List<Offset> tail = [];
   List<Offset> _tailBefore = [];
 
-  /// Distance between two joints, and the wind that carries them.
+  /// Distance between two joints of the tail, and the wind that carries them.
   double _gap = 12, _wind = 0;
   double _gapGoal = 12, _windGoal = 0;
 
-  /// How far the paper message has climbed, or null.
+  /// How far the paper message has climbed, or null when there is none.
   double? note;
 
-  /// How far the wind has carried the tail out since the kite took off, for
-  /// tying the bows on one by one.
+  /// Seconds since the kite took off. The bows appear on the tail one by one
+  /// after that.
   double aloft = 0;
 
   Offset? _finger;
@@ -138,7 +141,8 @@ class KiteFlight extends ChangeNotifier {
       return top + r + 8 + _air.sway * .5;
     }
 
-    // A little to the right there may be more sky beside a short line.
+    // The kite moves to the right when a short line of the headline leaves
+    // clearly more sky there.
     var top = ceiling(x);
     for (var other = x + 8; other < size.width - r - 14; other += 8) {
       final higher = ceiling(other);
@@ -212,7 +216,8 @@ class KiteFlight extends ChangeNotifier {
     if (fresh || (changed && still)) settle();
   }
 
-  /// Runs the weather until everything hangs where it wants to.
+  /// Runs the simulation ahead at once, until the kite, the string and the tail
+  /// have come to rest.
   void settle() {
     _body = anchor;
     scale = _air.size * _fit;
@@ -440,7 +445,8 @@ class KiteFlight extends ChangeNotifier {
 
   bool _moving = true;
 
-  /// Without motion the kite still follows a finger, then goes straight back.
+  /// Whether motion is switched off. The kite still follows a finger then, and
+  /// goes back to its place at once.
   set calm(bool value) => _moving = !value;
 
   void _advanceStill() {

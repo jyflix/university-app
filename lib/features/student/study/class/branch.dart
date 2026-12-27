@@ -64,7 +64,8 @@ class _BranchPainter extends CustomPainter {
     final floor = size.height - 12;
     final bark = dark ? const Color(0xFF8A6A5C) : const Color(0xFF6B4A3E);
     Offset on(double t) {
-      // One quadratic curve, entering from the left edge of the screen.
+      // The point [t] of the way along the branch: one quadratic curve that
+      // enters from the left edge.
       const a = Offset(-.06, .62), b = Offset(.45, .52), c = Offset(.97, .22);
       final u = 1 - t;
       final p = a * (u * u) + b * (2 * u * t) + c * (t * t);

@@ -4,8 +4,8 @@ import '../../../../core/core.dart';
 import 'order_page.dart';
 import 'tray_bar.dart';
 
-/// Takes the tray from the menu to the kitchen. The menu is cleared away, the
-/// one tray flies, and the kitchen comes up around it.
+/// The route from the menu to the page of the new order. The menu fades away, the
+/// tray flies to the kitchen hatch, and the page appears around it.
 class SendRoute extends MaterialPageRoute<void> {
   SendRoute(Order order, {required Size tray})
     : super(
@@ -21,7 +21,7 @@ class SendRoute extends MaterialPageRoute<void> {
   @override
   Duration get reverseTransitionDuration => const Duration(milliseconds: 300);
 
-  /// The menu stays where it is while it goes.
+  /// Keeps the menu from sliding away while it fades.
   @override
   bool canTransitionFrom(TransitionRoute<dynamic> previousRoute) => false;
 
@@ -51,7 +51,8 @@ class SendRoute extends MaterialPageRoute<void> {
   }
 }
 
-/// A tray that flies between the menu and the kitchen.
+/// Marks the tray on the menu and the one in the kitchen as the same, so that it
+/// flies from one to the other.
 class FlyingTray extends StatelessWidget {
   const FlyingTray({super.key, required this.child});
   final Widget child;
@@ -70,7 +71,8 @@ class FlyingTray extends StatelessWidget {
   );
 }
 
-/// Dips a little before it goes up, as things with a weight do.
+/// The way of the flying tray. It dips a little before it goes up, as if it had
+/// a weight.
 class _Lift extends RectTween {
   _Lift({super.begin, super.end});
 
@@ -79,12 +81,13 @@ class _Lift extends RectTween {
       Rect.lerp(begin, end, t)?.translate(0, 8 * math.sin(math.min(1, t * 6) * math.pi));
 }
 
-/// The tray as it was sent. It keeps the look it had on the menu at any size.
+/// The tray as it was sent. It is laid out in the [size] it had on the menu and
+/// then scaled, so it looks the same at any size.
 class SentTray extends StatelessWidget {
   const SentTray(this.lines, {super.key, required this.size});
   final Map<String, int> lines;
 
-  /// How large it lay on the menu.
+  /// The size of the tray on the menu.
   final Size size;
 
   @override

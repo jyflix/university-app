@@ -3,7 +3,8 @@ import 'dart:ui' as ui;
 
 import '../../../../core/core.dart';
 
-/// Colours of the notebook, by day and by lamplight.
+/// Colours of the notebook page that the attendance flower is drawn on, for the
+/// light and the dark theme.
 class NotebookLook {
   const NotebookLook._(
     this.paper,
@@ -20,7 +21,7 @@ class NotebookLook {
   final Color pencilSoft;
   final Color leaf;
 
-  /// What a petal fades to.
+  /// The colour that a petal fades to as it wilts.
   final Color dry;
   final Color heart;
 
@@ -45,14 +46,16 @@ class NotebookLook {
   static NotebookLook of(BuildContext context) => context.hues.dark ? _night : _day;
 }
 
-/// Where the flower lies on the page. The painter, the labels and the finger
-/// all use the same numbers.
+/// Where the flower lies on the page. The painter, the labels and the touch
+/// handling all use the same numbers. A slot is one of the five places for a
+/// petal, counted clockwise from the top.
 @immutable
 class FlowerPlan {
   const FlowerPlan(this.size, this.center, this.radius, {required this.top, required this.foot});
 
-  /// [top] is where the headline ends, [foot] the part covered at the bottom.
-  /// The flower is as large as its [best] petal allows, wherever it is turned.
+  /// [top] is where the headline ends, [foot] the height of the part covered at
+  /// the bottom. [best] is the highest attendance of all courses, 0 to 1. The
+  /// flower is so large that this longest petal fits, however it is turned.
   factory FlowerPlan.fit(
     Size size, {
     required double top,
@@ -70,7 +73,8 @@ class FlowerPlan {
     );
   }
 
-  /// How far a flower reaches above its heart, and its whole height, in petals.
+  /// How far a flower reaches above its heart, and its whole height, measured in
+  /// lengths of its longest petal.
   static const _above = .94, _tall = 1.94;
 
   final Size size;
@@ -88,11 +92,13 @@ class FlowerPlan {
   /// and none points at the headline.
   static double angle(int i) => step * (i + .5);
 
-  /// Half the classes and all of them have to look different, so the scale
-  /// starts at 40%.
+  /// Length of a petal as a share of [radius]. All rates up to 40% look the same,
+  /// so that the differences above are easier to see.
   static double _share(double rate) => .3 + .7 * ((rate - .4) / .6).clamp(0.0, 1.0);
   double length(double rate) => radius * _share(rate);
 
+  /// How wilted a petal is at an attendance of [rate]: 0 from about 75% on, 1 at
+  /// 60% and below.
   static double wilt(double rate) => math.pow(((.752 - rate) / .15).clamp(0.0, 1.0), .7).toDouble();
 
   /// Box of the label for slot [i]: two down the right margin, three down the
@@ -111,7 +117,7 @@ class FlowerPlan {
     return Offset(x, first + (last - first) * k) & box;
   }
 
-  /// Slot under [at], or -1 for the heart, or null for bare paper.
+  /// The slot at the point [at], or -1 for the heart, or null for bare paper.
   int? slotAt(Offset at) {
     final d = at - center;
     if (d.distance < radius * .26) return -1;
@@ -130,20 +136,24 @@ class PetalState {
     required this.lift,
     required this.open,
   });
+
+  /// The attendance that the petal shows, 0 to 1. In a forecast it is the one to
+  /// come.
   final double rate;
 
   /// Attendance today, drawn in pencil while a forecast is shown.
   final double before;
   final Color tone;
 
-  /// 1 is held up, 0 at rest, -1 steps back.
+  /// 1 when this petal is held up, 0 at rest, -1 when another one is held up.
   final double lift;
 
   /// 0 folded away, 1 grown.
   final double open;
 }
 
-/// Squared paper, a stem, and a gulmohar with one petal per course.
+/// Paints the stem and a gulmohar with one petal per course, with pencil lines
+/// to the labels. The page under it is [SquaredPaper].
 class FlowerPainter extends CustomPainter {
   FlowerPainter({
     required this.plan,
@@ -159,18 +169,19 @@ class FlowerPainter extends CustomPainter {
   final FlowerPlan plan;
   final NotebookLook look;
 
-  /// Reads the petals as they are now.
+  /// Gives the petals as they look at this moment. Called for every frame.
   final List<PetalState> Function() read;
 
   /// Turn of the flower, in radians.
   final double Function() spin;
 
-  /// How far the line to petal `i` is drawn. They go while the flower turns.
+  /// How far the line to petal `i` is drawn, 0 to 1. The lines disappear while the
+  /// flower turns.
   final double Function(int i) leaders;
   final ValueNotifier<double> time;
   final Size labelBox;
 
-  /// Width of the writing in each label, so its line starts where it ends.
+  /// Width of the text in each label. The line to the petal starts where it ends.
   final List<double> words;
 
   @override
@@ -342,7 +353,8 @@ class FlowerPainter extends CustomPainter {
     for (final (side, to) in const [(0.0, .86), (.42, .78), (-.42, .78), (.74, .62), (-.74, .62)]) {
       canvas.drawPath(bent.vein(side, to), vein);
     }
-    // One petal of every gulmohar is spotted. Here it is the best one.
+    // A real gulmohar has one spotted petal. Here every course with an
+    // attendance of 90% or more has the spots.
     if (p.before >= .9 && wilt == 0) {
       final d = Dice(17);
       final spot = Paint()..color = look.heart.withValues(alpha: .9 * (1 - back * .5));
@@ -425,7 +437,7 @@ class FlowerPainter extends CustomPainter {
       old.time != time;
 }
 
-/// Faint squares, drawn once.
+/// The squared paper of the notebook page.
 class SquaredPaper extends CustomPainter {
   const SquaredPaper(this.look);
   final NotebookLook look;
@@ -449,7 +461,7 @@ class SquaredPaper extends CustomPainter {
   bool shouldRepaint(SquaredPaper old) => old.look != look;
 }
 
-/// A petal that hangs from its own weight as it wilts.
+/// The shape of a petal that bends down under its own weight as it wilts.
 class _Bent {
   _Bent(Offset from, double len, double angle, double wilt, double sway)
     : _wilt = wilt,
@@ -484,7 +496,8 @@ class _Bent {
     return math.pow(t, _a) * math.pow(1 - t, _b) / _peak * neck * _len * (.45 - .11 * _wilt);
   }
 
-  /// A point [t] of the way out, [side] of the way to the edge.
+  /// The point [t] of the way from the heart to the tip, and [side] of the way
+  /// from the middle to the edge: -1 is one edge, 1 the other.
   Offset at(double t, double side) {
     final f = t.clamp(0.0, 1.0) * _n;
     final i = math.min(f.floor(), _n - 1), k = f - i;

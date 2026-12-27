@@ -5,7 +5,8 @@ import 'food_part.dart';
 import 'home_part.dart';
 import 'room_news.dart';
 
-/// The "Living" tab: the room on top, then food, money and the room itself.
+/// The "Living" tab: the painted room on top, and below it the canteen, the mess,
+/// the money and what concerns the room.
 class LivingHome extends StatefulWidget {
   const LivingHome({super.key});
 
@@ -71,7 +72,7 @@ class _LivingHomeState extends State<LivingHome> {
           edge: SceneEdge.flat,
           ink: ink,
           controller: _scroll,
-          // The room gives way in step with the page when the headline grows.
+          // When the headline gets longer, the furniture moves down smoothly.
           scene: TweenAnimationBuilder<double>(
             tween: Tween(end: SceneTitle.clearOf(context, headline)),
             duration: context.motion(Moves.brisk),
@@ -88,8 +89,8 @@ class _LivingHomeState extends State<LivingHome> {
           headline: headline,
           children: _below,
         ),
-        // The bar at the top takes every touch, so the fan is reached from above
-        // it, for as long as the fan is in view.
+        // The bar at the top takes every touch, so the touch area of the fan lies
+        // over the bar for as long as the fan is in view.
         Positioned.fromRect(
           rect: Rect.fromCenter(center: plan.fan, width: plan.fanReach * 2, height: 52),
           child: ListenableBuilder(
@@ -111,6 +112,7 @@ class _LivingHomeState extends State<LivingHome> {
     );
   }
 
-  /// Kept as one list, so the lamp does not rebuild the page under it.
+  /// The parts below the room. The list is constant, so they are not built again
+  /// when the lamp is switched.
   static const _below = <Widget>[CanteenPart(), MessPart(), MoneyPart(), RoomPart()];
 }

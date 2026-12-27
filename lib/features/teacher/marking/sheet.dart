@@ -293,7 +293,7 @@ class _ScribblePainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// Every answer has a drawing: boxes in a row with links between them.
+  /// A small drawing between the lines: boxes in a row with links between them.
   void _sketch(Canvas canvas, Rect r, Paint pen, Dice d) {
     final n = 3 + d.next(2);
     final w = r.width / n;

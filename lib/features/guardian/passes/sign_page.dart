@@ -7,7 +7,8 @@ import '../kite/ward_day.dart';
 import 'pass_paper.dart';
 import 'pen_ink.dart';
 
-/// Read the pass, sign it with a finger, and see it off to the warden.
+/// The page to read an outpass and sign it with a finger. The signed slip then
+/// flies to the warden. The guardian can also refuse.
 class SignPage extends StatefulWidget {
   const SignPage(this.pass, {super.key});
   final Outpass pass;
@@ -27,7 +28,7 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
   Timer? _wait;
   Offset _goal = const Offset(0, -400);
 
-  /// Sunil asked for the name to be written instead of signing.
+  /// Whether the guardian chose to have their name written for them.
   bool _auto = false;
   bool _written = false;
   bool _sent = false;
@@ -36,7 +37,8 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _ink.addListener(_inked);
-    // On a small phone the line to sign on is below the fold.
+    // On a small phone the line to sign on is out of sight at first, so the
+    // page scrolls to it.
     _wait = Timer(const Duration(milliseconds: 900), _reveal);
   }
 
@@ -84,7 +86,8 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
     setState(() => _sent = true);
     Buzz.tap(context);
     if (!context.calm) await _send();
-    // Signed is signed, also when the page was left before the slip was off.
+    // The signature counts even when the page was left before the slip had
+    // flown away.
     store.consent(id, ink: written);
   }
 
@@ -102,7 +105,7 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
     if (!mounted) return;
     final from = _slip.currentContext?.findRenderObject() as RenderBox?,
         face = _face.currentContext?.findRenderObject() as RenderBox?;
-    // Somebody has scrolled on meanwhile.
+    // One of the two is not on the page at the moment, so nothing can fly.
     if (from == null || face == null) return;
     _goal =
         face.localToGlobal(face.size.center(Offset.zero)) -
@@ -177,7 +180,8 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
         const SizedBox(height: 14),
         AnimatedBuilder(
           animation: _fly,
-          // Once it is on its way, the slip of the next page is the one that flies between pages.
+          // Once this slip is on its way to the warden, it takes no part in the
+          // flight between two pages.
           child: HeroMode(
             enabled: !_sent,
             child: KeyedSubtree(key: _slip, child: _paper(context)),
@@ -259,7 +263,7 @@ class _SignPageState extends State<SignPage> with TickerProviderStateMixin {
   );
 }
 
-/// What the trip would cost in classes, so nobody has to look it up.
+/// The classes the student would miss because of the trip.
 class _Clashes extends StatelessWidget {
   const _Clashes(this.pass);
   final Outpass pass;

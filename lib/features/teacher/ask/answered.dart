@@ -11,9 +11,11 @@ import '../hall/hall_palette.dart';
 class WhoAnswered extends StatefulWidget {
   const WhoAnswered(this.people, {super.key, required this.done, this.pitch = 27});
   final List<Person> people;
+
+  /// The ids of those who have answered.
   final Set<String> done;
 
-  /// Least room for one person.
+  /// The least width for one person, in pixels.
   final double pitch;
 
   @override

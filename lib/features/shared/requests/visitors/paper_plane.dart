@@ -17,7 +17,7 @@ class PaperPlane extends StatefulWidget {
   final Offset from;
   final Offset to;
 
-  /// How high it may climb.
+  /// How high it may climb, in pixels from the top.
   final double peak;
   final VoidCallback onLanded;
 
@@ -25,6 +25,7 @@ class PaperPlane extends StatefulWidget {
   State<PaperPlane> createState() => PaperPlaneState();
 }
 
+/// Public, so that a button on the page can call [fly] as well.
 class PaperPlaneState extends State<PaperPlane> with TickerProviderStateMixin {
   /// 0 is a flat sheet, 1 a plane.
   late final AnimationController _fold = AnimationController(
@@ -58,7 +59,8 @@ class PaperPlaneState extends State<PaperPlane> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  /// Sends it on its way.
+  /// Sends the plane to the guest, and calls [PaperPlane.onLanded] when it is
+  /// there. Does nothing while it is in the air.
   Future<void> fly() async {
     if (_way != null) return;
     _fold.value = 1;
@@ -72,7 +74,7 @@ class PaperPlaneState extends State<PaperPlane> with TickerProviderStateMixin {
     widget.onLanded();
   }
 
-  /// Up, once around, and down.
+  /// The way it flies: up, once around, and down to the guest.
   Path _course(Offset from) {
     final to = widget.to;
     final wide = to.dx - from.dx;

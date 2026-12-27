@@ -2,7 +2,8 @@ import '../../../core/core.dart';
 import '../kite/ward_day.dart';
 import 'sign_page.dart';
 
-/// One outpass: to sign while it waits for a signature, to follow afterwards.
+/// The page of one outpass. The guardian signs it here while it waits for a
+/// signature, and sees what became of it afterwards.
 class PassPage extends StatelessWidget {
   const PassPage(this.id, {super.key});
   final String id;
@@ -130,7 +131,7 @@ class _Follow extends StatelessWidget {
   }
 }
 
-/// Every pass the student asked for, the ones that still move first.
+/// Every outpass the student asked for, the open ones first.
 class PassList extends StatelessWidget {
   const PassList({super.key});
 

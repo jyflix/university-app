@@ -2,9 +2,10 @@ import 'package:flutter/gestures.dart';
 
 import '../../../../core/core.dart';
 
-/// First and last day, both included.
+/// A stretch of days, from the first to the last, both included.
 typedef DayRange = ({DateTime from, DateTime to});
 
+/// Counts the days of a [DayRange].
 extension DayRangeLength on DayRange {
   int get days => daysBetween(from, to) + 1;
 }

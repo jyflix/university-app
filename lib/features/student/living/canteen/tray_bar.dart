@@ -4,21 +4,23 @@ import 'package:flutter/scheduler.dart';
 
 import '../../../../core/core.dart';
 
-/// The steel tray at the foot of the menu. It has a weight: every dish that
-/// lands pushes it down and tips it, and it swings back on its own.
+/// The steel tray at the foot of the menu. Every dish that lands pushes it down
+/// and tips it, and it swings back by itself.
 class TrayBar extends StatefulWidget {
   const TrayBar({super.key, required this.lines, required this.onTap});
 
-  /// Dish id to quantity, for what has landed.
+  /// The dishes that have landed: their ids and how many of each.
   final Map<String, int> lines;
   final VoidCallback onTap;
 
+  /// The largest number of wells. The last one counts the dishes beyond that.
   static const most = 6;
 
   @override
   State<TrayBar> createState() => TrayBarState();
 }
 
+/// Public, so that the menu can ask where a dish lands and report the [hit].
 class TrayBarState extends State<TrayBar> with SingleTickerProviderStateMixin {
   late final Ticker _ticker = createTicker(_step);
   final _pose = ValueNotifier((dip: 0.0, tilt: 0.0));
@@ -34,7 +36,7 @@ class TrayBarState extends State<TrayBar> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
-  /// Where [dish] lies or would lie, on the screen.
+  /// The place on the screen where [dish] lies, or where it will land.
   Rect spotFor(String dish) {
     final box = context.findRenderObject()! as RenderBox;
     final ids = widget.lines.keys.toList();
@@ -53,7 +55,8 @@ class TrayBarState extends State<TrayBar> with SingleTickerProviderStateMixin {
     );
   }
 
-  /// Something landed at [x] on the screen.
+  /// Pushes the tray down because a dish has landed. [x] is where, on the screen:
+  /// off the middle, the tray tips to that side.
   void hit(double x) {
     if (context.calm) return;
     final box = context.findRenderObject()! as RenderBox;
@@ -107,9 +110,9 @@ class TrayBarState extends State<TrayBar> with SingleTickerProviderStateMixin {
   }
 }
 
-/// What the tray looks like: one well for each dish, at least three. An empty
-/// one is a single long well with a line of help in it. [still] shows the
-/// dishes as they lie, without the little jump of something new.
+/// The tray itself: one well for each dish, at least three. An empty tray has a
+/// single long well with a line of help in it. With [still], the dishes do not
+/// make the little jump of something new.
 class TrayFace extends StatelessWidget {
   const TrayFace(this.lines, {super.key, this.still = false});
   final Map<String, int> lines;
@@ -135,7 +138,7 @@ class TrayFace extends StatelessWidget {
         duration: context.motion(Moves.brisk),
         curve: Moves.ease,
         builder: (context, n, _) {
-          // Between two layouts, the wells slide into place.
+          // While the number of wells changes, they slide into their new places.
           final size = box.biggest, a = n.floor(), t = n - a;
           final wells = [
             for (var i = 0; i < n.ceil(); i++)
@@ -177,7 +180,7 @@ class TrayFace extends StatelessWidget {
   }
 }
 
-/// A dish in its well, with how many of it.
+/// A dish in its well, with the number of helpings.
 class _Helping extends StatelessWidget {
   const _Helping({
     super.key,
@@ -192,7 +195,7 @@ class _Helping extends StatelessWidget {
   final double size;
   final bool still;
 
-  /// Dishes that no longer fit and are counted here.
+  /// How many dishes have no well of their own. The last well shows this number.
   final int more;
 
   @override

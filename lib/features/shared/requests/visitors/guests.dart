@@ -1,6 +1,7 @@
 import '../../../../core/core.dart';
 
-/// What a guest looks like from across the road.
+/// The colours of a guest seen from across the road: clothes, skin, hair, and
+/// a bag, which is null for those who carry none.
 class GuestLook {
   const GuestLook._(this.wear, this.skin, this.hair, this.bag);
 
@@ -20,7 +21,9 @@ class GuestLook {
   final Color? bag;
 }
 
+/// Tells whose pass it is.
 extension GuestPass on Visitor {
-  /// Someone who invited themselves carries their own pass.
+  /// Whether the guest is [p], who wrote the pass for themselves. Such a pass
+  /// does not have to be sent to anybody.
   bool isOf(Person p) => name == p.name;
 }

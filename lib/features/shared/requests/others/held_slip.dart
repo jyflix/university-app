@@ -13,7 +13,8 @@ class HeldSlip extends StatefulWidget {
     required this.child,
   });
 
-  /// Null when nobody holds it, only the wall is there.
+  /// The face of whoever holds the slip. Null when nobody does, and only the
+  /// wall is there.
   final Face? face;
   final String name;
 

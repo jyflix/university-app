@@ -1,8 +1,9 @@
 import '../../../../core/core.dart';
 import 'found_art.dart';
 
-/// Asks what somebody lost. If one like it lies on the shelf they go and look
-/// at it, else they hear as soon as one is handed in. True when it was noted.
+/// Asks what somebody lost. If one like it lies on the shelf, its page opens.
+/// If not, the loss is noted, and they hear as soon as one is handed in.
+/// Returns true only when it was noted.
 Future<bool> loseSomething(BuildContext context) async {
   final campus = context.campus, me = context.me;
   final thing = await showCampusSheet<Thing>(
@@ -62,7 +63,7 @@ Future<bool> loseSomething(BuildContext context) async {
   return true;
 }
 
-/// What this person misses, above the shelf.
+/// The things that the person signed in is missing, shown above the shelf.
 class Missed extends StatelessWidget {
   const Missed({super.key});
 

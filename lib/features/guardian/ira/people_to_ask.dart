@@ -1,6 +1,7 @@
 import '../../../core/core.dart';
 
-/// The two people on campus a guardian writes to, with the last thing said.
+/// The teacher and the warden, for a guardian to write to, each with the last
+/// line of their chat.
 class PeopleToAsk extends StatelessWidget {
   const PeopleToAsk({super.key});
 

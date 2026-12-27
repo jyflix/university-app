@@ -183,7 +183,8 @@ class _Wait extends StatelessWidget {
   }
 }
 
-/// A student says themselves that they are on it, at the Bus Bay or later.
+/// The button a student touches to say that they are on the bus, and later that
+/// they got off. It is there from 15 minutes before the bus leaves.
 class _Boarding extends StatelessWidget {
   const _Boarding(this.route);
   final BusRoute route;

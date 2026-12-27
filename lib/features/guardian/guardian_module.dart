@@ -11,8 +11,8 @@ import 'records/missed_page.dart';
 import 'records/results_page.dart';
 import 'records/studies_page.dart';
 
-/// The guardian: a kite that says how the student is, their studies, and the
-/// family purse.
+/// The guardian, a parent or relative of one student. Three tabs: a kite that
+/// shows how the student's day is going, their studies, and the money.
 final guardianModule = RoleModule(
   tabs: [
     RoleTab(

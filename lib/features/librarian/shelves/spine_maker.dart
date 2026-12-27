@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import '../../../core/core.dart';
 import 'spine_view.dart';
 
-/// Colour, height and thickness of a spine, the last two from 0 to 1.
+/// The look of a spine: the number of its cloth colour, and its height and
+/// thickness, both up to 1.
 @immutable
 class SpineLook {
   const SpineLook({required this.tone, required this.height, required this.thick});
@@ -12,9 +13,11 @@ class SpineLook {
   final double thick;
 
   static const _cloths = ['Blue', 'Orange', 'Teal', 'Mustard', 'Pink', 'Green', 'Violet', 'Red'];
+
+  /// The name of a cloth colour.
   static String cloth(int tone) => _cloths[tone % _cloths.length];
 
-  /// `Pink, tall and thin`
+  /// The look in words: `Pink, tall and thin`
   String get words {
     final size = [
       if (height > .87) 'tall' else if (height < .73) 'small',
@@ -30,8 +33,8 @@ class SpineLook {
   );
 }
 
-/// Makes the spine of a new book: it stands between its neighbours to be, and
-/// the knob at its corner pulls it taller or thicker.
+/// Makes the spine of a new book. It stands between the books that will be its
+/// neighbours, and the knob at its corner pulls it taller or thicker.
 class SpineMaker extends StatelessWidget {
   const SpineMaker({
     super.key,

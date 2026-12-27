@@ -1,8 +1,8 @@
 import '../../../../core/core.dart';
 import 'ask_guardian.dart';
 
-/// Every bill in the student's name. What is due hangs on pins, what is paid
-/// carries its stamp.
+/// Every bill in the student's name. Those that are due hang on pins, and below
+/// them are the settled ones with their stamp.
 class BillsPage extends StatelessWidget {
   const BillsPage({super.key});
 

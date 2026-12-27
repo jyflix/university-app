@@ -6,6 +6,7 @@ import 'bus_sheet.dart';
 /// Where a bus is in relation to the stop you wait at.
 enum Reach { parked, coming, near, here, passed, over }
 
+/// Where the bus of a route is in relation to the stop with the number [stop].
 Reach reachOf(TransitStore transit, String routeId, int stop) {
   final t = transit.trip(routeId);
   return switch (t.status) {
@@ -21,7 +22,8 @@ Reach reachOf(TransitStore transit, String routeId, int stop) {
 /// Whose way home it is: your own, or that of the student you look after.
 Person riderOf(BuildContext context) => context.campus.people.find(context.me.wardId) ?? context.me;
 
-/// The road and the bus on it. A sheet over the lower part has the rest.
+/// The page of one bus: the road with the bus on it, and a sheet over the lower
+/// part with everything else.
 class BusPage extends StatefulWidget {
   const BusPage({super.key, this.routeId});
 

@@ -4,23 +4,26 @@ import '../../../../core/core.dart';
 import '../room/room_tag.dart';
 import '../steam.dart';
 
-/// A token on the kitchen's rail.
+/// A token on the rail of the kitchen, where the orders wait. `mine` is the one
+/// whose page is open.
 typedef RailToken = ({int number, bool mine});
 
-/// Where the things that move once are. The widget runs them, 0 to 1.
+/// How far each movement that runs only once has come, 0 to 1. The kitchen hatch
+/// sets the values, and the [KitchenPainter] draws them.
 class KitchenMotion {
-  /// The tray on its way from the menu to the cook, and then the new token.
+  /// The tray on its way from the menu to the cook, and after it the new token on
+  /// the rail.
   double arrive = 1;
 
-  /// Food sliding out onto the ledge.
+  /// The food that slides out onto the ledge.
   double serve = 0;
 
-  /// The bell, struck once.
+  /// The swing of the bell after one stroke. At 1 it hangs still.
   double ring = 1;
 }
 
-/// The hatch of the Annapurna kitchen. The cook, the rail and the stove show
-/// where the order is.
+/// Draws the hatch of the canteen kitchen. The cook, the rail and the stove show
+/// how far the order is.
 class KitchenPainter extends CustomPainter {
   KitchenPainter({
     required this.status,
@@ -44,7 +47,7 @@ class KitchenPainter extends CustomPainter {
 
   static const height = 262.0;
 
-  /// How much of it is ledge and printer, under the opening.
+  /// How much of the height is the ledge with the printer, below the opening.
   static const ledge = 36.0;
 
   static const _steel = Color(0xFFDDE3EA),
@@ -152,7 +155,8 @@ class KitchenPainter extends CustomPainter {
       ..drawRect(Rect.fromLTRB(0, y - 4, s.width, y - 2), Paint()..color = _on(_shine));
     final fresh = Curves.easeOutBack.transform(((motion.arrive - .86) / .14).clamp(0.0, 1.0));
     var x = 30.0;
-    // On a full rail the oldest make room for the one people look for.
+    // On a full rail the oldest tokens are left out, so that the student's own
+    // one can be seen.
     final before = rail.indexWhere((o) => o.mine), room = (s.width - 24 - x - 40) ~/ 36;
     for (final (i, o) in rail.indexed.skip(math.max(0, before - room))) {
       final w = o.mine ? 40.0 : 27.0, h = o.mine ? 44.0 : 32.0;
@@ -191,7 +195,7 @@ class KitchenPainter extends CustomPainter {
     final stove = Offset(s.width * .73, counter);
     final at = s.width * .36;
     final bob = cooking ? math.sin(t * 4.2) * 1.6 : math.sin(t * 1.2) * .8;
-    // Leans in to look when something is ready.
+    // The cook leans over a little when the food is ready.
     final lean = motion.serve * .06;
     const k = 1.16;
     canvas
@@ -275,7 +279,7 @@ class KitchenPainter extends CustomPainter {
     }
     final rim = foot.dy - 48;
     if (cooking) {
-      // Tossed out of the pan and caught again.
+      // Pieces of food that are tossed out of the pan and caught again.
       const bits = [
         Color(0xFFE59B3B),
         Color(0xFFD8301F),

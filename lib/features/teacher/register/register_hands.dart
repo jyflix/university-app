@@ -2,8 +2,8 @@ import '../../../core/core.dart';
 import '../hall/hall_rows.dart';
 import '../people/student_page.dart';
 
-/// What the register knows about somebody who is not in class: a note from the
-/// doctor, or a pass that is out. Null when it knows nothing.
+/// A reason why [p] may be missing from [s]: a note from the doctor, or a pass
+/// they are out on. Null when there is neither.
 String? absence(BuildContext context, Person p, ClassSession s) {
   final c = context.campus, now = c.clock.now;
   final note = c.health.restNote(p.id, s.date);
@@ -35,7 +35,7 @@ class RegisterHands {
     store.mark(session, people[i].id, Mark.present);
   }
 
-  /// A tap goes round: here, late, absent, excused.
+  /// A tap goes to the next mark: here, late, absent, excused, and here again.
   void tap(BuildContext context, int i) {
     final store = context.campus.attendance;
     final now = store.registerFor(session).marks[people[i].id];
@@ -47,7 +47,8 @@ class RegisterHands {
     );
   }
 
-  /// `Kartik, late`
+  /// The label over a touched face: the first name and the mark, such as
+  /// `Kartik, late`.
   String tag(BuildContext context, int i) {
     final mark = context.campus.attendance.registerFor(session).marks[people[i].id];
     return mark == null ? people[i].first : '${people[i].first}, ${mark.label.toLowerCase()}';
@@ -56,8 +57,9 @@ class RegisterHands {
   void hold(BuildContext context, int i) => showMark(context, session, people[i]);
 }
 
-/// Everything about one person in one class, and their mark to change. That
-/// goes on after the register is closed, for whoever says it is wrong.
+/// Opens a sheet about one person in one class, where their mark can be changed.
+/// That also works after the register is closed, when a student says that the
+/// mark is wrong.
 Future<void> showMark(BuildContext context, ClassSession session, Person person) =>
     showCampusSheet<void>(
       context,
@@ -71,7 +73,7 @@ class _MarkSheet extends StatefulWidget {
   final ClassSession session;
   final Person person;
 
-  /// The page under the sheet, for the word after it closes.
+  /// The page under the sheet. It shows the message after the sheet has closed.
   final BuildContext page;
 
   @override
@@ -79,7 +81,8 @@ class _MarkSheet extends StatefulWidget {
 }
 
 class _MarkSheetState extends State<_MarkSheet> {
-  /// The mark stays, and now a reason is asked for.
+  /// Whether the teacher wants the mark to stay. The reasons to choose from are
+  /// open then.
   bool _staying = false;
 
   static const _reasons = [
@@ -108,7 +111,8 @@ class _MarkSheetState extends State<_MarkSheet> {
     );
   }
 
-  /// Somebody says the mark is wrong. What speaks for them stands above.
+  /// Shown when the student says that the mark is wrong: their words, and buttons
+  /// to correct it or to let it stay.
   List<Widget> _asked(BuildContext context, MarkQuery query, Mark mark) => [
     Text('“${query.why}”', style: T.lead.size(18)),
     const SizedBox(height: 3),

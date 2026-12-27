@@ -5,8 +5,8 @@ import '../kitchen/kitchen_light.dart';
 import 'needs.dart';
 import 'pots_painter.dart';
 
-/// The hostel mess from the kitchen's side: who is coming to the next meals and
-/// how much that is in every pot.
+/// The hostel mess from the kitchen's side: how many are coming to each of the
+/// next meals, and how much of every dish that takes.
 class MessPage extends StatefulWidget {
   const MessPage({super.key});
 
@@ -54,7 +54,8 @@ class _MessPageState extends State<MessPage> with TickerProviderStateMixin {
     context.calm ? _fill.value = 1 : _fill.forward(from: 0);
   }
 
-  /// Up is more. The food follows a little late, as food does.
+  /// Changes how many spare plates are cooked: up is more. The food in the pots
+  /// sloshes along.
   void _drag(DragUpdateDetails d) {
     final before = _spare.round();
     setState(() => _spare = (_spare - d.delta.dy / 4).clamp(0, _mostSpare).toDouble());
@@ -215,7 +216,7 @@ class _MessPageState extends State<MessPage> with TickerProviderStateMixin {
   }
 }
 
-/// One dish: how much to make, and the sum behind it.
+/// One dish: how much to make, and how much that is a plate.
 class _PotRow extends StatelessWidget {
   const _PotRow(this.name, this.plates, {super.key, required this.last});
   final String name;

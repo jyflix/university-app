@@ -26,7 +26,7 @@ class HallRoomPainter extends CustomPainter {
   }
 
   void _board(Canvas canvas, Paint p) {
-    // It runs off the top and the left of the screen.
+    // The board runs off the top and the left of the screen.
     final frame = RRect.fromLTRBR(
       -20,
       -20,

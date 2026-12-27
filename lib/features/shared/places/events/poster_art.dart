@@ -23,7 +23,7 @@ enum Motif {
   /// Where the title goes, so it never lies on the picture.
   final Rect title;
 
-  /// Reads the event for a hint of what to draw.
+  /// Picks the picture by words in the title, the description and the host.
   static Motif of(CampusEvent e) {
     final words = '${e.title} ${e.about} ${e.host}'.toLowerCase();
     bool says(List<String> any) => any.any(words.contains);

@@ -16,16 +16,18 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
   static const _closing = 'Library closes in 15 minutes';
   static const _tables = LibraryStore.seatRows ~/ 2, _seats = LibraryStore.seatsPerRow * 2;
 
-  /// The switches of each library, for as long as the app runs. Lamps that were
-  /// turned off are still off when somebody comes back to the room.
+  /// Which lamps are on, one entry for each table, kept for each library as
+  /// long as the app runs. Lamps that were turned off are still off when
+  /// somebody comes back to the room.
   static final _switches = Expando<List<bool>>();
 
-  /// The seat that was touched.
+  /// The seat that was touched, or null.
   int? _asked;
 
   late List<bool> _on = _switches[context.campus.library] ?? List.filled(_tables, true);
 
-  /// How far the lamps of each table are on, and where they come from.
+  /// How bright the lamps of each table are, 0 to 1, and how bright they were
+  /// when the last switch was touched.
   late List<double> _lamps = [for (final on in _on) on ? 1 : 0];
   late List<double> _from = _lamps;
   late final _dim = AnimationController(vsync: this, duration: const Duration(milliseconds: 620))
@@ -68,8 +70,8 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
     context.campus.library.freeSeat(seat);
   }
 
-  /// The switches for the whole room are far below the picture. Whoever uses
-  /// one wants to see it.
+  /// Scrolls up to the picture. The switches for the whole room are far below
+  /// it, and whoever uses one wants to see what happens.
   Future<void> _look() async {
     if (_scroll.offset < 40) return;
     if (context.calm) return _scroll.jumpTo(0);
@@ -85,7 +87,8 @@ class _RoomPageState extends State<RoomPage> with SingleTickerProviderStateMixin
     if (mounted) _set(List.filled(_tables, true));
   }
 
-  /// Table by table: the lamps go out and the chairs are free.
+  /// Closes the room table by table: the lamps go out and the seats are freed.
+  /// Asks first when somebody is still there.
   Future<void> _lightsOut() async {
     final library = context.campus.library;
     final n = library.seatsTaken;

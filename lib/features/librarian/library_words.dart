@@ -1,13 +1,14 @@
 import '../../core/core.dart';
 
-/// Enough of a long title to know the book by.
+/// The title, cut after a whole word when it is longer than [room] letters.
 String shortTitle(String title, [int room = 34]) {
   if (title.length <= room) return title;
   final cut = title.substring(0, room - 2);
   return '${cut.substring(0, cut.lastIndexOf(' '))}…';
 }
 
-/// `CS-2A`, or what somebody on the staff does.
+/// The class of a student or the job of somebody on the staff, and how many
+/// books they have: `CS-2A. 2 books at home, 1 late`
 String readerLine(Campus campus, Person p) {
   final books = campus.library.openLoansOf(p.id).length;
   final late = campus.library
@@ -17,11 +18,11 @@ String readerLine(Campus campus, Person p) {
   return '${p.section ?? p.title.split(',').first}. ${books == 0 ? 'No books at home' : '${Fmt.plural(books, 'book')} at home${late > 0 ? ', $late late' : ''}'}';
 }
 
-/// `15 days at ₹2 a day is ₹30`
+/// How the fine for a late loan adds up: `15 days at ₹2 a day is ₹30`
 String fineLine(Loan l, DateTime now) =>
     '${Fmt.plural(l.daysLate(now), 'day')} at ${Fmt.rupees(LibraryStore.finePerDay)} a day is ${Fmt.rupees(l.fine(now))}';
 
-/// Why a loan can or cannot run on, said to the librarian.
+/// Whether a loan can be renewed, and if not, why. Written for the librarian.
 String renewLine(Campus campus, Loan l, DateTime now) {
   final waiting = [
     for (final h in campus.library.holds)
@@ -38,7 +39,7 @@ String renewLine(Campus campus, Loan l, DateTime now) {
   };
 }
 
-/// Where one reservation stands.
+/// What a reservation is waiting for, or that the book is kept at the desk.
 String holdLine(Campus campus, Hold h) {
   final library = campus.library;
   if (library.kept(h)) return 'Kept at the desk until tomorrow';

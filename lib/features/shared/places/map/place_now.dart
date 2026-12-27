@@ -7,14 +7,16 @@ typedef PlaceNow = ({
   String line,
   String below,
 
-  /// More of the same for the sheet on the map.
+  /// More statements with their icons, for the panel on the map.
   List<(IconData, String)> facts,
 
-  /// 0 to 1 with a name, for places that fill up.
+  /// How full the place is, from 0 to 1, and what to call it. Null for places
+  /// that do not fill up.
   (double, String)? full,
 });
 
-/// Reads the stores about [place]. The caller watches them.
+/// Reads from the stores what is going on at [place]. It does not listen to
+/// them, so a widget that shows the result has to watch them itself.
 PlaceNow placeNow(Campus c, Place place) {
   final now = c.clock.now;
   final next = c.board.upcoming.where((e) => placeOf(e.place) == place.id).firstOrNull;

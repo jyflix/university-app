@@ -52,7 +52,8 @@ class ItemPage extends StatelessWidget {
   }
 }
 
-/// A place where slips of one kind are dealt with, when there is none to show.
+/// The page for a link to a kind of slip without a single one to show. It says
+/// how such slips work and whose desk they go to.
 class DeskPage extends StatelessWidget {
   const DeskPage(this.kind, {super.key});
   final String kind;
@@ -201,8 +202,8 @@ class DeskPage extends StatelessWidget {
   }
 }
 
-/// A link to something that is not there any more: the stub of the pad, and
-/// the slip torn off.
+/// The page for a link to something that is not there any more. It shows the
+/// stub that is left when a slip has been torn off.
 class DeadEnd extends StatelessWidget {
   const DeadEnd(this.kind, {super.key});
   final String kind;

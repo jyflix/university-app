@@ -22,8 +22,9 @@ enum Packing {
   };
 }
 
-/// Paints a parcel standing on [base] (the middle of its lower edge). [open]
-/// lifts the flaps and shows what came. [u] is one unit of [Packing.size].
+/// Paints a parcel for [name], with the middle of its lower edge on [base]. [u]
+/// is how many pixels one unit of [Packing.size] takes. [open] runs from 0, a
+/// closed parcel, to 1, where the flaps are up and you see what came.
 void paintParcel(
   Canvas canvas,
   Offset base,

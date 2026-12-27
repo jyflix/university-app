@@ -1,7 +1,8 @@
 import '../../../core/core.dart';
 import '../kite/ward_day.dart';
 
-/// What the doctor wrote after one visit.
+/// The page of one visit to the doctor: when it is or was, and what the doctor
+/// wrote afterwards.
 class DoctorPage extends StatelessWidget {
   const DoctorPage(this.id, {super.key});
   final String id;

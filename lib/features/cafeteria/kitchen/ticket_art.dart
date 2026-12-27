@@ -23,7 +23,7 @@ class TicketInk {
   }
 }
 
-/// What a dish is called when there is no time: `dosa`, `vada pav`.
+/// The short name of a dish for a ticket, from its id: `dosa`, `vada pav`.
 String shortDish(String id) => id == 'vadapav' ? 'vada pav' : id;
 
 /// What the kitchen writes on one ticket.
@@ -38,10 +38,10 @@ class TicketWords {
   final int minutes;
   final bool noted;
 
-  /// Something on it that this person must not eat.
+  /// Whether the customer is allergic to something on it.
   final bool allergy;
 
-  /// How old the paper looks. Ten minutes over a stove are a long time.
+  /// How old the paper looks, from 0 to 1 after ten minutes.
   double get age => (minutes / 10).clamp(0, 1);
   bool get late => minutes >= 8;
 }
@@ -99,13 +99,13 @@ void paintTicket(
   big.paint(canvas, Offset(-big.width / 2, 0));
   canvas.restore();
 
-  // The lines come and go with the size of the paper, not with a fade.
+  // The dishes are only written on a ticket that is nearly at full size.
   if (whole > .75) _lines(canvas, words, ink, full, wait, 10 + big.height * fit);
   if (clip) paintClip(canvas, light);
   canvas.restore();
 }
 
-/// What is in it, and beside the number how long it has waited.
+/// The dishes of the order, and beside the number how long it has waited.
 void _lines(
   Canvas canvas,
   TicketWords words,
@@ -133,7 +133,7 @@ void _lines(
 
 double mix(double a, double b, double t) => a + (b - a) * t;
 
-/// Warm paper does not stay flat: the older, the more its lower edge waves.
+/// The outline of the ticket. The older it is, the more its lower edge waves.
 Path _shape(double w, double h, double age, double bend) {
   final wave = age * 3.4;
   return Path()
@@ -195,7 +195,7 @@ void _curl(Canvas canvas, double w, double h, double age, double bend, Color pap
     );
 }
 
-/// A line in red pen: there is a note, read it.
+/// A squiggle in red pen. It says that the order has a note.
 void _scribble(Canvas canvas, Offset at, Color color) => canvas.drawPath(
   Path()
     ..moveTo(at.dx, at.dy)

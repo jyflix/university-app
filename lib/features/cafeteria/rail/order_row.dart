@@ -108,7 +108,7 @@ class TokenStub extends StatelessWidget {
   );
 }
 
-/// In red words: who must not eat what on this order.
+/// Warnings in red: which dishes on this order the customer is allergic to.
 class DangerLines extends StatelessWidget {
   const DangerLines(this.o, {super.key});
   final Order o;

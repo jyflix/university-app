@@ -9,7 +9,8 @@ const _clay = Color(0xFFD0603A),
     _clayLight = Color(0xFFE88A5E),
     _lime = Color(0xFFFFF4E2);
 
-/// How the room looks at an hour. [dim] deepens it for the dark theme.
+/// The light in the room at a given hour. Call it with a colour to get that
+/// colour as it looks then. [dim] darkens the room for the dark theme.
 class RoomLight {
   RoomLight(double hour, {this.dim = 0}) : night = SkyTone.at(hour).night;
   final double night;
@@ -31,7 +32,7 @@ class RoomLight {
   int get hashCode => Object.hash(night, dim);
 }
 
-/// The wall of Sunil's front room, with a niche for the pot and a shelf.
+/// The wall of the guardian's front room, with a niche for the pot and a shelf.
 class NichePainter extends CustomPainter {
   NichePainter(this.plan, this.light, this.time) : super(repaint: time);
   final PotPlan plan;
@@ -168,7 +169,7 @@ class NichePainter extends CustomPainter {
       final x = i / n;
       final sway = math.sin(time.value * .9 + x * 3) * 1.6;
       final sag = 4 * x * (1 - x) * niche.width * .1;
-      // Follows the arch loosely, so the money has room below.
+      // The garland follows the arch loosely, so the money has room below.
       final rise = math.sin(x * math.pi) * niche.width * .34;
       flower(Offset.lerp(left, right, x)! + Offset(sway, sag - rise), 5.6, i.isOdd);
     }
@@ -191,7 +192,7 @@ class NichePainter extends CustomPainter {
       old.time != time;
 }
 
-/// The pot, the purse in front of it, and money on the way in.
+/// The pot, the coins and notes to choose from, and the money on its way in.
 class PotPainter extends CustomPainter {
   PotPainter(
     this.sim, {
@@ -213,7 +214,7 @@ class PotPainter extends CustomPainter {
     for (final worth in purse) {
       final home = plan.home(worth);
       final note = isNote(worth);
-      // Two more beneath, so there is always one to take.
+      // More of the same lie beneath, so there is always one to take.
       for (final (dx, dy, turn)
           in note
               ? const [(3.0, 5.0, .05), (-2.0, 2.0, -.035), (0.0, 0.0, .0)]
@@ -301,7 +302,7 @@ class PotPainter extends CustomPainter {
       );
     _band(canvas, h);
     canvas.restore();
-    // The slot opens its lip when something hovers over it.
+    // The slot grows a little while money is held over the pot.
     final lip = sim.over ? 1.16 : 1.0;
     canvas
       ..drawRRect(
@@ -346,7 +347,8 @@ class PotPainter extends CustomPainter {
     }
   }
 
-  /// Hangs from the knob on a thread.
+  /// The tag with the sum that waits in the pot. It hangs from the knob on a
+  /// thread.
   void _tag(Canvas canvas, double h) {
     final text = TextPainter(
       text: TextSpan(text: '+${Fmt.rupees(waiting)}', style: T.figure.size(19).tint(Hues.slipInk)),

@@ -5,7 +5,7 @@ import 'money/bills_page.dart';
 import 'money/wallet_page.dart';
 import 'tab/living_home.dart';
 
-/// The student's room, food and money.
+/// The student's "Living" tab: their room, food and money.
 class LivingTab extends StatelessWidget {
   const LivingTab({super.key});
 
@@ -13,8 +13,9 @@ class LivingTab extends StatelessWidget {
   Widget build(BuildContext context) => const LivingHome();
 }
 
-/// Pages for food and money. A link to something that is gone opens the list
-/// it was in.
+/// The student's page for a [link] to an order, the wallet or a bill. Without an
+/// id, or with one that is not known, it is the menu or the list of bills.
+/// Returns null for every other kind of link.
 Widget? livingPage(BuildContext context, AppLink link) {
   final campus = context.campus;
   return switch (link) {

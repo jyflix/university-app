@@ -34,7 +34,8 @@ class _CampusTabState extends State<CampusTab> with TickerProviderStateMixin {
   Timer? _hello;
   String? _chosen;
 
-  /// Nobody has touched a building yet, so say that they can.
+  /// Whether somebody has touched a building since the app started. Until then
+  /// the page says that they can.
   static bool _learned = false;
 
   @override
@@ -177,7 +178,7 @@ class _CampusTabState extends State<CampusTab> with TickerProviderStateMixin {
   }
 }
 
-/// The way to everything else on campus.
+/// The rows that lead to everything else on campus.
 class _Doors extends StatelessWidget {
   const _Doors();
 

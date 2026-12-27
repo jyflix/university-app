@@ -11,7 +11,8 @@ class PotFill extends ChangeNotifier {
   /// The most that goes in at once, as with a real transfer.
   static const most = 5000;
 
-  /// Room is taken when a piece leaves the purse, not when it lands.
+  /// Counts a coin or note of [worth] rupees towards [most] as soon as it is
+  /// picked up. Returns false when that would be too much.
   bool take(int worth) {
     if (_on + worth > most) return false;
     _on += worth;
@@ -67,7 +68,7 @@ class _PotSceneState extends State<PotScene> with SingleTickerProviderStateMixin
 
   int _before = 0;
 
-  /// Emptied means sent or taken out: the pot is lifted either way.
+  /// The pot rocks when it was emptied, whether the money was sent or taken out.
   void _filled() {
     final sum = widget.fill.sum;
     if (sum == 0 && _before > 0 && !context.calm) _sim.shake();

@@ -2,7 +2,8 @@ import 'dart:math' as math;
 
 import '../../../core/core.dart';
 
-/// Three curls of steam rising from [at]. [s] is their size.
+/// Draws three curls of steam that rise from [at]. [t] is the time in seconds,
+/// and [s] scales them.
 void paintSteam(Canvas canvas, Offset at, double t, double s, Color color) {
   final line = Paint()
     ..style = PaintingStyle.stroke

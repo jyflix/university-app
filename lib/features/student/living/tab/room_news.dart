@@ -3,7 +3,7 @@ import '../canteen/order_time.dart';
 import '../mess/mess_time.dart';
 import '../room/room_look.dart';
 
-/// The person in the other bed.
+/// The other person in the student's room, or null when there is none.
 Person? roommateOf(BuildContext context) {
   final me = context.me;
   return me.room == null
@@ -11,18 +11,20 @@ Person? roommateOf(BuildContext context) {
       : context.campus.people.inRoom(me.room!).where((p) => p.id != me.id).firstOrNull;
 }
 
-/// Opens the conversation with [other].
+/// The link to the conversation with [other].
 AppLink chatWith(BuildContext context, Person other) =>
     AppLink(LinkKind.thread, context.campus.chat.between(context.me.id, other.id).id);
 
-/// Reads the stores into the picture of the room.
+/// Puts together what the picture of the room shows, from the stores. The widget
+/// of [context] is built again when one of them changes.
 RoomLook lookAtRoom(BuildContext context, DateTime now) {
   final me = context.me;
   final wallet = context.watch<WalletStore>(),
       canteen = context.watch<CanteenStore>(),
       library = context.watch<LibraryStore>();
   final bills = context.watch<FinanceStore>().dueFor(me.id);
-  // Only what is broken in this room. Somebody who moved left the rest behind.
+  // Only a repair in this room counts. After a move, the student may still have
+  // one open in the old room.
   final repair = switch (openRepair(context.watch<JobStore>(), me)) {
     final j? when j.place.endsWith(' ${me.room}') => j,
     _ => null,
@@ -36,7 +38,8 @@ RoomLook lookAtRoom(BuildContext context, DateTime now) {
   final order = canteen.liveOrderOf(me.id);
   final hour = MessTime.hourOf(now);
   return RoomLook(
-    // A quarter of an hour is as fine as light gets.
+    // In steps of a quarter of an hour, so the room is not painted again every
+    // minute.
     hour: (hour * 4).floor() / 4,
     dark: context.hues.dark,
     fanAiling: repair != null,
@@ -75,7 +78,7 @@ RoomLook lookAtRoom(BuildContext context, DateTime now) {
   );
 }
 
-/// The student's repair that is still open.
+/// The oldest repair [me] has asked for that is still open, or null.
 Job? openRepair(JobStore jobs, Person me) => jobs.raisedBy(me.id).where((j) => j.open).lastOrNull;
 
 String _dueTag(Invoice bill, DateTime now) => switch (daysBetween(now, bill.due)) {
@@ -85,8 +88,8 @@ String _dueTag(Invoice bill, DateTime now) => switch (daysBetween(now, bill.due)
   final d => '$d days left',
 };
 
-/// The one thing that matters most right now. The line has to fit on one row
-/// above the window.
+/// The headline over the room: the one thing that matters most at the moment, and
+/// a line `below` it. `line` has to fit on one row above the window.
 ({String line, String below}) newsOf(BuildContext context, DateTime now) {
   final me = context.me;
   if (context.watch<OutageStore>().offAt('kaveri').firstOrNull case final o?) {

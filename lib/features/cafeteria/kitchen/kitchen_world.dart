@@ -7,17 +7,18 @@ import '../orders.dart';
 import 'kitchen_layout.dart';
 import 'ticket.dart';
 
-/// Moves the tickets. Each hangs from its clip as a pendulum, so whatever
-/// moves the clip (a finger, a push along the rail, a neighbour) swings it.
+/// The movement in the kitchen scene. Each ticket hangs from its clip as a
+/// pendulum, so whatever moves the clip (a finger, a push along the rail, a
+/// neighbour) swings it. Listeners are told after every step.
 class KitchenWorld extends ChangeNotifier {
   KitchenWorld(TickerProvider vsync, {required this.onLand, required this.onRest}) {
     _ticker = vsync.createTicker(_tick);
   }
 
-  /// A ticket dropped into its pan or arrived on the counter.
+  /// Called when a ticket has dropped into its pan or arrived on the counter.
   final void Function(Ticket t) onLand;
 
-  /// The rail, or everything, has come to rest after a while of moving.
+  /// Called when the rail, or everything, has come to rest.
   final VoidCallback onRest;
 
   late final Ticker _ticker;
@@ -26,7 +27,7 @@ class KitchenWorld extends ChangeNotifier {
   KitchenLayout? _layout;
   bool _calm = false;
 
-  /// Nothing moves while another page is on top.
+  /// Whether everything stands still because the scene is out of view.
   bool _waits = false;
   set waits(bool v) {
     if (v == _waits) return;
@@ -45,7 +46,7 @@ class KitchenWorld extends ChangeNotifier {
   bool pushing = false;
   bool _glides = false;
 
-  /// Where the rail runs by itself after a tap on one of its signs.
+  /// The [push] that the rail runs to by itself after a tap on one of its signs.
   double? _runsTo;
   final signs = (left: RailSign(), right: RailSign());
 
@@ -53,17 +54,18 @@ class KitchenWorld extends ChangeNotifier {
   /// whether it is a burner, and its number.
   final _lit = <(bool, int), double>{};
 
-  /// 1 while there is nothing at all to cook.
+  /// How far the towel hangs down, 0 to 1. It comes when there are no tickets.
   double idle = 0;
 
   /// Seconds since the bell was struck.
   double rang = 9;
 
-  /// Gravity in this kitchen, in pixels. A ticket swings about once a second.
+  /// Gravity in pixels per second squared. It makes a ticket swing about once a
+  /// second.
   static const _gravity = 3300.0;
 
-  /// How much of its own way along the rail a ticket feels. All of it would
-  /// throw the paper up whenever a neighbour leaves.
+  /// How much a ticket swings from its own movement along the rail. At 1 the
+  /// paper would fly up whenever a neighbour leaves and the others close the gap.
   static const _eased = .5;
 
   List<Ticket> get _hanging => [
@@ -122,8 +124,8 @@ class KitchenWorld extends ChangeNotifier {
     );
   }
 
-  /// Brings the signs and the towel [much] closer to where they belong now.
-  /// Says whether they are still on their way.
+  /// Brings the signs and the towel closer to where they belong; at a [much] of
+  /// 1 they are there. Returns whether they are still on their way.
   bool _show(double much) {
     double towards(double x, double to) => (to - x).abs() < .01 ? to : x + (to - x) * much;
     final now = beyond, rest = tickets.isEmpty ? 1.0 : 0.0;
@@ -138,7 +140,7 @@ class KitchenWorld extends ChangeNotifier {
     return busy || idle != rest;
   }
 
-  /// What a screen reader or a finger finds of [t] when everything rests.
+  /// The area where a screen reader finds [t], as if everything were at rest.
   Rect spot(Ticket t) {
     final l = _layout!;
     return switch (t.at) {
@@ -222,8 +224,8 @@ class KitchenWorld extends ChangeNotifier {
     wake();
   }
 
-  /// It goes straight down from where it is: to the burner it hung over, or to
-  /// the one the finger let go of it at.
+  /// Sends [t] to the place for the new status of its order: the free burner, or
+  /// the free place on the counter, nearest to where it is.
   void _moveOn(Ticket t) {
     if (held == t) held = null;
     t.at = t.order.status;
@@ -256,7 +258,8 @@ class KitchenWorld extends ChangeNotifier {
 
   void wake() {
     if (_calm) {
-      // Nothing travels: what is not held is where it belongs.
+      // Without motion, every ticket that is not held is put in its place at
+      // once.
       if (_layout != null) {
         for (final t in tickets) {
           if (t != held) _settle(t);
@@ -278,6 +281,7 @@ class KitchenWorld extends ChangeNotifier {
     wake();
   }
 
+  /// The ticket nearest to a touch at [at], or null when none is close enough.
   Ticket? ticketAt(Offset at) {
     final l = _layout!;
     Ticket? best;
@@ -308,8 +312,8 @@ class KitchenWorld extends ChangeNotifier {
     return best;
   }
 
-  /// Pulls a clip along by [by], from where the ticket hung at rest. Returns
-  /// true when it lets go.
+  /// Moves [t] with the finger, [by] from where it was at rest. Returns whether
+  /// it has come out of its clip.
   bool pull(Ticket t, Offset by) {
     held = t;
     final home = _home(t);
@@ -338,8 +342,7 @@ class KitchenWorld extends ChangeNotifier {
     if (!_calm || !through) wake();
   }
 
-  /// Runs the rail on towards one end, as far as there is a new screen of
-  /// tickets to see.
+  /// Runs the rail on by one screen of tickets, or to its end if that is nearer.
   void turn({required bool right}) {
     final l = _layout!;
     final screen = math.max(1, (l.size.width - 28) ~/ l.pitch) * l.pitch;
@@ -348,7 +351,8 @@ class KitchenWorld extends ChangeNotifier {
     wake();
   }
 
-  /// Slides the rail under the finger. What it passes is brushed along.
+  /// Slides the rail by [dx]. The ticket under the finger is brushed along and
+  /// swings.
   void slide(double dx, Offset finger) {
     final l = _layout!;
     _runsTo = null;
@@ -369,6 +373,7 @@ class KitchenWorld extends ChangeNotifier {
     wake();
   }
 
+  /// Strikes the bell on the counter.
   void ring() {
     rang = _calm ? 9 : 0;
     wake();
@@ -401,7 +406,7 @@ class KitchenWorld extends ChangeNotifier {
     if (pushing) {
       _pushSpeed += ((push - _pushBefore) / dt - _pushSpeed) * .25;
     } else if (_runsTo case final to?) {
-      // A hand that pushes steadily and slows down in time.
+      // Speeds up gently and slows down before it arrives.
       _pushSpeed += ((to - push) * 5.5 - _pushSpeed).clamp(-2200 * dt, 2200 * dt);
       push += _pushSpeed * dt;
       if ((to - push).abs() < .5) {
@@ -450,7 +455,7 @@ class KitchenWorld extends ChangeNotifier {
 
       final swings = t.hangs || t == held || !t.landed;
       if (swings) {
-        // The clip gives the paper what it gets: its own speed-up and the rail's.
+        // The paper swings from the acceleration of its clip and of the rail.
         final own = (t.v.dx - before.dx) / dt * (t == held ? 1 : _eased);
         final pull =
             own.clamp(-6500.0, 6500.0) +

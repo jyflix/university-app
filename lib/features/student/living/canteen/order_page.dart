@@ -5,13 +5,14 @@ import 'menu_page.dart';
 import 'order_time.dart';
 import 'token.dart';
 
-/// One order, from the rail to the last petal. The token hangs out of the
-/// printer under the kitchen hatch.
+/// The page of one order, from the token on the rail to the rating after the
+/// meal. The token hangs out of the printer under the kitchen hatch.
 class OrderPage extends StatefulWidget {
   const OrderPage(this.id, {super.key, this.tray});
   final String id;
 
-  /// Just paid for: how large the tray was that is now on its way in.
+  /// The size the tray had on the menu, when the order has just been paid for and
+  /// the tray is flying in. Null when the page is opened later.
   final Size? tray;
 
   @override
@@ -31,7 +32,8 @@ class _OrderPageState extends State<OrderPage> {
     ),
   );
 
-  /// Without motion, slips report back while the page is still being built.
+  /// Calls [f] after this frame. When motion is turned down, a slip reports that
+  /// it is done while the page is still being built, and `setState` would fail.
   void _soon(VoidCallback f) =>
       WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? f() : null);
 
@@ -40,7 +42,7 @@ class _OrderPageState extends State<OrderPage> {
     _soon(_showRating);
   }
 
-  /// The flower comes up from below the token.
+  /// Scrolls to the flower for the rating, which is below the token.
   void _showRating() {
     final box = _after.currentContext;
     if (box == null || !box.mounted) return;
@@ -121,7 +123,7 @@ class _OrderPageState extends State<OrderPage> {
                 ),
         ),
         const SizedBox(height: 24),
-        // Not before the tray is in, and out of the way while the stub falls.
+        // Shown once the tray is with the cook, and hidden while the stub falls.
         IgnorePointer(
           ignoring: !_in,
           child: AnimatedOpacity(

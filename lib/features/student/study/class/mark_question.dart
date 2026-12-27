@@ -1,11 +1,13 @@
 import '../../../../core/core.dart';
 
-/// Under a mark that hurts: a way to say that it is wrong, and what came of it.
+/// Stands under the attendance mark of a class. A student who was marked absent
+/// or late can say here that this is wrong, and reads what the teacher decided.
+/// Shows nothing when there is nothing to ask.
 class MarkQuestion extends StatelessWidget {
   const MarkQuestion(this.c, {super.key});
   final ClassSession c;
 
-  /// After so many days a register is history.
+  /// For how many days after the class a mark can be questioned.
   static const _days = 7;
 
   @override

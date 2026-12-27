@@ -14,7 +14,8 @@ class _VisitFormState extends State<VisitForm> {
   final _reason = TextEditingController();
   Ache? _ache;
 
-  /// Late in the day all times are gone.
+  /// Whether the visit is tomorrow. True from the start when today has no free
+  /// time left.
   late bool _tomorrow = _slots(false).isEmpty;
   ({DateTime at, bool now})? _when;
 

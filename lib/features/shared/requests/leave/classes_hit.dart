@@ -1,12 +1,14 @@
 import '../../../../core/core.dart';
 
-/// The classes that somebody has to take, or that will not happen.
+/// The classes that fall into a leave. Each one is taken by [cover] or is
+/// cancelled. Without a [cover], all of them are.
 class ClassesHit extends StatelessWidget {
   const ClassesHit(this.classes, {super.key, required this.cover, this.settled = false});
   final List<ClassSession> classes;
   final Person? cover;
 
-  /// The leave was granted, so what happens to each class is decided.
+  /// Whether the leave is granted. Then the list shows what was decided for each
+  /// class, and before that what would happen.
   final bool settled;
 
   @override

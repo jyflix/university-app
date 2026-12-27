@@ -20,7 +20,7 @@ class ShelfPage extends StatefulWidget {
 class _ShelfPageState extends State<ShelfPage> {
   final _scroll = ScrollController();
 
-  /// What was handed in a moment ago.
+  /// The id of what was handed in a moment ago.
   String? _fresh;
 
   @override
@@ -29,7 +29,7 @@ class _ShelfPageState extends State<ShelfPage> {
     super.dispose();
   }
 
-  /// What is missed stands at the top.
+  /// Asks what was lost and scrolls to the top, where missing things are shown.
   Future<void> _lose() async {
     if (!await loseSomething(context) || !mounted || _scroll.offset <= 0) return;
     context.calm
@@ -187,7 +187,7 @@ class _Kept extends StatelessWidget {
   }
 }
 
-/// The only one at home on an empty shelf.
+/// What an empty shelf shows: the spider that lives there.
 class _Lodger extends StatelessWidget {
   const _Lodger();
 
@@ -233,7 +233,7 @@ class ShelfPainter extends CustomPainter {
   final bool night;
   final double board;
 
-  /// Draws the top edge of the cupboard.
+  /// Whether this is the topmost board, with the edge of the cupboard above it.
   final bool top;
 
   @override

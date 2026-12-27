@@ -8,6 +8,8 @@ import 'plant_look.dart';
 /// [paintPlant].
 const _heights = [3.0, 30.0, 60.0, 86.0, 106.0];
 
+/// How tall the stem is at a [growth] from 0 to 4, in the units of
+/// [paintPlant].
 double stemAt(double growth) {
   final g = growth.clamp(0.0, 4.0);
   final i = math.min(3, g.floor());
@@ -366,9 +368,9 @@ class _PlantBrush {
 /// Size of a pot in the units of [paintPlant]: the plant grows out of its top.
 const potWide = 46.0, potTall = 34.0;
 
-/// A clay pot whose soil is at the origin. The rim is glazed in the colour the
-/// plant will flower in. [name] is laid out by the caller, who keeps it. It
-/// stays large enough to read when the pot is small.
+/// Paints a clay pot whose soil is at the origin. The rim is glazed in the
+/// colour the plant will flower in. [name] is laid out and disposed of by the
+/// caller. It stays large enough to read when the pot is small.
 void paintPot(
   Canvas canvas,
   PlantLook look, {

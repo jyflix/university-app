@@ -3,7 +3,8 @@ import 'dart:ui' as ui;
 
 import '../../../core/core.dart';
 
-/// Where things on Sunil's roof are, worked out from the size of the scene.
+/// Where things on the guardian's roof are, worked out from the size of the
+/// scene.
 @immutable
 class RoofPlan {
   RoofPlan(this.size, {required this.night, required double sky})
@@ -12,22 +13,22 @@ class RoofPlan {
       fit = (size.height / 455).clamp(.76, 1);
   final Size size;
 
-  /// The kite is down, and there is tea.
+  /// At night the kite is down, and the guardian holds a glass of tea.
   final bool night;
 
   /// Top of the parapet.
   final double wall;
 
-  /// Height of the person, as far down as we see them.
+  /// Height of the part of the guardian that can be seen.
   final double man;
 
   /// On a short scene the town is built smaller, so the kite keeps its sky.
   final double fit;
 
-  /// The highest of the roofs. The kite and its tail stay above.
+  /// Top of the highest roof in town. The kite and its tail stay above it.
   double get roofs => wall - 58 * fit;
 
-  /// Middle of the head.
+  /// Middle of the guardian's head.
   Offset get head => Offset(math.max(man * .3, size.width * .13), size.height - man * .81);
 
   /// The hand that holds the string. At night it holds a glass of tea.
@@ -40,7 +41,7 @@ class RoofPlan {
   /// The hostel on the far hill.
   Rect get hostel => Rect.fromLTWH(size.width * .85, size.height * .712, 42, 20);
 
-  /// Ira's window, second floor.
+  /// The student's window in the hostel.
   Offset get window => hostel.topLeft + const Offset(16.5, 7);
 
   @override
@@ -51,7 +52,7 @@ class RoofPlan {
   int get hashCode => Object.hash(size, man, night);
 }
 
-/// The town between two roofs, and the campus on the hill behind it.
+/// The town beyond the guardian's roof, and the campus on the hill behind it.
 class TownPainter extends CustomPainter {
   TownPainter({
     required this.plan,
@@ -64,10 +65,11 @@ class TownPainter extends CustomPainter {
   final double hour;
   final double dim;
 
-  /// The student is in their room, so the lamp is on.
+  /// Whether the student is in their room. Then the lamp in the window is on.
   final bool home;
 
-  /// Runs from 0 to 1 while the far lamp answers a good night.
+  /// Runs from 0 to 1 while the lamp in the student's window blinks, in answer
+  /// to a good night.
   final Animation<double> blink;
 
   @override
@@ -270,8 +272,8 @@ class TownPainter extends CustomPainter {
       old.hour != hour || old.dim != dim || old.home != home || old.plan != plan;
 }
 
-/// The near roof: washing on a line, the parapet, a cat, and Sunil from
-/// behind, holding the string.
+/// The guardian's own roof: washing on a line, the parapet, a cat, and the
+/// guardian from behind, holding the string.
 class RoofPainter extends CustomPainter {
   RoofPainter({required this.plan, required this.hour, required this.dim, required this.time})
     : super(repaint: time);
@@ -290,7 +292,7 @@ class RoofPainter extends CustomPainter {
     _man(canvas, tone);
   }
 
-  /// Somebody's washing, one roof further on. It comes in at night.
+  /// Washing on a line, one roof further on. At night it is gone.
   void _washing(Canvas canvas, SkyTone tone) {
     if (plan.night) return;
     final w = plan.size.width;
@@ -578,7 +580,7 @@ class RoofPainter extends CustomPainter {
           ..close(),
         p..color = on(const Color(0xFF7A7484)),
       )
-      // The thin patch nobody mentions.
+      // A thin patch in the hair.
       ..drawOval(
         Rect.fromCenter(center: Offset(-2.5 * u, -9.5 * u), width: 8.4 * u, height: 6 * u),
         p..color = on(Color.lerp(skin, hair, .35)!),

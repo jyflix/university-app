@@ -9,9 +9,10 @@ import 'repairs/job_page.dart';
 import 'repairs/my_repairs.dart';
 import 'visitors/visitor_page.dart';
 
-/// Things anyone can ask for, seen by the person who asked: repairs, a doctor,
-/// leave, visitors, parcels. Anything that belongs to somebody else is held up
-/// to read, and a slip that is gone says so.
+/// The page for a [link] to something people ask for: repairs, a doctor, leave,
+/// visitors, parcels, beds. Whoever asked gets the full page. Most slips of
+/// other people can only be read, on an [ItemPage]. Null when the link is about
+/// something else.
 Widget? requestsPage(BuildContext context, AppLink link) {
   final campus = context.campus;
   final me = context.me;

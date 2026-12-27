@@ -60,7 +60,7 @@ class ChalkBoard extends StatefulWidget {
   /// Lines the writing is split into as it appears.
   final int lines;
 
-  /// Half the time, for boards that change often.
+  /// Wipes and writes faster, for boards that change often.
   final bool quick;
 
   @override

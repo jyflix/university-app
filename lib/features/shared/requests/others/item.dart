@@ -1,7 +1,8 @@
 import '../../../../core/core.dart';
 import 'plain_slips.dart';
 
-/// One thing on campus, as somebody sees it who has nothing to do with it.
+/// One thing on campus, such as an outpass or an order, as it is shown to
+/// people it does not belong to.
 class Item {
   const Item({
     required this.what,
@@ -16,7 +17,7 @@ class Item {
     this.sealed = false,
   });
 
-  /// `outpass`, to follow `Ira’s` or `Your`.
+  /// What it is called, such as `outpass`. It follows `Ira’s` or `Your`.
   final String what;
   final Widget slip;
 
@@ -24,18 +25,21 @@ class Item {
   final String line;
   final Person? whose;
 
-  /// For people who are not on campus yet.
+  /// Face and name of its owner, when that is somebody who is not on campus yet
+  /// and so has no [Person] for [whose].
   final Face? face;
   final String? name;
 
-  /// Who acts next, and on what.
+  /// The role that acts next, and in [doing] what it has to do, such as `to sign
+  /// it`. Null when there is nothing to do, or nobody you can be to do it.
   final Role? next;
   final String doing;
 
-  /// A role to look at it from when nothing is left to do.
+  /// A role that gets to see more of it, offered when nobody has to act. Mostly
+  /// that of its owner.
   final Role? owner;
 
-  /// The slip only shows that it exists.
+  /// Whether the slip shows only that the thing exists, and not what is in it.
   final bool sealed;
 
   /// Finds what a link to [kind] and [id] points at. Null when it is not there any more.
@@ -60,7 +64,7 @@ class Item {
             PassStatus.declined => 'It was declined.',
             PassStatus.cancelled => 'It was cancelled.',
           },
-          // Only Ira has a guardian you can be.
+          // Ira is the only student whose guardian is one of the roles.
           next: p.waitingOn == Role.guardian && p.studentId != Cast.student ? null : p.waitingOn,
           doing: switch (p.waitingOn) {
             Role.guardian => 'to sign it',

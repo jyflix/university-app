@@ -2,11 +2,11 @@ import 'dart:math' as math;
 
 import '../../../../core/core.dart';
 
-/// The things in the room that open something.
+/// The things in the room that open a page when they are touched.
 enum RoomThing { fan, gullak, tiffin, books, bill, parcel, roommate }
 
-/// What the painters need to know about Ira's room at one moment. Everything
-/// in it comes from a store.
+/// What the painters need to know about the student's room at one moment. It is
+/// put together from the stores.
 @immutable
 class RoomLook {
   const RoomLook({
@@ -27,32 +27,36 @@ class RoomLook {
   final double hour;
   final bool dark;
 
-  /// A repair for the fan is open.
+  /// Whether a repair in this room is still open. The fan then turns unevenly.
   final bool fanAiling;
 
-  /// Without it the fan stands still and no lamp comes on.
+  /// Whether there is electricity. Without it the fan stands still and the lamp
+  /// stays dark.
   final bool power;
 
   /// How full the gullak is, 0 to 1.
   final double fill;
 
-  /// Where the food order stands, or null when there is none.
+  /// How far the open canteen order is, or null when there is none.
   final OrderStatus? order;
 
-  /// One per open loan: colour index, height, thickness, and due soon.
+  /// The borrowed books on the shelf: colour index, height, thickness, and whether
+  /// the book is due within three days.
   final List<(int, double, double, bool)> books;
   final int bills;
   final int parcels;
   final Person? roommate;
   final bool roommateIn;
 
-  /// The words on the paper tags.
+  /// The words on the paper tag of each thing. A thing that is missing here has no
+  /// tag.
   final Map<RoomThing, String> tags;
 
-  /// Deep night. Whoever is in is asleep.
+  /// Whether it is so late that the roommate sleeps.
   bool get asleep => hour >= 23 || hour < 6.5;
 
-  /// Everything the still layer shows. It repaints only when this changes.
+  /// Everything that the still parts of the room depend on. They are painted again
+  /// only when this changes.
   Object get still =>
       (hour, dark, order != null, Object.hashAll(books), bills, parcels, roommateIn);
 
@@ -82,7 +86,7 @@ class RoomLight {
   final SkyTone sky;
   final bool dark;
 
-  /// 0 is off, 1 is on.
+  /// How bright the desk lamp is. 0 is off, 1 is on.
   final double lamp;
 
   double get night => sky.night;
@@ -111,8 +115,8 @@ class RoomLight {
   int get hashCode => Object.hash(sky, lamp, dark);
 }
 
-/// Where everything stands, worked out from the size of the scene. The painters
-/// and the touch targets both read it.
+/// Where everything stands in the room, worked out from the size of the scene.
+/// The painters and the touch targets both use it.
 @immutable
 class RoomPlan {
   RoomPlan(this.size, this.inset, {double? clear}) : clear = clear ?? inset + 162;
@@ -122,10 +126,11 @@ class RoomPlan {
   /// Height of the status bar.
   final double inset;
 
-  /// Where the headline ends. The furniture has the wall below it.
+  /// Where the headline ends, in pixels from the top. The furniture stands below.
   final double clear;
 
-  /// One drawing unit. Furniture grows with the wall it stands against.
+  /// The unit in which the furniture is drawn, in pixels. It grows with the height
+  /// of the wall.
   late final double u = ((floor - clear - 10) / 192).clamp(.58, 1.2);
 
   double get w => size.width;
@@ -150,8 +155,7 @@ class RoomPlan {
 
   Rect get shelf => _box(w * .725, 122, w * .195, 5);
 
-  /// The pin in the wall beside Ira's bed. Bills hang from it, wide enough for
-  /// their words.
+  /// The pin in the wall beside the student's bed, from which the bills hang.
   Offset get pin => Offset(w * .155, lowerBed - 53 * u);
   Rect get door => _box(w * .915, 0, w * .2, 178);
 
@@ -175,15 +179,16 @@ class RoomPlan {
   Offset get lampHead => lampFoot + Offset(16 * u, -47 * u);
   Offset get cord => lampHead + Offset(-7 * u, 5 * u);
 
-  /// Middle of the foot of each thing on the desk.
+  /// Where the gullak stands: the middle of its foot. [tiffin] and [parcel] are
+  /// meant in the same way.
   Offset get gullak => Offset(w * .592, deskTop);
 
-  /// How tall the gullak is. A full one is a little bigger.
+  /// The height of the gullak in pixels. The fuller it is, the bigger.
   double pot(double fill) => (31 + 9 * fill) * u;
   Offset get tiffin => Offset(w * .736, deskTop);
   Offset get parcel => Offset(w * .895, floor + 12);
 
-  /// Where a finger lands for each thing, at least 44 across.
+  /// The area that reacts to a touch on [t], at least 44 pixels wide and high.
   Rect target(RoomThing t) {
     final r = switch (t) {
       RoomThing.fan => Rect.fromCenter(
@@ -225,5 +230,5 @@ class RoomPlan {
   int get hashCode => Object.hash(size, inset, clear);
 }
 
-/// A thin strip of steel light, used on everything metal.
+/// The four greys of steel: light, middle, dark, and the shine on an edge.
 const steelTones = (Color(0xFFDDE3EA), Color(0xFFB4BEC9), Color(0xFF8792A0), Color(0xFFF8FBFD));

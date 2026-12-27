@@ -13,7 +13,7 @@ class CameraMover extends ChangeNotifier {
   }
   late final Ticker _ticker;
 
-  /// Middle of the screen as a point of the drawing.
+  /// The point of the drawing that is in the middle of the screen.
   Offset _eye = const Offset(10, 140);
   double _zoom = 1.6;
   Offset _speed = Offset.zero;
@@ -47,14 +47,14 @@ class CameraMover extends ChangeNotifier {
     _ticker.stop();
   }
 
-  /// [focus] stays under the fingers while they move by [delta] and spread by
-  /// [scale].
+  /// Follows the fingers as they move by [delta] and spread by [scale]. What is
+  /// at [focus] stays under them.
   void drag(Offset focus, Offset delta, double scale) {
     final under = camera.toWorld(focus - delta);
     _zoom = (_zoom * scale).clamp(_farthest * .85, nearest * 1.15);
     var eye = under + (size.center(Offset.zero) - focus) / _zoom;
     final kept = _kept(eye);
-    // Past the edge of the land it follows only a third of the way.
+    // Past the edge of the land it follows only part of the way.
     if (kept != eye) eye = kept + (eye - kept) * .55;
     _eye = eye;
     notifyListeners();
@@ -72,7 +72,7 @@ class CameraMover extends ChangeNotifier {
     _wake();
   }
 
-  /// Twice as near at [focus], or back out when already close.
+  /// Goes about twice as near at [focus], or back out when it is close already.
   void step(Offset focus, {required bool calm}) {
     final to = _zoom > 3.2 ? 1.6 : _zoom * 1.9;
     final under = camera.toWorld(focus);

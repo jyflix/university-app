@@ -31,7 +31,7 @@ class FoundPage extends StatelessWidget {
     final owner = people.find(item.claimedBy);
     final mine = item.claimedBy == me.id;
     final place = placeOf(item.place);
-    // Whoever hands it over reads first what to ask.
+    // Security has to read what to ask before handing it over.
     final asks = me.role == Role.security && owner != null && !item.returned;
     return CampusPage(
       title: item.what,
@@ -138,7 +138,8 @@ class FoundPage extends StatelessWidget {
     );
   }
 
-  /// Where it stands between the shelf, the gate and whoever asked.
+  /// What happens next, in words for the person who is reading, or null when
+  /// there is nothing to say.
   String? _standing(BuildContext context, FoundItem item, Person? owner) {
     final me = context.me;
     final guard = me.role == Role.security;

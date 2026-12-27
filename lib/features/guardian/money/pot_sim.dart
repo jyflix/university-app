@@ -4,7 +4,8 @@ import 'package:flutter/scheduler.dart';
 
 import '../../../core/core.dart';
 
-/// What the guardian can put in, smallest first. Below a hundred it is a coin.
+/// The coins and notes a guardian can put into the pot, in rupees, smallest
+/// first. Below a hundred it is a coin.
 const purse = [10, 20, 100, 200, 500];
 
 bool isNote(int worth) => worth >= 100;
@@ -14,7 +15,7 @@ class PotPlan {
   PotPlan(this.size, {required this.top});
   final Size size;
 
-  /// The niche may begin here, below the top bar.
+  /// How far up the niche may reach, measured from the top.
   final double top;
 
   double get noteWide => math.min(114, (size.width - 40 - 24) / 3);
@@ -45,7 +46,8 @@ class PotPlan {
     );
   }
 
-  /// The target for a finger, at least as large as a fingertip.
+  /// The area where a finger picks up the coin or note of this [worth]. It is at
+  /// least as large as a fingertip.
   Rect reach(int worth) => isNote(worth)
       ? Rect.fromCenter(
           center: home(worth),
@@ -67,7 +69,8 @@ class Piece {
   Offset from;
   bool held;
 
-  /// Going into the pot. Otherwise a piece that is not held goes home.
+  /// Whether it is going into the pot. A piece that is neither held nor going
+  /// returns to its place on the shelf.
   bool going = false;
   double t = 0;
   double turn = 0;
@@ -76,7 +79,7 @@ class Piece {
   /// How much a note is curved by the air.
   double bend = 0;
 
-  /// Share of the way into the slot, once it is above it.
+  /// How far the piece has gone into the slot, from 0 to 1.
   double get sunk => going ? ((t - .56) / .44).clamp(0.0, 1.0) : 0;
 }
 
@@ -87,7 +90,7 @@ class PotSim extends ChangeNotifier {
     _ticker = vsync.createTicker(_tick);
   }
 
-  /// Something fell into the pot.
+  /// Called with the worth of a piece when it has fallen into the pot.
   final ValueChanged<int> onLand;
   late final Ticker _ticker;
   Duration _last = Duration.zero;
@@ -108,7 +111,8 @@ class PotSim extends ChangeNotifier {
     null => false,
   };
 
-  /// On the pot or anywhere above it: from there it falls in.
+  /// Whether [at] is on the pot or anywhere above it. From there a piece falls
+  /// in.
   bool _hits(Offset at) =>
       (at.dx - plan.foot.dx).abs() < plan.pot * .62 + 26 && at.dy < plan.foot.dy + 26;
 

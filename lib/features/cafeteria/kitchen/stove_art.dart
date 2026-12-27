@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import '../../../core/core.dart';
 import 'kitchen_light.dart';
 
-/// What a dish is cooked in.
+/// What a dish is cooked in: a flat griddle (tawa), a deep round pan (kadhai), a
+/// pot, or a jug for cold drinks.
 enum Vessel { tawa, kadhai, pot, jug }
 
 Vessel vesselOf(String dishId) => switch (dishId) {
@@ -72,8 +73,9 @@ void paintFlames(Canvas canvas, Offset at, double w, double tall, double heat, d
     ..drawPath(inner, Paint()..color = const Color(0xFFFFD65C));
 }
 
-/// One dish in its pan, standing on [at]. [there] brings the pan in, [heat]
-/// gets it going, [knock] is a ticket just dropped into it.
+/// One dish in its pan, standing on [at]. All from 0 to 1: [there] is how far the
+/// pan has come in, [heat] how hard it cooks, and [knock] the jolt from a ticket
+/// that was just dropped into it.
 void paintVessel(
   Canvas canvas,
   String dishId,
@@ -272,7 +274,7 @@ Path _glass(double w, double h, double tall) => Path()
   ..lineTo(-w * .2, 0)
   ..close();
 
-/// Thrown out of the pan and caught again.
+/// Pieces of food that are tossed out of the pan and caught again.
 void _toss(Canvas canvas, double w, double h, double t, List<Color> colors, KitchenLight light) {
   for (var i = 0; i < 8; i++) {
     final life = (t * .95 + i * .137) % 1;
@@ -392,8 +394,8 @@ void paintBell(Canvas canvas, Offset foot, double rang, KitchenLight light, {dou
     ..restore();
 }
 
-/// The spike by the bell with the stub of everything served today. The pile
-/// grows with [served].
+/// The spike by the bell with the stubs of today's orders. The pile grows with
+/// [served], one stub for every four, up to sixteen.
 void paintSpike(Canvas canvas, Offset foot, int served, KitchenLight light, {double size = 1}) {
   final n = math.min(16, (served / 4).ceil());
   canvas

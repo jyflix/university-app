@@ -9,7 +9,6 @@ class PassFields extends StatelessWidget {
   Widget build(BuildContext context) {
     final who = context.campus.people.byId(pass.studentId);
     final now = context.watchNow();
-    // The pm never stands on a line of its own.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

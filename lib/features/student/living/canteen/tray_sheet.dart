@@ -1,7 +1,7 @@
 import '../../../../core/core.dart';
 
-/// Change what is on the tray and leave a note for the kitchen. [read] gives
-/// the tray as it is now.
+/// Opens the sheet in which the student changes what is on the tray and leaves a
+/// note for the kitchen. [read] returns the present tray.
 Future<void> showTraySheet(
   BuildContext context, {
   required Map<String, int> Function() read,
@@ -33,7 +33,8 @@ class _TraySheet extends StatefulWidget {
 class _TraySheetState extends State<_TraySheet> {
   static const _wishes = ['No onion', 'Less spicy', 'Extra chutney', 'Pack it'];
 
-  /// Kept from the start, so a dish taken off can be put back.
+  /// The dishes that were on the tray at the start. They all stay in the list, so
+  /// one that was taken off can be put back.
   late final List<String> _dishes = widget.read().keys.toList();
   late final _note = TextEditingController(text: widget.note)..addListener(_noted);
 

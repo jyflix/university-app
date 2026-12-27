@@ -18,7 +18,7 @@ class PollPage extends StatefulWidget {
 }
 
 class _PollPageState extends State<PollPage> {
-  /// Keeps the bars covered, so nobody votes with the crowd.
+  /// Whether the bars are hidden, so that nobody just votes with the crowd.
   bool _covered = false;
 
   void _stop() {

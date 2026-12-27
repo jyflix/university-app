@@ -34,7 +34,7 @@ class KitchenRoomPainter extends CustomPainter {
     final line = Paint()
       ..strokeWidth = 1.4
       ..color = light.wall(KitchenLight.tileLine);
-    // One row is painted, as in every canteen that is proud of its kitchen.
+    // One row of the tiles is decorated.
     final band = l.stove - l.panHeight - t * 1.55;
     canvas.drawRect(
       Rect.fromLTRB(0, band, s.width, band + t),
@@ -75,7 +75,8 @@ class KitchenRoomPainter extends CustomPainter {
     }
   }
 
-  /// Cut off by the left edge of the screen, with the sky of the hour in it.
+  /// The window, cut off by the left edge of the screen. It shows the sky of the
+  /// hour.
   void _window(Canvas canvas, Size s) {
     final l = layout, tone = light.sky;
     final pane = Rect.fromLTRB(-10, l.rail + 16, s.width * .235, l.stove - l.panHeight * .75);

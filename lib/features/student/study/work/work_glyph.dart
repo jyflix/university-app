@@ -8,6 +8,8 @@ class WorkGlyph extends StatelessWidget {
   const WorkGlyph({super.key, required this.state, required this.tone, this.score});
   final WorkState state;
   final Color tone;
+
+  /// The marks, written on the sheet in red. Null writes nothing.
   final int? score;
 
   @override

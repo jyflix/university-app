@@ -6,10 +6,12 @@ import 'job_page.dart';
 class JobForm extends StatefulWidget {
   const JobForm({super.key, this.kind, this.title = '', this.place, this.after = JobPage.new});
 
-  /// Already pointed at, in the room.
+  /// What is broken, when it was touched in the picture of the room. Null when
+  /// the form has to ask.
   final JobKind? kind;
 
-  /// Known already, when it was written down before.
+  /// What is wrong and where, when somebody has written it down before, such as
+  /// a guard on a round.
   final String title;
   final String? place;
 
@@ -28,7 +30,8 @@ class _JobFormState extends State<JobForm> {
   final _spot = TextEditingController();
   bool? _urgent;
 
-  /// Residents mostly mean their own room.
+  /// The building. It starts with the hostel for residents, who mostly mean
+  /// their own room.
   late Place? _place = University.places
       .where(
         (p) => widget.place == null

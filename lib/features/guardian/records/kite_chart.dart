@@ -11,7 +11,7 @@ class KiteChart extends StatefulWidget {
   const KiteChart(this.studentId, {super.key, this.sky = 150});
   final String studentId;
 
-  /// How high the kites can fly.
+  /// The height of the chart's sky, in pixels.
   final double sky;
 
   @override
@@ -42,7 +42,7 @@ class _KiteChartState extends State<KiteChart> with SingleTickerProviderStateMix
     final h = context.hues;
     final tallies = context.watch<AttendanceStore>().tallies(widget.studentId).entries.toList();
     if (tallies.isEmpty) return const SizedBox.shrink();
-    // Starts on the course that needs a word.
+    // The chart opens on the course with the lowest attendance.
     final lowest = tallies.reduce((a, b) => a.value.rate <= b.value.rate ? a : b).key;
     final on = tallies.indexWhere((e) => e.key == (_code ?? lowest));
     final MapEntry(key: code, value: tally) = tallies[on];
@@ -109,7 +109,8 @@ class _KiteChartState extends State<KiteChart> with SingleTickerProviderStateMix
   }
 }
 
-/// What a tally means for the exam, in one sentence.
+/// What the tally [t] of one course means for the exam, in words. [name] is the
+/// student's first name.
 String standing(Tally t, String name) {
   final came = 'Came to ${t.present} of ${t.held}.';
   if (t.mustAttend > 0) {
@@ -132,15 +133,16 @@ class _ChartPainter extends CustomPainter {
   final int on;
   final double t;
 
-  /// Half a kite.
+  /// Half the height of a kite.
   final double r;
   final Hues hues;
   final TextScaler scaler;
 
-  /// The sky shows from here up; nobody drops much further.
+  /// The attendance at the bottom of the chart. Anything lower is drawn there
+  /// too.
   static const _floor = .5;
 
-  /// Room on the left for the name of the line.
+  /// Room on the left for the percentage the exam asks for.
   static const gutter = 40.0;
 
   TextPainter _text(String s, TextStyle style) => TextPainter(
@@ -219,7 +221,7 @@ class _ChartPainter extends CustomPainter {
           (at.dx - l.width / 2).clamp(0, size.width - l.width),
           at.dy - r - l.height - 2,
         );
-        // Keeps the figure clear of the line it is measured against.
+        // Hides the dashed line behind the figure, so it can be read.
         if (low) {
           canvas.drawRect(
             Rect.fromLTRB(o.dx - 4, bar - 1, o.dx + l.width + 4, bar + 1),

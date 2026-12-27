@@ -5,7 +5,8 @@ import 'ledger.dart';
 import 'limit_dial.dart';
 import 'pot_scene.dart';
 
-/// The guardian's second tab: the pot to fill, bills, and where money went.
+/// The guardian's third tab: a pot to put pocket money in, the bills, what the
+/// student spent, and their daily limit.
 class MoneyPage extends StatefulWidget {
   const MoneyPage({super.key});
 
@@ -139,11 +140,12 @@ class _Balance extends StatelessWidget {
   );
 }
 
-/// The pot again with everything that ever went in or out of it.
+/// The page of the student's wallet: the pot, the daily limit, and everything
+/// that ever went in or out.
 class WalletPage extends StatefulWidget {
   const WalletPage({super.key, this.limit = false});
 
-  /// Opened because of the daily limit, so the knob comes first.
+  /// Whether the page was opened for the daily limit. Then its knob comes first.
   final bool limit;
 
   @override

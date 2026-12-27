@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import '../../../../core/core.dart';
 
-/// A round of dug earth with its middle at [c]. [hole] is how far the hole in
-/// it is open.
+/// Paints a round of dug earth with its middle at [c]. [hole] is how far the
+/// hole in it is open, 0 to 1.
 void paintSoil(Canvas canvas, Offset c, SkyTone tone, {double hole = 1}) {
   final soil = tone.on(const Color(0xFF7A5442)), deep = tone.on(const Color(0xFF4A3230));
   canvas
@@ -23,14 +23,15 @@ void paintSoil(Canvas canvas, Offset c, SkyTone tone, {double hole = 1}) {
   }
 }
 
-/// A seed on a small mound. Keep a finger on it and it goes into the ground.
+/// A seed on a small mound. While a finger is held on it, it sinks into the
+/// ground. [onPlanted] is called when it is all the way in.
 class SeedPress extends StatefulWidget {
   const SeedPress({super.key, required this.tone, required this.color, required this.onPlanted});
   final SkyTone tone;
   final Color color;
   final VoidCallback onPlanted;
 
-  /// Its box, and where in it the middle of the earth lies.
+  /// The size of the widget, and where in it the middle of the earth lies.
   static const box = Size(150, 104), middle = Offset(75, 78);
 
   @override

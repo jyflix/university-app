@@ -34,7 +34,7 @@ class _LeaveFormState extends State<LeaveForm> {
     final now = campus.clock.now;
     final today = dateOnly(now);
     final registrar = campus.people.persona(Role.admin);
-    // Days that wait for an answer are spoken for.
+    // Days that still wait for an answer cannot be asked for twice.
     final waiting = campus.leave
         .of(me.id)
         .where((l) => l.status == LeaveStatus.pending)

@@ -294,9 +294,11 @@ void paintNearWall(IsoBrush b) {
   _wall(b, const Offset(s * .575, q), const Offset(p, q));
 }
 
+/// The kinds of tree on the map.
 enum Plant { gulmohar, round, neem, palm }
 
-/// Every tree, in map coordinates with its height, back to front.
+/// Every tree on campus, back to front: where it stands on the plan, from 0 to
+/// 1 each way, its kind, and its height in plan units.
 const trees = <(double, double, Plant, double)>[
   (.05, .06, Plant.round, 30),
   (.24, .06, Plant.gulmohar, 34),
@@ -334,7 +336,8 @@ const trees = <(double, double, Plant, double)>[
   (.64, .925, Plant.gulmohar, 32),
 ];
 
-/// Trees on the far side of Lake Road and out in the fields.
+/// Trees on the far side of Lake Road and out in the fields, written like
+/// [trees].
 const outside = <(double, double, Plant, double)>[
   (-.16, .22, Plant.round, 26),
   (-.05, .12, Plant.round, 28),
@@ -356,6 +359,7 @@ const outside = <(double, double, Plant, double)>[
   (1.1, 1.4, Plant.round, 32),
 ];
 
+/// Paints one tree from a list like [trees].
 void paintPlant(IsoBrush b, (double, double, Plant, double) tree, {double time = 0}) {
   final (x, y, kind, h) = tree;
   final o = iso(x * planSize, y * planSize);
@@ -399,7 +403,8 @@ void _palm(IsoBrush b, Offset o, double h) {
   }
 }
 
-/// Street lamps along the paths, in map coordinates.
+/// Street lamps along the paths: where they stand on the plan, from 0 to 1 each
+/// way.
 const lamps = <(double, double)>[
   (.47, .895),
   (.53, .83),

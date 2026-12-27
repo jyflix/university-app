@@ -45,7 +45,8 @@ class WorkRow extends StatelessWidget {
   static String _left(DateTime due, DateTime now) => Fmt.day(due, now);
 }
 
-/// Work on the Study tab: everything open, then whatever moved last.
+/// Work on the Study tab: up to three pieces to hand in, then one that is with
+/// the teacher and the latest one that was given back.
 class WorkSection extends StatelessWidget {
   const WorkSection({super.key});
 
@@ -84,7 +85,8 @@ class WorkSection extends StatelessWidget {
   }
 }
 
-/// All work of the term, sorted by where it is now.
+/// All work of the term in groups: to hand in, with the teacher, given back and
+/// missed.
 class WorkPage extends StatelessWidget {
   const WorkPage({super.key});
 

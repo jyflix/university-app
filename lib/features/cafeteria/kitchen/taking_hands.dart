@@ -1,9 +1,9 @@
 import '../../../core/core.dart';
 import 'kitchen_light.dart';
 
-/// Two hands from this side of the counter, around a plate at [c] with the
-/// radius [r]. They come [up] from below, 0 to 1. What lies under the plate is
-/// painted first, the thumbs [over] its rim last.
+/// Two hands around a plate at [c] with the radius [r]. They come [up] from
+/// below, 0 to 1. Call it twice: before the plate is painted for the part of the
+/// hands under it, and after it with [over] for the thumbs on its rim.
 void paintTakingHands(
   Canvas canvas,
   Offset c,

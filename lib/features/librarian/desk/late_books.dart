@@ -16,7 +16,7 @@ class _LateBooksState extends State<LateBooks> {
   bool _all = false;
   bool _sending = false;
 
-  /// One stamp after the other, down the list.
+  /// Reminds one reader after the other, so that the stamps land down the list.
   Future<void> _remindAll(List<Loan> loans) async {
     setState(() => _sending = true);
     for (final l in loans) {
@@ -81,7 +81,7 @@ class _LateSlip extends StatelessWidget {
   const _LateSlip(this.loan, {required this.told});
   final Loan loan;
 
-  /// They have been reminded today.
+  /// Whether the reader has been reminded today.
   final bool told;
 
   @override

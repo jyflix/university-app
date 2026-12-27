@@ -9,7 +9,11 @@ import 'needs.dart';
 class PotsLayout {
   PotsLayout(this.size, this.clear, this.n);
   final Size size;
+
+  /// Where the headline ends, in pixels from the top.
   final double clear;
+
+  /// How many pots there are.
   final int n;
 
   double get range => size.height - 62;
@@ -36,13 +40,14 @@ class PotsPainter extends CustomPainter {
   final KitchenLight light;
   final List<String> food;
 
-  /// How many are eating. It glides when it changes.
+  /// How many plates to cook for. It has a fraction while it glides to a new
+  /// number.
   final double plates;
 
-  /// 0 empty, 1 filled as far as needed.
+  /// How far the pots have filled: 0 is empty, 1 as much as is needed.
   final Animation<double> fill;
 
-  /// How hard the pots were shaken by a finger, in pixels of wave.
+  /// The height of the waves in the pots after a finger shook them, in pixels.
   final ValueNotifier<double> slosh;
   final ValueNotifier<double> time;
 
@@ -293,7 +298,7 @@ class PotsPainter extends CustomPainter {
       );
   }
 
-  /// What is in the pot, on an enamel sign above it.
+  /// A round enamel sign above the pot, with a picture of what is in it.
   void _sign(Canvas canvas, String name, Offset c, double r) {
     canvas
       ..drawCircle(c + const Offset(1.5, 3), r + 5, Paint()..color = const Color(0x2E120D24))

@@ -28,8 +28,9 @@ class MapRoute extends PageRouteBuilder<void> {
       );
 }
 
-/// The campus at two to three times the size of the scene. Drag, pinch, tap a
-/// place, walk there.
+/// The map of the campus, two to three times as large as the scene on the tab.
+/// It can be dragged and pinched. A tap on a place opens its panel, and from
+/// there somebody can be sent to walk to it.
 class MapPage extends StatefulWidget {
   const MapPage({super.key, this.open, this.window, this.arrival, this.onChoose});
 
@@ -40,7 +41,8 @@ class MapPage extends StatefulWidget {
   final MapWindow Function()? window;
   final Animation<double>? arrival;
 
-  /// Told which place is open now, or null for none.
+  /// Called with the id of the place that was opened, or null when it was
+  /// closed.
   final ValueChanged<String?>? onChoose;
 
   @override
@@ -100,7 +102,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
       return;
     }
     if (widget.window != null) {
-      // Its flag flies already, back there.
+      // The flag is already up in the scene on the tab, so it is up here too.
       final (eye, zoom) = _view(open);
       _mover.place(eye, zoom);
       _springs.choose(open, calm: true);
@@ -125,7 +127,8 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  /// Where the page grows out of. Null once it is there, or when it just appears.
+  /// Where the page grows out of. Null once it is there, or when it just
+  /// appears.
   MapWindow? get _window => _grown.value == 1 || context.calm ? null : widget.window?.call();
 
   void _look() => _camera.value = switch (_window) {
@@ -171,7 +174,7 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
 
   void _setOff() {
     final to = _chosen;
-    // The panel is on its way down already.
+    // The panel is already closing, so no place is chosen.
     if (to == null) return;
     final track = Track(Layout.way(_here, to));
     setState(() => _track = track);

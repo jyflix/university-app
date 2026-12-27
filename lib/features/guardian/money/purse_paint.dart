@@ -98,7 +98,7 @@ void paintNote(Canvas canvas, int worth, double wide, Light light, {double bend 
   text.paint(canvas, Offset(-w + 10, bend * .45 - text.height / 2));
 }
 
-/// One piece of either kind around the origin.
+/// Paints the coin or note of this [worth] around the origin.
 void paintPiece(Canvas canvas, int worth, PotPlan plan, Light light, {double bend = 0}) =>
     isNote(worth)
     ? paintNote(canvas, worth, plan.noteWide, light, bend: bend)

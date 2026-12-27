@@ -43,28 +43,29 @@ class IssueDesk extends StatefulWidget {
   /// Who stands at the desk, and why. The first one is being served.
   final List<DeskJob> queue;
 
-  /// The stamp has landed: write the loan down.
+  /// Called when the stamp has landed. The page writes the loan down.
   final ValueChanged<LendJob> onLend;
 
-  /// The book is in the box: take it back.
+  /// Called when the book is in the box. The page ends the loan.
   final ValueChanged<BackJob> onBack;
 
-  /// The reader has gone and the desk is clear again.
+  /// Called when the reader has gone and the desk is clear again.
   final ValueChanged<DeskJob>? onDone;
 
-  /// A gap on the shelf was touched.
+  /// Called with the loan behind a gap or card on the shelf that was touched.
   final ValueChanged<Loan>? onGap;
 
-  /// Calls the next reader up.
+  /// Called when the bell is rung, to bring the next reader up.
   final VoidCallback? onBell;
 
-  /// Other books that are kept for somebody.
+  /// Books kept for other people. They stand on the counter.
   final List<Book> kept;
 
   @override
   State<IssueDesk> createState() => IssueDeskState();
 }
 
+/// Public, so that a button on the page can do the job with [act].
 class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
   final _motion = DeskMotion();
   late final AnimationController _x = AnimationController.unbounded(vsync: this)
@@ -80,20 +81,24 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
   DeskBook? _book;
   TextPainter? _words;
 
-  /// The job being finished. The desk plays it out while the campus moves on.
+  /// The job being finished. The stores have it already, and the desk still
+  /// plays the rest of the scene.
   DeskJob? _playing;
   bool _busy = false;
 
   /// Whoever is on the way out, what they carry, and which way they go.
   ({Person who, Book? book, bool right})? _leaving;
 
-  /// People who have walked up already.
+  /// The ids of the people who have walked up already.
   final _here = <String>{};
   double _awakeUntil = 0;
   double _travel = 0;
+
+  /// What the hand holds: true the stamp, false the book, null nothing.
   bool? _holding;
 
-  /// Gestures that have been used since the app started.
+  /// Whether the stamp and the push have been used since the app started. Until
+  /// then the desk shows a hint.
   static bool _stamped = false, _pushed = false;
 
   static const _spring = SpringDescription(mass: 1, stiffness: 210, damping: 21);
@@ -179,8 +184,8 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
     }
   }
 
-  /// Runs [apply] from 0 to 1. Completes early, and for good, when the desk is
-  /// taken off the screen.
+  /// Calls [apply] with values from 0 to 1 over [ms] milliseconds. Ends early
+  /// when the desk is taken off the screen, so check `mounted` afterwards.
   Future<void> _glide(int ms, ValueChanged<double> apply) async {
     if (context.calm) return _set(() => apply(1));
     final c = AnimationController(
@@ -193,8 +198,8 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
     if (_glides.remove(c)) c.dispose();
   }
 
-  // The stamp. The wheels turn with the way it has gone, a tick for every day,
-  // and back again when it returns with nothing done.
+  // The stamp. Its wheels turn on as it nears the slip, with a tick for every
+  // day, and turn back when it returns with nothing done.
 
   void _stampMoved() {
     final before = _motion.days.floor();
@@ -208,13 +213,14 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
     _motion.tell();
   }
 
-  /// The stamp is over the slip, as far as the eye can tell.
+  /// Whether the stamp is over the slip, as far as the eye can tell.
   bool get _overSlip {
     final off = _motion.stamp - Offset(0, _motion.lift * .6) - _plan.slip;
     return off.dx.abs() < 64 && off.dy.abs() < 60;
   }
 
-  /// Does what the hand would do: stamps the slip, or pushes the book through.
+  /// Does what the hand would do: stamps the slip, or pushes the book through
+  /// the slit. When the job is not ready, the stamp only hops.
   Future<void> act() async {
     final job = _job;
     if (_busy || job == null || !job.ready) return _shrug();
@@ -340,7 +346,7 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
     widget.onDone?.call(job);
   }
 
-  // Hands.
+  // Touches and drags on the picture.
 
   bool _onStamp(Offset at) {
     final r = Rect.fromLTWH(_motion.stamp.dx - 48, _motion.stamp.dy - _motion.lift - 100, 96, 112);
@@ -436,7 +442,7 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final library = context.watch<LibraryStore>();
-    // The light moves on every ten minutes.
+    // The light changes every ten minutes.
     final light = LibraryLight(
       context.select<CampusClock, double>((c) => (c.hour * 6).floor() / 6),
       dark: context.hues.dark,

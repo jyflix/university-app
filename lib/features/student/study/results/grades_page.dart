@@ -1,7 +1,8 @@
 import '../../../../core/core.dart';
 import 'mark_rail.dart';
 
-/// Every term so far, and a calculator for the one going on.
+/// The results of every term so far, and a calculator that predicts the average
+/// of the current one.
 class GradesPage extends StatelessWidget {
   const GradesPage({super.key});
 
@@ -82,7 +83,8 @@ class _WhatIfState extends State<_WhatIf> {
   static const _codes = [...TimetableStore.attended, 'CS207', 'EN205'];
   late final Map<String, int> _marks = {for (final c in _codes) c: _start(c)};
 
-  /// The average of the work already marked, or 75.
+  /// Where the slider of [code] starts: at the average of the work that is already
+  /// marked, in percent, or at 75 when there is none.
   int _start(String code) {
     final work = context.campus.work;
     final done = [

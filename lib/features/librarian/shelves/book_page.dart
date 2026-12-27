@@ -12,7 +12,7 @@ class BookPage extends StatelessWidget {
   const BookPage(this.id, {super.key});
   final String id;
 
-  /// Somebody wants it and no copy is free, so they get a place in the queue.
+  /// Asks who wants the book next and puts them in the queue for it.
   void _add(BuildContext context, Book book) => unawaited(
     showCampusSheet<void>(
       context,
@@ -42,7 +42,8 @@ class BookPage extends StatelessWidget {
     ),
   );
 
-  /// They have changed their mind, or never came for it.
+  /// Takes [who] off the queue, after a question. They have changed their mind,
+  /// or never came for the book.
   Future<void> _drop(BuildContext context, Book book, Person who) async {
     if (!await confirm(
       context,

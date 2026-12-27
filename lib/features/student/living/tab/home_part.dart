@@ -2,7 +2,8 @@ import '../../../../core/core.dart';
 import '../../../shared/requests/beds/bed_form.dart';
 import 'room_news.dart';
 
-/// Balance, today's spending against the limit, and bills.
+/// The money on the "Living" tab: the balance of the wallet, what was spent today
+/// against the daily limit, and the bills.
 class MoneyPart extends StatelessWidget {
   const MoneyPart({super.key});
 
@@ -89,7 +90,8 @@ class MoneyPart extends StatelessWidget {
   }
 }
 
-/// Who and what belongs to the room.
+/// The room on the "Living" tab, as a list of rows. Among them are the open
+/// repair and the outpass.
 class RoomPart extends StatelessWidget {
   const RoomPart({super.key});
 
@@ -183,7 +185,7 @@ class RoomPart extends StatelessWidget {
   static final _curfew = Fmt.time(DateTime(2000, 1, 1, University.curfewHour));
 }
 
-/// An icon as wide as a face, so the rows line up.
+/// An icon in a box as wide as a face, so that all rows line up.
 class _Mark extends StatelessWidget {
   const _Mark(this.icon);
   final IconData icon;

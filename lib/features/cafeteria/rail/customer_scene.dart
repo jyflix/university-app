@@ -14,7 +14,8 @@ class HatchLayout {
   /// Where the headline ends.
   final double clear;
 
-  /// Where the wall over the hatch ends, and where the steel begins.
+  /// Where the wall over the hatch ends. [counter] is where the steel counter
+  /// begins.
   double get lintel => clear + 10;
   double get counter => size.height - (size.height < 360 ? 50 : 60);
 
@@ -23,7 +24,7 @@ class HatchLayout {
   double get unit => person / 146;
   Offset get feet => Offset(size.width * .37, counter + person * .32);
 
-  /// How far they reach out for the stub.
+  /// How far the customer reaches out for the stub.
   static const reach = .56;
 
   /// The middle of the stub once it is in their hand, and how wide it is there.
@@ -61,7 +62,8 @@ class CustomerScene extends StatefulWidget {
   final String name;
   final int token;
 
-  /// They put out a hand for the stub, and then they have it.
+  /// Whether the customer puts out a hand for the stub. Once [given], they hold
+  /// it.
   final bool reaching;
   final bool given;
   final bool printing;
@@ -74,7 +76,7 @@ class CustomerSceneState extends State<CustomerScene> {
   final _ink = TicketInk();
   HatchLayout? _layout;
 
-  /// Where the stub goes, on the screen.
+  /// Where the stub goes, on the whole screen, and how wide it is there.
   ({Offset at, double wide}) get hand {
     final hand = _layout!.hand;
     return (at: (context.findRenderObject()! as RenderBox).localToGlobal(hand.at), wide: hand.wide);
@@ -262,7 +264,7 @@ class _CounterPainter extends CustomPainter {
     _printer(canvas, size);
   }
 
-  /// Ketchup, and the green one that is hotter than it looks.
+  /// A sauce bottle: ketchup, or the hot green one.
   void _bottle(Canvas canvas, Offset foot, Color sauce) {
     final body = Paint()..color = light.on(sauce),
         shade = Paint()..color = light.on(Color.lerp(sauce, const Color(0xFF2A1038), .28)!);
@@ -372,7 +374,7 @@ class _CounterPainter extends CustomPainter {
         ),
         Paint()..color = light.on(KitchenLight.panLight),
       )
-      // The slot, and a lamp that is on while it works.
+      // The slot, and a lamp that is on while the printer works.
       ..drawRRect(
         RRect.fromLTRBR(
           left + 10,

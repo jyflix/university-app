@@ -46,7 +46,7 @@ class LeavePage extends StatelessWidget {
                   : 'Off ${Fmt.onDay(leave.from, now)}'),
         '${Fmt.plural(left, 'day')} left this year.',
       ),
-      // Why not is written on the slip.
+      // The reason is written on the slip.
       Leave(status: LeaveStatus.declined) => (
         'Not this time',
         'The leaves are back on the branch.',

@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import '../../../../core/core.dart';
 
-/// A tree of [h] pixels when it is grown. [growth] takes it from a seedling
-/// with two leaves to a gulmohar in the colour of its course. At night it keeps
-/// more of that colour than the ground around it.
+/// Paints a tree that is [h] pixels tall when it is grown. [growth] takes it from
+/// a seedling with two leaves (0) to a gulmohar in the colour of its course (1).
+/// At night it keeps more of that colour than the ground around it.
 void paintGroveTree(
   Canvas canvas,
   Offset base,
@@ -83,5 +83,5 @@ BlossomSpec petalsOf(Color color) => BlossomSpec(
   coreColor: color,
 );
 
-/// Height of a full-grown tree after [minutes] of work.
+/// Height of a full-grown tree after [minutes] of work, in pixels.
 double treeHeight(int minutes) => 58 + minutes * 1.35;

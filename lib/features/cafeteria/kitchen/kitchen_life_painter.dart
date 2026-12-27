@@ -12,8 +12,8 @@ import 'taking_hands.dart';
 import 'ticket.dart';
 import 'ticket_art.dart';
 
-/// Dishes painted once and then stamped, so three plates of food cost nothing
-/// per frame.
+/// Pictures of the dishes. Each is recorded once and then drawn again, so plates
+/// of food cost next to nothing per frame.
 class PlateSheet {
   final _plates = <String, ui.Picture>{};
 
@@ -30,8 +30,9 @@ class PlateSheet {
   }
 }
 
-/// What the kitchen needs to know about an order to draw it: its words, its
-/// dishes, whether it should be done, and whose it is.
+/// What the kitchen needs to know about an order to draw it: the words on the
+/// ticket, the ids of its dishes, whether it has cooked for long enough, and the
+/// face of the customer.
 typedef TicketLook = ({TicketWords words, List<String> dishes, bool done, Face of});
 
 /// Everything in the kitchen that moves: flames, pans, plates, the bell and
@@ -56,7 +57,7 @@ class KitchenLifePainter extends CustomPainter {
   final PlateSheet plates;
   final int served;
 
-  /// Shows a finger pulling the oldest ticket down.
+  /// Whether arrows under the oldest ticket show that it can be pulled down.
   final bool hint;
   final ValueNotifier<double> time;
 
@@ -198,7 +199,7 @@ class KitchenLifePainter extends CustomPainter {
         );
       }
       paintBurner(canvas, at, w, light);
-      // The gas is on already for the ticket that hangs over it.
+      // The gas is already lit while the held ticket hangs over this burner.
       if (heat == 0) paintFlames(canvas, at - const Offset(0, 5), w, h * .4, lit, t);
     }
     final knob = Paint()..color = light.on(KitchenLight.cream),
@@ -267,7 +268,7 @@ class KitchenLifePainter extends CustomPainter {
     for (var i = 0; i < n; i++) {
       final lit = world.lit(i, stove: false);
       if (lit == 0) continue;
-      // A clean place for the plate that is on its way.
+      // A ring on the counter where the held ticket would put its plate.
       final c = Offset(layout.place(i, n), layout.counter + layout.plateDrop(n));
       canvas
         ..drawCircle(
@@ -287,7 +288,7 @@ class KitchenLifePainter extends CustomPainter {
     for (final k in world.tickets) {
       final l = _of(k);
       if (k.plate < .02 || l == null) continue;
-      // Whose it is takes it: two hands come up, lift it, and it is gone.
+      // The customer takes the plate: two hands come up, lift it, and it is gone.
       final up = Curves.easeOutCubic.transform((k.leaving / .3).clamp(0, 1)),
           lift = Curves.easeInOut.transform(((k.leaving - .26) / .24).clamp(0, 1));
       final gone = Curves.easeInCubic.transform(((k.leaving - .46) / .54).clamp(0, 1));

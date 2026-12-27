@@ -8,7 +8,11 @@ import '../today/lesson.dart';
 class RegisterButton extends StatefulWidget {
   const RegisterButton(this.lesson, {super.key, this.onClosed, this.onDone});
   final Lesson lesson;
+
+  /// Called right after the register was closed.
   final VoidCallback? onClosed;
+
+  /// Leaves the page. Without it there is no button for that.
   final VoidCallback? onDone;
 
   @override

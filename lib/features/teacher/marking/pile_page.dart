@@ -21,7 +21,8 @@ class PilePage extends StatefulWidget {
 }
 
 class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
-  /// 1 where the finger let go, 0 back on the pile.
+  /// Brings a sheet back that was not thrown far enough: 1 where the finger let
+  /// go, 0 on the pile.
   late final AnimationController _back = AnimationController.unbounded(vsync: this)
     ..addListener(() => _at.value = _let * _back.value);
   late final _pen = AnimationController(vsync: this, duration: const Duration(milliseconds: 430));
@@ -69,8 +70,9 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
     _sort();
   }
 
-  /// While the pen is at work, sheets are taken back and new ones come in. The
-  /// one on top does not vanish: whoever wrote it pulls it away.
+  /// Brings the pile up to date, because students take sheets back and hand in
+  /// new ones while the teacher marks. If the top sheet was taken back, it does
+  /// not just vanish: it is pulled off the pile.
   void _sort() {
     if (_busy) return;
     final top = _queue.firstOrNull;
@@ -99,7 +101,7 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
     if (mounted) _next(() => _queue.removeAt(0));
   }
 
-  /// Nothing is written on the top sheet yet.
+  /// Clears the score and the remarks, for the next sheet.
   void _wipe() {
     _score = null;
     _own = '';
@@ -170,7 +172,7 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
     if (_busy || _score == null) return;
     setState(() => _busy = true);
     final sub = _queue.first, score = _score!, words = _feedback;
-    // Given is given, also when the page was left before the sheet was off.
+    // The mark is saved even when the page was left while the sheet flew off.
     await _off(v);
     _work.grade(_a.id, sub.studentId, score: score, feedback: words.isEmpty ? null : words);
     if (!mounted) return;
@@ -184,7 +186,7 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
       return;
     }
     _next(() {
-      // Unless it was taken back in the air.
+      // A sheet that was taken back while it flew off has no mark.
       if (_queue.removeAt(0) case final s when s.marked) _done.add(s);
     });
     if (_queue.isNotEmpty) return;
@@ -193,13 +195,13 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
     });
   }
 
-  /// The ring goes round the mark, then the sheet leaves to the right.
+  /// Draws the ring round the mark and sends the sheet off to the right.
   Future<void> _off(Offset v) async {
     final width = MediaQuery.sizeOf(context).width;
     Buzz.thud(context);
     if (!context.calm) {
       final ring = _pen.forward(from: 0).orCancel.catchError((_) {});
-      // A thrown sheet is signed off in the air.
+      // On a thrown sheet the ring is drawn while it flies.
       if (v == Offset.zero) {
         await ring;
         await Future<void>.delayed(const Duration(milliseconds: 90));
@@ -457,7 +459,7 @@ class _Left extends StatelessWidget {
   );
 }
 
-/// The pile is gone: how the class did.
+/// What the page shows when no sheet is left: how the class did.
 class _Finished extends StatelessWidget {
   const _Finished(this.a, this.done);
   final Assignment a;

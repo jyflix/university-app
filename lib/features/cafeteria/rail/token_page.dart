@@ -3,8 +3,8 @@ import '../kitchen/kitchen_light.dart';
 import 'customer_scene.dart';
 import 'token_paper.dart';
 
-/// Somebody has paid at the counter. Their token prints, they get the number,
-/// and the rest of the paper goes on the rail.
+/// The page after somebody has paid at the counter. Their token prints, they get
+/// the stub with the number, and the rest of the paper goes on the rail.
 class TokenPage extends StatefulWidget {
   const TokenPage(this.id, {super.key});
   final String id;
@@ -18,17 +18,18 @@ class _TokenPageState extends State<TokenPage> {
   final _paper = GlobalKey<TokenPaperState>();
   bool _out = false, _loose = false, _given = false, _leaving = false;
 
-  /// Hands the number over first, if that has not been done.
+  /// Puts the ticket on the rail and closes the page. The stub is handed over
+  /// first, if that has not been done.
   Future<void> _clip() async {
     if (_leaving) return;
     _leaving = true;
     await _paper.currentState!.give();
     await _paper.currentState?.lift();
-    // Whoever went back in the meantime is on the rail already.
+    // Somebody may have gone back in the meantime.
     if (mounted && ModalRoute.of(context)!.isCurrent) Navigator.of(context).pop();
   }
 
-  /// What the customer wants to know once they have their number.
+  /// How long the queue is, for the customer who has just got their number.
   static String _turn(int before, String? name) => switch (before) {
     0 => '${name == null ? 'Theirs' : '$name’s'} is next.',
     1 => 'There is one order before ${name == null ? 'theirs' : '$name’s'}.',

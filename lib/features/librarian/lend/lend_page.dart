@@ -11,7 +11,7 @@ import 'find_reader.dart';
 class LendPage extends StatefulWidget {
   const LendPage({super.key, this.who, this.book});
 
-  /// Filled in already, when the page is opened from a reader or a book.
+  /// The reader and the book, as far as they are known when the page opens.
   final Person? who;
   final Book? book;
 
@@ -25,7 +25,7 @@ class _LendPageState extends State<LendPage> {
   late Person? _who = widget.who;
   late Book? _book = widget.book;
 
-  /// The slip that was just stamped.
+  /// The loan that was just made.
   Loan? _done;
   bool _clear = true;
 
@@ -35,7 +35,8 @@ class _LendPageState extends State<LendPage> {
     super.dispose();
   }
 
-  /// Shows the desk again once there is something to do on it.
+  /// Makes a choice with [set]. Once reader and book are both known, the page
+  /// scrolls back up to the desk.
   void _pick(VoidCallback set) {
     Buzz.tap(context);
     FocusScope.of(context).unfocus();
@@ -170,7 +171,8 @@ class _LendPageState extends State<LendPage> {
     );
   }
 
-  /// All copies are out or spoken for, and they are not in the queue yet.
+  /// Whether [who] may join the queue for [book]: their card is active, they
+  /// are not in the queue yet, and they have no copy at home.
   bool _canWait(Campus campus, Person? who, Book? book) =>
       who != null &&
       who.active &&
@@ -191,12 +193,12 @@ class _LendPageState extends State<LendPage> {
   }
 }
 
-/// What stands in the way, and the way round it.
+/// Why the book cannot be lent, with a button to join the queue if that helps.
 class _Why extends StatelessWidget {
   const _Why(this.why, {required this.waits, required this.onWait});
   final String why;
 
-  /// Joining the queue would help.
+  /// Whether the button for the queue is shown.
   final bool waits;
   final VoidCallback onWait;
 

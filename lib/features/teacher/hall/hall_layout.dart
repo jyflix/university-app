@@ -80,7 +80,8 @@ class HallLayout {
   /// Where the benches begin.
   final double top;
 
-  /// Names stand on the benches, so nobody's head may reach the one above.
+  /// Whether names are written on the benches. Then no head may cover the bench
+  /// of the row behind.
   final bool plates;
   final List<HallRow> rows = [];
 
@@ -98,7 +99,8 @@ class HallLayout {
     return out;
   }
 
-  /// How far the bench rises towards the walls at [x].
+  /// How far the bench is from its height in the middle at [x]. It rises towards
+  /// the walls, so this is never above zero.
   double bend(HallRow r, double x) {
     final u = x / size.width * 2 - 1;
     return -r.tall * .17 * u * u;

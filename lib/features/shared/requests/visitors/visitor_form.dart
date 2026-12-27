@@ -17,7 +17,8 @@ class _VisitorFormState extends State<VisitorForm> {
   late DateTime _day = _firstDay();
   DateTime? _at;
 
-  /// On foot is an answer too.
+  /// Whether the visitor comes on foot, so that there is no number plate to ask
+  /// for.
   bool _walks = false;
 
   @override
@@ -34,8 +35,9 @@ class _VisitorFormState extends State<VisitorForm> {
     return _timesOn(today).isEmpty ? DateTime(today.year, today.month, today.day + 1) : today;
   }
 
-  /// The gate takes visitors from eight in the morning until curfew. The first
-  /// two answers today count from now.
+  /// The times to choose from on [day]: every hour from eight in the morning
+  /// until curfew. Today the first two are about half an hour and an hour from
+  /// now.
   List<DateTime> _timesOn(DateTime day) {
     final now = context.campus.clock.now;
     final from = DateTime(day.year, day.month, day.day, 8),

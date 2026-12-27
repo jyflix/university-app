@@ -1,9 +1,9 @@
 import '../../../core/core.dart';
 
-/// What one plate of thrown-away food weighs, near enough.
+/// Roughly what one plate of thrown-away food weighs, in kilos.
 const plateKilos = .3;
 
-/// Most the mess wants to throw away on one day.
+/// The most the mess wants to throw away on one day, in kilos.
 const wasteGoal = 10.0;
 
 /// The days the bin was weighed, yesterday last.
@@ -11,8 +11,8 @@ List<DateTime> wasteDays(CanteenStore canteen, DateTime now) => [
   for (var i = canteen.waste.length; i > 0; i--) DateTime(now.year, now.month, now.day - i),
 ];
 
-/// Minutes from paying to the bell, over everything that got ready today. Null
-/// before the first one did.
+/// The average minutes from paying to being ready, over today's orders. Null
+/// until the first of them is ready.
 double? averageWait(CanteenStore canteen, DateTime now) {
   final waits = [
     for (final o in canteen.orders)
@@ -22,13 +22,13 @@ double? averageWait(CanteenStore canteen, DateTime now) {
   return waits.isEmpty ? null : waits.reduce((a, b) => a + b) / waits.length;
 }
 
-/// What people gave for their food today, in petals.
+/// The ratings of today's orders, one to five petals each.
 List<int> marksToday(CanteenStore canteen, DateTime now) => [
   for (final o in canteen.orders)
     if (o.rating != null && sameDay(o.placedAt, now)) o.rating!,
 ];
 
-/// The day that threw away most.
+/// The index of the day on which most was thrown away.
 int worstDay(List<double> waste) {
   var worst = 0;
   for (final (i, kg) in waste.indexed) {
@@ -37,9 +37,12 @@ int worstDay(List<double> waste) {
   return worst;
 }
 
+/// A weight with one decimal: `12.4 kg`.
 String kilos(num kg) => '${kg.toStringAsFixed(1)} kg';
 
-/// One thing to do about it.
+/// A sentence or two on how to waste less: how many plates fewer to cook on the
+/// worst weekday, or praise when every day met [wasteGoal]. [waste] is in kilos,
+/// one entry for each of [days].
 String wasteAdvice(List<double> waste, List<DateTime> days) {
   final i = worstDay(waste), kg = waste[i];
   if (kg <= wasteGoal) return 'Every day stayed under the goal. Keep cooking like this.';

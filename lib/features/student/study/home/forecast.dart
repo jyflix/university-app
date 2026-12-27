@@ -1,11 +1,13 @@
 import '../../../../core/core.dart';
 
-/// Attendance now, and what it becomes if the next classes are missed. Counts
-/// may be fractions, so a finger between two notches gets an answer too.
+/// The attendance of today, and what it becomes if the next classes are missed.
+/// [rate] and [overall] also take fractions of a class, for a finger between two
+/// notches of the ruler.
 class Forecast {
   const Forecast(this.tallies, this.ahead);
 
-  /// Looks up to [reach] classes ahead: all marked courses, or only [code].
+  /// Looks up to [reach] classes ahead: those of all courses that keep a register,
+  /// or only those of [code]. Cancelled classes do not count.
   factory Forecast.of(Campus campus, Person who, DateTime now, {String? code, int reach = 10}) {
     final ahead = <ClassSession>[];
     final today = dateOnly(now);
@@ -25,25 +27,30 @@ class Forecast {
     }, ahead);
   }
 
+  /// The attendance of today by course code.
   final Map<String, Tally> tallies;
 
   /// The classes that would be missed, in order.
   final List<ClassSession> ahead;
 
-  /// The tally of [code] once the next [missed] classes have gone by without you.
+  /// The tally of [code] once the student has missed the next [missed] classes of
+  /// [ahead].
   Tally after(String code, int missed) {
     final t = tallies[code]!;
     return Tally(t.held + ahead.take(missed).where((c) => c.slot.code == code).length, t.present);
   }
 
+  /// The attendance in [code] after [missed] more absences, 0 to 1.
   double rate(String code, double missed) => _between(missed, (n) => after(code, n).rate);
 
+  /// The attendance in all courses together after [missed] more absences, 0 to 1.
   double overall(double missed) => _between(missed, (n) {
     final all = [for (final c in tallies.keys) after(c, n)];
     return all.fold(0, (s, t) => s + t.present) / all.fold(0, (s, t) => s + t.held);
   });
 
-  /// Courses below the line after missing [missed] classes.
+  /// Codes of the courses that are below the required attendance after [missed]
+  /// more absences.
   List<String> under(int missed) => [
     for (final c in tallies.keys)
       if (after(c, missed).rate < University.attendanceBar) c,

@@ -5,7 +5,8 @@ import '../../../../core/core.dart';
 import 'mess_time.dart';
 import 'mess_tray.dart';
 
-/// A week in the hostel mess. The days lie side by side and follow the finger.
+/// The meals of the hostel mess for seven days from today. The days lie side by
+/// side and follow the finger. Today's meals can be skipped.
 class MessPage extends StatefulWidget {
   const MessPage({super.key});
 
@@ -16,12 +17,13 @@ class MessPage extends StatefulWidget {
 class _MessPageState extends State<MessPage> with SingleTickerProviderStateMixin {
   static const _days = 7;
 
-  /// Which day is in view. 1.5 is halfway between tomorrow and the day after.
+  /// Which day is in view: 0 is today, and 1.5 is halfway between tomorrow and the
+  /// day after.
   late final _at = AnimationController.unbounded(vsync: this);
   late final DateTime _first = dateOnly(context.campus.clock.now);
   int _from = 0;
 
-  /// The day the finger is closest to.
+  /// The day that is closest to the middle.
   late final _nearest = ValueNotifier(0);
 
   @override
@@ -91,7 +93,7 @@ class _MessPageState extends State<MessPage> with SingleTickerProviderStateMixin
           const SizedBox(height: 10),
           LayoutBuilder(
             builder: (context, box) {
-              // Neighbours stand a page margin away.
+              // The days are two page margins apart.
               final step = box.maxWidth + Gap.page * 2;
               return Semantics(
                 container: true,
@@ -130,7 +132,8 @@ class _MessPageState extends State<MessPage> with SingleTickerProviderStateMixin
     );
   }
 
-  /// The nearest day sets the height, the others lie over the edge.
+  /// Day [i] in its place. The nearest day sets the height of the page, and the
+  /// others do not count for it.
   Widget _placed(int i, int near, double step, DateTime now) {
     final page = Transform.translate(
       key: ValueKey(i),

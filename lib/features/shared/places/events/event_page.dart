@@ -118,7 +118,8 @@ class _EventPageState extends State<EventPage> {
     final own = !over && (me.id == e.byId || me.role == Role.admin);
     final width = math.min(300.0, MediaQuery.sizeOf(context).width * .7);
     return CampusPage(
-      // The poster says what it is, large enough.
+      // The poster shows the name of the event in large letters, so the title
+      // says how things stand instead.
       title: over
           ? 'This is over'
           : (inside

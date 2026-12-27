@@ -15,7 +15,7 @@ class WeekPage extends StatefulWidget {
   /// The classes of one day, of a section or of a teacher.
   final List<ClassSession> Function(TimetableStore table, DateTime day) classesOn;
 
-  /// What stands on a band, above and below.
+  /// The upper and the lower line of text on a band.
   final (String, String) Function(ClassSession c) words;
   final ValueChanged<ClassSession> onTap;
   final String hint;
@@ -25,7 +25,8 @@ class WeekPage extends StatefulWidget {
 }
 
 class _WeekPageState extends State<WeekPage> {
-  /// Weeks from now. On a Sunday this week is over already.
+  /// The week shown, counted from the present one. On a Sunday it starts at 1,
+  /// because that week has no more classes.
   late int _week = _first;
   late final int _first = context.campus.clock.now.weekday == DateTime.sunday ? 1 : 0;
   double _drag = 0;

@@ -17,21 +17,21 @@ enum Ache {
   final String reason;
   final String short;
 
-  /// In the units of the drawing, 100 wide and 178 tall.
+  /// Where it is in the drawing, which is 100 units wide and 178 tall.
   final Offset at;
 
-  /// The side its name hangs on.
+  /// Whether its name stands to the left of the drawing, not to the right.
   final bool left;
 }
 
-/// You, in a clinic gown. Point at what hurts.
+/// A drawing of you in a clinic gown, to point at what hurts.
 class BodyMap extends StatelessWidget {
   const BodyMap({super.key, required this.face, required this.ache, required this.onPick});
   final Face face;
   final Ache? ache;
   final ValueChanged<Ache> onPick;
 
-  /// From the left hand to the thermometer.
+  /// What the drawing covers, from the hand on the left to the thermometer.
   static const _solid = Rect.fromLTRB(12, 0, 99, 178);
 
   @override

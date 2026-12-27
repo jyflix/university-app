@@ -12,9 +12,10 @@ import 'leftovers.dart';
 import 'ticket.dart';
 import 'ticket_art.dart';
 
-/// The Annapurna kitchen as Joseph sees it. Tickets hang on the rail under the
-/// hood and swing. Pull one down and it is cooked, pull it off the stove and it
-/// is ready, pull it off the counter and it is gone.
+/// The canteen kitchen as the cook sees it. Every order is a ticket that hangs
+/// on the rail under the hood. Pulled down, it goes on the stove; pulled off the
+/// stove, it stands ready on the counter; pulled off the counter, it is handed
+/// over.
 class KitchenScene extends StatefulWidget {
   const KitchenScene({
     super.key,
@@ -30,11 +31,11 @@ class KitchenScene extends StatefulWidget {
     this.hint = false,
   });
 
-  /// Live orders. More than one may be in any place.
+  /// The orders that are not handed over or cancelled yet.
   final List<Order> orders;
 
-  /// An order that is handed over or cancelled. What is left of it stands on
-  /// the counter.
+  /// An order that has been handed over or cancelled, or null. What is left of
+  /// it stands on the counter: an empty plate or a ball of paper.
   final Order? through;
 
   /// Where the headline ends. The rail hangs below it.
@@ -42,19 +43,21 @@ class KitchenScene extends StatefulWidget {
   final double hour;
   final DateTime now;
 
-  /// Handed over today: the pile on the spike.
+  /// How many orders were handed over today. Their stubs pile up on the spike.
   final int served;
 
-  /// A ticket was pulled to its next place.
+  /// Called when a ticket was pulled to its next place. The order itself has to
+  /// be moved on by the caller.
   final ValueChanged<Order> onStep;
 
-  /// A ticket was tapped.
+  /// Called when a ticket was tapped.
   final ValueChanged<Order>? onOpen;
 
-  /// The page around it, for fingers that land on a ticket but want to scroll.
+  /// Scrolls the page around the scene, for fingers that land on a ticket but
+  /// want to scroll.
   final ScrollController? scroll;
 
-  /// Shows that tickets can be pulled.
+  /// Whether arrows show that tickets can be pulled.
   final bool hint;
 
   @override
@@ -113,7 +116,8 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
     }
   }
 
-  /// What screen readers are told follows the tickets once they are still.
+  /// Builds again once the tickets are still, so that screen readers find them
+  /// in their new places.
   void _rested() => setState(() {});
 
   bool _catches(Offset at) {
@@ -128,7 +132,8 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
 
   bool _onBell(Offset at) => (at - _layout!.bell + const Offset(0, 12)).distance < 30;
 
-  /// Which sign was touched, the right one or the left one.
+  /// True for a touch on the right sign, false for the left one, null for
+  /// neither.
   bool? _onSign(Offset at) {
     final beyond = _world.beyond, l = _layout!;
     if (beyond.right > 0 && l.sign(right: true).inflate(11).contains(at)) return true;
@@ -215,7 +220,7 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
         _page = null;
       case _Drag.ticket:
         if (t == null || t.goes) return;
-        // Changing your mind means carrying it back up.
+        // A ticket that is carried back up, or flung up, stays where it was.
         final far = (_finger - _from).dy > (t.hangs ? _layout!.ticket.height * .55 : 20);
         final through = t.loose && (far || speed.dy > 500) && speed.dy > -500;
         _world.drop(speed, through: through);

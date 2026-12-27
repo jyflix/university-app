@@ -19,7 +19,8 @@ class _TornTicketState extends State<TornTicket> with SingleTickerProviderStateM
 
   OverlayEntry? _falling;
 
-  /// Lifts the halves above the page, exactly where the ticket lies now.
+  /// Puts the two halves in an overlay above the page, exactly where the ticket
+  /// lies.
   void _lift() {
     final overlay = Overlay.of(context);
     final box = context.findRenderObject()! as RenderBox;

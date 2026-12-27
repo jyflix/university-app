@@ -12,15 +12,16 @@ class FocusPlan {
   const FocusPlan(this.size, {required this.clear});
   final Size size;
 
-  /// Where the headline ends while the time is chosen.
+  /// Where the headline ends while the time is chosen, in pixels from the top.
   final double clear;
 
-  /// The sky's own numbers, as shares of the height.
+  /// Where the horizon lies and where the sun is highest, as shares of the height
+  /// from the top. [Sky] gets the same numbers.
   static const horizon = .7, peak = .5;
 
   double get ground => size.height * horizon;
 
-  /// Where the courses to choose from lie, in front of the hills.
+  /// The top of the row of courses to choose from. It lies in front of the hills.
   double get chips => ground - 56;
 
   /// The spot of earth that takes the seed and later carries the tree.
@@ -51,8 +52,8 @@ class DialFlight {
 
   static const _paper = Color(0xFFFFF7EA), _pale = Color(0xFFF6EFD9);
 
-  /// Middle and radius of the face, [e] of the way there. It goes up first and
-  /// then settles, like something let go.
+  /// Middle and radius of the face when it is [e] of the way there, 0 to 1. Its
+  /// path is a flat arc.
   (Offset, double) face(double e) {
     final dial = plan.dial;
     final way = Offset.lerp(dial.center, _home, e)!;
@@ -127,7 +128,7 @@ class DialFlightPainter extends CustomPainter {
   bool shouldRepaint(DialFlightPainter old) => old.flight != flight || old.e != e;
 }
 
-/// Hills, grass, and the one tree that matters.
+/// The hills, the grass and the tree that is growing on the focus page.
 class FocusField extends CustomPainter {
   FocusField(
     this.plan,
@@ -145,7 +146,7 @@ class FocusField extends CustomPainter {
   /// 0 until the seed is in the ground, 1 when its first leaves are out.
   final Animation<double> sown;
 
-  /// How much of the time is over.
+  /// How much of the time is over, 0 to 1.
   final Animation<double> growth;
   final int minutes;
   final Color color;
@@ -158,7 +159,7 @@ class FocusField extends CustomPainter {
     paintTree(canvas, Offset(size.width * .94, ground + 2), 62, tone, far: .3, seed: 8);
     paintMeadow(canvas, size, tone, ground);
     if (t == 0) return;
-    // The ring round the seed is let go and runs out over the grass.
+    // The ring round the seed widens over the grass and fades.
     final wave = Curves.easeOut.transform((t / .5).clamp(0, 1));
     if (wave < 1) {
       canvas.drawOval(

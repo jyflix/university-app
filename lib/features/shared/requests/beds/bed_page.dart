@@ -18,7 +18,8 @@ class BedPage extends StatelessWidget {
     final mate = b.status == BedStatus.given && who.room == b.room
         ? people.inRoom(b.room!).where((p) => p.id != who.id).firstOrNull
         : null;
-    // One bed leaves nothing to choose, so both answers lie under the thumb.
+    // With a single free bed there is nothing to choose, so the footer offers
+    // it next to the refusal.
     final free = FreeBeds.of(hostel, who), only = free.length == 1 ? free.single : null;
     return CampusPage(
       title: switch (b.status) {
@@ -135,18 +136,21 @@ class FreeBeds extends StatelessWidget {
   const FreeBeds(this.person, {super.key, this.pick = true, required this.none, this.onGiven});
   final Person person;
 
-  /// Each bed has a button. Without, somebody else offers it.
+  /// Whether each bed has a button that gives it away. Without, the list is only
+  /// there to read.
   final bool pick;
 
   /// What to do while every bed is taken.
   final String none;
   final VoidCallback? onGiven;
 
+  /// The rooms with a free bed, without the one [person] lives in already.
   static List<String> of(HostelStore hostel, Person person) => [
     for (final r in hostel.freeBeds)
       if (r != person.room) r,
   ];
 
+  /// Moves [person] to [room] and says so at the edge of the screen.
   static void give(BuildContext context, Person person, String room) {
     Buzz.thud(context);
     context.campus.hostel.moveTo(person.id, room);

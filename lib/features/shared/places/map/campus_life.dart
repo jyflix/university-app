@@ -80,10 +80,11 @@ class CampusLife {
     );
   }
 
+  /// The time of day in hours: 13.5 is half past one.
   final double hour;
 
-  /// Whether sun and moon are in the picture. The rising moon would pass right
-  /// behind the headline.
+  /// Whether sun and moon are painted. They are left out in the evening, when
+  /// the rising moon would pass right behind the headline.
   bool get sunOrMoon => hour < 19 || hour > 22.8;
 
   /// Hostel rooms with somebody in them.
@@ -98,7 +99,7 @@ class CampusLife {
   /// Tokens on the canteen rail.
   final int orders;
 
-  /// People at Neem House.
+  /// People at Neem House, the clinic: those who wait and the one being seen.
   final int queue;
 
   /// Places with an event today.
@@ -107,11 +108,12 @@ class CampusLife {
   /// Places with an event going on.
   final Set<String> onNow;
 
-  /// Bus routes on the road, and buses standing in the bay.
+  /// The routes whose bus is on the road, and those whose bus stands in the
+  /// bay, by their position in [TransitStore.routes].
   final List<int> running;
   final List<int> parked;
 
-  /// Somebody just came through the gate.
+  /// Whether somebody came through the gate in the last 20 seconds.
   final bool coming;
 
   /// How many people are about, 0 to 1. Fullest just before a class.
@@ -147,7 +149,7 @@ class CampusLife {
       Object.hash(hour, rooms.length, seats.length, orders, queue, running.length, coming);
 }
 
-/// Colour of each route's bus.
+/// The colour of each bus, in the order of [TransitStore.routes].
 const busColors = [Color(0xFFF2B21E), Color(0xFF2F6FE0), Color(0xFFDB3515)];
 
 /// The place on the map that a written location belongs to: `Banyan 204` is in

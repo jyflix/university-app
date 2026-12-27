@@ -5,8 +5,8 @@ import 'dish_line.dart';
 import 'dish_sheet.dart';
 import 'special.dart';
 
-/// The menu as a slate: what there is, what it costs and how much is left. It is
-/// a slate by day and by night, whatever the rest of the app wears.
+/// The menu as a slate, where the cook changes what there is, what it costs and
+/// how much is left. It stays dark in the light theme too.
 class MenuBoard extends StatelessWidget {
   const MenuBoard({super.key});
 
@@ -29,7 +29,8 @@ class _Slate extends StatefulWidget {
 }
 
 class _SlateState extends State<_Slate> {
-  /// What was left when a dish was struck off, for when that was a mistake.
+  /// How many portions a dish had when it was marked sold out, by its id. They
+  /// come back when that is undone.
   final _before = <String, int>{};
 
   void _soldOut(Dish d) {

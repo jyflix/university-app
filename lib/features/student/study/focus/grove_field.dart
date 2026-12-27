@@ -3,12 +3,14 @@ import 'dart:math' as math;
 import '../../../../core/core.dart';
 import 'tree.dart';
 
-/// Where one tree of the grove stands.
+/// Where one tree of the grove stands: its index in the list of trees, the foot
+/// of its trunk and its height in pixels.
 typedef GroveSpot = ({int index, Offset base, double height});
 
 /// Places [trees] in a field of [size], oldest on the left. The newest stands
-/// in front, and neighbours in time stand in different rows. [scale] sizes the
-/// trees, [ground] is the line the back row stands on.
+/// in the front row, and trees planted one after the other stand in different
+/// rows. [scale] sizes the trees, [ground] is the back edge of the grass.
+/// The result is sorted from the back to the front, ready to be painted.
 List<GroveSpot> plantOut(
   List<(int, DateTime, String)> trees,
   Size size, {
@@ -34,8 +36,8 @@ List<GroveSpot> plantOut(
   return out..sort((a, b) => a.base.dy.compareTo(b.base.dy));
 }
 
-/// A pin over the tree that is spoken of. It drops in from above, or glides
-/// over [from] the tree that had it before.
+/// The pin over the chosen [tree]. It drops in from above, or glides over from
+/// the tree [from], which had it before. Both are indices in the list of trees.
 @immutable
 class GrovePin {
   const GrovePin(this.tree, this.move, {this.from});
@@ -69,10 +71,11 @@ class GroveField extends CustomPainter {
   final Animation<double>? rise;
   final GrovePin? pin;
 
-  /// An empty place for the next one.
+  /// The hole for the next tree. Null draws none.
   final Offset? hole;
 
-  /// What is growing in that place now: how far it is, and its colour.
+  /// The tree that is growing in the [hole] at the moment: how far it is, 0 to 1,
+  /// and its colour. It needs a [hole].
   final (double, Color)? young;
 
   @override
@@ -118,8 +121,8 @@ class GroveField extends CustomPainter {
     _pin(canvas);
   }
 
-  /// How far tree [i] has come up. Only the latest ones are in view when the
-  /// grove opens, so the older ones do not make anybody wait.
+  /// How far tree [i] has come up. Only the latest ones take turns. The older ones
+  /// all start at once, because they are out of view when the grove opens.
   double _up(int i) {
     final t = rise?.value ?? 1;
     if (t >= 1) return 1;

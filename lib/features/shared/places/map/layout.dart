@@ -6,7 +6,8 @@ import 'iso.dart';
 
 /// Where everything stands on the plan, and how to walk between it.
 abstract final class Layout {
-  /// The ground each place covers and how high it reaches, in plan units.
+  /// The ground each place covers (left, top, right and bottom, as parts of
+  /// [planSize]) and how high it reaches, in plan units.
   static const _plots = <String, (double, double, double, double, double)>{
     'kaveri': (.11, .165, .25, .295, 58),
     'narmada': (.35, .10, .49, .215, 47),
@@ -28,7 +29,7 @@ abstract final class Layout {
 
   static double heightOf(String id) => _plots[id]!.$5;
 
-  /// Back to front.
+  /// All places from back to front, the order they are painted in.
   static final order = [for (final id in _plots.keys) University.place(id)];
 
   /// The silhouette of a place in the drawing, for taps.
@@ -58,7 +59,7 @@ abstract final class Layout {
     _ => iso(plot(id).center.dx, plot(id).center.dy, heightOf(id)),
   };
 
-  // Corners and doors of the paths, in map coordinates.
+  // Corners and doors of the paths, as parts of [planSize].
   static const _nodes = <String, (double, double)>{
     'out': (.5, 1.02),
     'gate': (.5, .925),
@@ -144,12 +145,13 @@ abstract final class Layout {
     return [for (final n in names.reversed) node(n)];
   }
 
-  /// The plan is about 900 metres across, and people stroll at 75 a minute.
+  /// How many minutes [way] takes on foot, at least one. The plan is about 900
+  /// metres across, and people stroll at 75 metres a minute.
   static int minutes(List<Offset> way) =>
       math.max(1, (Track(way).length / planSize * 900 / 75).round());
 }
 
-/// A line you can travel along.
+/// A line from point to point that something can travel along.
 class Track {
   Track(this.points) : _at = [0] {
     for (var i = 1; i < points.length; i++) {
@@ -161,7 +163,8 @@ class Track {
 
   double get length => _at.last;
 
-  /// The point [d] along, and the direction of travel there.
+  /// The point at the distance [d] from the start, and the direction of travel
+  /// there.
   (Offset, Offset) at(double d) {
     if (points.length < 2) return (points.first, const Offset(1, 0));
     var i = 1;
