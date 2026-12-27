@@ -1,7 +1,7 @@
 import '../../../../core/core.dart';
 import 'thread_page.dart';
 
-/// Pick someone to write to.
+/// The page to pick someone to write to, with a search.
 class PickPage extends StatefulWidget {
   const PickPage({super.key});
 

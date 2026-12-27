@@ -211,6 +211,8 @@ class Block {
   final int seed;
 }
 
+/// Paints the building [b] into [r]. [far] fades it into the horizon, from 0 to
+/// 1.
 void paintBlock(Canvas canvas, Rect r, SkyTone tone, Block b, {double far = 0, double time = 0}) {
   final wall = tone.haze(b.wall, far);
   final shade = tone.haze(Color.lerp(b.wall, const Color(0xFF2A1A3E), .22)!, far);
@@ -452,7 +454,8 @@ void paintLamp(Canvas canvas, Offset base, double h, SkyTone tone) {
   );
 }
 
-/// Someone walking. [phase] is in steps; keep it still for a standing person.
+/// Somebody walking, small and without a face. [phase] counts steps; keep it at
+/// a whole number for a standing person.
 void paintWalker(
   Canvas canvas,
   Offset feet,

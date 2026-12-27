@@ -10,7 +10,8 @@ import '../fmt.dart';
 import 'slip.dart';
 import 'stamps.dart';
 
-/// The mint slip pasted inside a library book, with every due date stamped on it.
+/// The mint slip pasted inside a library book, with every due date stamped on
+/// it.
 class LoanSlip extends StatelessWidget {
   const LoanSlip(this.loan, {super.key, this.showName = false, this.lift = 1});
   final Loan loan;
@@ -45,7 +46,7 @@ class LoanSlip extends StatelessWidget {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              // Older dates are crossed out by the next stamp.
+              // The dates from before each renewal, pale and small.
               for (var i = loan.renewals; i > 0; i--)
                 Opacity(
                   opacity: .5,
@@ -91,6 +92,7 @@ class LoanSlip extends StatelessWidget {
   }
 }
 
+/// One line on where a loan stands.
 String loanLine(Loan l, DateTime now) {
   if (!l.out) {
     return 'Back on the shelf since ${Fmt.dayMonth(l.returnedAt!)}${l.fine(now) == 0 ? '' : ', fine of ${Fmt.rupees(l.fine(now))} ${l.finePaid ? 'paid' : 'open'}'}';

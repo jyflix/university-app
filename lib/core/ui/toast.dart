@@ -14,6 +14,8 @@ import '../slips/slip.dart';
 import 'inbox_glyphs.dart';
 import 'links.dart';
 
+/// One message on its way to the screen. Without a [body] it is a short
+/// confirmation, which makes way as soon as the next one comes.
 class _Note {
   _Note({required this.title, this.body, this.icon, this.link, this.tone});
   final String title;
@@ -23,8 +25,8 @@ class _Note {
   final Paper? tone;
 }
 
-/// Shows short messages as a slip that drops in from the top. It listens to
-/// the inbox of [person], and anything can speak up with [say].
+/// Shows short messages as a slip that drops in from the top: whatever arrives
+/// in the inbox of [person], and whatever a widget below announces with [say].
 class ToastHost extends StatefulWidget {
   const ToastHost({super.key, required this.person, this.onScreen, required this.child});
 
@@ -61,7 +63,7 @@ class _ToastHostState extends State<ToastHost> with SingleTickerProviderStateMix
   _Note? _now;
   Timer? _timer;
 
-  /// How far a finger has moved it, and whether the finger is still there.
+  /// How far a finger has moved the slip, and whether it still holds it.
   double _drag = 0;
   bool _held = false;
 
@@ -99,7 +101,7 @@ class _ToastHostState extends State<ToastHost> with SingleTickerProviderStateMix
   void _show(_Note note) {
     if (!mounted) return;
     if (_now != null) {
-      // Never more than two waiting: the inbox keeps the rest.
+      // Never more than two wait. The rest can be read in the inbox.
       if (_waiting.length < 2) _waiting.add(note);
       if (_now!.body == null) _hide();
       return;
@@ -133,7 +135,7 @@ class _ToastHostState extends State<ToastHost> with SingleTickerProviderStateMix
   }
 
   void _letGo(double speed) {
-    // It has left on its own, with a finger still on it.
+    // The slip has left by itself while the finger was still on it.
     if (_now == null) return;
     if (_drag < -18 || speed < -300) {
       _hide();

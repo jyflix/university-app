@@ -2,7 +2,8 @@ import 'dart:math' as math;
 
 import '../core.dart';
 
-/// Short strokes for painting food in a 100 by 100 box around the origin.
+/// Short methods for painting food in a 100 by 100 box around the origin, and
+/// the colours that many dishes share.
 class FoodBrush {
   FoodBrush(this.canvas);
   final Canvas canvas;
@@ -76,7 +77,8 @@ class FoodBrush {
           ..strokeWidth = wide,
       );
 
-  /// Paints with the origin moved to a point and turned.
+  /// Calls [paint] with the origin moved to [x] and [y], and turned by [turn]
+  /// radians.
   void at(double x, double y, double turn, VoidCallback paint) {
     canvas
       ..save()

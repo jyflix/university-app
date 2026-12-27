@@ -5,6 +5,7 @@ import '../design/type.dart';
 import '../motion/motion.dart';
 import '../motion/press.dart';
 
+/// The colour of a [Pill]. [bloom] is the colour of the role.
 enum PillTone { plain, bloom, good, warn, bad }
 
 /// A short state: `Late`, `On the rail`, `3 left`.
@@ -82,7 +83,7 @@ class _ChoiceBarState<V> extends State<ChoiceBar<V>> with SingleTickerProviderSt
     super.didUpdateWidget(old);
     final before = old.options.keys.toList().indexOf(old.value);
     if (before == _index) return;
-    // With nothing chosen yet there is no thumb to slide from.
+    // If nothing was chosen before, the highlight has nowhere to slide from.
     _from = (before < 0 ? _index : before).toDouble();
     context.calm ? _c.value = 1 : _c.forward(from: 0);
   }
@@ -97,8 +98,8 @@ class _ChoiceBarState<V> extends State<ChoiceBar<V>> with SingleTickerProviderSt
   Widget build(BuildContext context) {
     final h = context.hues;
     final n = widget.options.length;
-    // Four words side by side leave no room to grow on a narrow phone, and they
-    // look odd when only the longest of them shrinks.
+    // Four words side by side leave no room for larger text on a narrow phone,
+    // and it looks odd when only the longest of them shrinks.
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: n > 3 ? 1.05 : 1.3,
       child: DecoratedBox(
@@ -245,6 +246,8 @@ class ChoiceWrap<V> extends StatelessWidget {
   }
 }
 
+/// One choice of a [ChoiceWrap]. It is filled with the role's colour while it
+/// is [on].
 class ChoicePill extends StatelessWidget {
   const ChoicePill(this.label, {super.key, required this.on, required this.onTap, this.icon});
   final String label;

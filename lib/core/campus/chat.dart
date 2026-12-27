@@ -3,16 +3,20 @@ import 'link.dart';
 import 'people.dart';
 import 'store.dart';
 
+/// One message in a conversation.
 class ChatLine {
   ChatLine(this.fromId, this.text, this.at, {this.about});
   final String fromId;
   final String text;
   final DateTime at;
 
-  /// What the line is about. It hangs under the words as a slip.
+  /// Something in the app that the message is about. It is shown as a slip under
+  /// the text.
   final AppLink? about;
 }
 
+/// A conversation between two people. [seen] holds when each of them last
+/// looked at it, by person id.
 class ChatThread {
   ChatThread({
     required this.id,
@@ -32,6 +36,11 @@ class ChatThread {
   }
 }
 
+/// All conversations. Everybody can write to everybody.
+///
+/// A message also goes to the inbox of the other person ([Campus.inbox]). When
+/// that is somebody nobody can sign in as, the live campus lets them type and
+/// write back.
 class ChatStore extends CampusStore {
   @override
   String get key => 'chat';
@@ -43,12 +52,13 @@ class ChatStore extends CampusStore {
 
   ChatThread thread(String id) => threads.firstWhere((t) => t.id == id);
 
-  /// Conversations of one person, newest first. One without a first line does
-  /// not count yet.
+  /// Conversations of one person, the one with the newest message first. Those
+  /// without any message are left out.
   List<ChatThread> of(String personId) => [
     for (final t in threads)
       if (t.lines.isNotEmpty && t.members.contains(personId)) t,
   ]..sort((a, b) => b.lines.last.at.compareTo(a.lines.last.at));
+  /// How many conversations have something new for [personId].
   int unread(String personId) =>
       of(personId).fold(0, (s, t) => s + (t.unread(personId) > 0 ? 1 : 0));
 

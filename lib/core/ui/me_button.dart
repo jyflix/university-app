@@ -30,7 +30,8 @@ class MeButton extends StatelessWidget {
   );
 }
 
-/// Says once, beside the face on the very first home, what a tap on it is for.
+/// A hint beside the face that says what a tap on it does. It appears only once,
+/// on the first home screen somebody sees.
 class MeHint extends StatefulWidget {
   const MeHint({super.key, required this.fill});
   final Color fill;
@@ -52,7 +53,7 @@ class _MeHintState extends State<MeHint> {
 
   void _say() {
     if (context.session.met) return;
-    // Not yet, when another page or tab lies over the face.
+    // Try again later while another page or tab covers the face.
     if (!TickerMode.valuesOf(context).enabled || !(ModalRoute.of(context)?.isCurrent ?? true)) {
       _next = Timer(_wait, _say);
       return;

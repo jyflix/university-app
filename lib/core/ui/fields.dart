@@ -108,7 +108,7 @@ class SearchField extends StatelessWidget {
   );
 }
 
-/// Minus, a rolling figure, plus.
+/// Picks a number with a minus and a plus button. The figure between them rolls.
 class Counter extends StatelessWidget {
   const Counter({
     super.key,
@@ -125,7 +125,7 @@ class Counter extends StatelessWidget {
   final int max;
   final bool small;
 
-  /// Spoken name of the thing being counted.
+  /// What is being counted, for screen readers.
   final String what;
 
   @override
@@ -250,7 +250,8 @@ class DayStrip extends StatelessWidget {
   }
 }
 
-/// A clock you roll with a finger. Steps of [step] minutes.
+/// A wheel of times to roll with a finger, in steps of [step] minutes. [from]
+/// and [to] are the first and the last one, in minutes after midnight.
 class TimeWheel extends StatefulWidget {
   const TimeWheel({
     super.key,

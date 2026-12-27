@@ -34,7 +34,7 @@ class Columns extends StatefulWidget {
   final num? goal;
   final String? goalLabel;
 
-  /// Column shown first. The last one when null.
+  /// Index of the column that is chosen at first. The last one when null.
   final int? initial;
   final ValueChanged<int>? onPick;
 
@@ -388,8 +388,9 @@ class _TrendPainter extends CustomPainter {
           ..color = color,
       )
       ..restore();
-    // The picked point always has its name. Of the others every one is named, or
-    // every second, third and so on, counted from the last.
+    // The picked point always has its label. Of the others, every one has it if
+    // there is room, or else every second, third and so on, counted from the
+    // last.
     final words = [
       for (final (i, l) in labels.indexed)
         l.isEmpty ? null : _words(l, T.tiny.tint(i == on ? ink : soft), scaler),

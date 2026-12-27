@@ -9,7 +9,8 @@ import '../fmt.dart';
 import 'slip.dart';
 import 'stamps.dart';
 
-/// The lilac visitor pass.
+/// The lilac visitor pass. The guard stamps it when the visitor comes in, leaves
+/// or is turned away.
 class VisitorSlip extends StatelessWidget {
   const VisitorSlip(this.visitor, {super.key, this.lift = 1, this.compact = false});
   final Visitor visitor;
@@ -101,12 +102,13 @@ class VisitorSlip extends StatelessWidget {
   }
 }
 
-/// Counter slip for a parcel. The owner reads the four digits to the guard.
+/// The slip for a parcel that waits at the main gate. Its owner reads the four
+/// digits on it to the guard and gets the parcel.
 class ParcelSlip extends StatelessWidget {
   const ParcelSlip(this.parcel, {super.key, this.showCode = false, this.lift = 1});
   final Parcel parcel;
 
-  /// Only its owner may see the code.
+  /// Shows the four digits while the parcel waits. Only for its owner.
   final bool showCode;
   final double lift;
 

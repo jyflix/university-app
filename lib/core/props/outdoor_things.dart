@@ -10,13 +10,14 @@ const _yellow = Color(0xFFF2B21E);
 const _wood = Color(0xFFD6965E);
 const _woodDark = Color(0xFFA5683C);
 
-/// Things that break outside, in the same box as those in a room.
+/// Draws the things that break outdoors, the bus and the fence, in the same box
+/// as those in a room.
 class OutdoorBrush extends ThingBrush {
   OutdoorBrush(super.c, super.light, super.t, super.fault, super.run);
 
-  /// The campus bus from the side with the door. Its front half has everything
-  /// a driver looks at on the walk round, so that is what stands in the box.
-  /// The rest goes on to the left and out of the picture.
+  /// The campus bus from the side with the door. The box shows its front half,
+  /// which has everything a driver checks before a trip. The rest goes on to the
+  /// left, out of the box.
   void bus() {
     final body = Path()
       ..moveTo(-156, 86)
@@ -95,7 +96,8 @@ class OutdoorBrush extends ThingBrush {
     );
   }
 
-  /// The green box in the window. When it is not in order it stands open.
+  /// The green first-aid box in the window. It stands open when something is
+  /// missing from it.
   void _aid() {
     final open = fault == Fault.aid;
     box(7, 33, 29, 50, 2.5, const Color(0xFF1B7F4C));
@@ -119,7 +121,8 @@ class OutdoorBrush extends ThingBrush {
     },
   );
 
-  /// Two halves that fold away. The broken one trembles half way.
+  /// The door, in two halves that fold away. A broken one sticks half open and
+  /// trembles.
   void _door() {
     final open = fault == Fault.door ? .42 + math.sin(t * 23) * (beat(1.9) < .5 ? .02 : 0) : run;
     box(45.4, 12.6, 72.6, 85.4, 3, _cream);

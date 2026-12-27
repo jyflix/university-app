@@ -41,7 +41,7 @@ class Press extends StatefulWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
-  /// Size while pressed.
+  /// The scale while it is pressed, 1 being its full size.
   final double give;
 
   /// Spoken name, when the child has no readable text of its own.
@@ -50,7 +50,7 @@ class Press extends StatefulWidget {
   /// What happens on tap, for screen readers, when the name does not say it.
   final String? hint;
 
-  /// For toggles and tabs.
+  /// Whether a toggle or tab is on, for screen readers. Null for anything else.
   final bool? selected;
 
   /// Leans towards the finger, like a card on a desk.

@@ -15,7 +15,8 @@ import 'signature.dart';
 import 'slip.dart';
 import 'stamps.dart';
 
-/// An event ticket in the poster's colour, with a stub to tear at the door.
+/// The lilac ticket of [person] for an event. The code on it gives way to a
+/// stamp once they are inside.
 class EventTicket extends StatelessWidget {
   const EventTicket(this.event, this.person, {super.key, this.lift = 1});
   final CampusEvent event;
@@ -53,7 +54,7 @@ class EventTicket extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 18),
-              // Torn at the door, the code is gone.
+              // Once somebody is inside, a stamp replaces the code.
               if (event.inside.contains(person.id))
                 const SizedBox.square(
                   dimension: 104,
@@ -69,8 +70,9 @@ class EventTicket extends StatelessWidget {
   }
 }
 
-/// The white hall ticket, with the photograph and every paper on it.
-/// A course in which too many classes were missed has a lock instead of a seat.
+/// The white hall ticket, which admits a student to the exams. It has their face
+/// and every exam with its seat. A course in which they missed too many classes
+/// has a lock instead of a seat.
 class HallTicketSlip extends StatelessWidget {
   const HallTicketSlip(this.exams, this.person, {super.key, this.lift = 1});
   final List<Exam> exams;

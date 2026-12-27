@@ -5,6 +5,8 @@ import 'file/file_page.dart';
 import 'files/files_page.dart';
 import 'garden/garden_page.dart';
 
+/// The admission desk: a greenhouse where every applicant is a plant, the
+/// drawer with their files, and the counter where people wait with a token.
 final admissionsModule = RoleModule(
   tabs: [
     RoleTab(

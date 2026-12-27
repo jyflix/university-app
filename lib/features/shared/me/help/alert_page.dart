@@ -65,7 +65,8 @@ class _AlertView extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           Sky(hour: hour, dim: dim, clouds: 3, horizon: .85, peak: .5),
-          // People and houses keep some light at night.
+          // The scene is painted less dark than the sky, so that people and houses
+          // can still be seen at night.
           AlertScene(
             alert: alert,
             status: status,
@@ -90,7 +91,7 @@ class _AlertView extends StatelessWidget {
     );
   }
 
-  /// Who has to do something now.
+  /// The role that has to act next, or null once the call is closed.
   Role? _turn(Person? helper) => switch (status) {
     AlertStatus.open => Role.security,
     AlertStatus.responding => Cast.roleOf(helper?.id),
@@ -104,7 +105,7 @@ class _AlertView extends StatelessWidget {
     required bool mine,
     required bool going,
   }) {
-    // Somebody's own words stay their own words.
+    // What is said in the first person is quoted.
     final what = alert.what.startsWith('I ') ? '“${alert.what}”' : alert.what;
     final where = '${alert.place}. $what';
     if (status == AlertStatus.resolved) {

@@ -4,9 +4,12 @@ import 'people.dart';
 import 'store.dart';
 import 'timetable.dart';
 
+/// What the registrar said to a [Leave].
 enum LeaveStatus { pending, approved, declined }
 
-/// A staff leave request. Approving it clears that person's classes.
+/// A request for leave by a member of staff, from one day to another, both
+/// included. Once it is granted, their classes go to a colleague or are
+/// cancelled.
 class Leave {
   Leave({
     required this.id,
@@ -31,15 +34,20 @@ class Leave {
   DateTime? decidedAt;
   String? declineReason;
 
-  /// Colleague who takes the classes, if one was named.
+  /// The colleague who takes the classes. Null when none was named, or when they
+  /// were not free for any of them.
   String? coverId;
 
-  /// The classes it changed when it was granted.
+  /// The classes that were handed over or cancelled when it was granted.
   List<String> classIds;
 
   int get days => daysBetween(from, to) + 1;
 }
 
+/// Leave for the staff. Teachers ask for it, the registrar decides.
+///
+/// Granting it changes the classes in [TimetableStore]. The registrar hears of
+/// each request through the inbox, and whoever asked hears the answer.
 class LeaveStore extends CampusStore {
   @override
   String get key => 'leave';
@@ -63,7 +71,7 @@ class LeaveStore extends CampusStore {
           .where((l) => l.personId == personId && l.status == LeaveStatus.approved)
           .fold(0, (sum, l) => sum + l.days);
 
-  /// Whether somebody is away on [day] with the registrar's leave.
+  /// Whether somebody has leave on [day] that the registrar has granted.
   bool away(String personId, DateTime day) => all.any(
     (l) =>
         l.personId == personId &&
@@ -72,12 +80,13 @@ class LeaveStore extends CampusStore {
         !day.isAfter(l.to),
   );
 
-  /// Whether [personId] could take [s] for somebody else.
+  /// Whether [personId] could take the class [s] for a colleague: they are not
+  /// away and teach nothing else at that time.
   bool free(String personId, ClassSession s) =>
       !away(personId, s.date) && campus.timetable.clash(personId, s) == null;
 
-  /// What somebody would teach between two days, for themselves or for a
-  /// colleague, as far as it has not begun.
+  /// The classes somebody has to teach from one day to another, both included,
+  /// their own and those they took over. Leaves out what has already begun.
   List<ClassSession> classesBetween(String personId, DateTime from, DateTime to) => [
     for (var d = from; !d.isAfter(to); d = DateTime(d.year, d.month, d.day + 1))
       for (final s in campus.timetable.teacherDay(personId, d))
@@ -91,6 +100,8 @@ class LeaveStore extends CampusStore {
     LeaveStatus.declined => const [],
   };
 
+  /// Asks the registrar for leave. [coverId] is a colleague who would take the
+  /// classes.
   Leave ask({
     required String personId,
     required DateTime from,
@@ -126,8 +137,9 @@ class LeaveStore extends CampusStore {
     commit();
   }
 
-  /// Grants the leave, or says no and why. The one who stands in takes every
-  /// class they are free for. The others do not take place.
+  /// Grants the leave, or declines it with a [reason]. If it is granted, the
+  /// colleague who stands in gets every class they are free for, and the other
+  /// classes are cancelled.
   void decide(String id, {required bool approve, String? reason}) {
     final leave = pending.where((l) => l.id == id).firstOrNull;
     if (leave == null) return;

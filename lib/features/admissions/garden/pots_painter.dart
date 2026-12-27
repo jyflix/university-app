@@ -32,7 +32,8 @@ class PotsPainter extends CustomPainter {
   final Map<String, TextPainter> names;
   final String? picked;
 
-  /// Files that nothing holds back, past the first stage.
+  /// The ids of the files that could move on, without the enquiries and those in
+  /// flower. The butterfly visits these.
   final List<String> ready;
 
   /// Shows that the picked plant can be pulled up.
@@ -52,8 +53,8 @@ class PotsPainter extends CustomPainter {
       for (final e in motion.pots.entries)
         if (e.value.at.dx > from && e.value.at.dx < to) e,
     ];
-    // The back row first, and in front of everybody whoever has the longest way
-    // to walk.
+    // The back row is painted first. Plants that move come last, so they pass in
+    // front of the others, the one with the longest way at the very front.
     double order(MapEntry<String, MovingPot> e) =>
         e.value.held || !e.value.grown || e.value.lift > 1
         ? 9999 + (e.value.goal - e.value.at).distance

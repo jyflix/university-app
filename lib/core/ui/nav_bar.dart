@@ -10,6 +10,7 @@ import '../motion/motion.dart';
 import '../motion/press.dart';
 import 'buttons.dart';
 
+/// One tab in the [BloomNavBar], with a count on it when [badge] is above zero.
 class NavItem {
   const NavItem(this.label, this.icon, this.activeIcon, {this.badge = 0});
   final String label;
@@ -84,7 +85,7 @@ class _BloomNavBarState extends State<BloomNavBar> with SingleTickerProviderStat
                 children: [
                   AnimatedBuilder(
                     animation: _c,
-                    // One full turn for every width it travels, like a wheel.
+                    // It turns as it moves, like a wheel.
                     builder: (_, _) => Transform.translate(
                       offset: Offset(slot * (_at + .5) - flower / 2, 0),
                       child: CustomPaint(
@@ -115,7 +116,8 @@ class _BloomNavBarState extends State<BloomNavBar> with SingleTickerProviderStat
 
   Widget _tab(BuildContext context, int i, NavItem item) {
     final h = context.hues;
-    // 1 where the flower is, 0 one tab further on.
+    // How near the flower is to this tab: 1 when it is there, 0 when it is a
+    // whole tab away or more.
     Widget near(Widget Function(double t) draw) => AnimatedBuilder(
       animation: _c,
       builder: (_, _) => draw((1 - (_at - i).abs()).clamp(0.0, 1.0)),

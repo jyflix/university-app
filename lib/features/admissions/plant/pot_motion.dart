@@ -5,7 +5,8 @@ import 'package:flutter/scheduler.dart';
 import '../../../core/core.dart';
 import '../../shared/applicants/plant_look.dart';
 
-/// Where one pot stands: the top of its soil, and how large it is drawn.
+/// Where one pot stands: the top of its soil, how large it is drawn, and whether
+/// it is in the back row.
 typedef PotSpot = ({Offset at, double unit, bool back});
 
 /// One pot on its way: everything about it that can move.
@@ -23,7 +24,7 @@ class MovingPot {
   late double goalDroop = droop;
   double _speed = 0, _growing = 0;
 
-  /// A finger has it. It grows as the finger says.
+  /// Whether a finger holds the plant. Its height then follows the finger.
   bool held = false;
 
   /// Seconds left of shaking its head.
@@ -37,8 +38,8 @@ class MovingPot {
 
   bool get grown => !held && (growth - goalGrowth).abs() < .03;
 
-  /// It is as good as grown, so it may walk to the next stage. The spring that
-  /// still swings in it does not hold it up.
+  /// Whether the plant is grown enough to walk to its new place. It does not
+  /// wait until the last swing of the growth has faded.
   bool get _walks => !held && (growth - goalGrowth).abs() < _nearly;
   static const _nearly = .12;
 
@@ -136,8 +137,9 @@ class PotMotion extends ChangeNotifier {
     if (pots.values.every((p) => p._still)) _ticker.stop();
   }
 
-  /// Sends every pot to its place. With [still] they are simply
-  /// there. Somebody new arrives as a seed that falls into its pot.
+  /// Sends every pot to its place. With [still] they are simply there. Somebody
+  /// new arrives as a seed that falls into its pot. The very first pots are there
+  /// from the start, unless [fall] is true.
   void aim(
     Map<String, PotSpot> spots,
     Map<String, ({PlantLook look, double growth, double droop})> all, {
@@ -172,6 +174,7 @@ class PotMotion extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The finger lets go. The plant keeps its [speed], in stages a second.
   void letGo(String id, {double speed = 0}) {
     pots[id]
       ?..held = false

@@ -48,15 +48,16 @@ class SlipStep {
   /// The control that answers it: chips, a day strip, a field.
   final WidgetBuilder ask;
 
-  /// Moves on by itself once answered. For single choices.
+  /// Whether the form moves on by itself once this is answered. For single
+  /// choices.
   final bool auto;
   final bool optional;
 
   /// Shares its line on the slip with the next step.
   final bool half;
 
-  /// Runs when it is this blank's turn and nothing is written on it yet. Use
-  /// it to write down what the control shows already, such as a likely time.
+  /// Runs when it is this blank's turn and nothing is written on it yet. Use it
+  /// to write down what the control already shows, such as a likely time.
   final VoidCallback? onTurn;
 }
 
@@ -97,14 +98,16 @@ class SlipForm extends StatefulWidget {
   /// or close the page.
   final void Function(BuildContext context) onSend;
 
-  /// Who receives it, and what they do with it: `signs first`.
+  /// Who receives the slip, and what they do with it: `signs first`. Without
+  /// [toDoes] the form says that they get it.
   final Person? to;
   final String? toDoes;
 
   /// Shown below the slip once every blank is filled: what happens next.
   final WidgetBuilder? ready;
 
-  /// Opens at the first empty blank, when others are filled in from elsewhere.
+  /// Whether the form opens at the first empty blank, past those that were
+  /// filled in before.
   final bool skipKnown;
 
   @override
@@ -132,7 +135,7 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
     super.dispose();
   }
 
-  /// What was written on it when it was opened.
+  /// The value of every blank when the form was opened.
   late final List<String?> _before;
 
   @override
@@ -140,15 +143,15 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
     super.initState();
     _before = [for (final s in widget.steps) s.value];
     if (widget.skipKnown) _at = _before.takeWhile((v) => v != null).length;
-    // Once the page has opened out of its pad.
+    // By then the page has finished opening out of its pad.
     _next = Timer(const Duration(milliseconds: 900), _reveal);
   }
 
-  /// On a small phone the question may be below the fold.
+  /// Scrolls to the question, which may lie below the edge of a small screen.
   void _reveal() {
     final box = _ask.currentContext;
     if (!mounted || box == null || !box.mounted) return;
-    // One that is taller than the window starts at its top.
+    // A question that is taller than the window is shown from its top.
     final tall =
         _scroll.hasClients && (box.size?.height ?? 0) > _scroll.position.viewportDimension - 70;
     Scrollable.ensureVisible(
@@ -164,7 +167,8 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
 
   bool _filled(SlipStep s) => s.value != null;
 
-  /// Nobody would like to fill it in again. One choice is quickly made twice.
+  /// Whether so much has been written that losing it would hurt: more than one
+  /// answer, or a long one. A single short choice is quickly made again.
   bool get _precious {
     final written = [
       for (final (i, s) in widget.steps.indexed)
@@ -173,7 +177,8 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
     return written.length > 1 || written.any((w) => w.length > 24);
   }
 
-  /// Back was pressed. A slip in the air cannot be called back, so it lands.
+  /// Back was pressed. The form asks before it throws the slip away. A slip that
+  /// is already flying cannot be called back, so it lands at once.
   Future<void> _leave() async {
     if (_sent) {
       _tear.value = 1;
@@ -338,7 +343,7 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
         AnimatedBuilder(
           animation: _tear,
           builder: (_, child) {
-            // A small jump when the slip lands.
+            // The face of the receiver jumps a little when the slip lands.
             final t = ((_tear.value - .88) / .12).clamp(0.0, 1.0);
             return Transform.scale(scale: 1 + .22 * math.sin(math.pi * t), child: child);
           },
@@ -573,7 +578,8 @@ class _WrittenState extends State<_Written> with SingleTickerProviderStateMixin 
   @override
   void didUpdateWidget(_Written old) {
     super.didUpdateWidget(old);
-    // Typing adds a letter at a time and needs no help. A new choice does.
+    // Typing adds one letter at a time and needs no animation. A new choice
+    // is written in from the left.
     if ((old.text.length - widget.text.length).abs() > 1 && !context.calm) _c.forward(from: 0);
   }
 
@@ -616,7 +622,8 @@ class _FromLeft extends CustomClipper<Rect> {
   bool shouldReclip(_FromLeft old) => old.t != t;
 }
 
-/// Blinks. It takes no room, so a line does not break when its turn comes.
+/// The blinking caret. It takes no room, so a line does not break when the
+/// caret appears at its end.
 class _Caret extends StatefulWidget {
   const _Caret();
 

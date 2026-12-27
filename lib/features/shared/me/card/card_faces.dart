@@ -13,7 +13,7 @@ const _stock = Color(0xFFFFFAF0);
 const _split = 304.0;
 
 /// The side with the portrait: the person in front of the flower of their
-/// role, cut off by the edges of the card.
+/// role, which is so large that the edges of the card cut it off.
 class CardFront extends StatelessWidget {
   const CardFront(this.person, {super.key});
   final Person person;
@@ -117,7 +117,8 @@ class _PortraitPainter extends CustomPainter {
   bool shouldRepaint(_PortraitPainter old) => old.face != face || old.look != look;
 }
 
-/// The side with the code and what a stranger would need to know.
+/// The side with the code for the gate and what a stranger who finds the card
+/// or its owner would need to know.
 class CardBack extends StatelessWidget {
   const CardBack(this.person, {super.key, required this.people});
   final Person person;

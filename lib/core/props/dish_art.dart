@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import '../core.dart';
 
-/// Draws one dish from the canteen menu, [r] is half its width. Dishes the
-/// kitchen adds later get a covered plate.
+/// Draws one dish from the canteen menu. [r] is half its width. A dish without a
+/// drawing of its own gets a covered plate.
 void paintDish(Canvas canvas, String id, Offset at, double r) {
   canvas
     ..save()

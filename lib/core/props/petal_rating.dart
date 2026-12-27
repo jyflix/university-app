@@ -2,13 +2,15 @@ import 'dart:math' as math;
 
 import '../core.dart';
 
-/// Marks out of five as a flower. It starts whole; you pull petals off for
-/// whatever was not right, and put them back by touching the gap.
+/// A rating from one to five as a flower with five petals. Touching a petal
+/// leaves that many on the flower, touching the last one takes it off, and
+/// touching a gap puts petals back. One petal always stays.
 class PetalRating extends StatelessWidget {
   const PetalRating({super.key, required this.value, this.onChanged, this.size = 150});
   final int value;
 
-  /// Null shows the mark that was given.
+  /// Called with the new rating. When it is null, the flower only shows [value]
+  /// and cannot be touched.
   final ValueChanged<int>? onChanged;
   final double size;
 
@@ -79,7 +81,7 @@ class PetalRating extends StatelessWidget {
   }
 }
 
-/// One petal. [gone] runs from in place to fallen, leaving its outline.
+/// One petal. [gone] runs from 0, in place, to 1, fallen. Its outline stays.
 class _PetalPainter extends CustomPainter {
   _PetalPainter(this.index, this.gone, this.color, this.rest, this.pollen);
   final int index;

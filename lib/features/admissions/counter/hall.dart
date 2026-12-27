@@ -2,7 +2,8 @@ import '../../../core/core.dart';
 import 'flap_board.dart';
 import 'hall_painter.dart';
 
-/// Whoever drew token [number]. The desk does not know their name yet.
+/// The face of whoever drew token [number], the same one every time. The desk
+/// does not know their name yet.
 Face faceOf(int number) => Face.seeded(stableHash('token $number'));
 
 /// The hall of the admission office: people with paper tokens, the board, the
@@ -17,33 +18,35 @@ class Hall extends StatefulWidget {
     required this.onAsk,
   });
 
-  /// Tokens and what they came for, first in line first.
+  /// Token numbers and what each person came for, first in line first.
   final List<(int, String)> queue;
 
   /// Token at the counter, or null while nobody stands there.
   final int? serving;
+  /// Where the headline ends, in pixels from the top.
   final double clear;
   final VoidCallback onCall;
 
-  /// Somebody in the hall was touched.
+  /// Called with the token of whoever was touched.
   final ValueChanged<int> onAsk;
 
   @override
   State<Hall> createState() => HallState();
 }
 
+/// Public, so that the button on the page can [ring] the bell as well.
 class HallState extends State<Hall> with SingleTickerProviderStateMixin {
   late final _bell = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
 
-  /// Everybody who has come through the door already. A new one starts there
-  /// and walks to their place on the next frame.
+  /// The tokens of everybody who has already come in. Somebody new is first
+  /// drawn at the door, and walks to their place from the next frame on.
   late final _inside = <int>{for (final (n, _) in widget.queue) n, ?widget.serving};
 
-  /// On their way out.
+  /// The tokens of those who are on their way out.
   final _leaving = <int>{};
   final _numbers = <int, TextPainter>{};
 
-  /// More than these would only be a crowd at the edge.
+  /// How many people of the queue are drawn. More would only crowd the edge.
   static const _most = 5;
 
   @override

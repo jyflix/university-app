@@ -6,7 +6,7 @@ import 'people.dart';
 import 'store.dart';
 import 'university.dart';
 
-/// One line in the gate book.
+/// One line in the gate book: somebody came in or went out.
 class GateEntry {
   GateEntry({
     required this.id,
@@ -28,8 +28,11 @@ class GateEntry {
   final String note;
 }
 
+/// How far a visit has come, from the pass to the way home.
 enum VisitorStatus { expected, inside, left, turnedAway }
 
+/// A guest of somebody on campus, with the visitor pass that was written for
+/// them. The host is the person they come to see.
 class Visitor {
   Visitor({
     required this.id,
@@ -58,10 +61,10 @@ class Visitor {
   /// Whether the guest has the pass on their own phone.
   bool sent;
 
-  /// They came without a pass, so the gate has asked the host about them.
+  /// Whether they came without a pass, so that the gate had to ask the host.
   final bool asked;
 
-  /// What the host said to that. Null for as long as nobody has answered.
+  /// What the host answered when the gate [asked]. Null until then.
   bool? welcome;
   VisitorStatus status;
   DateTime? inAt;
@@ -69,12 +72,13 @@ class Visitor {
   /// When they left, or were turned away.
   DateTime? outAt;
 
-  /// Their own, when the campus knows them.
+  /// Their real face when they are in the directory, a guardian for example.
   final Face? _known;
 
+  /// The number on the pass.
   String get code => 'VP-${1000 + stableHash(id) % 9000}';
 
-  /// How they are called on a small tag: `Meera`, but `Dr. Menon`.
+  /// The name for a small tag: `Meera`, but `Dr. Menon`.
   String get short {
     final parts = name.split(' ');
     return parts.first.endsWith('.') && parts.length > 1
@@ -82,9 +86,8 @@ class Visitor {
         : parts.first;
   }
 
-  /// Nobody has a photograph of a stranger, so they keep one drawn face, the
-  /// same for the gate and for the host. Hair and beard go by the first names
-  /// the campus knows.
+  /// The face the gate and the host see. A stranger gets a drawn one that stays
+  /// the same. Hair and beard follow the first name if the campus knows it.
   Face get face => _known ?? _drawn;
   late final Face _drawn = () {
     final d = Dice(stableHash(id) + 5);
@@ -105,6 +108,8 @@ class Visitor {
   }();
 }
 
+/// A parcel that a carrier left at the gate for somebody on campus. It waits
+/// there until its owner reads out the [otp].
 class Parcel {
   Parcel({
     required this.id,
@@ -124,11 +129,19 @@ class Parcel {
   /// The number on its tag.
   String get code => 'PC-${10000 + stableHash(id) % 90000}';
 
-  /// Four digits the owner reads out at the gate.
+  /// The four digits the owner reads out at the gate to get it.
   String get otp => '${1000 + stableHash('$id otp') % 9000}';
   bool get waiting => collectedAt == null;
 }
 
+/// The gate: the book of everybody who comes and goes, the visitors and the
+/// parcels.
+///
+/// The guard works here. Everybody else can invite guests and collect parcels.
+/// Outpasses are kept in [OutpassStore], which writes into this [book] when the
+/// gate punches one. What happens to a visitor or a parcel is told through the
+/// inbox, to the host, the owner or the guard. When somebody the warden was
+/// missing comes in, [HostelStore] learns of it.
 class GateStore extends CampusStore {
   @override
   String get key => 'gate';
@@ -164,6 +177,10 @@ class GateStore extends CampusStore {
   int get inToday => book.where((e) => e.into && sameDay(e.at, now)).length;
   int get outToday => book.where((e) => !e.into && sameDay(e.at, now)).length;
 
+  /// Writes a line into the [book]: [into] is true for coming in. Give either
+  /// the [personId] of somebody in the directory or the [name] of a guest. The
+  /// book keeps the newest 400 lines. A resident the warden was missing counts as
+  /// found.
   GateEntry log({
     String? personId,
     String? name,
@@ -195,9 +212,9 @@ class GateStore extends CampusStore {
     link: AppLink(LinkKind.visitor, v.id),
   );
 
-  /// Tells the gate to expect someone. [by] is whoever wrote the pass, when it
-  /// was not the host. The gate writes one for people who stand there already,
-  /// and asks the host about them.
+  /// Writes a visitor pass and tells the gate to expect somebody. [by] is whoever
+  /// wrote it, if that was not the host. When the guard writes one, the visitor
+  /// is standing at the gate already, and the host is asked about them.
   Visitor invite({
     required String name,
     required String phone,
@@ -259,6 +276,7 @@ class GateStore extends CampusStore {
     commit();
   }
 
+  /// Notes that the host has sent the pass to the guest.
   void markSent(String visitorId) {
     visitor(visitorId).sent = true;
     commit();
@@ -287,6 +305,7 @@ class GateStore extends CampusStore {
     commit();
   }
 
+  /// Lets an expected visitor in. It goes into the book, and the host hears it.
   void checkIn(String visitorId) {
     final v = visitor(visitorId);
     if (v.status != VisitorStatus.expected) return;
@@ -298,6 +317,7 @@ class GateStore extends CampusStore {
     commit();
   }
 
+  /// Lets a visitor out again. It goes into the book, and the host hears it.
   void checkOut(String visitorId) {
     final v = visitor(visitorId);
     if (v.status != VisitorStatus.inside) return;
@@ -309,7 +329,8 @@ class GateStore extends CampusStore {
     commit();
   }
 
-  /// The bar stays down. [Visitor.outAt] is then when they were sent away.
+  /// Sends an expected visitor away and tells the host. [Visitor.outAt] is then
+  /// the time they were sent away.
   void turnAway(String visitorId) {
     final v = visitor(visitorId);
     if (v.status != VisitorStatus.expected) return;
@@ -325,6 +346,7 @@ class GateStore extends CampusStore {
     commit();
   }
 
+  /// Takes in a parcel for [personId], who hears that it is waiting.
   Parcel receive({required String personId, required String carrier, String note = ''}) {
     final p = Parcel(
       id: campus.nextId('pc'),
@@ -345,7 +367,7 @@ class GateStore extends CampusStore {
     return p;
   }
 
-  /// Hands a parcel over if the code matches.
+  /// Hands a parcel over if [otp] is its code. Returns whether it was.
   bool handOver(String parcelId, String otp) {
     final p = parcel(parcelId);
     if (otp.trim() != p.otp) return false;
@@ -369,7 +391,8 @@ class GateStore extends CampusStore {
     final people = campus.people.commuters;
     final d = Dice(73);
     var m = 2;
-    // Written from the last line up. Nobody comes in twice without having left.
+    // Written from the newest line backwards. Nobody comes in twice without
+    // having left in between.
     for (var i = 0; i < 34; i++) {
       final p = people[d.next(people.length)];
       final into = d.chance(.56), after = of(p.id).lastOrNull;
@@ -400,7 +423,8 @@ class GateStore extends CampusStore {
     book.sort((a, b) => b.at.compareTo(a.at));
     final plumber = soon(70), papers = soon(140);
     bool evening(DateTime d) => d.hour >= 17;
-    // Before the kitchen opens.
+    // A time in the early morning, before the kitchen opens. Before seven it
+    // is that of the day before.
     DateTime early(int hour, int minute) =>
         DateTime(t.year, t.month, t.day - (now.hour < 7 ? 1 : 0), hour, minute);
     final (stay, came) = switch (now.hour) {

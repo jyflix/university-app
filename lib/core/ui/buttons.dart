@@ -10,6 +10,7 @@ import '../design/type.dart';
 import '../motion/motion.dart';
 import '../motion/press.dart';
 
+/// What a button is for. It decides the colours.
 enum Tone {
   /// The one main action of a screen, in the role's colour.
   bloom,
@@ -56,7 +57,7 @@ class CampusButton extends StatefulWidget {
 }
 
 class _CampusButtonState extends State<CampusButton> {
-  /// What it said when it was last tapped, for as long as a double tap takes.
+  /// The label at the last tap, kept for as long as a double tap takes.
   String? _said;
   Timer? _forget;
 
@@ -66,8 +67,8 @@ class _CampusButtonState extends State<CampusButton> {
     super.dispose();
   }
 
-  /// The second tap of two quick ones meant the words of the first. Without
-  /// this, a double tap would do the next step as well.
+  /// Ignores a tap that comes right after another one if the label has changed in
+  /// between. Otherwise a double tap would also do the next step.
   void _tap() {
     if (_said != null && _said != widget.label) return;
     _said = widget.label;
@@ -121,7 +122,8 @@ class _CampusButtonState extends State<CampusButton> {
                   SizedBox(width: small ? 7 : 9),
                 ],
                 Flexible(
-                  // No wider than its longer line, so an icon stays beside it.
+                  // No wider than its longest line, so an icon stays close to
+                  // the words.
                   child: Text(
                     label,
                     maxLines: 2,

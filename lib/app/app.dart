@@ -11,6 +11,8 @@ import 'role_shell.dart';
 import 'welcome/roles_page.dart';
 import 'wide_frame.dart';
 
+/// The whole app: the theme, the navigator with its pages, and the layers that
+/// lie above them. It also decides when a new day begins on campus.
 class CampusApp extends StatefulWidget {
   const CampusApp({
     super.key,
@@ -22,7 +24,8 @@ class CampusApp extends StatefulWidget {
   final Campus campus;
   final Session session;
 
-  /// The day of last time was put away when the app was opened.
+  /// Whether a day has passed since the app was last used, so that the campus
+  /// started afresh when it was opened.
   final bool newDay;
 
   /// Lets time pass and other people act. Off in tests.
@@ -45,8 +48,8 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
     dragDevices: PointerDeviceKind.values.toSet(),
   );
 
-  /// Kept, because a theme that is made again counts as another one, and then
-  /// everything on screen is built again.
+  /// The themes made so far. A theme that is made again does not count as the
+  /// same one, and everything on screen would be built again.
   final _themes = <(Role?, Brightness), ThemeData>{};
   ThemeData _theme(Role? role, Brightness brightness) =>
       _themes[(role, brightness)] ??= campusTheme(role, brightness);
@@ -84,17 +87,17 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
     final campus = widget.campus;
     campus.clock.start();
     _live.start();
-    // Whoever comes back the next morning does not know what they were doing,
-    // so their pages are closed and nothing is waited for. After a few minutes
-    // away over midnight they do.
+    // After more than an hour away nobody remembers what they were doing, so
+    // their pages are closed and the new day starts at once. Whoever was away
+    // for a few minutes over midnight can finish first.
     final slept =
         campus.over && _left != null && campus.clock.now.difference(_left!).inMinutes > 60;
     if (slept) _over.clear();
     _turnDay(slept: slept);
   }
 
-  /// Whether a new day would take something out of somebody's hands: the word
-  /// where to go, a bus on the road, a tree that grows, food that is on its way.
+  /// Whether a new day would interrupt something: an emergency, a bus on the
+  /// road, a tree that is growing, or an order of food that is not done yet.
   bool get _busy {
     final c = widget.campus, role = widget.session.role;
     if (c.safety.emergency != null) return true;
@@ -105,8 +108,9 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
         (c.grove.growing != null || c.canteen.liveOrderOf(Cast.student) != null);
   }
 
-  /// Starts the new day once midnight has passed, as soon as no page is in
-  /// sight and nobody is in the middle of something.
+  /// Starts the new day once midnight has passed, as soon as no page lies over
+  /// the tabs and nothing would be interrupted. With [slept] it does not wait for
+  /// what is still running.
   void _turnDay({bool slept = false}) {
     if (!mounted ||
         !widget.campus.over ||
@@ -126,9 +130,8 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
     }
   }
 
-  /// The message that covers everything lies above the navigator, so it is
-  /// asked about the back button first. Behind the curtain there is nothing to
-  /// go back from.
+  /// The emergency message lies above the navigator, so it gets the back button
+  /// first. While the curtain is on the screen, the button does nothing.
   @override
   Future<bool> didPopRoute() async =>
       (_emergency.currentState?.back() ?? false) || (_curtain.currentState?.travelling ?? false);
@@ -226,11 +229,12 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
           final media = MediaQuery.of(context);
           return MediaQuery(
             data: media.copyWith(
-              // Android and the iPhone each have their own word for it.
+              // Android and the iPhone each have their own setting for less motion.
               disableAnimations: media.disableAnimations || media.reduceMotion || session.calm,
               textScaler: media.textScaler.clamp(minScaleFactor: .9, maxScaleFactor: 1.4),
             ),
-            // For the lower end of the screen, and for pages that say nothing.
+            // For the buttons at the bottom of the screen, and for pages that do
+            // not set a style of their own.
             child: AnnotatedRegion(
               value: overlayFor(onDark: context.hues.dark),
               child: TouchHost(
@@ -270,8 +274,8 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
   );
 }
 
-/// A page that opens while nobody can see it. It is there when the curtain
-/// opens, and leaves like any other.
+/// A page that opens behind the curtain, where nobody can see it. It is there
+/// at once, without a transition, and closes like any other.
 class _BehindTheCurtain extends MaterialPageRoute<void> {
   _BehindTheCurtain({required super.settings, required super.builder});
 
@@ -279,11 +283,11 @@ class _BehindTheCurtain extends MaterialPageRoute<void> {
   Duration get transitionDuration => Duration.zero;
 }
 
-/// The pages that lie over the tabs.
+/// Keeps track of the pages that lie over the tabs.
 class _OverTheTabs extends NavigatorObserver {
   _OverTheTabs(this.onHome);
 
-  /// The last page is out of sight.
+  /// Called when the last page has slid out of sight and only the tabs are left.
   final VoidCallback onHome;
   final _pages = <Route<dynamic>>[];
 
@@ -291,8 +295,8 @@ class _OverTheTabs extends NavigatorObserver {
   final _closing = <Route<dynamic>>{};
   bool get leaving => _closing.isNotEmpty;
 
-  /// Takes them all away at once. When somebody else holds the phone from now
-  /// on, a page that slides out slowly would show them what is not theirs.
+  /// Takes all pages away at once, without a transition. When the role changes,
+  /// a page that slides out slowly would show the next person what is not theirs.
   void clear() => _pages.reversed.toList().forEach(navigator!.removeRoute);
 
   @override
@@ -321,6 +325,8 @@ class _OverTheTabs extends NavigatorObserver {
   }
 }
 
+/// The page at the bottom of the navigator: the list of roles, or the tabs of
+/// the role that is signed in.
 class _Root extends StatelessWidget {
   const _Root({required this.roles});
   final GlobalKey<RolesPageState> roles;

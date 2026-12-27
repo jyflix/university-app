@@ -4,8 +4,8 @@ import 'package:flutter/physics.dart';
 
 import '../../../../core/core.dart';
 
-/// Light, dark or whatever the phone does, as a strip of sky. The sun turns
-/// into the moon as you drag it across.
+/// The choice between light, dark and whatever the phone does, as a strip of
+/// sky. The sun turns into the moon as you drag it across.
 class LookSky extends StatefulWidget {
   const LookSky({super.key, required this.value, required this.onChanged});
   final ThemeMode value;

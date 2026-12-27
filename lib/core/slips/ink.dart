@@ -4,10 +4,12 @@ import 'package:flutter/widgets.dart';
 
 import '../campus/outpass.dart' show Handwriting;
 
-/// The colour ink dries to, and the brighter one it has while wet.
+/// The two blues of handwriting: [wetInk] while somebody writes, and the darker
+/// [dryInk] afterwards.
 const dryInk = Color(0xFF1B2E8A), wetInk = Color(0xFF2B49D8);
 
-/// Draws handwriting the way it was written: thick where the finger was slow.
+/// Draws handwriting the way it was written, with a thicker line where the
+/// finger was slow.
 void paintInk(Canvas canvas, Handwriting ink, Color color) {
   final p = Paint()
     ..strokeCap = StrokeCap.round

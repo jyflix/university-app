@@ -90,6 +90,7 @@ class JobSlip extends StatelessWidget {
   }
 }
 
+/// The icon for each kind of repair.
 extension JobKindLook on JobKind {
   IconData get icon => switch (this) {
     JobKind.water => Icons.water_drop_rounded,
@@ -103,6 +104,7 @@ extension JobKindLook on JobKind {
   };
 }
 
+/// One line on where a repair stands.
 String jobLine(Job j, PeopleStore people) => switch (j.status) {
   JobStatus.raised => 'Waiting to be picked up',
   JobStatus.assigned => 'Given to ${people.find(j.assigneeId)?.first ?? 'a technician'}',

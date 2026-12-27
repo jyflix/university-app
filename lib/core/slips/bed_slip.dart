@@ -1,7 +1,7 @@
 import '../core.dart';
 
-/// Somebody asks for a bed in the hostel, or for another one. The warden
-/// stamps the number of the room on it.
+/// The request for a bed in the hostel, or for a move to another room. The
+/// warden stamps the number of the new room on it, or declines it.
 class BedSlip extends StatelessWidget {
   const BedSlip(this.request, {super.key});
   final BedRequest request;
@@ -10,7 +10,8 @@ class BedSlip extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = request, now = context.watchNow();
     final who = context.campus.people.byId(b.personId), me = context.me;
-    // Why somebody wants to move is between them and the warden.
+    // Why somebody wants to move is between them and the warden. Nobody else
+    // sees the reason.
     final open = me.id == who.id || me.role == Role.warden || b.from == null;
     return Stamped(
       down: b.status == BedStatus.given || b.status == BedStatus.declined,

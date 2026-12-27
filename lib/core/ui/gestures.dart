@@ -10,7 +10,8 @@ import '../design/type.dart';
 import '../motion/appear.dart';
 import '../motion/motion.dart';
 
-/// Has to be held, not tapped. For things that should never happen by accident.
+/// A button that has to be held, not tapped. For things that should never happen
+/// by accident.
 class HoldButton extends StatefulWidget {
   const HoldButton({
     super.key,
@@ -37,8 +38,8 @@ class HoldButton extends StatefulWidget {
 }
 
 class _HoldButtonState extends State<HoldButton> with SingleTickerProviderStateMixin {
-  // How long a finger has to stay is no animation: it keeps its time on phones
-  // that take animations out.
+  // The time a finger has to stay is not decoration, so it remains the same on
+  // phones that have animations switched off.
   late final AnimationController _c =
       AnimationController(
         vsync: this,
@@ -64,7 +65,8 @@ class _HoldButtonState extends State<HoldButton> with SingleTickerProviderStateM
   }
 
   void _stop([_]) {
-    // The finger may come up after the button did its work and left.
+    // The finger may come up after the button has done its work and is gone
+    // from the screen.
     if (mounted && _c.status != AnimationStatus.completed) _c.reverse();
   }
 
@@ -175,8 +177,8 @@ class SlideToAct extends StatefulWidget {
   /// Springs back afterwards, ready for the next one.
   final bool reset;
 
-  /// It is being done: the knob waits at the end with a flower opening on it,
-  /// and [label] says what is going on.
+  /// Whether the action is still running. The knob then waits at the end with a
+  /// flower opening on it, and [label] should say what is going on.
   final bool busy;
 
   @override
@@ -369,9 +371,11 @@ class EagerDrag extends StatelessWidget {
   );
 }
 
-/// Takes a finger at once. See [EagerDrag].
+/// The recogniser behind [EagerDrag]. It claims a finger as soon as it lands,
+/// before a scrolling page can.
 class EagerPan extends PanGestureRecognizer {
-  /// Whether it wants a finger that comes down here. All of them when null.
+  /// Whether to claim a finger that lands at this point of the widget. Claims
+  /// every finger when null.
   bool Function(Offset at)? catches;
 
   @override
@@ -385,7 +389,8 @@ class EagerPan extends PanGestureRecognizer {
   }
 }
 
-/// Follows a finger that pulls down. One that goes up scrolls the page.
+/// Recognises a drag only when it goes down. A finger that moves up is left to
+/// the page, which scrolls.
 class PullDown extends VerticalDragGestureRecognizer {
   @override
   bool hasSufficientGlobalDistanceToAccept(

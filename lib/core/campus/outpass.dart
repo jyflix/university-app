@@ -6,6 +6,8 @@ import 'people.dart';
 import 'store.dart';
 import 'university.dart';
 
+/// What an outpass is for. The warden may stamp an urgent one before the
+/// guardian has signed it.
 enum PassKind {
   outing('Day outing'),
   home('Going home'),
@@ -15,18 +17,22 @@ enum PassKind {
   final String label;
 }
 
+/// How far an [Outpass] has come: asked for, signed by the guardian, stamped by
+/// the warden, in use, and over in one of three ways.
 enum PassStatus { requested, consented, approved, out, returned, declined, cancelled }
 
-/// Handwriting on a slip: strokes of points, each with the width of the pen
-/// there.
+/// Handwriting on a slip: a list of strokes. Each stroke is a list of points
+/// with the width of the line there.
 typedef Handwriting = List<List<(double x, double y, double wide)>>;
 
 /// Where the middle of a stamp came down on a slip, as a share of its width and
 /// height, and how far the stamp was turned.
 typedef StampMark = ({double x, double y, double turn});
 
-/// The canary slip. One pass travels through four pairs of hands: the student
-/// fills it in, the guardian signs, the warden stamps, the gate punches it.
+/// An outpass: the yellow slip with which a student may leave the hostel for a
+/// while. It passes through four pairs of hands. The student fills it in, the
+/// guardian signs, the warden stamps, and the gate punches it on the way out
+/// and on the way back in.
 class Outpass {
   Outpass({
     required this.id,
@@ -58,19 +64,20 @@ class Outpass {
   final DateTime requestedAt;
   PassStatus status;
 
-  /// Guardian signed.
+  /// When the guardian signed.
   DateTime? consentAt;
 
-  /// The signature as the guardian wrote it. Null when it was written for them.
+  /// The signature as the guardian drew it. Null when they did not draw one. The
+  /// slip then shows their name.
   Handwriting? ink;
 
-  /// Warden stamped.
+  /// When the warden stamped it.
   DateTime? approvedAt;
 
-  /// How the stamp came down. Null when it sits in its ring.
+  /// Where the stamp came down. Null when it sits in the ring printed for it.
   StampMark? stamp;
 
-  /// Punched at the gate on the way out and on the way in.
+  /// When the gate punched it on the way out, and [inAt] on the way back in.
   DateTime? outAt;
   DateTime? inAt;
   Role? declinedBy;
@@ -79,18 +86,20 @@ class Outpass {
   /// The code the gate reads.
   String get code => 'GP-${1000 + stableHash(id) % 9000}';
 
+  /// Whether it is not over yet: neither used, declined nor taken back.
   bool get active =>
       status != PassStatus.returned &&
       status != PassStatus.declined &&
       status != PassStatus.cancelled;
 
+  /// Whether the student is out for longer than allowed, or came back too late.
   bool lateAt(DateTime now) =>
       status == PassStatus.out ? now.isAfter(backBy) : (inAt != null && inAt!.isAfter(backBy));
 
-  /// The time on it has run out and nobody went.
+  /// Whether the time on it has run out before the student left.
   bool overAt(DateTime now) => active && outAt == null && !now.isBefore(backBy);
 
-  /// Leaving a little before the time on the pass is fine.
+  /// How long before [leaveAt] a student may leave without being early.
   static const grace = Duration(minutes: 20);
   bool earlyAt(DateTime now) => now.isBefore(leaveAt.subtract(grace));
 
@@ -104,6 +113,14 @@ class Outpass {
   };
 }
 
+/// The outpasses of the hostel, from the student who asks for one to the gate
+/// that lets them back in.
+///
+/// Student, guardian, warden and guard each do their own step, and the inbox
+/// tells the others. An action does nothing when the pass is not at that step,
+/// because somebody else may have been faster. The two punches also write into
+/// the book of [GateStore], and the second tells [HostelStore] that the student
+/// is back.
 class OutpassStore extends CampusStore {
   @override
   String get key => 'outpass';
@@ -111,6 +128,7 @@ class OutpassStore extends CampusStore {
   final List<Outpass> all = [];
 
   Outpass byId(String id) => all.firstWhere((p) => p.id == id);
+  /// Finds a pass by its code, with or without the `GP-`. Null when there is none.
   Outpass? byCode(String code) {
     final c = code.trim().toUpperCase();
     for (final p in all) {
@@ -124,8 +142,8 @@ class OutpassStore extends CampusStore {
       if (p.studentId == studentId) p,
   ];
 
-  /// The passes of a student that still move: the one they are out on, then
-  /// whichever leaves first.
+  /// The passes of a student that are not over: the one they are out with first,
+  /// then by the time they leave.
   List<Outpass> openOf(String studentId) =>
       [
         for (final p in all)
@@ -137,7 +155,7 @@ class OutpassStore extends CampusStore {
       );
   Outpass? activeOf(String studentId) => openOf(studentId).firstOrNull;
 
-  /// Those that can still be used.
+  /// The passes with this status, without those whose time has run out.
   List<Outpass> withStatus(PassStatus s) => [
     for (final p in all)
       if (p.status == s && !p.overAt(now)) p,
@@ -147,8 +165,8 @@ class OutpassStore extends CampusStore {
       if (p.status == PassStatus.out && p.lateAt(now)) p,
   ];
 
-  /// What lies on the warden's desk, whoever leaves first on top: every signed
-  /// slip, and an urgent one also before anybody has signed it.
+  /// The passes that wait for the warden's stamp, whoever leaves first on top:
+  /// every signed one, and urgent ones even before the guardian has signed.
   List<Outpass> get toStamp => [
     for (final p in all)
       if ((p.status == PassStatus.consented ||
@@ -157,6 +175,8 @@ class OutpassStore extends CampusStore {
         p,
   ]..sort((a, b) => a.leaveAt.compareTo(b.leaveAt));
 
+  /// Asks for a pass. The guardian hears of it, and for an urgent one the warden
+  /// does too.
   Outpass request({
     required String studentId,
     required PassKind kind,
@@ -190,6 +210,7 @@ class OutpassStore extends CampusStore {
     return p;
   }
 
+  /// The guardian signs. The warden and the student hear of it.
   void consent(String id, {Handwriting? ink}) {
     final p = byId(id);
     if (p.status != PassStatus.requested) return;
@@ -208,6 +229,7 @@ class OutpassStore extends CampusStore {
     commit();
   }
 
+  /// The warden stamps the pass. The student and the guardian hear of it.
   void approve(String id, {StampMark? stamp}) {
     final p = byId(id);
     if (p.status != PassStatus.consented && p.status != PassStatus.requested) return;
@@ -226,6 +248,8 @@ class OutpassStore extends CampusStore {
     commit();
   }
 
+  /// The guardian or the warden, given as [by], says no. The student hears why.
+  /// When it was the warden, the guardian does too.
   void decline(String id, {required Role by, required String reason}) {
     final p = byId(id);
     // Somebody else may have been faster.
@@ -241,15 +265,15 @@ class OutpassStore extends CampusStore {
       by == Role.guardian ? 'Your guardian said no this time' : 'The warden declined your outpass',
       reason,
     );
-    // Whoever signed it, or was still asked to.
+    // The guardian has signed it, or was still asked to.
     if (by != Role.guardian) {
       _tell(p, who.guardianId, 'The warden declined ${who.first}’s outpass', reason);
     }
     commit();
   }
 
-  /// The student does not need it any more. Whoever had it in their hands
-  /// hears that there is nothing left to do.
+  /// The student takes the pass back before leaving. The guardian hears of it,
+  /// and the warden too if the pass had already got that far.
   void cancel(String id) {
     final p = byId(id);
     if (!p.active || p.outAt != null) return;
@@ -271,7 +295,8 @@ class OutpassStore extends CampusStore {
     commit();
   }
 
-  /// First punch: the student walks out of the gate.
+  /// First punch: the student leaves through the gate. The guardian hears of it,
+  /// and the warden too when it is earlier than the pass allows.
   void punchOut(String id) {
     final p = byId(id);
     if (p.status != PassStatus.approved) return;
@@ -296,7 +321,8 @@ class OutpassStore extends CampusStore {
     commit();
   }
 
-  /// Second punch: the student is back.
+  /// Second punch: the student is back. The guardian hears of it, and the warden
+  /// too when they are late.
   void punchIn(String id) {
     final p = byId(id);
     if (p.status != PassStatus.out) return;
@@ -337,8 +363,8 @@ class OutpassStore extends CampusStore {
     DateTime at(int day, int hour, [int minute = 0]) =>
         DateTime(t.year, t.month, t.day + day, hour, minute);
     final toSaturday = (DateTime.saturday - t.weekday + 6) % 7 + 1;
-    // Whenever the app is opened, somebody stands at the gate. After dark they
-    // are on their way home rather than to the doctor.
+    // Whenever the example day begins, somebody is about to leave. After dark
+    // they are on their way home rather than to the doctor.
     final dark = campus.clock.dark;
     final leaving = dark
         ? (kind: PassKind.home, reason: 'Night bus home', to: 'Nagpur', backBy: at(3, 19))

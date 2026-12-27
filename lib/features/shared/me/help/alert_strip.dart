@@ -1,7 +1,7 @@
 import '../../../../core/core.dart';
 
-/// An open call for help. It lies on top of everything else on the desk of
-/// those who were told, and of whoever called.
+/// The strip for an open call for help. It lies above everything else on the
+/// home screen of those who were told, and of whoever called.
 class AlertStrip extends StatelessWidget {
   const AlertStrip({super.key});
 

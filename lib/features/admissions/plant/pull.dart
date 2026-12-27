@@ -22,7 +22,8 @@ class Pull {
   /// Whether the file can move on at all.
   final bool free;
 
-  /// Far enough: letting go now does it.
+  /// Whether the pull is long enough: for the file to move on when the finger
+  /// lets go, or for a plant that is not [free] to refuse.
   bool get ripe => free ? growth - a.stage.level > .6 : _pulled > 26;
 
   /// The finger moved [up] pixels. True when it has just become [ripe], or
@@ -39,8 +40,8 @@ class Pull {
   bool doesIt(double speed) => free && (ripe || (growth - a.stage.level > .2 && speed > 500));
 }
 
-/// Only an upward pull takes a plant. Pushing down still scrolls the page, and
-/// sideways still walks along the bench.
+/// The gesture that pulls a plant up. Only an upward drag starts it: pushing
+/// down still scrolls the page, and sideways still walks along the bench.
 class PullUp extends VerticalDragGestureRecognizer {
   @override
   bool hasSufficientGlobalDistanceToAccept(

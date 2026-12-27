@@ -4,7 +4,8 @@ import 'package:qr/qr.dart';
 import '../campus/store.dart' show Dice, stableHash;
 import '../design/hues.dart';
 
-/// A scannable code with soft modules, drawn in ink on paper.
+/// A QR code of [data] that can be scanned. Its little squares have round
+/// corners, so it looks like ink on paper.
 class CodeSquare extends StatelessWidget {
   const CodeSquare(this.data, {super.key, this.size = 148, this.color = Hues.slipInk});
   final String data;
@@ -41,7 +42,7 @@ class _CodePainter extends CustomPainter {
       for (var c = 0; c < n; c++) {
         if (!on(r, c)) continue;
         final cell = Rect.fromLTWH(c * u, r * u, u, u);
-        // Neighbours melt together; loose ends stay round.
+        // Squares that touch melt together. Only free corners are round.
         final round = Radius.circular(u * .5);
         all.addRRect(
           RRect.fromRectAndCorners(
@@ -71,7 +72,8 @@ class _CodePainter extends CustomPainter {
   bool shouldRepaint(_CodePainter old) => old.data != data || old.color != color;
 }
 
-/// Bars like the ones on a till receipt. Decorative.
+/// Bars like the ones on a till receipt. They are only decoration: the same
+/// [data] always gives the same bars, but no scanner can read them.
 class BarStrip extends StatelessWidget {
   const BarStrip(this.data, {super.key, this.height = 34, this.color = Hues.slipInk});
   final String data;

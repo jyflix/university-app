@@ -83,7 +83,7 @@ class _SceneFrameState extends State<SceneFrame> {
   late final _own = PageScroll();
   ScrollController get _scroll => widget.controller ?? _own;
 
-  /// Keeps what the headline is doing while the mask over it comes and goes.
+  /// Keeps the state of the headline while the mask around it comes and goes.
   final _headline = GlobalKey();
 
   @override
@@ -142,7 +142,7 @@ class _SceneFrameState extends State<SceneFrame> {
           child: RepaintBoundary(child: widget.scene),
           builder: (context, scene) {
             final pull = math.max(0.0, -_offset);
-            // Behind the bar it stands still.
+            // The scene stops moving once the bar covers it.
             final living = AmbientRest(resting: _offset >= _gone(context), child: scene!);
             final slide = widget.spill ? 0.0 : math.max(0.0, _offset) * .42;
             return Stack(
@@ -183,13 +183,13 @@ class _SceneFrameState extends State<SceneFrame> {
     );
   }
 
-  /// How far a part of the headline goes up before it reaches the row with the
-  /// face.
+  /// How far a part of the headline goes up, in pixels, before it reaches the row
+  /// with the face.
   static const _air = 12.0;
 
-  /// The headline has gone up by [up], and its parts end at [ends]. A part that
-  /// reaches the row with the face leaves as a whole. So the two never cover
-  /// each other, and a page that stops there never shows half a letter.
+  /// The headline after it has gone up by [up]. Its parts, the lines above each
+  /// other, end at [ends]. A part that reaches the row with the face fades out as
+  /// a whole. So the two never cover each other, and no line is ever cut in half.
   Widget _underBar(BuildContext context, double up, List<double> ends, Widget headline) {
     double top(int part) => part == 0 ? 0 : ends[part - 1];
     var out = 0;
@@ -205,7 +205,8 @@ class _SceneFrameState extends State<SceneFrame> {
         if (out >= ends.length) {
           return Opacity(opacity: 0, alwaysIncludeSemantics: true, child: line);
         }
-        // A quick finger does not wait for the time a part takes to leave.
+        // How much of a part is still visible. With a quick finger it fades with
+        // the distance, because the timed fade would be too slow.
         double left(int part) =>
             math.min(1 - (out - part).clamp(0, 1), 1 - ((up - top(part) - _air) / 24).clamp(0, 1));
         return ShaderMask(
@@ -228,8 +229,9 @@ class _SceneFrameState extends State<SceneFrame> {
   }
 }
 
-/// The room under the page. When the picture is all but gone at the end of it,
-/// there is so much more that it goes, or the bar would lie on what is left.
+/// The room under the page. If the page would end with a small rest of the
+/// picture still in sight, the room grows until the picture can scroll away.
+/// Otherwise the bar would lie on that rest.
 class _Foot extends StatelessWidget {
   const _Foot(this.height, {required this.gone});
   final double height;
@@ -248,10 +250,9 @@ class _Foot extends StatelessWidget {
   );
 }
 
-/// The bar of a [SceneFrame]. It comes as a whole, once hardly anything is left
-/// of the picture, and is there before a quick finger brings the list up to it.
-/// Over most of the way it stays as it is, so it is not built while the page
-/// scrolls there.
+/// The bar of a [SceneFrame]. It fades in as a whole once hardly anything is left
+/// of the picture, and always before the list reaches it. It is rebuilt only
+/// when scrolling changes its look, which is not the case over most of the way.
 class _Bar extends StatefulWidget {
   const _Bar(this.page, {required this.scroll, required this.gone});
   final SceneFrame page;
@@ -260,8 +261,8 @@ class _Bar extends StatefulWidget {
   /// How far the page scrolls until the picture is gone.
   final double gone;
 
-  /// The last stretch before the picture is gone. The bar comes in its middle,
-  /// and no page let go comes to rest in it.
+  /// The last pixels of scrolling before the picture is gone. The bar appears
+  /// halfway through them, and a page never comes to rest inside them.
   static const fading = 24.0;
 
   @override
@@ -271,8 +272,9 @@ class _Bar extends StatefulWidget {
 class _BarState extends State<_Bar> {
   late var _at = _read();
 
-  /// How much of the picture is below the buttons already, whether the bar is
-  /// due, and how much of it has to be there.
+  /// What the scroll position means for the bar: how far the buttons have changed
+  /// to the fill that stands out from anything below them (0 to 1), whether the
+  /// bar should show, and how much of it has to be visible at least (0 to 1).
   (double, bool, double) _read() {
     final at = widget.scroll.hasClients ? widget.scroll.offset : 0.0, past = at - widget.gone;
     return (
@@ -319,7 +321,8 @@ class _BarState extends State<_Bar> {
   Widget _bar(BuildContext context, double t, double under) {
     final h = context.hues, page = widget.page;
     final ink = Color.lerp(page.ink, h.ink, t)!;
-    // Up here is sky, but anything may come along below it.
+    // At first there is only sky behind the buttons. Once the page scrolls it
+    // can be anything, so they get a stronger fill.
     final fill = Color.lerp(
       Color.lerp(page.ink.withValues(alpha: .16), Hues.on(page.ink).withValues(alpha: .42), under),
       h.well,

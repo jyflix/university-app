@@ -46,7 +46,8 @@ class _InterviewPartState extends State<InterviewPart> {
         a,
   ]..sort((a, b) => a.interviewAt!.compareTo(b.interviewAt!));
 
-  /// The first full hour of [day] that nobody has.
+  /// The first full hour of [day] from ten o'clock on that nobody has, in
+  /// minutes since midnight. When all are taken it is ten again.
   int _free(DateTime day) {
     final taken = {for (final a in _others(day)) a.interviewAt!.hour * 60 + a.interviewAt!.minute};
     for (var m = 10 * 60; m <= _to; m += 60) {

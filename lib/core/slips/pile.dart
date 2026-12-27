@@ -8,14 +8,15 @@ import '../motion/glide.dart';
 import '../motion/motion.dart';
 import '../ui/rows.dart';
 
-/// Slips lying on top of each other, most urgent first. Only coloured edges
-/// show of the ones below, so you can tell what is waiting. Tap to spread them
-/// out.
+/// Slips lying on top of each other, in the order given, the most urgent first.
+/// Only the coloured edges of the lower ones show, so you can tell what is
+/// waiting. A tap spreads them out.
 class SlipPile extends StatefulWidget {
   const SlipPile({super.key, required this.title, required this.slips, this.top = 28});
   final String title;
 
-  /// Compact slips. Give each a key.
+  /// Compact slips. Give each a key, so that it can glide to its new place when
+  /// the list changes.
   final List<Widget> slips;
 
   /// Space above the heading.
@@ -121,11 +122,11 @@ class _RenderPile extends RenderBox
   double _t;
   bool _back;
 
-  /// How much of each lower slip shows, and how many of them.
+  /// How much of each lower slip shows, in pixels, and how many of them do.
   static const _peek = 10.0;
   static const _shown = 3;
 
-  /// Between two of them once they are spread out.
+  /// The space between two slips once they are spread out.
   static const _gap = 12.0;
 
   void update(double t, bool back) {
@@ -140,7 +141,8 @@ class _RenderPile extends RenderBox
     if (child.parentData is! _PileData) child.parentData = _PileData();
   }
 
-  /// Slips leave one after another, and settle with a little bounce.
+  /// How far slip [i] has moved from the pile, at 0, to its own place, at 1. The
+  /// slips leave one after another, and settle with a little bounce.
   double _at(int i) {
     final wait = math.min(i, 5) * .07;
     final x = ((_t - wait) / (1 - wait)).clamp(0.0, 1.0);

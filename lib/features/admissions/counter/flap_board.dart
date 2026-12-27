@@ -111,7 +111,8 @@ class _FlapPainter extends CustomPainter {
   final int turns;
   final IndoorLight light;
 
-  /// Leaves only ever fall forwards, so a nine goes on to nought.
+  /// How many leaves each digit turns on the way from [from] to [to]. They only
+  /// fall forwards, so a nine goes on to nought.
   static List<int> turnsOf(String from, String to) {
     final a = from.padLeft(to.length, '0');
     return [
@@ -126,7 +127,8 @@ class _FlapPainter extends CustomPainter {
     final all = turnsOf(from, to);
     for (var i = 0; i < to.length; i++) {
       final start = int.parse(from[from.length - to.length + i]);
-      // Every digit runs at the same pace, so the short ways stop first.
+      // Every digit turns at the same pace, so the one with the fewest leaves
+      // to turn stops first.
       final way = (run.value * (turns + .6)).clamp(0.0, all[i].toDouble());
       final done = way.floor();
       canvas

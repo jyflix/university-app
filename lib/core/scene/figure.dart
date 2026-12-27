@@ -235,7 +235,8 @@ class SceneFigure extends StatefulWidget {
   /// What is in the raised hand. See [paintFigure].
   final void Function(Canvas canvas)? held;
 
-  /// Fades at the end of the walk, through a door or round a corner.
+  /// Whether they fade out at the end of the walk, as if they went through a door
+  /// or round a corner.
   final bool leaves;
 
   final VoidCallback? onTap;
@@ -257,7 +258,8 @@ class _SceneFigureState extends State<SceneFigure> with SingleTickerProviderStat
   /// Steps on the way, a whole number, so that they end on both feet.
   int _steps = 0;
 
-  /// They are put down where they belong, without having walked there.
+  /// True while they are being put in their new place without a walk, so that this
+  /// does not count as an arrival.
   bool _placed = false;
 
   @override

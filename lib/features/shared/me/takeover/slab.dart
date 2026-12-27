@@ -6,12 +6,15 @@ import 'bell.dart';
 import 'fit_words.dart';
 import 'safe_field.dart';
 
-/// Reds of the takeover, the same by day and by night.
+/// The colours of the slab, the sheet that covers the app in an emergency: two
+/// reds, and the green for when it is over. They are the same by day and by
+/// night.
 const slabRed = Color(0xFFC4231A);
 const slabDeep = Color(0xFF6E0F0C);
 const slabClear = Color(0xFF12613F);
 
-/// The message itself, before you have answered it.
+/// What the slab shows before you have answered: the message, who sent it, and
+/// the two answers.
 class AlarmFace extends StatelessWidget {
   const AlarmFace({super.key, required this.emergency, required this.onSafe, required this.onHelp});
   final Emergency emergency;
@@ -90,8 +93,8 @@ class _From extends StatelessWidget {
   );
 }
 
-/// After you have answered: how many are safe, one flower each. Whoever sent
-/// the message ends it from here.
+/// What the slab shows after you have answered: how many are safe, with a
+/// flower for everybody. Whoever sent the message ends the emergency here.
 class SafeFace extends StatelessWidget {
   const SafeFace({
     super.key,
@@ -104,7 +107,7 @@ class SafeFace extends StatelessWidget {
   final int count;
   final VoidCallback onAside;
 
-  /// Null for everybody but the sender.
+  /// Ends the emergency. Null for everybody but the sender.
   final VoidCallback? onStandDown;
 
   @override
@@ -194,11 +197,11 @@ class SafeFace extends StatelessWidget {
   }
 }
 
-/// Said to everyone when it is over, before the slab leaves.
+/// What the slab shows when the emergency is over, just before it leaves.
 class ClearFace extends StatelessWidget {
   const ClearFace({super.key, required this.small});
 
-  /// Only the bar is left to say it on.
+  /// Whether only the bar is on the screen, which has room for a single line.
   final bool small;
 
   @override

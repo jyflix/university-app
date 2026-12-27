@@ -22,10 +22,10 @@ class RoleLook {
   final BlossomSpec flower;
   final String flowerName;
 
-  /// Its sign.
+  /// The sign of the role, as it stands on the flower in the role's badge.
   final IconData icon;
 
-  /// Filled controls and anything selected.
+  /// The main colour, for filled controls and anything selected.
   final Color bloom;
 
   /// The same hue, dark enough to read as text on white.
@@ -43,7 +43,7 @@ class RoleLook {
   /// True when text on [bloom] must be dark.
   final bool darkOnBloom;
 
-  /// Its colour on top of [field].
+  /// The colour of the role that stands out on [field].
   Color get onField => field.computeLuminance() < .3 ? bloomNight : bloom;
 
   static RoleLook of(Role role) => _all[role]!;

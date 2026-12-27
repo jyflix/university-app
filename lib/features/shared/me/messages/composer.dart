@@ -1,7 +1,7 @@
 import '../../../../core/core.dart';
 
-/// The field at the bottom of a conversation, with things you might want to
-/// say above it. [onSend] also gets the place on screen the words came from.
+/// The field at the bottom of a conversation. Above it are [replies] to send
+/// with one tap. [onSend] also gets the place on screen the words came from.
 class Composer extends StatefulWidget {
   const Composer({super.key, required this.replies, required this.hint, required this.onSend});
   final List<String> replies;

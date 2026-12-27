@@ -10,7 +10,7 @@ const _steelDark = Color(0xFF7F8CA0);
 const _iron = Color(0xFF3B3350);
 const _water = Color(0xFF7CC4EA);
 
-/// Water that comes cold or hot, in the same box as the basin.
+/// Draws the water cooler and the geyser, in the same box as the tap and basin.
 class WaterBrush extends ThingBrush {
   WaterBrush(super.c, super.light, super.t, super.fault, super.run);
 
@@ -26,7 +26,8 @@ class WaterBrush extends ThingBrush {
     box(11, 18, 15, 92, 2, _steelLight);
     box(4, 8, 58, 18, 3.5, _steelDark);
     box(4, 8, 58, 12, 2.5, _steelLight);
-    // The plate with the lamp and a snowflake, or what is left of it.
+    // The plate with the lamp and a snowflake, which is dim when the water is
+    // warm.
     box(17, 23, 45, 37, 3, const Color(0xFF2B4C77));
     c.drawCircle(
       const Offset(23.5, 30),
@@ -107,7 +108,7 @@ class WaterBrush extends ThingBrush {
     }
   }
 
-  /// The white geyser on the bathroom wall over a bucket.
+  /// The geyser, a white water heater on the bathroom wall, over a bucket.
   void geyser() {
     final cold = fault == Fault.heat;
     // Pipes behind it: cold water in, hot water out.

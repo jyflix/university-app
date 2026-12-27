@@ -9,9 +9,9 @@ import '../motion/motion.dart';
 import '../ui/links.dart';
 import 'slip.dart';
 
-/// Opens a page out of a sheet of paper: the sheet lifts off the desk, turns a
-/// little, and grows until it is the page. Going back puts it down again. When
-/// there is no such sheet on the desk any more, the page slides off it.
+/// Opens a page out of a sheet of paper: the sheet lifts off the page below,
+/// turns a little, and grows until it is the new page. Going back puts it down
+/// again. If the sheet has gone in the meantime, the page slides off the screen.
 class PaperRoute<R> extends MaterialPageRoute<R> {
   PaperRoute({
     required super.builder,
@@ -24,15 +24,17 @@ class PaperRoute<R> extends MaterialPageRoute<R> {
   }
   final Paper paper;
 
-  /// The sheet on the page below, and what all pages lie on. Not its context:
-  /// when both pages leave at once, that may not be asked for anything.
+  /// The sheet on the page below, and the navigator that all pages lie on. Both
+  /// are kept as render objects, because the context of the sheet may not be
+  /// used when both pages leave at once.
   final RenderBox _sheet;
   final RenderObject _desk;
 
   /// Where the sheet lies on the screen.
   late Rect _from;
 
-  /// On the way back: the sheet is no longer there.
+  /// Whether the sheet was missing when the page began to close. Null while the
+  /// page is not closing.
   bool? _gone;
 
   Rect? get _place => _sheet.attached && _sheet.hasSize
@@ -56,8 +58,8 @@ class PaperRoute<R> extends MaterialPageRoute<R> {
     Widget child,
   ) {
     // Once open it behaves like any other page, swipe back included. The page
-    // keeps its place among the widgets all the while: in another one all of it
-    // would be built again, in the very frame in which it lands.
+    // stays at the same place in the widget tree all the while. If it moved,
+    // all of it would be built again in the very frame in which it lands.
     final swiped = popGestureInProgress;
     final own = swiped ? kAlwaysCompleteAnimation : animation;
     return super.buildTransitions(
@@ -101,8 +103,9 @@ class PaperRoute<R> extends MaterialPageRoute<R> {
     );
   }
 
-  /// Where the sheet lies, how far it is turned and around which point, how it
-  /// looks, and how much of the page shows on it.
+  /// Where the sheet lies at this moment, how far it is turned in radians and
+  /// around which point, how it looks, and how much of the page shows on it, from
+  /// 0 to 1.
   (Rect, double, Alignment, BoxDecoration, double) _lie(
     BuildContext context,
     Rect full,
@@ -154,6 +157,7 @@ class PaperRoute<R> extends MaterialPageRoute<R> {
   }
 }
 
+/// Opens pages with a [PaperRoute].
 extension PaperNavigation on BuildContext {
   /// Opens [page] out of the widget this context belongs to. [link] is what the
   /// page shows, when it is one thing on campus.
@@ -197,8 +201,9 @@ class SlipHero extends StatelessWidget {
           return Stack(
             fit: StackFit.expand,
             children: [
-              // Paper is not glass. The full slip stays solid, cut to the
-              // sheet in flight, and only the small one on top of it fades.
+              // Two half-faded slips would look like glass. So the full slip
+              // stays solid, cut to the size of the sheet in flight, and only
+              // the small one on top of it fades.
               ClipRect(clipper: _Sheet(t), child: loose(large)),
               Opacity(opacity: (1 - t * 2.4).clamp(0, 1), child: loose(small)),
             ],
@@ -210,8 +215,8 @@ class SlipHero extends StatelessWidget {
   );
 }
 
-/// Cuts off what hangs out of the sheet below. Its shadow comes back as it
-/// arrives.
+/// Cuts off the part of the full slip that hangs out below the sheet in flight.
+/// The cut widens towards the end, so that the shadow comes back.
 class _Sheet extends CustomClipper<Rect> {
   const _Sheet(this.t);
   final double t;

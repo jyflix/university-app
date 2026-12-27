@@ -1,17 +1,19 @@
 import 'package:flutter/widgets.dart';
 
-/// Tells a widget how its page stands. While pages change hardly anything on
-/// them is looked at, so whatever has to grow had better wait.
+/// Tells a widget whether its page is open and on top. While one page changes to
+/// another nobody looks at the details, so animations had better wait until the
+/// page stands still.
 mixin InView<T extends StatefulWidget> on State<T> {
   ModalRoute<Object?>? _route;
   Animation<double>? _comes, _covers;
   bool? _on;
   bool _been = false;
 
-  /// The page stands still and on top, or it is on its way or covered.
+  /// Called when that changes. [on] is true when the page stands still and on
+  /// top, false when it is moving or covered.
   void inView(bool on) {}
 
-  /// It stands there for the first time.
+  /// Called once, when the page stands still for the first time.
   void arrived() {}
 
   @override
@@ -55,7 +57,8 @@ mixin InSight<T extends StatefulWidget> on State<T>, InView<T> {
   ScrollPosition? _scroll;
   bool _here = false, _met = false;
 
-  /// Most of it is on the screen for the first time, and the page stands still.
+  /// Called once, when most of the widget is on the screen for the first time and
+  /// the page stands still.
   void sighted() {}
 
   @override
@@ -71,7 +74,7 @@ mixin InSight<T extends StatefulWidget> on State<T>, InView<T> {
   void inView(bool on) {
     super.inView(on);
     _here = on;
-    // It has no place on the screen before the frame is over.
+    // Its place on the screen is only known when the frame is over.
     if (on && !_met) WidgetsBinding.instance.addPostFrameCallback((_) => _watch());
   }
 

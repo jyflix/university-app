@@ -5,9 +5,11 @@ import 'people.dart';
 import 'store.dart';
 import 'university.dart';
 
+/// How far a call for help has come: nobody is on the way yet, somebody is, or
+/// it is over.
 enum AlertStatus { open, responding, resolved }
 
-/// Someone held the SOS button.
+/// A call for help. Somebody held the SOS button.
 class SosAlert {
   SosAlert({
     required this.id,
@@ -39,6 +41,8 @@ class Emergency {
   final Set<String> safe;
 }
 
+/// A place the guard passes on the patrol round and tags on arrival.
+/// [taggedAt] is null until they were there in this round.
 class Checkpoint {
   Checkpoint(this.id, this.name);
   final String id;
@@ -46,6 +50,7 @@ class Checkpoint {
   DateTime? taggedAt;
 }
 
+/// Something the guard wrote down: what happened, where and when.
 class Incident {
   Incident({
     required this.id,
@@ -67,6 +72,13 @@ class Incident {
   String? jobId;
 }
 
+/// Safety on campus: calls for help, emergencies that concern everybody, the
+/// patrol of the guard and the book of incidents.
+///
+/// Anybody can call for help. The guard, the warden and the doctor hear it
+/// through the inbox. An [emergency] is not sent to the inbox: every screen
+/// shows it for as long as it is set. A repair that an incident needs is kept
+/// in [JobStore].
 class SafetyStore extends CampusStore {
   @override
   String get key => 'safety';
@@ -75,7 +87,7 @@ class SafetyStore extends CampusStore {
   final List<Incident> incidents = [];
   final List<Checkpoint> patrol = [];
 
-  /// When the round before this one was done.
+  /// When the last complete patrol round ended.
   DateTime? lastRound;
   Emergency? emergency;
 
@@ -86,8 +98,8 @@ class SafetyStore extends CampusStore {
   ];
   int get patrolDone => patrol.where((c) => c.taggedAt != null).length;
 
-  /// Whoever hears a call for help from [personId]: the gate, the warden and
-  /// the doctor, but nobody hears their own.
+  /// Who hears a call for help from [personId]: the guard, the warden and the
+  /// doctor, without the caller if it is one of them.
   List<Person> helpersOf(String personId) => [
     for (final r in const [Role.security, Role.warden, Role.health])
       if (campus.people.persona(r) case final p when p.id != personId) p,
@@ -105,6 +117,7 @@ class SafetyStore extends CampusStore {
     }
   }
 
+  /// Calls for help. All of [helpersOf] hear it.
   SosAlert raise({required String personId, required String place, String what = 'Needs help'}) {
     final a = SosAlert(
       id: campus.nextId('so'),
@@ -124,8 +137,8 @@ class SafetyStore extends CampusStore {
     return a;
   }
 
-  /// The first who sets out is on the way. The others hear that they need not
-  /// go too.
+  /// Notes that [guardId], any one of the helpers, is on the way. The caller hears
+  /// who is coming, and the other helpers hear that they need not go.
   void respond(String id, String guardId) {
     final a = alert(id);
     if (a.status != AlertStatus.open) return;
@@ -146,8 +159,9 @@ class SafetyStore extends CampusStore {
     commit();
   }
 
-  /// It is over, says whoever closes it. All who were worried hear it, and the
-  /// family hears of it for the first time.
+  /// Closes a call for help. The helpers and the caller hear of it, except
+  /// whoever closed it. The guardian of a student is told only now that there was
+  /// a call.
   void resolve(String id, {required String by}) {
     final a = alert(id);
     if (a.status == AlertStatus.resolved) return;
@@ -194,22 +208,26 @@ class SafetyStore extends CampusStore {
     notifyListeners();
   }
 
+  /// Declares an [emergency]. Its message covers every screen until [standDown].
   void broadcast(String message, String byId) {
     emergency = Emergency(message: message, byId: byId, at: now);
     commit();
   }
 
+  /// Notes that somebody is safe in the current [emergency].
   void markSafe(String personId) {
     emergency?.safe.add(personId);
     commit();
   }
 
+  /// Ends the [emergency].
   void standDown() {
     emergency = null;
     commit();
   }
 
-  /// Once in a round is enough.
+  /// Notes that the guard is at a checkpoint. Only the first time in a round
+  /// counts.
   void tag(String checkpointId) {
     final c = patrol.firstWhere((c) => c.id == checkpointId);
     if (c.taggedAt != null) return;
@@ -217,10 +235,11 @@ class SafetyStore extends CampusStore {
     commit();
   }
 
-  /// Whether they went on past [c] without a tag.
+  /// Whether the guard left out [c]: a later checkpoint is tagged and it is not.
   bool missed(Checkpoint c) =>
       c.taggedAt == null && patrol.skip(patrol.indexOf(c)).any((later) => later.taggedAt != null);
 
+  /// Starts a new round with no checkpoint tagged.
   void newPatrol() {
     if (patrol.every((c) => c.taggedAt != null)) {
       lastRound = [for (final c in patrol) c.taggedAt!].reduce((a, b) => a.isAfter(b) ? a : b);
@@ -231,6 +250,8 @@ class SafetyStore extends CampusStore {
     commit();
   }
 
+  /// Writes an incident into the book. The warden hears of it when it happened in
+  /// the hostel.
   Incident report({
     required String title,
     required String place,
@@ -259,7 +280,7 @@ class SafetyStore extends CampusStore {
     return i;
   }
 
-  /// A repair was asked for because of an incident.
+  /// Notes which repair was asked for because of an incident.
   void mend(String id, String jobId) {
     incidents.firstWhere((i) => i.id == id).jobId = jobId;
     commit();
@@ -317,7 +338,7 @@ class SafetyStore extends CampusStore {
     patrol
       ..clear()
       ..addAll(_route());
-    // The round goes on at night.
+    // Unlike the rest of the example day, the patrol goes on at night.
     patrol[0].taggedAt = now.subtract(const Duration(minutes: 38));
     patrol[1].taggedAt = now.subtract(const Duration(minutes: 29));
     notifyListeners();

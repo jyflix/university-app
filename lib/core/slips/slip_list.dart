@@ -9,12 +9,14 @@ import '../ui/links.dart';
 import '../ui/rows.dart';
 import 'paper_route.dart';
 
-/// Slips one below the other, each opening its own page.
+/// Slips one below the other under a heading, each opening its own page. With
+/// no [items] there is nothing at all, not even the heading.
 class SlipList extends StatelessWidget {
   const SlipList(this.kind, this.items, {super.key, required this.title, this.top = Gap.section});
+  /// The kind of thing in the list, as an [AppLink] names it.
   final String kind;
 
-  /// (id, compact slip)
+  /// The id of each thing, and its compact slip.
   final List<(String, Widget)> items;
   final String title;
   final double top;

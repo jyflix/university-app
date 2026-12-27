@@ -2,7 +2,7 @@ import '../../../../core/core.dart';
 import 'pick_page.dart';
 import 'typing.dart';
 
-/// Everyone you are talking to.
+/// The list of your conversations.
 class ThreadsPage extends StatelessWidget {
   const ThreadsPage({super.key});
 

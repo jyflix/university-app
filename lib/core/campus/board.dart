@@ -4,6 +4,7 @@ import 'link.dart';
 import 'people.dart';
 import 'store.dart';
 
+/// What a notice is about.
 enum NoticeKind {
   general('General'),
   classes('Classes'),
@@ -16,6 +17,7 @@ enum NoticeKind {
   final String label;
 }
 
+/// A notice on the board, and who it is meant for.
 class Notice {
   Notice({
     required this.id,
@@ -49,12 +51,13 @@ class Notice {
   final String? section;
   bool pinned;
 
-  /// What to do about it, by the name it has in the search: `Order food`.
-  /// Whoever can do that gets a button.
+  /// Something to do about it, by its name in the search: `Order food`. Readers
+  /// whose role can do that get a button for it.
   final String? deed;
   final Set<String> readBy;
 }
 
+/// An event with its poster and its tickets.
 class CampusEvent {
   CampusEvent({
     required this.id,
@@ -81,17 +84,17 @@ class CampusEvent {
   final double hours;
   final int seats;
 
-  /// Poster colour index.
+  /// Index of the poster's colour.
   final int tone;
 
-  /// Whoever put the poster up and may take it down.
+  /// Whoever announced the event and may call it off.
   final String? byId;
   final Set<String> going;
 
-  /// Those of them whose ticket was torn at the door.
+  /// Those of [going] who have been let in at the door.
   final Set<String> inside;
 
-  /// People going who are not in the directory.
+  /// How many more are going who are not in the directory.
   final int others;
 
   DateTime get end => start.add(Duration(minutes: (hours * 60).round()));
@@ -99,6 +102,8 @@ class CampusEvent {
   bool get full => count >= seats;
 }
 
+/// Something that was found on the campus and waits for its owner at the gate.
+/// [claimedBy] is whoever asks for it at the moment.
 class FoundItem {
   FoundItem({
     required this.id,
@@ -126,14 +131,16 @@ class FoundItem {
   bool returned;
 }
 
-/// Something somebody misses. They hear it as soon as one is handed in.
+/// Something somebody has lost. They hear about it as soon as a found item
+/// fits the description.
 class LostNote {
   LostNote({required this.what, required this.words, required this.byId, required this.at});
 
   /// `Umbrella`
   final String what;
 
-  /// What a finder may call it, in small letters.
+  /// Words a finder may use for it, in lower case. One of them is enough for a
+  /// match.
   final List<String> words;
   final String byId;
   final DateTime at;
@@ -141,7 +148,13 @@ class LostNote {
   bool fits(FoundItem f) => words.any(f.what.toLowerCase().contains);
 }
 
-/// The notice board, the events wall and the lost-and-found shelf.
+/// The notice board, the events wall and the lost-and-found shelf. All roles
+/// use it.
+///
+/// A notice reaches the roles it is meant for. An event has tickets, which are
+/// checked at the door. A found item is claimed by its owner and handed over by
+/// the guard. Nothing here changes another store, except for the messages that
+/// go to [Campus.inbox].
 class BoardStore extends CampusStore {
   @override
   String get key => 'board';
@@ -155,6 +168,8 @@ class BoardStore extends CampusStore {
   CampusEvent event(String id) => events.firstWhere((e) => e.id == id);
   FoundItem foundItem(String id) => found.firstWhere((f) => f.id == id);
 
+  /// Whether a notice is meant for [who]. Floor and section only matter for
+  /// students and guardians, and a guardian is judged by their child.
   bool reaches(Notice n, Person who) {
     if (n.audience.isNotEmpty && !n.audience.contains(who.role)) return false;
     if (who.role != Role.student && who.role != Role.guardian) return true;
@@ -224,7 +239,7 @@ class BoardStore extends CampusStore {
     commit();
   }
 
-  /// Writes something else on a notice that hangs already.
+  /// Replaces the text of a notice that is up. Nobody gets a new message.
   void rewrite(String id, String body) {
     final n = notices.where((n) => n.id == id).firstOrNull;
     if (n == null) return;
@@ -232,7 +247,8 @@ class BoardStore extends CampusStore {
     commit();
   }
 
-  /// Takes a notice down. Whoever has not read about it yet need not.
+  /// Takes a notice down, and removes the messages about it that nobody has read
+  /// yet.
   void removeNotice(String id) {
     notices.removeWhere((n) => n.id == id);
     campus.inbox.forget(AppLink(LinkKind.notice, id));
@@ -275,7 +291,7 @@ class BoardStore extends CampusStore {
     return e;
   }
 
-  /// The poster comes down, and whoever has a ticket hears why nobody opens.
+  /// Removes an event. Everybody with a ticket hears that it is called off.
   void callOff(String eventId) {
     final e = events.where((e) => e.id == eventId).firstOrNull;
     if (e == null) return;
@@ -295,7 +311,8 @@ class BoardStore extends CampusStore {
     commit();
   }
 
-  /// A ticket that was torn at the door cannot be given back.
+  /// Takes a ticket, or gives it back. Does nothing when the event is full, or
+  /// once the ticket was used at the door.
   void toggleGoing(String eventId, String personId) {
     final e = event(eventId);
     if (e.inside.contains(personId)) return;
@@ -303,8 +320,7 @@ class BoardStore extends CampusStore {
     commit();
   }
 
-  /// Tears a ticket at the door. Only one that was not torn before lets
-  /// somebody in.
+  /// Lets somebody in at the door. A ticket works only once.
   void admit(String eventId, String personId) {
     final e = event(eventId);
     if (!e.going.contains(personId) || !e.inside.add(personId)) return;
@@ -319,6 +335,8 @@ class BoardStore extends CampusStore {
     commit();
   }
 
+  /// Puts something on the shelf. The guard hears about it, and so does everybody
+  /// whose [LostNote] fits.
   FoundItem reportFound({
     required String what,
     required String place,
@@ -360,20 +378,22 @@ class BoardStore extends CampusStore {
     link: AppLink(LinkKind.found, f.id),
   );
 
-  /// Somebody misses something that is not on the shelf.
+  /// Writes down what somebody has lost. They hear about it when something found
+  /// later matches one of the [words].
   void miss(String personId, {required String what, required List<String> words}) {
     if (lost.any((n) => n.byId == personId && n.what == what)) return;
     lost.insert(0, LostNote(what: what, words: words, byId: personId, at: now));
     commit();
   }
 
-  /// It turned up, or they gave up on it.
+  /// Removes the note of [personId] about something lost.
   void stopLooking(String personId, String what) {
     lost.removeWhere((n) => n.byId == personId && n.what == what);
     commit();
   }
 
-  /// Whoever asks first is asked for a proof first.
+  /// [personId] says that a found item is theirs, and the guard is asked to check
+  /// it. While one claim is open, nobody else can make another.
   void claim(String id, String personId) {
     final f = foundItem(id);
     if (f.claimedBy != null || f.returned) return;
@@ -388,7 +408,8 @@ class BoardStore extends CampusStore {
     commit();
   }
 
-  /// Somebody asked for it who is not the owner. It goes back on the shelf.
+  /// Turns a claim down. The item is on the shelf again, and whoever asked for it
+  /// hears about it.
   void reject(String id) {
     final f = foundItem(id);
     final who = f.claimedBy;
@@ -405,8 +426,8 @@ class BoardStore extends CampusStore {
     commit();
   }
 
-  /// It goes home. Its owner stops looking for it, and whoever handed it in
-  /// hears that it was worth the way.
+  /// Hands an item over to whoever claimed it. Their [LostNote] about it goes,
+  /// and the finder hears that it is back with its owner.
   void handBack(String id) {
     final f = foundItem(id), owner = f.claimedBy;
     if (owner == null || f.returned) return;
@@ -490,7 +511,7 @@ class BoardStore extends CampusStore {
           },
         ),
       ]);
-    // Whoever wrote one knows what it says.
+    // The author of a notice counts as somebody who has read it.
     for (final n in notices) {
       n.readBy.add(n.byId);
     }

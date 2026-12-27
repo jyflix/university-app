@@ -21,7 +21,7 @@ class AlertScene extends StatefulWidget {
   final double hour;
   final SkyTone tone;
 
-  /// Where the headline ends.
+  /// Where the headline ends, in pixels from the top.
   final double clear;
 
   @override
@@ -29,14 +29,15 @@ class AlertScene extends StatefulWidget {
 }
 
 class _AlertSceneState extends State<AlertScene> with TickerProviderStateMixin {
-  /// From whoever called (0) over to whoever set out (1).
+  /// Where the picture is: with whoever called (0) or with whoever set out (1).
   late final _pan = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1200),
     value: _coming ? 1 : 0,
   );
 
-  /// The last stretch, at a run, until they stand side by side (1).
+  /// The last stretch, which the helper runs once the call is closed, until the
+  /// two stand side by side (1).
   late final _meet = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2400),
@@ -46,7 +47,8 @@ class _AlertSceneState extends State<AlertScene> with TickerProviderStateMixin {
   bool get _coming => widget.status == AlertStatus.responding;
   bool get _over => widget.status == AlertStatus.resolved;
 
-  /// When they set out and when the last stretch began, in campus seconds.
+  /// When the helper set out and when the last stretch began, in seconds of
+  /// [Ambient].
   double? _since, _until;
 
   double get _time => Ambient.of(context).value;
@@ -57,7 +59,8 @@ class _AlertSceneState extends State<AlertScene> with TickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Whoever looks later finds them well on their way.
+    // When the page opens while the helper is already walking, they are shown
+    // some way along.
     if (_coming) {
       _since ??=
           _time -
@@ -159,7 +162,8 @@ class _Plan {
   /// Height of a person. Everything else is measured in people.
   double get tall => math.min(118, (ground - clear) * .52);
 
-  /// Where whoever called stands, and where whoever comes walks and stops.
+  /// From the left: where whoever called stands, where the helper walks, and
+  /// where the helper stops beside them.
   double get caller => size.width * .65;
   double get walker => size.width * .34;
   double get beside => caller - tall * .6;
@@ -168,7 +172,7 @@ class _Plan {
   /// the screen, so that nothing of it can be seen.
   double get far => size.width + tall * 1.9;
 
-  /// Between two trees on the way.
+  /// The distance between two trees or lamps on the way.
   double get apart => tall * 1.5;
 
   @override
@@ -219,8 +223,8 @@ class _ShotPainter extends CustomPainter {
     final p = Curves.easeInOutCubic.transform(pan.value),
         m = Curves.easeInOutSine.transform(meet.value);
 
-    // They walk until the call is closed. The rest they run, and stop on both
-    // feet.
+    // The helper walks until the call is closed and runs the rest. The steps
+    // come out whole, so that they stop on both feet.
     final stride = tall * .3;
     final began = walked() * tall / stride + 1;
     final steps = began + ((began + 8).ceilToDouble() - began) * m;
@@ -289,7 +293,8 @@ class _ShotPainter extends CustomPainter {
     if (over && m > .6) _petals(canvas, w, t, (m - .6) / .4);
   }
 
-  /// A second row of buildings, slower than the trees in front of it.
+  /// A row of buildings in the distance, which passes more slowly than the trees
+  /// in front of it.
   void _skyline(Canvas canvas, double w, double scroll) {
     const apart = 214.0;
     for (var i = (scroll / apart).floor() - 1; i * apart - scroll < w; i++) {
@@ -316,8 +321,10 @@ class _ShotPainter extends CustomPainter {
     }
   }
 
-  /// Out through the gate, and then lamps and trees for as long as it takes.
-  /// The last one stands before [end], or where the place began when they left.
+  /// The way to the place: the gate at [gate], then lamps and trees for as long
+  /// as the walk takes. None stands beyond [end], where the place begins. While
+  /// the picture still moves over to the helper [end] is null, and the row stops
+  /// where the place was when they set out.
   void _way(Canvas canvas, double w, double gate, double? end, double t) {
     final ground = plan.ground, tall = plan.tall, apart = plan.apart;
     final last = ((plan.far - plan.walker - tall * .3) / apart).floor();
@@ -358,7 +365,7 @@ class _ShotPainter extends CustomPainter {
     );
   }
 
-  /// Where they called from.
+  /// The place the call came from.
   void _place(Canvas canvas, double t) {
     final w = plan.size.width, ground = plan.ground, tall = plan.tall;
     paintGulmohar(canvas, Offset(w * .15, ground - 5), tall * 1.25, tone, time: t, seed: 7);

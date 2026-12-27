@@ -144,7 +144,8 @@ class Hues extends ThemeExtension<Hues> {
     Color(0xFFE25C56),
   ];
 
-  /// A category colour. Stable for the same [index].
+  /// The colour of category [index], always the same one. After the eighth they
+  /// begin again.
   Color tone(int index) => (dark ? _nightTones : _tones)[index % _tones.length];
 
   /// The same category colour in its strong daytime form, for painted objects.

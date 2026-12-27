@@ -22,7 +22,8 @@ const _white = ChalkColor.white,
 
 typedef _At = (num, num);
 
-/// A hand that draws, and is not quite steady.
+/// Collects the marks of a drawing. Its lines are a little shaky, as if drawn
+/// by hand, but the same for the same seed.
 class _Hand {
   _Hand(int seed) : _dice = Dice(seed);
   final Dice _dice;
@@ -45,7 +46,7 @@ class _Hand {
     marks.add(BoardLine(c, p));
   }
 
-  /// A smooth line, bent by [by] away from the straight one.
+  /// A curve from [a] to [b] that is [by] away from the straight line at most.
   void bow(ChalkColor c, _At a, _At b, num by, {bool arrow = false}) {
     final (ax, ay) = a;
     final (bx, by2) = b;
@@ -78,7 +79,7 @@ class _Hand {
   void box(ChalkColor c, num x, num y, num w, num h) =>
       line(c, [(x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y - 4)]);
 
-  /// Goes round a little farther than once.
+  /// A circle whose end runs a little past its beginning, as in handwriting.
   void ring(ChalkColor c, num x, num y, num r) {
     final p = <int>[];
     for (var k = 0; k <= 17; k++) {

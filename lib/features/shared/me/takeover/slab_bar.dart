@@ -4,16 +4,16 @@ import '../../../../core/core.dart';
 import 'bell.dart';
 import 'slab.dart' show slabDeep;
 
-/// What stays at the top of every screen while the emergency goes on. A long
-/// message comes round in pieces of two lines. With motion turned down nothing
-/// comes round, and the bar is as tall as the message instead.
+/// The bar that stays at the top of every screen while the emergency goes on. A
+/// long message is shown in turns, two lines at a time. With motion turned down
+/// the bar is as tall as the whole message instead.
 class SlabBar extends StatefulWidget {
   const SlabBar({super.key, required this.emergency, required this.count, required this.onOpen});
   final Emergency emergency;
   final int count;
   final VoidCallback onOpen;
 
-  /// Room at both ends, on the screen.
+  /// The space left free at both ends of the bar.
   static const side = 16.0;
 
   static final _words = T.label.size(15).tint(Colors.white),
@@ -50,8 +50,8 @@ class SlabBar extends StatefulWidget {
   /// How tall the bar is on this screen, without the status bar.
   static double heightOf(BuildContext context, String message) => _cut(context, message).height;
 
-  /// Puts whole sentences together as long as they fit, and only breaks one
-  /// that is too long by itself.
+  /// Cuts [message] into parts that fit. Whole sentences stay together as long as
+  /// there is room, and only one that is too long by itself is broken.
   static List<String> split(String message, bool Function(String) fits) {
     final parts = <String>[];
     var now = '';
@@ -116,7 +116,7 @@ class _SlabBarState extends State<SlabBar> {
     _wait();
   }
 
-  /// Long enough to read it out loud.
+  /// Moves on to the next part after the time it takes to read this one out loud.
   void _wait() {
     _next?.cancel();
     if (_parts.length < 2) return;

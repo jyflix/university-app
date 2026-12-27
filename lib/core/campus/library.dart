@@ -5,6 +5,7 @@ import 'people.dart';
 import 'store.dart';
 import 'university.dart';
 
+/// A title of the library, with the number of copies it owns.
 class Book {
   Book(
     this.id,
@@ -31,11 +32,13 @@ class Book {
   final double height;
   final double thick;
 
-  /// The letters of the shelf it stands on: `CS`.
+  /// The letters of its shelf mark: `CS`. [LibraryStore.sectionName] has the
+  /// words for them.
   String get section => shelf.split(' ').first.toUpperCase();
 }
 
-/// The mint due slip.
+/// A book that somebody has borrowed, or had borrowed. On the screen it is a
+/// mint green slip with the date it is due.
 class Loan {
   Loan({
     required this.id,
@@ -57,7 +60,7 @@ class Loan {
   int renewals;
   bool finePaid;
 
-  /// When the reader was last told that it is late.
+  /// When the reader was last reminded of it.
   DateTime? remindedAt;
 
   bool get out => returnedAt == null;
@@ -68,22 +71,25 @@ class Loan {
     return late > 0 ? late : 0;
   }
 
+  /// The fine in rupees, up to the return or up to [now].
   int fine(DateTime now) => daysLate(now) * LibraryStore.finePerDay;
 }
 
+/// A reservation: somebody waits for a book.
 class Hold {
   Hold(this.bookId, this.personId, this.at);
   final String bookId;
   final String personId;
   final DateTime at;
 
-  /// For links. Loans and reservations share one kind.
+  /// The id for links. Loans, reservations and wishes share [LinkKind.loan], and
+  /// [mark] at the beginning tells them apart.
   String get id => '$mark$bookId-$personId';
   static const mark = 'hold-';
   AppLink get link => AppLink(LinkKind.loan, id);
 }
 
-/// A book somebody misses on the shelves.
+/// A reader's request that the library should get a book.
 class BookWish {
   BookWish({
     required this.id,
@@ -103,14 +109,22 @@ class BookWish {
   /// What they want it for.
   final String why;
 
-  /// Why the library does not get it.
+  /// Why the library does not get it. Null while the request is open.
   String? refused;
 
-  /// For links, which it shares with loans and reservations.
+  /// The beginning of its id. Links use it to tell wishes from loans and
+  /// reservations.
   static const mark = 'wish-';
   AppLink get link => AppLink(LinkKind.loan, id);
 }
 
+/// The library: books, loans, reservations, requests for new books, and the
+/// seats of the reading room.
+///
+/// The librarian lends books, takes them back and adds new ones. Readers search,
+/// reserve, renew, ask for books and take a seat. A fine can be paid from the
+/// wallet ([Campus.wallet]). When a copy is free, the next one in the queue of
+/// that book hears about it.
 class LibraryStore extends CampusStore {
   @override
   String get key => 'library';
@@ -130,7 +144,7 @@ class LibraryStore extends CampusStore {
     _ => code,
   };
 
-  /// The reading room has six rows of eight seats.
+  /// The size of the reading room.
   static const seatRows = 6;
   static const seatsPerRow = 8;
 
@@ -138,7 +152,8 @@ class LibraryStore extends CampusStore {
   final List<Loan> loans = [];
   final List<Hold> holds = [];
 
-  /// Newest first. One that came true is a book and a reservation.
+  /// Requests for new books, newest first. A fulfilled one is removed: it has
+  /// become a book and a reservation.
   final List<BookWish> wishes = [];
 
   /// Seat number to person id. An empty string is a guest.
@@ -177,8 +192,8 @@ class LibraryStore extends CampusStore {
       if (h.bookId == bookId) h,
   ];
 
-  /// Whether a copy lies at the desk for this reservation, counting the people
-  /// before it.
+  /// Whether a copy is kept at the desk for this reservation. Those who reserved
+  /// earlier come first.
   bool kept(Hold h) => queueFor(h.bookId).indexOf(h) < available(h.bookId);
   int get seatsTaken => seats.length;
   int get seatsTotal => seatRows * seatsPerRow;
@@ -201,7 +216,9 @@ class LibraryStore extends CampusStore {
     ];
   }
 
-  /// Nobody takes a second copy of the same book home.
+  /// Lends a book, and ends the reader's reservation for it. Returns null when no
+  /// copy is free or the reader has one already. It does not check whether the
+  /// free copy is kept for somebody else.
   Loan? issue(String bookId, String personId) {
     if (available(bookId) <= 0 || has(bookId, personId)) return null;
     final l = Loan(
@@ -232,7 +249,8 @@ class LibraryStore extends CampusStore {
     link: AppLink(LinkKind.loan, l.id),
   );
 
-  /// Makes a [change] and tells whoever has a copy kept for them because of it.
+  /// Makes a [change] that may free a copy, and tells everybody for whom a copy is
+  /// kept only since then.
   void _serve(String bookId, void Function() change) {
     final before = {
       for (final h in queueFor(bookId))
@@ -272,7 +290,7 @@ class LibraryStore extends CampusStore {
   /// Whether a book came back late and nobody has paid for it.
   bool owes(Loan l) => !l.out && !l.finePaid && l.fine(now) > 0;
 
-  /// A fine that was left open when the book came back, paid at the desk.
+  /// Notes that a fine for a book that is back was paid at the desk.
   void settleFine(String loanId) {
     final l = loan(loanId);
     if (!owes(l)) return;
@@ -281,8 +299,8 @@ class LibraryStore extends CampusStore {
     commit();
   }
 
-  /// The same, paid by the reader out of their wallet. False when the wallet
-  /// does not have it.
+  /// The reader pays such a fine from their wallet. Returns false when the wallet
+  /// refuses.
   bool payFine(String loanId) {
     final l = loan(loanId), fine = l.fine(now);
     if (!owes(l) || !campus.wallet.pay(l.personId, fine, 'Late book, ${University.library}')) {
@@ -300,15 +318,16 @@ class LibraryStore extends CampusStore {
     return true;
   }
 
-  /// Nobody else waits for the book, it is not late, and it has not been done
-  /// too often.
+  /// Whether a loan can be renewed: nobody else waits for the book, it is not
+  /// late, and it was renewed fewer than [maxRenewals] times.
   bool canRenew(Loan l) =>
       l.out &&
       l.renewals < maxRenewals &&
       l.daysLate(now) == 0 &&
       !holds.any((h) => h.bookId == l.bookId);
 
-  /// Two more weeks. The reader hears about it when it was done [atDesk].
+  /// Lends a book for two more weeks, if [canRenew] allows it. The reader hears
+  /// about it when the librarian did it [atDesk].
   bool renew(String loanId, {bool atDesk = false}) {
     final l = loan(loanId);
     if (!canRenew(l)) return false;
@@ -322,8 +341,8 @@ class LibraryStore extends CampusStore {
     return true;
   }
 
-  /// Puts [personId] on the list for a book. The librarian hears about it,
-  /// unless they wrote it down themselves at the desk.
+  /// Puts [personId] into the queue for a book. The librarian hears about it,
+  /// unless they did it themselves [atDesk].
   void reserve(String bookId, String personId, {bool atDesk = false}) {
     if (held(bookId, personId) || has(bookId, personId)) return;
     final hold = Hold(bookId, personId, now);
@@ -340,7 +359,7 @@ class LibraryStore extends CampusStore {
     commit();
   }
 
-  /// A reservation is over. Whoever has not read about it need not any more.
+  /// Removes a reservation, and the messages about it that nobody has read yet.
   void _drop(String bookId, String personId) {
     for (final h in queueFor(bookId).where((h) => h.personId == personId)) {
       holds.remove(h);
@@ -348,14 +367,16 @@ class LibraryStore extends CampusStore {
     }
   }
 
-  /// Leaves the queue. A copy that was kept goes to the next one in it.
+  /// Cancels a reservation. A copy that was kept for it is now kept for the next
+  /// one in the queue.
   void unreserve(String bookId, String personId) {
     if (!held(bookId, personId)) return;
     _serve(bookId, () => _drop(bookId, personId));
     commit();
   }
 
-  /// One reminder a day is enough, and none after the book came back.
+  /// Reminds a reader to bring a book back. Does nothing when a reminder went out
+  /// today already, or when the book is back.
   void remind(String loanId) {
     final l = loan(loanId);
     if (!l.out || l.remindedToday(now)) return;
@@ -370,7 +391,7 @@ class LibraryStore extends CampusStore {
     commit();
   }
 
-  /// Puts a new book on the shelf, bound as it is asked for.
+  /// Adds a new book to the library.
   Book addBook({
     required String title,
     required String author,
@@ -424,7 +445,8 @@ class LibraryStore extends CampusStore {
     return w;
   }
 
-  /// The book is here. The first copy is kept for whoever missed it.
+  /// Ends a request because the library now has the [book]. It is reserved for
+  /// whoever asked for it, and they hear about it.
   void fulfil(String wishId, Book book) {
     final w = wish(wishId);
     if (w == null || w.refused != null) return;
@@ -442,6 +464,7 @@ class LibraryStore extends CampusStore {
     commit();
   }
 
+  /// Declines a request for a book. The reader hears [why].
   void turnDown(String wishId, String why) {
     final w = wish(wishId);
     if (w == null || w.refused != null) return;
@@ -457,6 +480,7 @@ class LibraryStore extends CampusStore {
     commit();
   }
 
+  /// Takes a free seat in the reading room, and gives up the one they had.
   void sit(int seat, String personId) {
     if (seats.containsKey(seat)) return;
     seats
@@ -470,7 +494,8 @@ class LibraryStore extends CampusStore {
     commit();
   }
 
-  /// Frees a seat whose reader has gone without a word.
+  /// Frees a seat whose reader has left without giving it up. The librarian does
+  /// this.
   void freeSeat(int seat) {
     seats.remove(seat);
     commit();

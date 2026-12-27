@@ -25,8 +25,8 @@ class SlipLine extends StatelessWidget {
     final style = (strong ? T.lead.weight(740) : T.body).tint(Hues.slipInk);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
-      // A table, because it lets a long name wrap and still gives the dots what
-      // is left over.
+      // A table, because it lets a long name wrap and still gives the dots
+      // whatever width is left over.
       child: Table(
         columnWidths: const {
           0: IntrinsicColumnWidth(),
@@ -177,7 +177,7 @@ class InvoiceSlip extends StatelessWidget {
         ),
       ),
     );
-    // Whoever takes something off a bill signs for it, on the bill.
+    // When something is taken off a bill, the accounts office signs for it.
     return Stack(
       children: [
         slip,
@@ -201,7 +201,7 @@ class InvoiceSlip extends StatelessWidget {
   }
 }
 
-/// The receipt for a paid bill, the same one for whoever looks at it.
+/// The receipt for a paid [bill]. It looks the same in every role.
 class ReceiptSlip extends StatelessWidget {
   const ReceiptSlip(this.bill, {super.key});
   final Invoice bill;

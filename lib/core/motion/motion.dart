@@ -30,7 +30,7 @@ abstract final class Moves {
   static const bouncy = SpringCurve(bounce: .42);
 }
 
-/// A real spring, usable anywhere a [Curve] is.
+/// The movement of a real spring as a [Curve]. It may pass 1 before it settles.
 class SpringCurve extends Curve {
   const SpringCurve({required this.bounce});
 
@@ -59,6 +59,7 @@ class SpringCurve extends Curve {
   }
 }
 
+/// How much motion this person and this device want.
 extension MotionContext on BuildContext {
   /// True when animations should be still: the system asks for it, or the
   /// person turned motion down in settings.
@@ -67,14 +68,14 @@ extension MotionContext on BuildContext {
   /// [d], or nothing when motion is turned down.
   Duration motion(Duration d) => calm ? Duration.zero : d;
 
-  /// Whether a [Hero] may follow a finger that pulls its page back. Android
-  /// begins the change from the start when the finger lets go, and what followed
-  /// it would fly twice.
+  /// Whether a [Hero] may follow a finger that pulls its page back. On Android the
+  /// page change starts again from the beginning when the finger lets go, so the
+  /// hero would fly twice.
   bool get heroesFollow => defaultTargetPlatform == TargetPlatform.iOS;
 }
 
-/// Runs [then] after this frame, if [state] is still on screen. For telling
-/// someone that an animation is over when there was none.
+/// Runs [then] after this frame, if [state] is still mounted. For callbacks that
+/// report the end of an animation when motion is turned down and there was none.
 void afterFrame(State state, VoidCallback? then) {
   if (then == null) return;
   WidgetsBinding.instance.addPostFrameCallback((_) {

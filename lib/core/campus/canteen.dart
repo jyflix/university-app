@@ -6,8 +6,10 @@ import 'link.dart';
 import 'people.dart';
 import 'store.dart';
 
+/// What a dish contains, for people who do not eat everything.
 enum Diet { veg, egg, meat }
 
+/// A part of the canteen's menu.
 enum MenuSection {
   breakfast('Breakfast'),
   meals('Meals'),
@@ -18,6 +20,8 @@ enum MenuSection {
   final String label;
 }
 
+/// A dish of the canteen, with its price in rupees and the [minutes] it takes
+/// to make.
 class Dish {
   Dish(
     this.id,
@@ -45,9 +49,12 @@ class Dish {
   bool get soldOut => stock <= 0;
 }
 
+/// How far an order is. It takes the first four steps in this order, and can be
+/// cancelled only while it is [placed].
 enum OrderStatus { placed, cooking, ready, collected, cancelled }
 
-/// The pink token.
+/// An order in the canteen. On the screen it is a pink slip with its [token],
+/// the number that is called out.
 class Order {
   Order({
     required this.id,
@@ -75,7 +82,7 @@ class Order {
   DateTime placedAt;
   final String note;
 
-  /// Paid at the counter, not from a wallet.
+  /// Whether it was paid at the counter and not from a wallet.
   final bool cash;
   OrderStatus status;
   DateTime? startedAt;
@@ -91,6 +98,8 @@ class Order {
       status == OrderStatus.placed || status == OrderStatus.cooking || status == OrderStatus.ready;
 }
 
+/// A meal in the hostel mess. It is served between [from] and [to], in hours
+/// after midnight.
 enum Meal {
   breakfast('Breakfast', 7.5, 9.5),
   lunch('Lunch', 12.5, 14.5),
@@ -111,6 +120,14 @@ enum Meal {
   }
 }
 
+/// The kitchen: the canteen, where dishes are ordered and paid one by one, and
+/// the hostel mess, which cooks the same for everybody.
+///
+/// Everybody can order. The cook moves the orders along the rail, looks after
+/// stock and prices, and may stop new orders for a while. Orders are paid from
+/// the wallet ([Campus.wallet]), and a cancelled one is paid back there. For the
+/// mess, residents say whether they come, and the cook sees how many to cook
+/// for.
 class CanteenStore extends CampusStore {
   @override
   String get key => 'canteen';
@@ -119,11 +136,12 @@ class CanteenStore extends CampusStore {
   final List<Order> orders = [];
   int _token = 0;
 
-  /// What somebody has put on a tray and not ordered yet. It waits there while
-  /// they look at something else.
+  /// What people have put on their tray and not ordered yet: person id to dish id
+  /// to quantity. It is kept while they look at other pages.
   final Map<String, Map<String, int>> trays = {};
 
-  /// Who said whether they eat in the hostel mess, per meal.
+  /// Who has said whether they eat in the hostel mess: meal to person id to
+  /// answer.
   final Map<Meal, Map<String, bool>> _coming = {for (final m in Meal.values) m: {}};
   final Map<Meal, int> _baseCount = {};
 
@@ -145,6 +163,8 @@ class CanteenStore extends CampusStore {
     for (final o in orders)
       if (o.status == s) o,
   ]..sort((a, b) => a.placedAt.compareTo(b.placedAt));
+  /// The orders that are not collected or cancelled, oldest first. In the kitchen
+  /// they hang on a rail.
   List<Order> get rail => [
     for (final o in orders)
       if (o.live) o,
@@ -173,17 +193,19 @@ class CanteenStore extends CampusStore {
       ..sort((a, b) => b.$2.compareTo(a.$2));
   }
 
-  /// Until then nobody orders from a phone, so that the kitchen can catch up.
+  /// Until when nobody can order from a phone, so that the kitchen can catch up.
+  /// Null when it was not paused.
   DateTime? pausedUntil;
   bool get paused => pausedUntil?.isAfter(now) ?? false;
 
-  /// Turns the sign for [minutes], or for as many more.
+  /// Stops orders from phones for [minutes]. If they are paused already, it lasts
+  /// that much longer.
   void pause(int minutes) {
     pausedUntil = (paused ? pausedUntil! : now).add(Duration(minutes: minutes));
     commit();
   }
 
-  /// Turns it back. Whoever still has something on their tray hears it.
+  /// Ends the pause. Everybody with something on their tray hears about it.
   void reopen() {
     if (pausedUntil == null) return;
     pausedUntil = null;
@@ -252,7 +274,8 @@ class CanteenStore extends CampusStore {
     notifyListeners();
   }
 
-  /// Moves an order one step along the rail.
+  /// Moves an order on by one step: placed, cooking, ready, collected. Whoever
+  /// ordered hears when it is ready.
   void advance(String id) {
     final o = order(id);
     switch (o.status) {
@@ -281,8 +304,9 @@ class CanteenStore extends CampusStore {
     commit();
   }
 
-  /// Cancels an order that is not cooking yet and returns the money. Whoever
-  /// ordered hears [why] when the kitchen does it.
+  /// Cancels an order that is not cooking yet. The portions are for sale again,
+  /// and what was paid from a wallet goes back there. The kitchen gives a reason
+  /// [why], and whoever ordered hears it.
   void cancel(String id, {String? why}) {
     final o = order(id);
     if (o.status != OrderStatus.placed) return;
@@ -324,6 +348,7 @@ class CanteenStore extends CampusStore {
 
   /// How many the mess cooks for. Everybody is expected until they skip it.
   int headcount(Meal m) => (_baseCount[m] ?? 0) - _coming[m]!.values.where((eats) => !eats).length;
+  /// Somebody says whether they eat in the mess.
   void rsvp(Meal m, String personId, {required bool yes}) {
     _coming[m]![personId] = yes;
     commit();
@@ -571,7 +596,8 @@ class CanteenStore extends CampusStore {
     _token = 0;
     final people = campus.people.students.where((p) => p.id != Cast.student).toList();
     final d = Dice(29);
-    // Everything collected since the doors opened, then a rail with work on it.
+    // First the orders collected since the canteen opened, then some that are
+    // still being worked on.
     final open = now.difference(dayPlus(now, 0, 7 * 60 + 30)).inMinutes;
     final since = open < 90 ? 300.0 : math.min(300.0, open.toDouble());
     for (var i = 0; i < 41; i++) {
@@ -716,8 +742,8 @@ class CanteenStore extends CampusStore {
   }
 }
 
-/// `Idli, sambar and coconut chutney`. The first one starts small as well when
-/// the list stands [inside] a sentence.
+/// Dishes as a list in words: `Idli, sambar and coconut chutney`. With [inside]
+/// the first one is in lower case too, for use within a sentence.
 String listFood(List<String> items, {bool inside = false}) => Fmt.list([
   for (final (i, dish) in items.indexed)
     (i == 0 && !inside) || _names.hasMatch(dish) ? dish : dish.toLowerCase(),

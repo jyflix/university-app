@@ -12,18 +12,19 @@ import '../motion/press.dart';
 import 'even_text.dart';
 import 'links.dart';
 
-/// Says whose turn it is, and lets you go and be them. This is how one person
-/// can walk a slip across the whole campus on a single phone.
+/// Says who has to act next, and switches to that role on a tap. This is how one
+/// person can take a slip across the whole campus on a single phone.
 class Handoff extends StatelessWidget {
   const Handoff({super.key, required this.to, required this.doing, required this.link});
 
   /// Role that has to act next.
   final Role to;
 
+  /// What they have to do, as the end of the sentence `Waiting for ...`:
   /// `to sign`, `to stamp it`, `to cook it`.
   final String doing;
 
-  /// What to open there.
+  /// What to open after the switch.
   final AppLink link;
 
   @override
@@ -35,13 +36,14 @@ class Handoff extends StatelessWidget {
   );
 }
 
-/// Leads to the same thing as somebody else sees it. Their face goes to the
-/// middle of the screen, and their flower fills it.
+/// Switches to [role] on a tap and opens [link] there, to show how that person
+/// sees it. On the way their face goes to the middle of the screen, and their
+/// flower grows until it fills it.
 class OpenAs extends StatefulWidget {
   const OpenAs(this.role, {super.key, required this.line, required this.link});
   final Role role;
 
-  /// Why anybody would want to.
+  /// The reason to switch, in one sentence.
   final String line;
   final AppLink link;
 
@@ -52,7 +54,7 @@ class OpenAs extends StatefulWidget {
 class _OpenAsState extends State<OpenAs> {
   final _flower = GlobalKey(), _face = GlobalKey();
 
-  /// The face is on its way.
+  /// Whether the face has left the row for the middle of the screen.
   bool _gone = false;
 
   void _go() {

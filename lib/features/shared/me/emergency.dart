@@ -19,22 +19,24 @@ class EmergencyHost extends StatefulWidget {
   State<EmergencyHost> createState() => EmergencyHostState();
 }
 
+/// Public, so that the app can offer a press of the back button to [back].
 class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMixin {
-  /// 0 above the screen, 1 down.
+  /// The message coming down: 0 above the screen, 1 all the way down.
   late final _fall = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 340),
     reverseDuration: const Duration(milliseconds: 760),
   );
 
-  /// What is left of the bang after it lands.
+  /// The shaking after the message has landed, from 0 to 1 when it is still.
   late final _shake = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 620),
     value: 1,
   );
 
-  /// 0 the whole screen, 1 only the bar.
+  /// How far the message is put aside: 0 covers the whole screen, 1 leaves only
+  /// the bar.
   late final _aside = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
 
   Emergency? _shown;
@@ -54,16 +56,17 @@ class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMi
 
   bool get _covers => _shown != null && !_small && !_over;
 
-  /// Takes a press of the back button while the message covers the screen. It
-  /// steps aside for those who answered it and stays for the others.
+  /// Takes a press of the back button while the message covers the screen, and
+  /// returns whether it did. The message shrinks to the bar for whoever sent it
+  /// or has answered it, and stays for everybody else.
   bool back() {
     if (!_covers) return false;
     if (_shown!.safe.contains(_who) || _shown!.byId == _who) _putAside(true);
     return true;
   }
 
-  /// Whether there is a way back on the pages below, and whether they are
-  /// covered.
+  /// Whether the pages below have a page to go back to, and whether Android was
+  /// last told that the message covers them.
   bool _wayBack = false, _covered = false;
 
   /// Android wants to know ahead of time who takes the next press of the back
@@ -87,7 +90,7 @@ class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMi
       _leave?.cancel();
       _arrive();
     } else if (live != null && who != null && who != _who) {
-      // Somebody else is holding the phone now.
+      // Somebody else has signed in, and has to see the whole message first.
       _who = who;
       _small = false;
       _aside.value = 0;
@@ -237,7 +240,8 @@ class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMi
                     child: face,
                   ),
                 )
-              // Laid out for the whole screen, whatever height the slab has now.
+              // Laid out for the whole screen, however tall the slab is at the
+              // moment.
               : OverflowBox(
                   key: face.key,
                   alignment: Alignment.topCenter,

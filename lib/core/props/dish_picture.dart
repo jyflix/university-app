@@ -6,7 +6,7 @@ class DishPicture extends StatelessWidget {
   final String id;
   final double size;
 
-  /// Sold out.
+  /// Draws the dish pale, because it is sold out.
   final bool faint;
 
   @override

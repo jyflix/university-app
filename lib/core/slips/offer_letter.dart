@@ -17,10 +17,12 @@ class OfferLetter extends StatelessWidget {
   final bool sealed;
   final VoidCallback? onSigned;
 
-  /// Finds the spot of the seal, for whoever presses it.
+  /// The key of the place for the seal, so that a page where the seal is pressed
+  /// can find it.
   final Key? seal;
 
-  /// The seal comes down on the paper by itself. Under a press it is just there.
+  /// Whether the seal comes down on the paper by itself. False where a press
+  /// does that: then the seal is simply there.
   final bool falls;
 
   @override

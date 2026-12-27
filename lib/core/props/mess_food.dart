@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import '../core.dart';
 
 /// Draws one thing the hostel mess serves, by its name. [r] is half its width.
-/// Names it has never heard of become a bowl of something warm.
+/// A name that is not in the list becomes a bowl of curry.
 void paintMessFood(Canvas canvas, String name, Offset at, double r) {
   final words = name.toLowerCase();
   final (_, draw) = _foods.firstWhere(
@@ -18,7 +18,7 @@ void paintMessFood(Canvas canvas, String name, Offset at, double r) {
   canvas.restore();
 }
 
-/// True for rice and bread, which get the large wells of the tray.
+/// Whether a food is rice, bread or noodles. These come first on the tray.
 bool isStaple(String name) => const [
   'rice',
   'phulka',
@@ -34,7 +34,8 @@ bool isStaple(String name) => const [
 
 typedef _Draw = void Function(FoodBrush b);
 
-/// The first line with a word that fits wins, so the special ones come first.
+/// Words to look for in the name, and how to draw that food. The first line with
+/// a word that fits wins, so the special ones come first.
 final _foods = <(List<String>, _Draw)>[
   (const ['masala dosa'], _dish('dosa')),
   (const ['aloo paratha'], _dish('paratha')),

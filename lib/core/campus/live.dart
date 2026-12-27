@@ -16,12 +16,14 @@ import 'store.dart';
 import 'transit.dart';
 import 'university.dart';
 
-/// Plays everyone who is not holding the phone.
+/// Plays everybody on campus except the person who is signed in. This is the
+/// part that a real server with real people would replace.
 ///
 /// Whoever you are signed in as, the rest of the campus keeps working: the
 /// kitchen cooks your order, buses roll, classmates vote, colleagues write
-/// back. It never touches decisions that belong to one of the thirteen roles
-/// you can switch to, so there is always something left for you to do there.
+/// back. Most decisions of the thirteen roles you can switch to are left alone,
+/// such as signing an outpass or granting leave, so there is always something
+/// to do there.
 class LiveCampus {
   LiveCampus(this.campus, this.session, {int? seed}) : _dice = math.Random(seed);
 
@@ -43,18 +45,20 @@ class LiveCampus {
     _timer = null;
   }
 
-  /// At night all of it happens a third as often.
+  /// Whether something that happens every so many [beats] is due. At night it
+  /// happens a third as often. [offset] keeps things from falling together.
   bool _every(int beats, [int offset = 0]) => _beat % (_night ? beats * 3 : beats) == offset;
   bool get _night => campus.clock.night;
   T _pick<T>(List<T> from) => from[_dice.nextInt(from.length)];
 
-  /// The students nobody can be.
+  /// All students except the one you can sign in as.
   List<Person> get _others => [
     for (final p in campus.people.students)
       if (p.id != Cast.student) p,
   ];
 
-  /// One step of campus life. Public so tests can drive it by hand.
+  /// One step of campus life. Does nothing while nobody is signed in or the
+  /// campus is set to stand still. Public so that tests can call it.
   void beat() {
     if (!session.live || !session.signedIn) return;
     _beat++;
@@ -73,8 +77,8 @@ class LiveCampus {
     final canteen = campus.canteen, now = campus.clock.now;
     final cooking = session.role == Role.cafeteria;
     if (!cooking) {
-      // One order moves per beat, oldest first. Yours goes to the front, and
-      // nobody lets you wait.
+      // One order moves on per beat, the oldest first. Your own goes to the
+      // front and is ready sooner.
       bool mine(Order o) => o.personId == session.me.id;
       for (final o in [...canteen.rail.where(mine), ...canteen.rail]) {
         final since = now.difference(o.readyAt ?? o.startedAt ?? o.placedAt).inSeconds;
@@ -90,13 +94,13 @@ class LiveCampus {
       }
     }
     if (canteen.paused) return;
-    // The ten minutes are over.
+    // Opens the counter again when a pause has run out.
     canteen.reopen();
     if (!_every(cooking ? 7 : 15, 2) ||
         canteen.withStatus(OrderStatus.placed).length >= (cooking ? 5 : 3)) {
       return;
     }
-    // Nobody else takes the last portions.
+    // The last eight portions of a dish are left for you.
     final dishes = [
       for (final d in canteen.menu)
         if (d.stock > 8) d,
@@ -143,10 +147,10 @@ class LiveCampus {
     }
   }
 
-  /// People walk through the gate until ten. Whoever left comes back in, though
-  /// nobody turns round at the bar.
+  /// People walk in and out through the gate until ten in the evening. Whoever
+  /// left comes back in, but not within twenty minutes.
   void _gate() {
-    // A host nobody can be answers for themselves.
+    // A host you cannot sign in as answers the gate after a few seconds.
     for (final v in campus.gate.visitorsWith(VisitorStatus.expected)) {
       if (!v.asked || v.welcome != null || Cast.byRole.containsValue(v.hostId)) continue;
       if (campus.clock.now.difference(v.expectedAt).inSeconds > 8) {
@@ -172,8 +176,8 @@ class LiveCampus {
     );
   }
 
-  /// Classmates answer. Teachers nobody can be close their registers a few
-  /// minutes after class, and look again at a mark when somebody asks.
+  /// Classmates vote in polls. The teachers you cannot sign in as close their
+  /// registers a few minutes after class, and answer students who question a mark.
   void _classroom() {
     final table = campus.timetable, marks = campus.attendance, now = campus.clock.now;
     if (_every(4, 1)) {
@@ -209,8 +213,8 @@ class LiveCampus {
     }
   }
 
-  /// Whoever nobody can be mends what they were given, and tries what was
-  /// mended for them.
+  /// Technicians you cannot sign in as do the repairs they were given. Others
+  /// you cannot sign in as confirm the repairs they asked for.
   void _crew() {
     campus.outages.runOut();
     final jobs = campus.jobs, now = campus.clock.now;
@@ -229,7 +233,7 @@ class LiveCampus {
     }
   }
 
-  /// People come to the desk of whoever holds the phone.
+  /// Brings new work to the desk of whoever is signed in.
   void _work() {
     final role = session.role!;
     if (_every(role == Role.health ? 30 : 45, 10)) _errands.bring(role);
@@ -244,7 +248,7 @@ class LiveCampus {
     if (role == Role.accounts) _families();
   }
 
-  /// Families pay now and then, and soon when they have just been reminded.
+  /// Families pay a bill now and then, and soon after they were reminded.
   void _families() {
     if (!_every(30, 14)) return;
     final finance = campus.finance, now = campus.clock.now;
@@ -257,7 +261,8 @@ class LiveCampus {
         if (i.remindedAt case final at? when now.difference(at).inSeconds > 20) i,
     ];
     final paid = finance.paid.where((i) => sameDay(i.paidAt!, now)).length;
-    // Some never pay by themselves. There is work left for the officer.
+    // No more than a few pay in a day, so there is work left for the accounts
+    // officer.
     final next = told.isNotEmpty && paid < 18
         ? told.first
         : (due.isNotEmpty && paid < 10 && _every(60, 14) ? _pick(due) : null);
@@ -292,7 +297,8 @@ class LiveCampus {
     }
   }
 
-  /// They answer after a moment. Whoever has said all there is to say does not.
+  /// People answer your chat messages after a moment, unless they have nothing
+  /// to say to them.
   void _chat() {
     final me = session.me.id, now = campus.clock.now;
     for (final t in campus.chat.of(me)) {

@@ -16,7 +16,8 @@ class _EvenTextState extends State<EvenText> {
   (String, double, TextScaler)? _for;
   double _width = 0;
 
-  /// The narrowest width that needs no more lines than [room] does.
+  /// The narrowest width at which the text takes no more lines than it does in
+  /// the full width, [room].
   double _fit(double room, TextScaler scaler) {
     final now = (widget.text, room, scaler);
     if (_for == now) return _width;

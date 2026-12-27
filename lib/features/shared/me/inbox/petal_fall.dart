@@ -4,7 +4,8 @@ import 'package:flutter/scheduler.dart';
 
 import '../../../../core/core.dart';
 
-/// Size and rest angle of the petal that marks something new.
+/// The length of the petal that marks something new, and its angle at rest in
+/// radians.
 const markSize = 17.0;
 const markTurn = .5;
 
@@ -52,12 +53,13 @@ void _paintPetal(Canvas canvas, BlossomSpec flower, [double alpha = 1]) {
   }
 }
 
-/// Lets petals drop from anywhere on the page below it.
+/// Goes around a page, so that anything on it can let a petal [drop].
 class PetalFall extends StatefulWidget {
   const PetalFall({super.key, required this.child});
   final Widget child;
 
-  /// Drops one petal from the middle of [context]'s widget.
+  /// Drops one petal from the middle of [context]'s widget. Does nothing when
+  /// motion is turned down.
   static void drop(BuildContext context) {
     if (context.calm) return;
     final box = context.findRenderObject() as RenderBox?;
@@ -79,7 +81,7 @@ class _PetalFallState extends State<PetalFall> with SingleTickerProviderStateMix
   });
   final _time = ValueNotifier<double>(0);
 
-  /// Where each one started, and when.
+  /// Where each falling petal started, and when, in seconds of the ticker.
   final _petals = <(Offset, double)>[];
 
   void _add(Offset global) {

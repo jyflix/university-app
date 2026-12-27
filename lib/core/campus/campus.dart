@@ -36,9 +36,13 @@ import 'work.dart';
 
 /// The whole university: one clock, one set of desks, one save file.
 ///
-/// Every desk holds a reference back here, so an action at one of them can
-/// reach the others. When the warden stamps a pass, the student, the guardian
-/// and the gate all hear about it.
+/// A desk is a [CampusStore]. Every desk holds a reference back here, so an
+/// action at one of them can reach the others. When the warden stamps a pass,
+/// the student and the guardian find a message in their inbox, and the gate
+/// lets the student out.
+///
+/// Everything lives in memory and is saved on the phone as one JSON text. To
+/// connect a server, keep the actions of the stores and send them on from there.
 class Campus {
   Campus({CampusClock? clock, this.persist = true}) : clock = clock ?? CampusClock() {
     for (final s in stores) {
@@ -54,7 +58,7 @@ class Campus {
 
   final CampusClock clock;
 
-  /// Turned off in tests.
+  /// Whether the campus is saved on the phone. Tests turn it off.
   final bool persist;
 
   final people = PeopleStore();
@@ -84,9 +88,10 @@ class Campus {
   final papers = PaperStore();
   final grove = GroveStore();
 
-  /// People come first: the others look them up while seeding. The doctor comes
-  /// before the registers, for they know who has to rest. The inbox comes last,
-  /// for it writes about the others.
+  /// Every store, in the order in which they are filled and read. People come
+  /// first, because the others look them up. The health centre comes before the
+  /// registers, which excuse whoever the doctor sent to rest. The inbox comes
+  /// last, because its messages are about what is in the others.
   late final List<CampusStore> stores = [
     people,
     timetable,
@@ -116,8 +121,8 @@ class Campus {
     inbox,
   ];
 
-  /// The number goes up whenever the example day changes so much that a day
-  /// saved by an older app would not fit any more.
+  /// Where the campus is saved. Raise the number when the example day changes so
+  /// much that a day saved by an older app does not fit.
   static const _saveKey = 'campus.v2';
   int _ids = 0;
 
@@ -127,13 +132,15 @@ class Campus {
   /// Runs while something is not saved yet.
   Timer? _saveTimer;
 
-  /// Whether midnight has passed since. The campus goes on as it is until
-  /// somebody calls [reset].
+  /// Whether midnight has passed since this campus was made. It goes on as it is
+  /// until somebody calls [reset].
   bool get over => _day != null && !sameDay(_day!, clock.now);
 
+  /// A new id that nothing else on campus has, for example `op-n7` for `op`.
   String nextId(String prefix) => '$prefix-n${++_ids}';
 
-  /// Whether the thing [link] points at is still there.
+  /// Whether the thing [link] points at is still there. Always true for a link
+  /// without an id, which leads to a page and not to one thing.
   bool has(AppLink link) {
     final id = link.id;
     if (id == null) return true;
@@ -149,7 +156,8 @@ class Campus {
       LinkKind.alert => safety.alerts.any((a) => a.id == id),
       LinkKind.job => jobs.all.any((j) => j.id == id),
       LinkKind.applicant => admissions.all.any((a) => a.id == id),
-      // A reservation that is over leads to the desk.
+      // Reservations and wishes always count as there. When one is over, the
+      // link leads to the library desk.
       LinkKind.loan =>
         id.startsWith(Hold.mark) ||
             id.startsWith(BookWish.mark) ||
@@ -169,9 +177,8 @@ class Campus {
     };
   }
 
-  /// Opens today's campus: the saved one if it is from today, a fresh one
-  /// otherwise. The example day always starts with something to do. Returns
-  /// whether an older day was put away for it.
+  /// Opens today's campus: the saved one if it is from today, otherwise a fresh
+  /// example day. Returns whether a saved day was given up for it.
   Future<bool> open() async {
     String? raw;
     if (persist) {
@@ -196,8 +203,9 @@ class Campus {
     scheduleSave();
   }
 
-  /// All or nothing: the desks know each other's things, so one that cannot be
-  /// read makes a fresh day of it.
+  /// Reads a saved campus into the stores and returns whether that worked. It is
+  /// all or nothing: the desks refer to each other's things, so when one of them
+  /// cannot be read, the caller starts a fresh day.
   bool _load(String raw) {
     try {
       final json = jsonDecode(raw) as Json;
@@ -217,6 +225,8 @@ class Campus {
     }
   }
 
+  /// The whole campus as JSON text: the day, the clock and every store under its
+  /// [CampusStore.key].
   String encode() => jsonEncode({
     'day': toMs(_day),
     'shift': clock.shift.inMilliseconds,
@@ -228,9 +238,9 @@ class Campus {
   @visibleForTesting
   bool decode(String raw) => _load(raw);
 
-  /// On a living campus something changes every few seconds, and the whole text
-  /// is written each time. So changes are collected for a while. The app calls
-  /// [saveNow] before it goes to sleep.
+  /// Saves within the next 15 seconds. Something changes every few seconds and
+  /// each save writes the whole campus, so changes are collected for a while. The
+  /// app calls [saveNow] before it goes to the background.
   void scheduleSave() {
     if (persist && _day != null) _saveTimer ??= Timer(const Duration(seconds: 15), saveNow);
   }

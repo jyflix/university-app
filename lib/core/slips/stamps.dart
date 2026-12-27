@@ -77,7 +77,8 @@ TextPainter _line(
   textDirection: TextDirection.ltr,
 )..layout();
 
-/// Wears the ink away in places, the way a real stamp prints.
+/// Runs [draw] and then wears the ink away in places, the way a real stamp
+/// prints. The same [seed] always gives the same worn places.
 void _inked(Canvas canvas, Size size, int seed, void Function() draw) {
   final area = (Offset.zero & size).inflate(6);
   canvas.saveLayer(area, Paint());
@@ -245,13 +246,13 @@ class Stamped extends StatefulWidget {
   /// changes, the next stamp falls.
   final Object? says;
 
-  /// Whether nothing has been marked on the paper after it. The newest mark is
-  /// made again on a [Fresh] page.
+  /// Whether this is the latest mark on the paper. That one is made again on a
+  /// [Fresh] page.
   final bool newest;
   final Widget stamp;
   final Widget child;
 
-  /// Where the stamp lands on the child.
+  /// Where the stamp lands on the child, unless [corner] or [spot] is given.
   final Alignment at;
 
   /// Exact distance of the stamp from the right and bottom edges. Use it with
@@ -259,7 +260,7 @@ class Stamped extends StatefulWidget {
   final Offset? corner;
 
   /// Where the middle of the stamp lands, as a share of the child's width and
-  /// height. Ink that misses the paper is not seen.
+  /// height. Ink beyond the edge of the child is cut off.
   final Offset? spot;
 
   @override

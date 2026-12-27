@@ -55,7 +55,7 @@ class BlossomSpec {
   /// Depth of a heart-shaped dent in the tip.
   final double notch;
 
-  /// Sideways sweep, for pinwheel flowers.
+  /// How far the petals bend to one side, for pinwheel flowers.
   final double curl;
 
   /// Waviness of the outer edge.
@@ -87,6 +87,7 @@ class BlossomSpec {
   /// Amount of freckles on the crown petal.
   final double speckle;
 
+  /// The flower [t] of the way from [a] to [b].
   static BlossomSpec lerp(BlossomSpec a, BlossomSpec b, double t) {
     if (t <= 0) return a;
     if (t >= 1) return b;
@@ -121,7 +122,7 @@ class BlossomSpec {
   }
 }
 
-/// The thirteen flowers of the campus.
+/// The thirteen flowers of the campus, one for each role.
 abstract final class Flowers {
   static const gulmohar = BlossomSpec(
     petals: 5,

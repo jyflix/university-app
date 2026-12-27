@@ -8,7 +8,7 @@ import '../motion/appear.dart';
 import '../motion/press.dart';
 import 'slip.dart';
 
-/// One pad of blank slips.
+/// One pad of blank slips in a [PadTray]. A tap opens the form to fill in.
 class Pad {
   const Pad(this.label, {required this.icon, required this.paper, required this.onTap});
 

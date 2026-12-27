@@ -25,7 +25,7 @@ class _RoleShellState extends State<RoleShell> {
   /// the last of them opens over the others, or closes again.
   List<int> _stack = [0];
 
-  /// Those that are open all the way.
+  /// The tabs that are open all the way.
   final _whole = {0};
 
   @override
@@ -38,8 +38,8 @@ class _RoleShellState extends State<RoleShell> {
     });
   }
 
-  /// A tab that is still on the screen comes back when those above it close.
-  /// Any other one opens on top.
+  /// Goes to tab [i]. If it is still on the screen, the tabs above it close.
+  /// Otherwise it opens on top.
   void _go(int i) {
     if (i == _index) return;
     setState(() {
@@ -55,7 +55,8 @@ class _RoleShellState extends State<RoleShell> {
     });
   }
 
-  /// Tab [i] is open all the way, or closed again.
+  /// Called when tab [i] is open all the way, or closed again. Whatever a fully
+  /// open tab covers is taken off the screen.
   void _settled(int i, bool open) => setState(() {
     open ? _whole.add(i) : _stack.remove(i);
     if (_whole.contains(_stack.last)) _stack = [_stack.last];
@@ -125,17 +126,18 @@ class _TabStage extends StatefulWidget {
   });
   final bool on;
 
-  /// On the screen, if only until another one covers it.
+  /// Whether it is on the screen, if only until another tab covers it.
   final bool shown;
 
-  /// No other tab is on the screen, so there is nothing to open over.
+  /// Whether no other tab is on the screen. Then it is there at once, because
+  /// there is nothing to open over.
   final bool alone;
 
-  /// It opens or is open. Otherwise it closes.
+  /// Whether it is open or opening. Otherwise it closes.
   final bool open;
   final BlossomSpec flower;
 
-  /// Where its button is, from the left edge of the bar to the right.
+  /// Where its button is in the tab bar, from 0 at the left edge to 1 at the right.
   final double from;
 
   /// Called when it has opened all the way, or closed.
@@ -209,15 +211,15 @@ class _TabStageState extends State<_TabStage> with SingleTickerProviderStateMixi
   );
 }
 
-/// A flower that grows from a button in the tab bar until it fills the page
-/// above. So only one page is ever seen in any place.
+/// Cuts a tab to the shape of a flower that grows from its button in the tab bar
+/// until it fills the page. [t] runs from 0 to 1.
 class _Opening extends CustomClipper<Path> {
   const _Opening(this.flower, this.from, this.t);
   final BlossomSpec flower;
   final double from;
   final double t;
 
-  /// How much of the flower is without gaps.
+  /// The radius of the solid middle, compared with the whole flower.
   static const _heart = .66;
 
   @override

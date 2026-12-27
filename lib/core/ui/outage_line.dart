@@ -8,6 +8,7 @@ import '../fmt.dart';
 import 'links.dart';
 import 'rows.dart';
 
+/// The icon of each supply that can fail.
 extension SupplyIcon on Supply {
   IconData get icon => switch (this) {
     Supply.water => Icons.water_drop_rounded,
@@ -16,8 +17,8 @@ extension SupplyIcon on Supply {
   };
 }
 
-/// What is switched off in a building, for whoever lives or works there. It is
-/// nothing at all while everything runs.
+/// Says what is switched off in a building, for whoever lives or works there.
+/// Takes no room while everything runs.
 class OutageLine extends StatelessWidget {
   const OutageLine(this.placeId, {super.key});
   final String placeId;

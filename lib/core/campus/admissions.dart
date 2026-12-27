@@ -6,7 +6,8 @@ import 'people.dart';
 import 'store.dart';
 import 'university.dart';
 
-/// Applicants grow: an enquiry is a seed, an enrolment is a bloom.
+/// How far an applicant has come. In the greenhouse of the admission desk each
+/// stage is a plant of its own, from seed to bloom: that is [growth].
 enum Stage {
   enquiry('Enquiry', 'Seed'),
   applied('Applied', 'Sprout'),
@@ -21,6 +22,7 @@ enum Stage {
   Stage? get next => index + 1 < values.length ? values[index + 1] : null;
 }
 
+/// A degree that people apply for, and how many seats it has.
 class Programme {
   const Programme(this.id, this.name, this.short, this.seats, this.taken);
   final String id;
@@ -28,7 +30,7 @@ class Programme {
   final String short;
   final int seats;
 
-  /// Seats filled before today's list.
+  /// Seats filled by students who have no file in [AdmissionStore.all].
   final int taken;
 }
 
@@ -83,10 +85,12 @@ class Applicant {
   DateTime? sealedAt;
   String? admissionNo;
 
-  /// The student they became. Files from before today have none.
+  /// The id in the directory of the student they became. Null until they enrol,
+  /// and in the example files of those who had enrolled before.
   String? studentId;
 
-  /// The number on their file, until they have one as a student.
+  /// The number on their file: the admission number once they have enrolled, and
+  /// an application number before that.
   String get fileNo => admissionNo ?? 'AP-${1000 + stableHash(id) % 9000}';
 
   bool get atRegistrar => stage == Stage.verified && signedAt != null && !withdrawn;
@@ -94,6 +98,13 @@ class Applicant {
   bool get papersComplete => papersIn == papers.length;
 }
 
+/// The admission desk: the files of all applicants, and the people who wait at
+/// the counter.
+///
+/// The admission officer moves a file from stage to stage. Only an offer needs
+/// somebody else: the officer signs it, and the registrar seals it or sends it
+/// back. Enrolling adds a student to the directory ([Campus.people]), raises
+/// the admission fee ([Campus.finance]) and tells accounts and the registrar.
 class AdmissionStore extends CampusStore {
   @override
   String get key => 'admissions';
@@ -185,8 +196,8 @@ class AdmissionStore extends CampusStore {
     return a;
   }
 
-  /// The next stage, for everything the desk decides by itself. An offer needs
-  /// [signOffer], and then the registrar.
+  /// Moves a file to the next stage, and returns whether that was possible. The
+  /// step to an offer is not made here: it takes [signOffer] and [sealOffer].
   bool advance(String id) {
     final a = byId(id);
     final next = a.stage.next;
@@ -207,7 +218,8 @@ class AdmissionStore extends CampusStore {
     link: AppLink(LinkKind.applicant, a.id),
   );
 
-  /// The desk signs the letter and sends it upstairs.
+  /// The admission officer signs the offer, and the registrar is asked to seal
+  /// it.
   void signOffer(String id) {
     final a = byId(id);
     if (a.withdrawn || a.stage != Stage.verified || blocker(a) != null) return;
@@ -221,7 +233,7 @@ class AdmissionStore extends CampusStore {
     commit();
   }
 
-  /// The registrar seals it, and it goes out.
+  /// The registrar seals a signed offer. With that it is out.
   void sealOffer(String id) {
     final a = byId(id);
     if (!a.atRegistrar) return;
@@ -237,7 +249,8 @@ class AdmissionStore extends CampusStore {
     commit();
   }
 
-  /// The registrar has a question first.
+  /// The registrar sends a signed offer back unsealed. [why] is written into the
+  /// file, and the admission officer hears it.
   void returnOffer(String id, String why) {
     final a = byId(id);
     if (!a.atRegistrar) return;
@@ -248,7 +261,8 @@ class AdmissionStore extends CampusStore {
     commit();
   }
 
-  /// What the registrar has not looked at yet, they need not any more.
+  /// Removes signature and seal. If the registrar has not read about the offer
+  /// yet, that message goes too.
   void _takeBack(Applicant a) {
     if (a.signedAt != null) campus.inbox.forget(AppLink(LinkKind.applicant, a.id));
     a
@@ -285,6 +299,8 @@ class AdmissionStore extends CampusStore {
 
   String _seats(Programme p) => '${Fmt.plural(left(p.id), 'seat')} left.';
 
+  /// Moves a file back by one stage. The registrar hears about it when an offer
+  /// was out already. Nobody who has enrolled can go back.
   void stepBack(String id) {
     final a = byId(id);
     if (a.stage.index == 0 || a.stage == Stage.enrolled || a.withdrawn) return;
@@ -311,7 +327,8 @@ class AdmissionStore extends CampusStore {
     commit();
   }
 
-  /// They came sooner than planned, or it was done on the phone.
+  /// Notes that the interview has taken place. If it was planned for later, or
+  /// not at all, its time is now.
   void interviewed(String id) {
     final planned = byId(id).interviewAt;
     if (planned == null || planned.isAfter(now)) schedule(id, now);
@@ -348,7 +365,7 @@ class AdmissionStore extends CampusStore {
     commit();
   }
 
-  /// Whoever stood at the counter has been helped.
+  /// The person at the counter has been helped and leaves.
   void counterFree() {
     errand = null;
     commit();
@@ -492,8 +509,8 @@ class AdmissionStore extends CampusStore {
     notifyListeners();
   }
 
-  /// Two of the five have been to the Clock Tower, two come tomorrow, and one
-  /// has no time yet.
+  /// Interviews of the five verified applicants of the example day: two are
+  /// over, two are on the next working day, and one has no time yet.
   DateTime? _interview(int i) => switch (i) {
     16 => _workday(-1, 11),
     17 => null,
@@ -501,7 +518,8 @@ class AdmissionStore extends CampusStore {
     _ => _workday(1, 11 + i % 4),
   };
 
-  /// Nobody is asked to come on a Sunday.
+  /// The day [days] from today at [hour]. A Sunday is skipped, in the direction
+  /// of [days].
   DateTime _workday(int days, int hour) {
     final sunday = dayPlus(now, days).weekday == DateTime.sunday;
     return dayPlus(now, days + (sunday ? days.sign : 0), hour * 60);

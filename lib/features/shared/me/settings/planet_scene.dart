@@ -14,7 +14,7 @@ class PlanetPlan {
   final double orbit;
   double get ground => orbit * .53;
 
-  /// Noon is up, and the day runs clockwise.
+  /// The angle of [hour] on the path, in radians clockwise from noon at the top.
   static double angleAt(double hour) => (hour - 12) / 24 * 2 * math.pi;
 
   /// 1 while the sun is up, 0 at night, and on the way between them for a
@@ -42,7 +42,7 @@ class PlanetScene extends StatelessWidget {
     required this.top,
   });
 
-  /// Hour shown.
+  /// The hour shown, from 0 to 24.
   final double hour;
 
   /// Hour on the phone, marked on the path when it differs.
@@ -52,7 +52,7 @@ class PlanetScene extends StatelessWidget {
   /// that many hours away from it. Null while nobody holds either.
   final double? held;
 
-  /// Shows that the sun can be moved.
+  /// Whether to show that the sun can be moved.
   final bool hint;
 
   /// Free space above the path, for the headline.
@@ -141,7 +141,8 @@ class _PlanetPainter extends CustomPainter {
           ),
       );
     }
-    // Things are drawn for a planet of 74 and scaled with it.
+    // Everything is drawn for a planet with a radius of 74 and scaled to the
+    // real one.
     final k = r / 74;
     canvas
       ..save()
@@ -262,7 +263,7 @@ class _PathPainter extends CustomPainter {
       canvas.drawCircle(plan.at(h.toDouble()), h % 6 == 0 ? 3.2 : 1.7, dot);
     }
 
-    // How far the campus has been moved from the time on the phone.
+    // An arc from the time on the phone to the hour shown.
     var gap = (hour - phoneHour) % 24;
     if (gap > 12) gap -= 24;
     if (gap.abs() > .05) {
@@ -282,7 +283,8 @@ class _PathPainter extends CustomPainter {
         ..drawCircle(plan.at(phoneHour), 6.5, Paint()..color = ink);
     }
 
-    // One fades as the other takes over, except under a finger that holds it.
+    // The sun and the moon fade as the other takes over, but whichever a finger
+    // holds stays visible.
     final day = PlanetPlan.dayAt(hour);
     _moon(canvas, plan.at(hour + 12), held == 12 ? 1 : 1 - .5 * day);
     _sun(canvas, plan.at(hour), tone, held == 0 ? .45 + .55 * day : day);

@@ -4,13 +4,13 @@ import 'dart:ui' show lerpDouble;
 import '../../core/core.dart';
 import '../../features/shared/me/roles/role_list.dart';
 
-/// The first second of the app. The flower of the launch screen is still where
-/// it was. The other twelve come out from behind it, and then each of them
-/// goes to its row in the list.
+/// The animation that opens the app. It begins with the flower of the launch
+/// screen, in the same place. The other twelve come out from behind it, and then
+/// each flower goes to its row in the list of roles.
 class Bouquet extends StatelessWidget {
   const Bouquet({super.key, required this.time, required this.rowOf});
 
-  /// From 0 to 1 in [length].
+  /// How far the animation is, from 0 to 1. It should take [length].
   final Animation<double> time;
 
   /// The middle of the badge of a role, on this page. Null while the list is
@@ -26,7 +26,8 @@ class Bouquet extends StatelessWidget {
   /// next one waits, in milliseconds.
   static const _go = 380.0, _way = 480.0, _step = 26.0;
 
-  /// Every row begins to come in just before its flower lands.
+  /// The part of [time] in which the rows of the list come in. Every row begins
+  /// just before its flower lands.
   static final rows = Interval(
     (_go + _way - 160) / length.inMilliseconds,
     (_go + _way - 160 + _step / RoleList.step) / length.inMilliseconds,
@@ -90,7 +91,7 @@ class Bouquet extends StatelessWidget {
   }
 }
 
-/// How far [ms] is between [from] and [to].
+/// How far [ms] is on the way from [from] to [to], between 0 and 1.
 double _span(double ms, double from, double to, [Curve curve = Curves.linear]) =>
     curve.transform(((ms - from) / (to - from)).clamp(0.0, 1.0));
 
@@ -99,7 +100,7 @@ class _Flight extends FlowDelegate {
   final Animation<double> time;
   final Offset? Function(Role role) rowOf;
 
-  /// How large the twelve are in the bouquet.
+  /// The size of the twelve smaller flowers in the bouquet.
   static const bud = 74.0;
   static const _ring = 108.0;
 
@@ -111,7 +112,7 @@ class _Flight extends FlowDelegate {
 
   @override
   void paintChildren(FlowPaintingContext context) {
-    // The one in front is the first of the list.
+    // The first flower of the list is painted last, so it lies in front.
     for (var i = RoleList.order.length - 1; i >= 0; i--) {
       _paint(context, i, time.value * Bouquet.length.inMilliseconds);
     }
@@ -124,7 +125,7 @@ class _Flight extends FlowDelegate {
     if (came <= 0) return;
     final lands = Bouquet._go + math.min(i, 9) * Bouquet._step + Bouquet._way,
         way = _span(ms, lands - Bouquet._way, lands, Curves.easeInOutCubic);
-    // Then it turns into the badge that has been waiting below it.
+    // On landing it fades into the badge that lies below it.
     final fade = 1 - _span(ms, lands - 60, lands + 120);
     if (fade <= 0) return;
     // The ring goes on turning while they leave it.

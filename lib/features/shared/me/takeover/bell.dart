@@ -2,13 +2,13 @@ import 'dart:math' as math;
 
 import '../../../../core/core.dart';
 
-/// The big campus bell, swinging, with its sound running out of it.
+/// The big campus bell, swinging, with its sound drawn as it spreads.
 class AlarmBell extends StatelessWidget {
   const AlarmBell({super.key, required this.size, required this.ink, required this.shade});
   final double size;
   final Color ink;
 
-  /// The side of the bell away from the light, and the clapper.
+  /// The colour of the clapper and of the side away from the light.
   final Color shade;
 
   @override

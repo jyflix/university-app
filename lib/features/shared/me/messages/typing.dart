@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import '../../../../core/core.dart';
 
-/// Somebody is writing: three petals of their flower that open one after the
-/// other.
+/// The sign that somebody is writing: three petals of their flower that open
+/// one after the other.
 class TypingPetals extends StatelessWidget {
   const TypingPetals(this.role, {super.key, this.size = 17});
   final Role role;
@@ -34,7 +34,8 @@ class _TypingPainter extends CustomPainter {
   final Color rim;
   final double petal;
   final ValueNotifier<double> time;
-  // Plainer than the real petal, which is only a speck at this size.
+  // A simpler shape than the real petal, whose details would be lost at this
+  // size.
   late final Path _shape = Path()
     ..cubicTo(-petal * .5, -petal * .3, -petal * .42, -petal, 0, -petal)
     ..cubicTo(petal * .42, -petal, petal * .5, -petal * .3, 0, 0);

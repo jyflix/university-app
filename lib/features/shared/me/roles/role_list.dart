@@ -9,14 +9,16 @@ import 'role_badge.dart';
 class RoleList extends StatefulWidget {
   const RoleList({super.key, this.here, this.arrival, this.carried = false});
 
-  /// Who holds the phone now. That row is ticked, and a tap on it goes back.
+  /// The role that is signed in, or null. Its row is ticked, and a tap on it goes
+  /// back.
   final Role? here;
 
-  /// Brings the rows in, from 0 to 1. Without it they come by themselves.
+  /// Brings the rows in, from 0 to 1. When it is null, the list does that by
+  /// itself.
   final Animation<double>? arrival;
 
-  /// Flowers are on their way to the rows, and each turns into the badge that
-  /// waits for it there.
+  /// Whether flowers from another page are flying to the rows. Each one turns
+  /// into the badge of its row when it lands.
   final bool carried;
 
   static const groups = [
@@ -36,7 +38,7 @@ class RoleList extends StatefulWidget {
     ('In the office', [Role.admin, Role.admissions, Role.accounts]),
   ];
 
-  /// From top to bottom.
+  /// All roles in the order of the list, from top to bottom.
   static final order = [for (final (_, roles) in groups) ...roles];
 
   static const badge = 52.0, _face = 40.0;
@@ -44,8 +46,9 @@ class RoleList extends StatefulWidget {
   /// How long each row waits for the one above it, as a share of the whole.
   static const step = .05;
 
-  /// How far row [i] has come when the list has come [t] of the way. Those
-  /// below the edge of the screen come together.
+  /// How far row [i] has come in, from 0 to 1, when the whole list is at [t].
+  /// From the tenth row on they all come together, as those are mostly below the
+  /// edge of the screen.
   static double _turn(int i, double t) =>
       ((t - math.min(i, 9) * step) / (1 - 9 * step)).clamp(0.0, 1.0);
 
@@ -53,13 +56,16 @@ class RoleList extends StatefulWidget {
   State<RoleList> createState() => RoleListState();
 }
 
+/// Public, so that the welcome page can ask for the [spotOf] a role, where its
+/// flower has to land.
 class RoleListState extends State<RoleList> with SingleTickerProviderStateMixin {
   late final _own = AnimationController(vsync: this, duration: const Duration(milliseconds: 760));
   final _badges = {for (final role in Role.values) role: GlobalKey()};
   final _faces = {for (final role in Role.values) role: GlobalKey()};
   bool _begun = false;
 
-  /// Who has been picked. That face is on its way to the middle of the screen.
+  /// The role that was picked, or null. Its face is on the way to the middle of
+  /// the screen.
   Role? _picked;
 
   Animation<double> get _arrival => widget.arrival ?? _own;
@@ -138,7 +144,7 @@ class RoleListState extends State<RoleList> with SingleTickerProviderStateMixin 
     final h = context.hues, person = context.campus.people.persona(role);
     final here = role == widget.here, tone = Hues.of(role, Theme.brightnessOf(context)).bloom;
     final list = Scrollable.maybeOf(context)?.position, calm = context.calm;
-    // A little wind, and they roll along with the list.
+    // The petals sway a little, and roll as the list is scrolled.
     double petals(double time) => calm
         ? 0
         : math.sin(time * .9 + i * 1.7) * .07 +
@@ -228,7 +234,8 @@ class _Warmth extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (t <= 0) return;
-    // A little wider than the row, so what stands in it keeps its distance.
+    // A little wider than the row, so that its contents keep their distance
+    // from the edge of the colour.
     final room = Rect.fromLTRB(-10, 0, size.width + 10, size.height);
     canvas
       ..save()
@@ -245,7 +252,7 @@ class _Warmth extends CustomPainter {
   bool shouldRepaint(_Warmth old) => old.t != t || old.color != color || old.strength != strength;
 }
 
-/// This is who you are.
+/// The check mark on the row of the role that is signed in.
 class _Tick extends StatelessWidget {
   const _Tick();
 

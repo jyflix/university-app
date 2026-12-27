@@ -19,7 +19,7 @@ class Punch extends StatefulWidget {
   });
   final String label;
 
-  /// Null while the hole has not been made.
+  /// The time printed beside the hole. Null while there is no hole.
   final String? time;
 
   /// Colour of whatever is behind the paper.
@@ -128,7 +128,7 @@ class _PunchPainter extends CustomPainter {
       ..drawCircle(c, r * cut, Paint()..color = through)
       ..save()
       ..clipPath(Path()..addOval(Rect.fromCircle(center: c, radius: r * cut)))
-      // The paper's own thickness, seen from above.
+      // The thickness of the paper, seen at the edge of the hole.
       ..drawCircle(
         c + const Offset(0, 2),
         r * cut,

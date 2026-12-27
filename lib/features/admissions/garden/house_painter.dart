@@ -86,7 +86,8 @@ class HousePainter extends CustomPainter {
   /// What is painted on the plate of each bay.
   final Map<Stage, TextPainter> signs;
 
-  /// Clusters of bougainvillea on the vine, one for everybody who enrolled.
+  /// How many have enrolled. The vine has a cluster of flowers for each of them,
+  /// up to fourteen.
   final int blooms;
 
   static const _iron = Color(0xFFFFF8EA),
@@ -272,7 +273,7 @@ class HousePainter extends CustomPainter {
     }
   }
 
-  /// Our own flower, in the present light.
+  /// The bougainvillea, in the colours it has in the present light.
   late final _shaded = BlossomSpec(
     petals: 3,
     width: .62,

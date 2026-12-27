@@ -5,7 +5,7 @@ import 'empty.dart';
 import 'links.dart';
 import 'page.dart';
 
-/// Where a link leads once its item has gone.
+/// The page a link opens when the item it points to no longer exists.
 class GonePage extends StatelessWidget {
   const GonePage({
     super.key,
@@ -17,7 +17,7 @@ class GonePage extends StatelessWidget {
   final String title;
   final String line;
 
-  /// Where to go instead.
+  /// Label of the button that opens [link], the place to go instead.
   final String action;
   final AppLink link;
 

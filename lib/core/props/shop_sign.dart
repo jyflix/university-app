@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import '../core.dart';
 
-/// The sign of the canteen on its cord. One side says that phones may order,
-/// the other when they may again. It is the same sign in the kitchen, where it
-/// can be turned, and for whoever is hungry.
+/// The canteen's sign on its cord. One side says that people may order by phone,
+/// the other when they may do so again. The kitchen turns it, and everybody who
+/// looks at the menu sees the same sign.
 class ShopSign extends StatefulWidget {
   const ShopSign({
     super.key,
@@ -15,13 +15,13 @@ class ShopSign extends StatefulWidget {
   });
   final bool open;
 
-  /// `Back at 10:35 am`.
+  /// What the closed side says: `Back at 10:35 am`.
   final String back;
 
-  /// Null where it can only be read.
+  /// Called when the sign is touched. Null where it can only be read.
   final VoidCallback? onTurn;
 
-  /// Beside a line of text. It says only the one word that counts.
+  /// A smaller sign to stand beside text. It leaves out the second line.
   final bool small;
 
   @override
@@ -29,7 +29,7 @@ class ShopSign extends StatefulWidget {
 }
 
 class _ShopSignState extends State<ShopSign> {
-  /// What it said last. It still says so while it turns away.
+  /// What the closed side said last. It keeps saying so while it turns away.
   late String _back = widget.back;
 
   @override

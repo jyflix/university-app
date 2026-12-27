@@ -9,7 +9,7 @@ import 'offer_page.dart';
 import 'potting_scene.dart';
 import 'reach.dart';
 
-/// A part of the file that a tag can point at.
+/// The parts of a file where something can be missing.
 enum FileSpot { papers, interview }
 
 /// One applicant: their plant on the potting table, and under it the buff
@@ -21,7 +21,7 @@ class FilePage extends StatefulWidget {
   /// Scrolls here first, because something is missing in this place.
   final FileSpot? spot;
 
-  /// Planted a moment ago.
+  /// Whether the file was made a moment ago. Its seed then falls into the pot.
   final bool fresh;
 
   @override
@@ -32,6 +32,7 @@ class _FilePageState extends State<FilePage> {
   final _scene = GlobalKey<PottingSceneState>();
   final _papers = GlobalKey(), _interview = GlobalKey();
   final _scroll = PageScroll();
+  /// The stage of the file when the page was opened.
   late final Stage? _cameAs = context.campus.admissions.all
       .where((a) => a.id == widget.id)
       .firstOrNull

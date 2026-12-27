@@ -35,7 +35,7 @@ class PotBrush {
       );
     }
     if (p.fall > 0) {
-      // It drops out of the sky and rolls once in the soil.
+      // The seed drops from above and bounces on the soil.
       final drop = Curves.bounceOut.transform(1 - p.fall);
       paintPot(canvas, p.look, unit: p.unit, name: name, picked: picked, light: light);
       canvas.translate(0, -(1 - drop) * 120 * p.unit);
@@ -56,7 +56,7 @@ class PotBrush {
     if (p.water > 0) _watering(p);
   }
 
-  /// Two small arrows rising over the plant.
+  /// Two small arrows rising over the plant, to show that it can be pulled up.
   void nudge(MovingPot p) {
     if (p.fall > 0 || p.water > 0 || p.held) return;
     final top = p.at.dy - (stemAt(p.growth) * p.look.tall + (p.growth > 2.4 ? 24 : 12)) * p.unit;

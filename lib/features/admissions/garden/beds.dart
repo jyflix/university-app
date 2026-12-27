@@ -9,7 +9,8 @@ class SeatBeds extends StatelessWidget {
   const SeatBeds({super.key, required this.onOpen});
   final ValueChanged<Programme> onOpen;
 
-  /// Seats one behind the other, so that the width of a bed is its size.
+  /// Every bed is [_deep] seats deep, so the wider one has more seats. The gap
+  /// between two beds and the rim around each are in pixels.
   static const _deep = 4, _gap = 16.0, _rim = 6.0;
 
   @override
@@ -95,7 +96,7 @@ class _BedPainter extends CustomPainter {
   final Species species;
   final int seats;
 
-  /// Seats taken. The last one is still opening while this moves.
+  /// Seats taken. Between two whole numbers the last flower is still opening.
   final double filled;
   final int held;
   final double pitch;

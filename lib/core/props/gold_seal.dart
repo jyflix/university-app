@@ -11,7 +11,8 @@ class GoldSeal extends StatelessWidget {
   const GoldSeal({super.key, this.size = 118, this.tilt, this.ribbons = true});
   final double size;
 
-  /// How the paper is held, -1 to 1 each way.
+  /// How far the paper is tilted, -1 to 1 in each direction. Null when it lies
+  /// still.
   final ValueListenable<Offset>? tilt;
   final bool ribbons;
 
@@ -42,7 +43,8 @@ class _SealPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final k = tilt?.value ?? Offset.zero, t = time.value;
     final r = size.width / 2, c = size.center(Offset.zero);
-    // Where the light comes from, turned by the hand and by nothing much.
+    // The angle the light comes from. It follows the tilt, and drifts a little
+    // by itself.
     final light = -2.2 + k.dx * 1.5 - k.dy * 1.1 + math.sin(t * .5) * .12;
     final p = Paint();
     canvas

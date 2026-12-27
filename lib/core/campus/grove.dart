@@ -1,11 +1,12 @@
 import 'store.dart';
 
-/// Focus sessions. Each finished one plants a tree in the student's grove.
+/// The student's focus sessions. Each one that is finished is a tree in their
+/// grove. No other role sees it, and it changes no other store.
 class GroveStore extends CampusStore {
   @override
   String get key => 'grove';
 
-  /// (minutes, finished at, course code or empty)
+  /// The finished sessions: (minutes, finished at, course code or empty).
   final List<(int, DateTime, String)> trees = [];
 
   /// The session that is running: (minutes, started at, course code or empty).
@@ -17,7 +18,8 @@ class GroveStore extends CampusStore {
 
   int get minutesTotal => trees.fold(0, (s, t) => s + t.$1);
 
-  /// Days in a row with at least one tree, today included if there is one.
+  /// Days in a row with at least one tree, up to today, or up to yesterday while
+  /// today has none.
   int get streak {
     var n = 0;
     var d = dateOnly(now);
@@ -29,7 +31,7 @@ class GroveStore extends CampusStore {
     return n;
   }
 
-  /// One tree at a time.
+  /// Starts a session. Does nothing while another one is running.
   void begin(int minutes, String code) {
     if (growing != null) return;
     growing = (minutes, now, code);
@@ -49,7 +51,8 @@ class GroveStore extends CampusStore {
     commit();
   }
 
-  /// Puts the tree that was growing into the grove.
+  /// Adds the running session to [trees] with its full length. It does not check
+  /// whether the time is over: [ripen] does.
   void finish() {
     if (growing case (final minutes, final from, final code)?) {
       final done = from.add(Duration(minutes: minutes));
@@ -59,7 +62,8 @@ class GroveStore extends CampusStore {
     }
   }
 
-  /// Does so for a tree nobody is watching, once its time is over.
+  /// Finishes the running session if its time is over. The live campus calls
+  /// this, so that it also ends when its page is closed.
   void ripen() {
     if (doneAt case final at? when !at.isAfter(now)) finish();
   }

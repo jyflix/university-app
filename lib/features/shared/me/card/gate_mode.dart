@@ -3,8 +3,9 @@ import 'dart:math' as math;
 import '../../../../core/core.dart';
 
 /// The card as the guard wants to see it: white, bright, the code as large as
-/// it goes. The time runs and petals fall, so a photograph of it is no use.
-/// With calm motion the time alone has to do.
+/// it goes. The time runs and petals fall, so that a photograph of it is easy
+/// to tell from the real thing. With motion turned down there are no petals,
+/// only the time.
 class GateMode extends StatelessWidget {
   const GateMode(this.person, {super.key, required this.onDone});
   final Person person;

@@ -19,7 +19,8 @@ class BlossomPainter extends CustomPainter {
 
   final BlossomSpec spec;
 
-  /// The flower this one is turning into, [morph] of the way.
+  /// The flower this one is turning into, or null. [morph] says how far it is, from
+  /// 0 to 1.
   final BlossomSpec? next;
   final double morph;
 
@@ -53,7 +54,8 @@ class BlossomPainter extends CustomPainter {
       old.shade != shade;
 }
 
-/// Paints a flower of radius [r] around the origin.
+/// Paints a flower of radius [r] around the origin. The other values are those of
+/// [BlossomPainter].
 void paintBlossom(
   Canvas canvas,
   double r,
@@ -125,8 +127,10 @@ void paintBlossom(
   canvas.restore();
 }
 
-/// One petal pointing up from the origin, [len] long. [steps] is the number of
-/// points on each side; flowers that fill a screen need more of them.
+/// The outline of one petal that points up from the origin, [len] long. [wide]
+/// multiplies its width. With a [half] other than 0 it is only the right half.
+/// [steps] is the number of points on each side; flowers that fill a screen need
+/// more of them.
 Path petalPath(BlossomSpec s, double len, {double wide = 1, int half = 0, int steps = 18}) {
   final b = ui.lerpDouble(.5, 1.05, s.tip.clamp(0.0, 1.0))!;
   final a = b * s.belly / (1 - s.belly);
@@ -177,13 +181,15 @@ Path petalPath(BlossomSpec s, double len, {double wide = 1, int half = 0, int st
   return path..close();
 }
 
-/// Petals one pixel long and what they are filled with, cut once. Flowers sway,
-/// open and grow, and all the while their petals only turn and change in size.
+/// Petals one pixel long and the gradients that fill them, kept to be used
+/// again. While a flower sways, opens or grows, its petals only turn and change
+/// in size, so the same outlines serve for every frame.
 final _petals = <(BlossomSpec, double, int, int), Path>{};
 final _fills = <(Color, Color), ui.Shader>{};
 
 Path _cut(BlossomSpec s, double wide, int half, int steps) {
-  // A flower on its way to another one is a new one on every frame.
+  // A flower that turns into another one has a new shape on every frame, so
+  // the store would grow without end.
   if (_petals.length > 200) _petals.clear();
   return _petals[(s, wide, half, steps)] ??= petalPath(s, 1, wide: wide, half: half, steps: steps);
 }
@@ -313,11 +319,11 @@ void _heart(Canvas canvas, Paint paint, BlossomSpec s, double r, double open) {
   }
 }
 
-/// A soft outline in the shape of [spec], used as a mask for the bloom
-/// transition and for petal-shaped avatars.
+/// The outline of a whole flower of radius [r] around the origin, for
+/// silhouettes and for cutting pages to its shape. [spin] is in turns.
 ///
-/// [heart] is the size of the solid middle that closes the gaps between
-/// narrow petals.
+/// [heart] is the radius of the solid middle that closes the gaps between
+/// narrow petals, compared with [r].
 Path blossomOutline(BlossomSpec spec, double r, {double spin = 0, double heart = .46}) {
   final out = Path();
   final petal = _cut(spec, 1, 0, r > 60 ? 40 : 18);

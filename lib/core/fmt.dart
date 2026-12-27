@@ -2,8 +2,8 @@ import 'campus/store.dart';
 
 final _gaps = RegExp(r'[\s\-.,/]+');
 
-/// Whether [text] has what somebody [typed]: every word of it begins a word
-/// there. `ira` finds Ira Sen and leaves Chirag alone.
+/// Whether a search for [typed] finds [text]: every word typed must be the
+/// beginning of a word in the text. `ira` finds Ira Sen, but not Chirag.
 bool finds(String typed, String text) {
   final there = text.toLowerCase().split(_gaps);
   return typed.toLowerCase().split(_gaps).every((w) => there.any((t) => t.startsWith(w)));
@@ -100,13 +100,13 @@ abstract final class Fmt {
     };
   }
 
-  /// The same inside a sentence: `today`, `Friday`, `Sat 18 Jul`.
+  /// Like [day], for inside a sentence: `today`, `Friday`, `Sat 18 Jul`.
   static String dayIn(DateTime d, DateTime now) {
     final s = day(d, now);
     return s == 'Today' || s == 'Tomorrow' || s == 'Yesterday' ? s.toLowerCase() : s;
   }
 
-  /// The same after a noun: `today`, `on Friday`, `on Sat 18 Jul`.
+  /// Like [day], for after a noun: `today`, `on Friday`, `on Sat 18 Jul`.
   static String onDay(DateTime d, DateTime now) {
     final s = dayIn(d, now);
     return s == s.toLowerCase() ? s : 'on $s';
@@ -115,14 +115,16 @@ abstract final class Fmt {
   /// `Tomorrow, 4:00 pm`
   static String dayTime(DateTime d, DateTime now) => '${day(d, now)}, ${time(d)}';
 
-  /// The same inside a sentence: `today at 4:00 pm`.
+  /// Like [dayTime], for inside a sentence: `today at 4:00 pm`.
   static String dayTimeIn(DateTime d, DateTime now) => '${dayIn(d, now)} at ${time(d)}';
 
-  /// The same without the word today: `at 4:00 pm`, `tomorrow at 9:00 am`.
+  /// Like [dayTimeIn], without the word today: `at 4:00 pm`,
+  /// `tomorrow at 9:00 am`.
   static String at(DateTime d, DateTime now) =>
       sameDay(d, now) ? 'at ${time(d)}' : dayTimeIn(d, now);
 
-  /// The same for a time to be back: `by 4:00 pm`, `tomorrow at 9:00 am`.
+  /// Like [at], for the time by which somebody has to be back: `by 4:00 pm`,
+  /// `tomorrow at 9:00 am`.
   static String by(DateTime d, DateTime now) =>
       sameDay(d, now) ? 'by ${time(d)}' : dayTimeIn(d, now);
 
@@ -138,7 +140,7 @@ abstract final class Fmt {
     return dayMonth(d);
   }
 
-  /// Whole minutes from [now] to [d]. One that has begun still counts.
+  /// Minutes from [now] to [d], rounded up.
   static int minutesTo(DateTime d, DateTime now) => (d.difference(now).inSeconds / 60).ceil();
 
   /// `in 25 min`, `in 3 h`, `tomorrow`, `in 4 days`.

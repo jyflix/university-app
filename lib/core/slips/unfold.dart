@@ -4,7 +4,8 @@ import 'package:flutter/widgets.dart';
 
 import '../motion/motion.dart';
 
-/// Opens like a letter folded in three.
+/// Shows its child like a letter folded in three that opens as soon as it
+/// appears. Then [onDone] is called.
 class Unfold extends StatefulWidget {
   const Unfold({
     super.key,
@@ -24,7 +25,8 @@ class _UnfoldState extends State<Unfold> with SingleTickerProviderStateMixin {
   late final _c = AnimationController(vsync: this, duration: widget.duration);
   bool _begun = false;
 
-  /// What lives in the letter goes on when the last fold is open.
+  /// Keeps the state of the child when the three folds give way to the open
+  /// letter.
   final _letter = GlobalKey();
 
   @override

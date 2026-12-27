@@ -22,12 +22,15 @@ abstract final class Corners {
       RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(r), side: side);
 }
 
+/// Distances that are the same on every page.
 abstract final class Gap {
   /// Side margin of every page.
   static const page = 20.0;
   static const section = 28.0;
 }
 
+/// The theme of the app in the colours of [role]. Null is for the pages before
+/// anybody has signed in.
 ThemeData campusTheme(Role? role, Brightness brightness) {
   final h = Hues.of(role, brightness);
   final scheme = ColorScheme.fromSeed(seedColor: h.bloom, brightness: brightness).copyWith(
@@ -145,8 +148,8 @@ ThemeData campusTheme(Role? role, Brightness brightness) {
   );
 }
 
-/// The phone's own way from page to page. With motion switched off a page only
-/// fades in, unless a finger pulls it.
+/// Goes from page to page with the transition [own]. With motion switched off a
+/// page only fades in, unless a finger pulls it.
 class _Passage extends PageTransitionsBuilder {
   const _Passage(this.own);
   final PageTransitionsBuilder own;
@@ -183,14 +186,14 @@ class _Passage extends PageTransitionsBuilder {
   }
 }
 
-/// On Android, too, pages slide over each other like sheets, as on an iPhone.
-/// The phone's own change fades both of them, and for a quarter of a second
-/// there is nothing to see. Only the way back under a finger is the phone's own.
+/// The transition for Android: pages slide over each other as on an iPhone.
+/// Android's own transition fades both pages, and for a quarter of a second
+/// there is nothing to see. Only the back gesture looks as Android draws it.
 class _Sheets extends PageTransitionsBuilder {
   const _Sheets();
 
-  /// Pages stay alive on their way. As still pictures they would hide what
-  /// begins on them, and leave ghosts of the slips that fly out of them.
+  /// Without snapshots, because a page that moves as a still picture hides what
+  /// begins on it, and leaves ghosts of the slips that fly out of it.
   static const _pull = PredictiveBackPageTransitionsBuilder(allowSnapshotting: false);
 
   @override
@@ -207,8 +210,8 @@ class _Sheets extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    // Both are there all the while, one of them at rest, so a page keeps its
-    // place among the widgets.
+    // Both transitions are always in the tree, one of them at rest. So the page
+    // keeps its place there, and its state, when a finger takes over.
     const open = kAlwaysCompleteAnimation, uncovered = kAlwaysDismissedAnimation;
     final pulled = route.popGestureInProgress;
     return _pull.buildTransitions(
@@ -226,9 +229,10 @@ class _Sheets extends PageTransitionsBuilder {
   }
 }
 
-/// Makes the icons of the status bar, and the buttons at the bottom of an
-/// Android phone, read on a dark or a light ground. Around the top of a page it
-/// speaks for the status bar only, and the look of the app for the rest.
+/// The style that keeps the icons of the status bar, and the buttons at the
+/// bottom of an Android phone, readable on a dark or a light ground. When it is
+/// set around the top of a page only, it counts for the status bar, and the
+/// buttons follow the style of the whole app.
 SystemUiOverlayStyle overlayFor({required bool onDark}) {
   final ground = onDark ? Brightness.dark : Brightness.light,
       icons = onDark ? Brightness.light : Brightness.dark;
@@ -241,6 +245,8 @@ SystemUiOverlayStyle overlayFor({required bool onDark}) {
   );
 }
 
+/// Short ways from a [BuildContext] to the colours, the campus and the person
+/// signed in.
 extension CampusContext on BuildContext {
   Hues get hues => Theme.of(this).extension<Hues>()!;
 

@@ -12,12 +12,13 @@ const _wood = Color(0xFFC07F4C);
 const _woodDark = Color(0xFF8F5833);
 const _iron = Color(0xFF3B3350);
 
-/// Paints one thing that can break in a box 100 units tall and [JobKindThing.wide]
-/// units wide, standing on its bottom edge.
+/// Paints the thing that a repair job of this [kind] is about. It stands on the
+/// bottom edge of a box 100 units tall and [JobKindThing.wide] units wide.
 ///
-/// [fault] breaks one part of it. Once it is mended, [was] tells which thing it
-/// is. [run] from 0 to 1 is somebody trying it: the water runs, the fan speeds
-/// up, the door swings.
+/// [fault] is the part that is broken, null once it is mended. [was] is the fault
+/// it had: it still tells a water cooler from a tap when nothing is broken. [run]
+/// goes from 0 to 1 while somebody tries the thing out: the water runs, the fan
+/// speeds up, the door swings.
 void paintThing(
   Canvas canvas,
   JobKind kind,
@@ -144,7 +145,8 @@ class _Brush extends ThingBrush {
       ..drawPath(neck.shift(const Offset(-.7, -.7)), line(_steel, 4.2));
     box(23, 57.5, 31, 62, 1.6, _steelDark);
     box(40, 48.5, 46, 52, 1.2, _steelDark);
-    // Handle. It turns when somebody tries it, or turns for nothing.
+    // Handle. It turns when somebody tries it. In a dry tap it turns to and
+    // fro, and no water comes.
     about(const Offset(26.5, 46), fault == Fault.dry ? math.sin(t * 2.2) * .5 : run * 1.2, () {
       c.drawLine(const Offset(18.5, 43), const Offset(27, 46), line(const Color(0xFFD9482B), 4.2));
       c.drawCircle(const Offset(18.5, 43), 2.7, fill(const Color(0xFFF07A55)));

@@ -8,7 +8,8 @@ import 'link.dart';
 import 'people.dart';
 import 'store.dart';
 
-/// Who is holding the phone, and how they like it.
+/// Who is signed in on this phone, and the settings of the app. It is saved
+/// apart from the [Campus], so both outlast a new example day.
 class Session extends ChangeNotifier {
   Session(this.campus, {this.persist = true});
 
@@ -32,11 +33,12 @@ class Session extends ChangeNotifier {
   /// Whoever was signed in most recently.
   Role? get last => _last;
 
-  /// The person signed in. A page still on its way out after [leave] goes on
-  /// showing whoever that was.
+  /// The person signed in. After [leave] it is still whoever that was, for pages
+  /// that are just closing. Fails when nobody has ever signed in.
   Person get me => campus.people.persona((_role ?? _last)!);
 
-  /// True once they know that their face opens the way to the other roles.
+  /// Whether they have found out that touching their own face leads to the other
+  /// roles. Until then the app gives a hint. See [meet].
   bool get met => _met;
 
   ThemeMode get look => _look;
@@ -49,10 +51,12 @@ class Session extends ChangeNotifier {
   bool get haptics => _haptics;
   set haptics(bool v) => _set(() => _haptics = v);
 
-  /// Lets the campus move on its own: orders arrive, buses roll, people reply.
+  /// Whether the campus moves on its own: orders arrive, buses roll, people
+  /// reply. See [LiveCampus].
   bool get live => _live;
   set live(bool v) => _set(() => _live = v);
 
+  /// Notes that the hint about the face is not needed again, see [met].
   void meet() {
     if (!_met) _set(() => _met = true);
   }
@@ -63,13 +67,14 @@ class Session extends ChangeNotifier {
     _pending = open;
   });
 
-  /// Signs out. The list of roles comes next.
+  /// Signs out. The app then shows the list of roles.
   void leave() => _set(() {
     _role = null;
     _pending = null;
   });
 
-  /// The link a new home should open, handed out once.
+  /// The link that was given to [enter], for the new home to open. The second
+  /// call returns null.
   AppLink? takePending() {
     final link = _pending;
     _pending = null;
@@ -82,8 +87,8 @@ class Session extends ChangeNotifier {
     _save();
   }
 
-  /// Picks up where the phone was put down. What an older app did not save, or
-  /// saved in another way, is as it is at first.
+  /// Reads the saved session. Whatever is missing or cannot be read keeps its
+  /// default.
   Future<void> open() async {
     if (!persist) return;
     try {

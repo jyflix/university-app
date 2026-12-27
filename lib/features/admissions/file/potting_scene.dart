@@ -31,16 +31,18 @@ class PottingScene extends StatefulWidget {
   final bool fresh;
   final bool hint;
 
-  /// Does what comes next. The plant grows when the stage has changed.
+  /// Called when the plant was pulled up far enough. It grows once the stage of
+  /// the applicant has changed.
   final VoidCallback onMoveOn;
 
-  /// Somebody pulled, but something is missing.
+  /// Called when somebody pulls the plant up but its file cannot move on.
   final VoidCallback onRefused;
 
   @override
   State<PottingScene> createState() => PottingSceneState();
 }
 
+/// Public, so that the page can [water] the plant.
 class PottingSceneState extends State<PottingScene> with SingleTickerProviderStateMixin, InView {
   late final _motion = PotMotion(this, onGrown: _grown);
   Map<Stage, TextPainter> _marks = const {};
@@ -271,7 +273,7 @@ class _TablePainter extends CustomPainter {
         Rect.fromLTRB(0, table + 16, w, size.height),
         fill..color = light.low(const Color(0xFF8E5732)),
       );
-    // What a potting table has lying about.
+    // Crumbs of soil on the table.
     final crumbs = Dice(5);
     for (var i = 0; i < 16; i++) {
       canvas.drawCircle(

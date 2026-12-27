@@ -105,13 +105,15 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 }
 
-/// Back, and the name of the page once the scene has gone.
+/// The bar at the top: the way back, and the name of the page once the scene
+/// has scrolled away.
 class _Bar extends StatelessWidget {
   const _Bar({required this.scroll, required this.height, required this.carried});
   final ScrollController scroll;
   final double height;
 
-  /// The hour in the scene while it is not yet the hour of the campus.
+  /// The hour in the scene while it is not yet the hour of the campus, otherwise
+  /// null.
   final ValueNotifier<double?> carried;
 
   @override

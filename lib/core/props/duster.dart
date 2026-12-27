@@ -3,8 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/animation.dart';
 import 'package:flutter/rendering.dart';
 
-/// Where a duster is at [t] of its way over a board: up from the ledge at the
-/// right end, to and fro in [rows] strokes, and down again.
+/// Where a duster is on its way over a board: up from the ledge at the right
+/// end, to and fro in [rows] strokes, and down again. [t] runs from 0 to 1 over
+/// the whole way.
 class DusterStroke {
   DusterStroke(Size size, this.t, {this.rows = 2}) {
     s = ((t - .1) / .8).clamp(0.0, 1.0) * rows;
@@ -27,11 +28,11 @@ class DusterStroke {
   final double t;
   final int rows;
 
-  /// Strokes done, with the part of the one it is on.
+  /// How many strokes are done. 1.5 is half way through the second.
   late final double s;
   late final int row;
 
-  /// 1 on the board, 0 on the ledge.
+  /// How far the duster has been lifted: 0 on the ledge, 1 on the board.
   late final double held;
   late final double x;
   late final Offset at;
@@ -55,7 +56,7 @@ class DusterStroke {
   }
 }
 
-/// Cuts away what the duster has wiped.
+/// Clips the writing on a board to the part that the duster has not wiped yet.
 class NotWiped extends CustomClipper<Path> {
   NotWiped(this.t, {this.rows = 2});
   final double t;
@@ -136,8 +137,9 @@ class DusterPainter extends CustomPainter {
   bool shouldRepaint(DusterPainter old) => old.t != t || old.rows != rows;
 }
 
-/// A felt duster with a wooden back: seen from the side on the ledge, from the
-/// back when it is [held] to the board.
+/// Paints a felt duster with a wooden back, its middle at [at]. With [held] at 0
+/// it is seen from the side, as it lies on the ledge; at 1 from the back, as it
+/// is pressed to the board. [seen] is its opacity.
 void paintDuster(
   Canvas canvas,
   Offset at, {

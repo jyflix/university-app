@@ -2,9 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import 'ambient.dart';
 
-/// Paints something that keeps moving with the campus's breath, without a
-/// painter class for every small picture. [of] says when the picture itself is
-/// a different one.
+/// Paints a small picture that keeps moving with the [Ambient] clock, without a
+/// painter class of its own. [paint] gets the time in seconds.
 class LivePaint extends StatelessWidget {
   const LivePaint(this.paint, {super.key, required this.of, this.size = Size.infinite});
   final void Function(Canvas canvas, Size size, double time) paint;

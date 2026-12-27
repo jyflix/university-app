@@ -1,12 +1,12 @@
-/// Everything that makes this app belong to one university. Change this file
-/// to move the app to another campus.
+/// The names, rules and buildings of this one university. Start here to move
+/// the app to another campus.
 abstract final class University {
   static const name = 'Gulmohar University';
   static const short = 'Gulmohar';
   static const town = 'Vanagiri';
   static const founded = 1961;
 
-  /// The gulmohar flowers in the hottest weeks of the year.
+  /// The gulmohar is a tree that flowers in the hottest weeks of the year.
   static const motto = 'We bloom in the heat';
 
   static const hostel = 'Kaveri House';
@@ -16,10 +16,10 @@ abstract final class University {
   static const mainGate = 'Banyan Gate';
   static const sideGate = 'Palash Gate';
 
-  /// Minimum attendance needed to sit an exam.
+  /// The share of classes a student must attend to sit an exam, from 0 to 1.
   static const attendanceBar = .75;
 
-  /// Hostel residents must be back by this hour.
+  /// The hour by which hostel residents must be back.
   static const curfewHour = 21;
 
   static const places = [
@@ -67,9 +67,11 @@ abstract final class University {
   static Place place(String id) => places.firstWhere((p) => p.id == id);
 }
 
+/// What a building on the map is for.
 enum PlaceKind { gate, office, academic, library, food, hostel, clinic, sport, bus, hall }
 
-/// A building on the campus map. [x] and [y] run from 0 to 1 across the map.
+/// A building on the campus map. [x] runs from 0 to 1 from left to right, [y]
+/// from top to bottom.
 class Place {
   const Place(this.id, this.name, this.note, this.kind, this.x, this.y);
   final String id;

@@ -64,10 +64,10 @@ class SkyTone {
     return dark > light ? _night : _day;
   }
 
-  /// Reads where a headline stands.
+  /// The text colour for a headline.
   Color get ink => inkOver(.5, .8);
 
-  /// Reads at the upper edge, where the buttons are.
+  /// The colour for buttons and text at the upper edge.
   Color get barInk => inkOver(.15, .4);
   bool get darkSky => top.computeLuminance() <= .19;
 
@@ -100,9 +100,9 @@ class SkyTone {
   /// Something far away: it fades into the horizon. [far] runs from 0 to 1.
   Color haze(Color color, double far) => Color.lerp(on(color), low, far)!;
 
-  /// Words lie on the upper half. Around sunrise and sunset it passes from
-  /// bright to dark within minutes and nearly all at once, because on the way
-  /// neither ink reads well.
+  /// The sky at certain hours; the colours in between are mixed. Words lie on the
+  /// upper half. Around sunrise and sunset that half changes between bright and
+  /// dark within minutes, because neither text colour reads well on the way.
   static const _marks = [
     (0.0, SkyTone(Color(0xFF0C0F2C), Color(0xFF181C49), Color(0xFF2D2C61), 1)),
     (4.3, SkyTone(Color(0xFF11163A), Color(0xFF2B2A60), Color(0xFF5A4580), 1)),
@@ -134,8 +134,9 @@ class SkyTone {
   int get hashCode => Object.hash(top, middle, low, night, glow);
 }
 
-/// Sunrise and sunset at Vanagiri, near enough for the whole year.
+/// Sunrise at Vanagiri in hours, near enough for the whole year.
 const sunrise = 6.0;
+/// Sunset at Vanagiri in hours, near enough for the whole year.
 const sunset = 18.6;
 
 /// Where the sun stands on its arc at [hour]. Below the horizon before
@@ -147,7 +148,8 @@ Offset sunAt(Size size, double hour, {double horizon = .78, double peak = .2}) {
   return Offset(size.width / 2 + math.cos(a) * rx, size.height * horizon - math.sin(a) * ry);
 }
 
-/// The moon rises after the sun has gone.
+/// Where the moon stands on its arc at [hour]. It rises just after sunset and is
+/// below the horizon by day.
 Offset moonAt(Size size, double hour, {double horizon = .78, double peak = .16}) {
   final since = (hour - 18.8 + 24) % 24;
   final t = since / 11;
@@ -158,11 +160,11 @@ Offset moonAt(Size size, double hour, {double horizon = .78, double peak = .16})
   );
 }
 
-/// Seed of a sky whose clouds all sail above the words of a headline and never
-/// behind them.
+/// The seed of a sky whose clouds all pass above a headline and never behind it.
 const clearSky = 4002;
 
-/// Gradient, stars, sun, moon and clouds. Fills its box.
+/// The sky at [hour] (0 to 24): gradient, stars, sun, moon and clouds. It fills
+/// its box.
 class Sky extends StatelessWidget {
   const Sky({
     super.key,
@@ -201,6 +203,7 @@ class Sky extends StatelessWidget {
   );
 }
 
+/// Paints a [Sky]. The clouds drift with [time], in seconds.
 class SkyPainter extends CustomPainter {
   SkyPainter({
     required this.hour,
@@ -222,11 +225,11 @@ class SkyPainter extends CustomPainter {
   final double peak;
   final int seed;
 
-  /// How much higher than usual the clouds sail. Where the bar of the phone is
-  /// lower than [bar] the headline stands higher, and they stay above it.
+  /// How much higher than usual the clouds are, in pixels. On a phone whose status
+  /// bar is less tall than [bar] the headline stands higher, and so must they.
   final double lift;
 
-  /// The bar of the phone on which the clouds were set.
+  /// The height of the status bar for which the clouds were arranged.
   static const bar = 47.0;
 
   @override
@@ -323,7 +326,7 @@ class SkyPainter extends CustomPainter {
       final speed = 2.4 + depth * 4;
       final span = size.width + w * 2;
       final x = (d.unit() * span + time.value * speed) % span - w;
-      // A strip of sky has no headline.
+      // A low strip of sky has no headline, so its clouds need no lift.
       final y = size.height * (.1 + d.unit() * .4) - (size.height > 300 ? lift : 0);
       final tint = Color.lerp(const Color(0xFFFFFFFF), tone.middle, .22 + tone.night * .6)!;
       paintCloud(

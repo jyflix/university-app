@@ -11,9 +11,13 @@ import 'papers.dart';
 import 'people.dart';
 import 'store.dart';
 
-/// What the people nobody can be bring to whoever holds the phone. One comes
-/// after the other, and nobody comes while three are waiting: there is always
-/// something left to do, and it never piles up.
+/// Makes new work for the role that is signed in, as part of the live campus.
+/// It comes from people of the directory nobody can sign in as: a guest at the
+/// gate, a request for a certificate, a patient.
+///
+/// Everything goes through the actions of the stores, as if somebody had done
+/// it in the app. For most kinds, nothing new comes while three are waiting, so
+/// that there is always something to do and it never piles up.
 class Errands {
   Errands(this.campus, this._dice);
 
@@ -25,18 +29,20 @@ class Errands {
   DateTime get _now => campus.clock.now;
   T? _pick<T>(List<T> from) => from.isEmpty ? null : from[_dice.nextInt(from.length)];
 
-  /// Somebody comes to the desk of [role]. By night only to those who are up.
+  /// Brings something new to [role], if there is something that fits. By night
+  /// only the doctor gets any.
   void bring(Role role) {
     if (role == Role.health) return _patient();
     if (campus.clock.night) return;
     switch (role) {
       case Role.student:
-        // Three things a day are enough. Everything else is up to Ira.
+        // A question, homework or marks: that is enough. Everything else the
+        // student does without being asked.
         if (!_question() && !_homework()) _marks();
       case Role.guardian:
         _marks();
       case Role.teacher:
-        // Nobody has to answer to that, so it comes less often.
+        // There is no limit of three for homework, so it comes less often.
         if (_dice.nextInt(3) == 0) _sheet();
       case Role.security:
         _guest();
@@ -54,13 +60,13 @@ class Errands {
     }
   }
 
-  /// Students who live in the hostel, but for the one who has a phone.
+  /// Students who live in the hostel, without the one you can sign in as.
   List<Person> get _residents => [
     for (final p in campus.hostel.residents)
       if (p.id != Cast.student) p,
   ];
 
-  /// A teacher nobody can be wants to know something from the class.
+  /// Another teacher asks the class a question.
   bool _question() {
     if (campus.timetable.sectionDay(_class, _now).isEmpty ||
         campus.polls.forSection(_class).any((p) => p.byId != Cast.teacher)) {
@@ -89,8 +95,8 @@ class Errands {
     return true;
   }
 
-  /// What Ira handed in comes back with marks, as long as nobody can be the
-  /// one who marks it.
+  /// Work that the student handed in comes back with marks, if it is for a
+  /// teacher nobody can sign in as.
   void _marks() {
     final work = campus.work;
     for (final a in work.forSection(_class)) {
@@ -131,7 +137,7 @@ class Errands {
     }
   }
 
-  /// A colleague expects somebody within the half hour.
+  /// Somebody on the campus expects a visitor within half an hour.
   void _guest() {
     if (campus.gate.visitorsWith(VisitorStatus.expected).length >= _enough) return;
     final next = _pick([
@@ -206,7 +212,7 @@ class Errands {
     );
   }
 
-  /// A resident wants to go out, and somebody at home has signed.
+  /// A resident asks for an out-pass that their guardian has signed already.
   void _pass() {
     if (campus.outpass.toStamp.length >= _enough) return;
     final p = _pick([
@@ -222,7 +228,7 @@ class Errands {
       ('Meeting my sister at the train', 'Vanagiri Station'),
     ])!;
     if (p == null) return;
-    // Today while there is enough of it left, else tomorrow.
+    // For today while enough of the day is left, else for tomorrow.
     final today = _now.hour >= 7 && _now.hour < 15;
     DateTime at(int hour) => dayPlus(_now, today ? 0 : 1, hour * 60);
     final pass = campus.outpass.request(
@@ -265,7 +271,7 @@ class Errands {
     }
   }
 
-  /// A student needs a paper with a seal on it.
+  /// A student asks the registrar for a document.
   void _paper() {
     final papers = campus.papers;
     if (papers.pending.length >= _enough) return;
@@ -285,7 +291,7 @@ class Errands {
     if (p != null) papers.ask(p.id, kind, why);
   }
 
-  /// A colleague wants a day off in the week that comes.
+  /// A member of the staff asks for a day of leave in the coming week.
   void _leave() {
     final leave = campus.leave;
     if (leave.pending.length >= _enough) return;
@@ -304,7 +310,7 @@ class Errands {
     if (p != null) leave.ask(personId: p.id, from: day, to: day, reason: why);
   }
 
-  /// Somebody wants a book, and there is a copy to put aside for them.
+  /// Somebody reserves a book of which a copy is on the shelf.
   void _reader() {
     final library = campus.library;
     if (library.holds.where(library.kept).length >= _enough) return;
@@ -360,7 +366,7 @@ class Errands {
     );
   }
 
-  /// Somebody walks into the clinic, by night as well.
+  /// Somebody walks into the clinic without a booking. This happens at night too.
   void _patient() {
     final health = campus.health;
     if (health.queue.length >= _enough) return;

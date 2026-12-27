@@ -9,11 +9,14 @@ import '../design/hues.dart';
 import '../design/type.dart';
 import 'sky.dart';
 
-/// How much the ground is flattened by looking at it from the side.
+/// How much the ground is flattened because we look at it from the side: lengths
+/// down the picture are multiplied by this.
 const groundTilt = .62;
 
+/// What can stand beside the road, or float on a pond.
 enum RoadsideKind { tree, gulmohar, house, bush, tower, hall, boat }
 
+/// One thing beside the road. [at] is the point where it stands.
 typedef RoadsideThing = ({RoadsideKind kind, Offset at, double size, int seed});
 
 /// The land one route runs through. Built once for a width and an hour.
@@ -89,8 +92,8 @@ class RoadLand {
     }
   }
 
-  /// The road is on this side of the middle at stop [i]; its sign is on the
-  /// other.
+  /// Whether the road is right of the middle at stop [i]. The shelter and the sign
+  /// stand to the left of it then, otherwise to the right.
   bool _right(int i) => stops[i].dx > width / 2;
 
   Rect shelter(int i) =>
@@ -118,7 +121,8 @@ class RoadLand {
     return (at: _seen(p.position), heading: math.atan2(p.vector.dy, p.vector.dx));
   }
 
-  /// Short pieces of road between the bus and [stop], moved on by [flow].
+  /// The dashes on the road between the bus and [stop]. They run towards the stop
+  /// as [flow] grows, one dash further for every 1.
   Path ahead(double progress, int stop, double flow) {
     final out = Path();
     final (from, t) = _leg(progress);

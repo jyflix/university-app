@@ -8,8 +8,9 @@ import '../../../../core/core.dart';
 const alarmRed = Color(0xFFC4231A);
 const alarmDeep = Color(0xFF8C140E);
 
-/// The very large button. It has to be held, a ring of marks fills around it,
-/// and the phone buzzes faster and faster until it goes off.
+/// The very large button that calls for help. It has to be held: a ring of
+/// marks fills around it, and the phone buzzes faster and faster until the
+/// call goes out.
 class HoldDisc extends StatefulWidget {
   const HoldDisc({
     super.key,
@@ -19,8 +20,8 @@ class HoldDisc extends StatefulWidget {
     required this.onDone,
   });
 
-  /// Runs from nothing to held long enough. Shared with the page, which turns
-  /// red with it.
+  /// Runs from 0 to 1 while the button is held, and back when it is let go. The
+  /// page shares it, to turn red at the same pace.
   final AnimationController hold;
   final double size;
   final VoidCallback onLetGo;
@@ -47,7 +48,8 @@ class _HoldDiscState extends State<HoldDisc> {
     super.dispose();
   }
 
-  /// The gaps between buzzes get shorter towards the end.
+  /// The value of the hold at which buzz [k] is due. The gaps get shorter
+  /// towards the end.
   static double _due(int k) => 1 - math.pow(1 - k / _buzzes, 1.9).toDouble();
 
   void _beat() {
@@ -155,7 +157,7 @@ class _DiscPainter extends CustomPainter {
     final r = size.width / 2;
     final beat = (time?.value ?? 0) * .4;
     if (t == 0) {
-      // Slow rings, so the button is found without reading.
+      // Slow rings, so that the button is found without reading.
       for (var i = 0; i < 2; i++) {
         final f = (beat + i / 2) % 1;
         canvas.drawCircle(
@@ -193,7 +195,7 @@ class FloodPainter extends CustomPainter {
   FloodPainter(this.hold, this.from) : super(repaint: hold);
   final Animation<double> hold;
 
-  /// Middle of the button, found when it is needed.
+  /// Returns the middle of the button, or null before it is laid out.
   final Offset? Function() from;
 
   @override

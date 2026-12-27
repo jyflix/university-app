@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import '../core.dart';
 
-/// A book as a solid thing. At [turn] 0 the spine faces you, at a quarter turn
-/// the front cover does.
+/// A book in three dimensions that can be turned around. At [turn] 0 the spine
+/// faces you, at a quarter turn the front cover does.
 class Book3D extends StatelessWidget {
   const Book3D(
     this.book, {
@@ -16,13 +16,14 @@ class Book3D extends StatelessWidget {
   final Book book;
   final double height;
 
-  /// The spine as it stood on the shelf, so its type looks the same here.
+  /// The size of the spine on the shelf. It sets how thick the book is, and lets
+  /// the title look the same here as it did there.
   final Size spine;
 
-  /// Radians.
+  /// How far the book is turned, in radians.
   final double turn;
 
-  /// A mint marker with your name sticks out of the top.
+  /// Whether a mint paper marker sticks out of the top.
   final bool marked;
 
   /// Width of a cover compared with its height.

@@ -77,7 +77,8 @@ class _Digit extends StatefulWidget {
   });
   final int digit;
 
-  /// The whole number, which says which way to roll.
+  /// The whole number the digit belongs to. Whether it grows or shrinks decides
+  /// which way the digit rolls.
   final num of;
   final TextStyle style;
   final bool fromZero;

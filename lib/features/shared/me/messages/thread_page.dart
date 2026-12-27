@@ -23,10 +23,12 @@ class ThreadPage extends StatefulWidget {
 class _ThreadPageState extends State<ThreadPage> {
   final _scroll = PageScroll();
 
-  /// Lines that were there when the page opened do not move.
+  /// How many lines were there when the page opened, or have settled since. Only
+  /// the lines after them move into place.
   int? _known;
 
-  /// Where the line being sent came from, and which line it is.
+  /// The line that is being sent: its number, and where on the screen its words
+  /// came from.
   (int, Rect)? _launch;
   bool _settling = false;
 
@@ -59,7 +61,7 @@ class _ThreadPageState extends State<ThreadPage> {
     }
   }
 
-  /// Once new lines have found their place they are lines like any other.
+  /// Counts new lines among the known ones once they have moved into place.
   void _settleLater(int count) {
     if (_settling) return;
     _settling = true;
@@ -110,8 +112,8 @@ class _ThreadPageState extends State<ThreadPage> {
     if (lines.length > known) _settleLater(lines.length);
     if (thread != null) _markSeen(thread, me.id);
     return Scaffold(
-      // Painted from the bottom up, so a line on its way out of the field
-      // passes over it and under the name at the top.
+      // Laid out and painted from the bottom up, so that a line on its way out
+      // of the field passes over the field and under the name at the top.
       body: Column(
         verticalDirection: VerticalDirection.up,
         children: [
@@ -255,7 +257,8 @@ class _Lines extends StatelessWidget {
                   ),
                 ),
               ),
-            // One of the people this phone can be.
+            // The other person is one of those the app can switch to, so their side
+            // of the conversation can be opened.
             if (i == lastMine && Cast.byRole.containsValue(other.id))
               Fold(
                 open: !seen,
@@ -285,7 +288,8 @@ class _Lines extends StatelessWidget {
   }
 }
 
-/// The time under a line. It waits until the line above has landed.
+/// Hides what stands under a line, such as its time, until the line has moved
+/// into place.
 class _Late extends StatelessWidget {
   const _Late({required this.wait, required this.child});
   final bool wait;
@@ -373,8 +377,8 @@ class _Hello extends StatelessWidget {
   );
 }
 
-/// What somebody is, on one line. Where the whole does not fit it leaves out
-/// what comes after the comma.
+/// The title of a person, on one line. When it does not fit, the part after
+/// the comma is left out.
 class _Post extends StatelessWidget {
   const _Post(this.title, this.style);
   final String title;
@@ -419,7 +423,8 @@ class _Head extends StatelessWidget {
           color: fill,
           child: Stack(
             children: [
-              // Clear of the status bar, whose icons need the plain colour.
+              // Low enough to stay clear of the status bar, whose icons need a
+              // plain background.
               Positioned(
                 right: -34,
                 bottom: -70,

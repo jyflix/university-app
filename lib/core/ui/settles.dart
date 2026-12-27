@@ -5,9 +5,9 @@ import 'package:flutter/widgets.dart';
 
 import '../motion/motion.dart';
 
-/// Over the stretch between [from] and [to] the bar of a scrolling page goes
-/// from one look to another. A page that stops in there finishes that way, so
-/// nothing ever rests between the two.
+/// Keeps a scrolling page from stopping while its bar is halfway between two
+/// looks. The bar changes between the scroll offsets [from] and [to]. A page
+/// that stops in between scrolls on by itself to one of the two.
 class Settles extends StatefulWidget {
   const Settles({super.key, this.from = 0, required this.to, required this.child});
   final double from;
@@ -19,9 +19,9 @@ class Settles extends StatefulWidget {
 }
 
 class _SettlesState extends State<Settles> {
-  /// A finger moved the page. Otherwise it moved by itself, to show a field
-  /// above the keyboard for one. What it wanted to show stays in sight only if
-  /// it goes on the same way.
+  /// Whether a finger moved the page. It then settles at the nearer end.
+  /// Otherwise it scrolled by itself, for example to show a field above the
+  /// keyboard, and always goes on to [Settles.to] to keep that in sight.
   bool _byHand = false;
 
   bool _heard(ScrollNotification n) {

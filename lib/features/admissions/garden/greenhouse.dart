@@ -47,6 +47,7 @@ class Greenhouse extends StatefulWidget {
   /// Tries to move a file on. False when something is missing.
   final bool Function(String id) onMoveOn;
   final ValueChanged<String> onOpen;
+  /// Called when somebody moves a file on. They do not need the [hint] again.
   final VoidCallback onLearned;
 
   /// The stage in the middle of the screen has changed.
@@ -56,6 +57,8 @@ class Greenhouse extends StatefulWidget {
   State<Greenhouse> createState() => GreenhouseState();
 }
 
+/// Public, so that the page can walk along the bench, and water a plant or move
+/// it on.
 class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMixin, InView {
   late final _motion = PotMotion(this, onGrown: _grown)..addListener(_along);
   final _names = <String, TextPainter>{};
@@ -64,12 +67,13 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
   BenchPlan? _plan;
   Stage? _here;
 
-  /// What the tag over a plant says, and whose it is.
+  /// The tag over a plant: the id of its applicant, and what the tag says.
   (String, String)? _tag;
   Timer? _hideTag;
   Pull? _finger;
 
-  /// A pot that is changing places, and how far the view has to go with it.
+  /// A pot on its way to another stage. While it goes from `from` to `to`, the
+  /// view scrolls along from `view` to `end`.
   ({String id, double from, double to, double view, double end})? _ride;
 
   @override
@@ -197,7 +201,7 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
     widget.onLearned();
     if (!widget.onMoveOn(id)) return _refuse(a);
     if (context.calm) {
-      // Once it stands in its new place.
+      // Without motion the plant stands in its new place after this frame.
       afterFrame(this, () => _grown(id));
     } else {
       setState(() => _tag = null);

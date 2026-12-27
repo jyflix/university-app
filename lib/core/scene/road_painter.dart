@@ -11,6 +11,8 @@ import 'land.dart';
 import 'road_land.dart';
 import 'sky.dart';
 
+/// What a [RoadPainter] shows at the moment: where the bus is and how far the
+/// view has moved down the road. Call [tell] after a change to repaint.
 class RoadSight extends ChangeNotifier {
   /// Progress of the bus as drawn.
   double at = 0;
@@ -20,6 +22,8 @@ class RoadSight extends ChangeNotifier {
   void tell() => notifyListeners();
 }
 
+/// Paints a [RoadLand] under its sky, with the shelters, the signs and the bus.
+/// The land begins at [horizon], in pixels from the top.
 class RoadPainter extends CustomPainter {
   RoadPainter(
     this.land,
@@ -38,7 +42,7 @@ class RoadPainter extends CustomPainter {
   final Person? rider;
   final ValueChanged<int>? onStop;
 
-  /// Every sign is a button for those who cannot see the road.
+  /// Makes every sign a button for screen readers.
   @override
   SemanticsBuilderCallback? get semanticsBuilder => onStop == null
       ? null

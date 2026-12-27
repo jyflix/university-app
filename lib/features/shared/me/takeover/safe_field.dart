@@ -16,7 +16,7 @@ class SafeField extends StatefulWidget {
 class _SafeFieldState extends State<SafeField> {
   late final List<Person> _people = context.campus.people.all.toList();
 
-  /// When each of them opened, on the ambient clock.
+  /// When the flower of each person opens, by their id, in seconds of [Ambient].
   final Map<String, double> _since = {};
 
   @override
@@ -26,7 +26,8 @@ class _SafeFieldState extends State<SafeField> {
     var n = 0;
     for (final p in _people) {
       if (!widget.safe.contains(p.id) || _since.containsKey(p.id)) continue;
-      // The first lot opens in a ripple, later ones as they come in.
+      // Those who are safe already open in a quick ripple, your own flower
+      // first. Later ones open as they come in.
       _since[p.id] = time.value + (first && p.id != widget.me ? .35 + n++ * .035 : n++ * .12);
     }
     return ExcludeSemantics(

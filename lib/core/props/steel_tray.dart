@@ -2,7 +2,8 @@ import 'package:flutter/foundation.dart' show listEquals;
 
 import '../core.dart';
 
-/// Paints a pressed-steel tray with sunken [compartments].
+/// Paints a pressed-steel tray with sunken [compartments], which are given in
+/// pixels from its top left corner.
 class SteelTrayPainter extends CustomPainter {
   const SteelTrayPainter(this.compartments, {required this.dark, this.corner = 20});
   final List<Rect> compartments;

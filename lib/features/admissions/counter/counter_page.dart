@@ -21,7 +21,7 @@ enum Errand {
 
   const Errand(this.label, this.line, this.icon);
 
-  /// As the store keeps it.
+  /// The name of the errand. [AdmissionStore] keeps it with the token as text.
   final String label;
   final String line;
   final IconData icon;
@@ -185,7 +185,7 @@ class TokenStub extends StatelessWidget {
   );
 }
 
-/// The one in front of you, and the one thing they need.
+/// Whoever stands at the counter, and the button that helps with their errand.
 class _AtCounter extends StatelessWidget {
   const _AtCounter(this.number, {required this.why, required this.onDone});
   final int number;

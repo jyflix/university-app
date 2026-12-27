@@ -79,7 +79,7 @@ class RestSlip extends StatelessWidget {
   }
 }
 
-/// A teacher's leave request.
+/// A request for leave from somebody on the staff. The registrar stamps it.
 class LeaveSlip extends StatelessWidget {
   const LeaveSlip(this.leave, {super.key, this.lift = 1});
   final Leave leave;
@@ -147,16 +147,17 @@ class LeaveSlip extends StatelessWidget {
   }
 }
 
-/// A sealed paper from the registrar.
+/// A paper from the registrar, such as a certificate or a transcript. It gets a
+/// signature and a gold seal once the registrar has sealed it.
 class PaperSlip extends StatelessWidget {
   const PaperSlip(this.request, {super.key, this.lift = 1, this.tilt, this.seal});
   final PaperRequest request;
   final double lift;
 
-  /// How it is held, for the light on the gold.
+  /// How the phone is tilted. The light on the gold seal moves with it.
   final ValueListenable<Offset>? tilt;
 
-  /// A key for the seal.
+  /// The key of the gold seal, for a page that has to find it.
   final Key? seal;
 
   @override

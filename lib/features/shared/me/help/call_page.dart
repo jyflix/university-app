@@ -7,7 +7,8 @@ import '../../../../core/core.dart';
 import '../solid_button.dart';
 import '../tones.dart';
 
-/// A call to somebody on campus. It is played on the phone and says so.
+/// A call to somebody on campus. It is only acted out: nobody is really rung,
+/// and the page says so.
 class CallPage extends StatefulWidget {
   const CallPage(this.person, {super.key});
   final Person person;
@@ -36,7 +37,8 @@ class _CallPageState extends State<CallPage> {
     super.dispose();
   }
 
-  /// Whoever hangs up before anyone answered leaves a note.
+  /// Leaves a note in the inbox of the other person when the call ends before
+  /// they have answered.
   void _hungUp() {
     if (_on) return;
     final me = context.campus.people.byId(context.read<Session>().me.id);

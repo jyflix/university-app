@@ -27,7 +27,8 @@ class Blossom extends StatefulWidget {
   /// Turns gently, as if in a breeze.
   final bool sway;
 
-  /// Holds the flower at a given openness, for progress.
+  /// Holds the flower this far open, from 0 to 1, to show progress. When null, it
+  /// opens by itself.
   final double? open;
   final Duration duration;
 
@@ -94,7 +95,7 @@ class _BlossomState extends State<Blossom> with TickerProviderStateMixin {
   );
 
   static double _breeze(double t) {
-    // Two slow waves that never quite line up.
+    // Two slow waves of different length, so the movement hardly ever repeats.
     final a = (t / 5.3) % 1, b = (t / 3.1) % 1;
     double wave(double x) =>
         (x < .5
@@ -105,8 +106,8 @@ class _BlossomState extends State<Blossom> with TickerProviderStateMixin {
   }
 }
 
-/// Asks for the flower as it is at the moment it paints, so that nothing has to
-/// be built again while it grows.
+/// Asks [now] for the flower each time it paints, so that no widget has to be
+/// built again while the flower grows.
 class _GrowingPainter extends CustomPainter {
   _GrowingPainter(this.now, {super.repaint});
   final BlossomPainter Function() now;
@@ -118,7 +119,7 @@ class _GrowingPainter extends CustomPainter {
   bool shouldRepaint(_GrowingPainter old) => true;
 }
 
-/// Busy indicator: a flower that keeps opening.
+/// The busy indicator: a flower that opens again and again.
 class BlossomLoader extends StatefulWidget {
   const BlossomLoader(this.spec, {super.key, this.size = 44, this.color});
   final BlossomSpec spec;

@@ -1,8 +1,9 @@
 import 'clock.dart';
 import 'people.dart';
 
-/// What [who] writes back to [text]. Null when nothing is left to say. Nobody
-/// promises to write again, for they never do.
+/// What [who] writes back to [text] in the chat, or null when the conversation
+/// is over. It is chosen by the words in [text], the role and the hour. No
+/// answer may promise another message, because none would follow.
 String? answer(Person who, String text, CampusClock clock) {
   final said = text.trim().toLowerCase(),
       asks = said.endsWith('?'),
@@ -22,12 +23,12 @@ String? answer(Person who, String text, CampusClock clock) {
   return find(known) ?? (over ? null : find(_anyone) ?? (asks ? question : news));
 }
 
-/// `Okay, I will`, `Good`, `Yes, call now`: short, and the end of it.
+/// Messages that end a conversation: `Okay, I will`, `Good`, `Yes, call now`.
 final _over = RegExp(
   r'^(ok|okay|good|noted|fine|great|sure|yes|no|not this|knock|i will|i would rather|it is in my|let me ask|ask me|give me until|in ten minutes|sold out|send it in|show me in)\b[^?]{0,30}$',
 );
 
-/// What everybody is asked, and says.
+/// Questions that anybody may be asked, as a pattern, and the answer to each.
 const _anyone = [
   ('do you have a minute|(one more|a) question', 'Of course. What is it about?'),
   ('call', 'Ring me, I have the phone here.'),
@@ -35,8 +36,10 @@ const _anyone = [
   (r'(hello|hi|good (morning|afternoon|evening)|namaste)\b', 'Hello. What can I do for you?'),
 ];
 
-/// What they are often asked, by the words that give it away, and what they say
-/// to any other question and to any other news.
+/// The answers of a [role]: first those to questions it is often asked, each
+/// with the pattern that recognises the question, then the answer to any other
+/// question, then the one to any other message. [four] is the next time they
+/// can be met: `at four` or `tomorrow at four`.
 (List<(String, String)>, String, String) _of(Role role, String four) => switch (role) {
   Role.teacher => (
     const [

@@ -24,11 +24,12 @@ class SceneTitle extends StatelessWidget {
   final Color ink;
   final double size;
 
-  /// Writes [line] smaller rather than break it, where the picture starts right
-  /// below.
+  /// Whether [line] gets smaller instead of breaking when it is too long. For
+  /// scenes where the picture starts right below.
   final bool oneLine;
 
-  // Already large, and the picture below needs its room.
+  // The most the text grows with the font size of the phone. It is large
+  // already, and the picture below needs its room.
   static const _grow = 1.15;
   TextStyle get _aboveStyle => T.label.size(16);
   TextStyle get _belowStyle => T.body.size(16).weight(520);
@@ -70,7 +71,8 @@ class SceneTitle extends StatelessWidget {
     _ => const [86],
   };
 
-  /// The line above, the large line however often it breaks, the line below.
+  /// Where each part ends, from the top: the line above, the large line with all
+  /// its breaks, and the line below. Parts that are missing are left out.
   List<double> _endsIn(BuildContext context) {
     double tall(String text, TextStyle style, int lines) {
       final p = _lay(context, text, style, lines, _widthIn(context));
@@ -90,7 +92,8 @@ class SceneTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = _lineStyle(context).tint(ink);
-    // Dark letters need all their ink where the evening sky is darker.
+    // Light letters may be a little transparent. Dark ones may not, or they
+    // would be hard to read on a darker evening sky.
     final soft = ink.computeLuminance() > .3 ? ink.withValues(alpha: .87) : ink;
     return IgnorePointer(
       child: Semantics(
@@ -132,7 +135,8 @@ class SceneTitle extends StatelessWidget {
 class SceneHeadline extends StatelessWidget {
   const SceneHeadline({super.key, required this.like, required this.child});
 
-  /// Measured in its place, see [SceneTitle.clearOf].
+  /// A title that takes about the same room as [child]. It is never shown, only
+  /// measured to find out where the headline ends, see [SceneTitle.clearOf].
   final SceneTitle like;
   final Widget child;
 

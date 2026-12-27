@@ -1,7 +1,7 @@
 import '../../../core/core.dart';
 
-/// The five papers of an application as things you can hold. Each looks like
-/// what it is, with this applicant's own score and face on it.
+/// Paints one of the five papers of an application. Each looks like what it is,
+/// and the score and the faces on them are the applicant's own.
 class PaperArt extends CustomPainter {
   const PaperArt(this.kind, this.a);
 

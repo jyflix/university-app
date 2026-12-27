@@ -12,7 +12,7 @@ import '../motion/motion.dart';
 /// The coloured papers of a university office. Each kind of slip keeps its
 /// colour in every role, so people learn to spot it.
 enum Paper {
-  /// Outpasses.
+  /// Hostel slips: outpasses and requests for a bed.
   canary(Color(0xFFFFE079)),
 
   /// Canteen tokens.
@@ -21,31 +21,33 @@ enum Paper {
   /// Library slips and medical notes.
   mint(Color(0xFFBCE9CF)),
 
-  /// Receipts and invoices.
+  /// Fee bills.
   sky(Color(0xFFC2DDFA)),
 
-  /// Files, registers, job cards.
+  /// Files, registers, job cards and leave requests.
   buff(Color(0xFFEDD6A8)),
 
-  /// Letters, certificates, hall tickets.
+  /// Letters, certificates, hall tickets and receipts.
   white(Color(0xFFFFFFFF)),
 
-  /// Visitor passes and event tickets.
+  /// Visitor passes, event tickets, parcels and bus rides.
   lilac(Color(0xFFDBD0F8));
 
   const Paper(this.day);
   final Color day;
 
-  /// A little dimmer at night, but still paper.
+  /// The colour to paint with: [day], or a slightly darker one in the dark theme.
   Color of(BuildContext context) =>
       context.hues.dark ? Color.lerp(day, const Color(0xFF2A2036), .1)! : day;
 }
 
+/// The shape of the top or bottom edge of a [Slip].
 enum SlipEdge {
   /// Cut by a machine.
   plain,
 
-  /// Perforated, with a half-hole in each corner. Two of these meet.
+  /// Perforated, with a round notch in each corner. Where a slip has a stub, two
+  /// such edges meet.
   cut,
 
   /// Torn off a roll.
@@ -95,7 +97,8 @@ class Slip extends StatelessWidget {
   );
 }
 
-/// Outline of a slip.
+/// The outline of a slip of this [size]. [corner] is the radius of its round
+/// corners, [notch] that of the notches at a [SlipEdge.cut].
 Path slipPath(
   Size size, {
   SlipEdge top = SlipEdge.plain,
@@ -210,10 +213,10 @@ class _SlipPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// A wide soft one, and a close one where the paper touches the desk. Both
-  /// are those of plain sheets: to blur one takes no time at all, while the
-  /// real outline would be blurred anew on every frame of whatever moves on the
-  /// same screen.
+  /// Two shadows: a wide soft one, and a close one where the paper touches the
+  /// desk. Both are drawn from simple rectangles, which are quick to blur. The
+  /// real outline would be blurred anew on every frame in which anything on the
+  /// screen moves.
   void _shadows(Canvas canvas, Size size) {
     const corner = 5.0, notch = 8.0;
     final w = size.width, h = size.height;
@@ -221,7 +224,8 @@ class _SlipPainter extends CustomPainter {
     final close = Paint()
       ..color = _shade.withValues(alpha: .13)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2);
-    // Between the teeth of a torn edge there is nothing to cast one.
+    // How much shorter the shadow is at an edge. Between the teeth of a torn
+    // one there is no paper to cast any.
     double less(SlipEdge edge, {double cut = 0, double teeth = 2.5}) => switch (edge) {
       SlipEdge.plain => 0,
       SlipEdge.cut => cut,
@@ -250,7 +254,7 @@ class _SlipPainter extends CustomPainter {
         ),
         close,
       );
-    // The corners that are cut out stay free.
+    // The strip between the notches. The notches themselves cast no shadow.
     if (first || last) {
       canvas.drawRect(
         Rect.fromLTRB(notch, first ? 1 : h / 2, w - notch, last ? 1 + h : h / 2),
@@ -330,7 +334,7 @@ class SlipField extends StatelessWidget {
   final bool strong;
   final int maxLines;
 
-  /// Rather a little smaller than broken in two. For dates and times.
+  /// Shrinks a long value to keep it on one line. For dates and times.
   final bool fit;
 
   @override
@@ -357,6 +361,7 @@ class SlipField extends StatelessWidget {
   );
 }
 
+/// The dotted line of a printed form, as wide as the space it gets.
 class DottedRule extends StatelessWidget {
   const DottedRule({super.key});
 
@@ -383,7 +388,8 @@ class _DotsPainter extends CustomPainter {
   bool shouldRepaint(_DotsPainter old) => false;
 }
 
-/// A slip in two parts. When [torn] turns true the stub rips away and falls.
+/// A slip in two parts. When [torn] turns true the stub rips away and falls,
+/// and then [onTorn] is called.
 class TearSlip extends StatefulWidget {
   const TearSlip({
     super.key,
@@ -475,7 +481,8 @@ class _TearSlipState extends State<TearSlip> with SingleTickerProviderStateMixin
   );
 }
 
-/// Feeds its child out of a slot, line by line, like a till receipt.
+/// Feeds its child out of a slot, line by line, like a till receipt. Then
+/// [onDone] is called.
 class PrintOut extends StatefulWidget {
   const PrintOut({
     super.key,

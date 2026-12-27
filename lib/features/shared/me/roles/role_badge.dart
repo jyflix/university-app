@@ -1,17 +1,18 @@
 import '../../../../core/core.dart';
 
-/// The sign of a role: its flower in one colour, and what it stands for in the
-/// middle.
+/// The sign of a role: its flower in one colour, with the icon of the role in
+/// the middle.
 class RoleBadge extends StatelessWidget {
   const RoleBadge(this.role, {super.key, this.size = 52, required this.turn, this.also});
   final Role role;
   final double size;
 
-  /// How far the petals are turned at a second of [Ambient], in radians. The
-  /// sign in the middle stays upright.
+  /// Returns how far the petals are turned, in radians, for a time of [Ambient]
+  /// in seconds. The icon in the middle stays upright.
   final double Function(double time) turn;
 
-  /// What else turns them, such as the list they lie in.
+  /// Something else that turns the petals when it changes, such as the scrolling
+  /// of the list they are in.
   final Listenable? also;
 
   @override

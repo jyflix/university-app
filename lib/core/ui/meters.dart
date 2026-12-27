@@ -168,7 +168,8 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(_RingPainter old) => old.v != v || old.color != color || old.track != track;
 }
 
-/// One whole, split into named parts. Colours follow the part, not its size.
+/// A bar that shows how a whole is split into named parts. Each part brings its
+/// own colour.
 class SplitBar extends StatelessWidget {
   const SplitBar({super.key, required this.parts, this.format});
 
@@ -253,8 +254,9 @@ class _SplitPainter extends CustomPainter {
   bool shouldRepaint(_SplitPainter old) => old.t != t || !listEquals(old.shares, shares);
 }
 
-/// Days as squares, seven to a column, darker where more happened. [values]
-/// runs from the oldest day to today; null means nothing was planned.
+/// Days as squares, one week to a column, in a stronger colour where more
+/// happened. [values] go from 0 to 1 and run from the oldest day to [end]. Null
+/// means that nothing was planned on that day.
 class DayGrid extends StatelessWidget {
   const DayGrid({
     super.key,
@@ -279,7 +281,8 @@ class DayGrid extends StatelessWidget {
         children: [
           LayoutBuilder(
             builder: (context, box) {
-              // The grid ends on today's weekday, so rows are Monday to Sunday.
+              // Empty squares before the first day, so that the rows are Monday to
+              // Sunday.
               final lead = (7 - values.length % 7 + end.weekday) % 7;
               final weeks = ((values.length + lead) / 7).ceil();
               final cell = math.min(24.0, (box.maxWidth - (weeks - 1) * 3) / weeks);

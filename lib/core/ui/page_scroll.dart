@@ -6,11 +6,13 @@ import 'package:flutter/widgets.dart';
 import '../motion/glide.dart';
 import '../motion/motion.dart';
 
-/// Moves a page or a list. While it moves by itself, to the next question of a
-/// slip for one, it stays in the hand: a tap on what is passing counts, and a
-/// drag takes over. The controller of Flutter is deaf for that long.
+/// The scroll controller of pages and lists. While the page scrolls by itself,
+/// for example to the next question of a slip, it still takes touches: a tap on
+/// something that passes counts, and a drag takes over. Flutter's own controller
+/// ignores taps during that time.
 ///
-/// On the iPhone a tap on the clock leads back to the top of the page in front.
+/// On the iPhone a tap on the status bar leads back to the top of the page in
+/// front.
 class PageScroll extends ScrollController with WidgetsBindingObserver {
   PageScroll({super.initialScrollOffset});
 
@@ -39,8 +41,9 @@ class PageScroll extends ScrollController with WidgetsBindingObserver {
     if (!hasClients) WidgetsBinding.instance.removeObserver(this);
   }
 
-  /// Keeps the lower end in sight from the next frame on, as long as [comesOut]
-  /// says that more paper is coming out there.
+  /// Scrolls along with a page that grows at its lower end, such as paper that
+  /// comes out of a printer. Starts with the next frame and stops as soon as
+  /// [comesOut] returns false.
   void follow(bool Function() comesOut) => WidgetsBinding.instance.addPostFrameCallback((_) {
     if (!comesOut() || !hasClients) return;
     final p = position;
@@ -94,7 +97,8 @@ class _PagePosition extends ScrollPositionWithSingleContext {
     return drift.done;
   }
 
-  /// Something that is on its way to a new place is met there.
+  /// Scrolls to where [object] will be at rest, even while it is still gliding to
+  /// a new place.
   @override
   Future<void> ensureVisible(
     RenderObject object, {
@@ -115,6 +119,7 @@ class _PagePosition extends ScrollPositionWithSingleContext {
   );
 }
 
+/// A page that scrolls by itself and still lets taps through.
 class _Drift extends DrivenScrollActivity {
   _Drift(
     super.delegate, {

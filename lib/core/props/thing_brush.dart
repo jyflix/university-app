@@ -1,7 +1,8 @@
 import '../core.dart';
 
-/// What everything that can break is drawn with. [fault] breaks one part, and
-/// [run] from 0 to 1 is somebody trying it.
+/// The base of the classes that draw things that can break. [fault] is the part
+/// that is broken, null when all is well. [run] goes from 0 to 1 while somebody
+/// tries the thing out, and [t] is the time in seconds.
 abstract class ThingBrush {
   ThingBrush(this.c, this.light, this.t, this.fault, this.run);
   final Canvas c;
@@ -22,9 +23,11 @@ abstract class ThingBrush {
   void box(double l, double t, double r, double b, double radius, Color color) =>
       c.drawRRect(RRect.fromLTRBR(l, t, r, b, Radius.circular(radius)), fill(color));
 
-  /// A slow beat from 0 to 1 for things that come and go.
+  /// Rises from 0 to 1 every so many [seconds], then starts again. For things that
+  /// come and go, such as drops. [shift] moves the start, in seconds.
   double beat(double seconds, [double shift = 0]) => ((t + shift) % seconds) / seconds;
 
+  /// Calls [draw] with the canvas turned about [pivot] by [angle] radians.
   void about(Offset pivot, double angle, void Function() draw) {
     c
       ..save()

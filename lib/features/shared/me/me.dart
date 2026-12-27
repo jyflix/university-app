@@ -8,8 +8,8 @@ import 'messages/thread_page.dart';
 import 'messages/threads_page.dart';
 import 'settings/settings_page.dart';
 
-/// Pages that belong to whoever holds the phone: card, inbox, messages,
-/// settings, requests and help.
+/// The page for a [link] to something every role has: card, inbox, messages,
+/// calls, settings and help. Null when the link leads somewhere else.
 Widget? mePage(BuildContext context, AppLink link) => switch (link.kind) {
   LinkKind.call => link.id == null ? null : CallPage(context.campus.people.byId(link.id!)),
   LinkKind.write => link.id == null ? const ThreadsPage() : ThreadPage(withId: link.id),

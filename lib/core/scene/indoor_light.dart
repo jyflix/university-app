@@ -10,13 +10,14 @@ class IndoorLight {
   factory IndoorLight.of(BuildContext context) => IndoorLight(night: context.hues.dark);
   final bool night;
 
-  /// Things you can touch.
+  /// The colour of furniture and other things in the room.
   Color on(Color color) => night ? Color.lerp(color, const Color(0xFF1B1440), .34)! : color;
 
-  /// Walls and floors, which fall back into the dark.
+  /// The colour of walls and floors, which get much darker at night than the
+  /// things in front of them.
   Color wall(Color color) => night ? Color.lerp(color, const Color(0xFF1A1438), .76)! : color;
 
-  /// Text that reads on the upper wall.
+  /// A text colour that can be read on the upper wall.
   Color get ink => night ? const Color(0xFFFFF4E2) : Hues.slipInk;
 
   @override

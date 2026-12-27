@@ -4,6 +4,7 @@ import 'link.dart';
 import 'people.dart';
 import 'store.dart';
 
+/// The documents a student can ask for.
 enum PaperKind {
   bonafide('Bonafide certificate'),
   transcript('Transcript'),
@@ -14,6 +15,7 @@ enum PaperKind {
   final String label;
 }
 
+/// What the registrar has decided about a request.
 enum PaperStatus { asked, sealed, refused }
 
 /// A document a student asks the registrar for.
@@ -37,8 +39,8 @@ class PaperRequest {
   DateTime? decidedAt;
   String? declineReason;
 
-  /// What a name correction asks for: the right name, and the paper that shows
-  /// it.
+  /// The text of a request to correct a name, kept in [why]. [corrected] reads
+  /// the name and the proof back out of it.
   static String correction(String name, String proof) => 'It should read $name, as on the $proof.';
   static final _correction = RegExp(r'^It should read (.+), as on the (.+)\.$');
   (String name, String proof)? get corrected {
@@ -49,6 +51,12 @@ class PaperRequest {
   String get serial => 'GU/REG/${1000 + stableHash(id) % 9000}';
 }
 
+/// The registrar's desk for documents: certificates, transcripts, new ID cards
+/// and corrected names.
+///
+/// Students ask, and the registrar seals or refuses. Two kinds change the
+/// directory ([Campus.people]) when they are sealed: a new ID card replaces the
+/// old one, and a name correction renames the student everywhere.
 class PaperStore extends CampusStore {
   @override
   String get key => 'papers';
@@ -85,14 +93,14 @@ class PaperStore extends CampusStore {
     return p;
   }
 
-  /// Takes back a request the registrar has not answered.
+  /// The student takes back a request that the registrar has not answered.
   void withdraw(String id) {
     all.removeWhere((p) => p.id == id && p.status == PaperStatus.asked);
     campus.inbox.forget(AppLink(LinkKind.paper, id));
     commit();
   }
 
-  /// Gives [withId] a copy to look at.
+  /// Sends [withId] a message with a link to a sealed paper.
   void share(String id, String withId) {
     final p = byId(id);
     campus.inbox.send(
@@ -104,7 +112,8 @@ class PaperStore extends CampusStore {
     );
   }
 
-  /// Seals the paper, or says no and why.
+  /// The registrar seals a paper, or refuses it with a [reason]. The student
+  /// hears about it.
   void decide(String id, {required bool seal, String? reason}) {
     final p = pending.where((p) => p.id == id).firstOrNull;
     if (p == null) return;
@@ -128,7 +137,8 @@ class PaperStore extends CampusStore {
     commit();
   }
 
-  /// Does what a sealed paper says, and the words that tell its owner.
+  /// Carries out what was sealed, such as a new name. Returns title and text of
+  /// the message to the student.
   (String, String) _hand(PaperRequest p) {
     final people = campus.people;
     switch (p.kind) {

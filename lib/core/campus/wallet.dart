@@ -4,16 +4,22 @@ import 'link.dart';
 import 'people.dart';
 import 'store.dart';
 
+/// A payment from a wallet or into it.
 class WalletEntry {
   WalletEntry(this.amount, this.what, this.at);
 
-  /// Positive when money came in.
+  /// In rupees. Positive when money came in, negative when it was spent.
   final int amount;
   final String what;
   final DateTime at;
 }
 
-/// Campus money for students. Guardians fill it and may cap a day's spending.
+/// The wallets: money for use on the campus, one for each person. All amounts
+/// are in rupees.
+///
+/// The canteen ([Campus.canteen]) and the library ([Campus.library]) take money
+/// from it. Students and their guardians top it up, and a guardian can limit
+/// what is spent in a day. Fees are not paid from here: see [FinanceStore].
 class WalletStore extends CampusStore {
   @override
   String get key => 'wallet';
@@ -46,6 +52,8 @@ class WalletStore extends CampusStore {
     return null;
   }
 
+  /// Takes [amount] out of a wallet. Returns false and changes nothing when there
+  /// is a [refusal].
   bool pay(String personId, int amount, String what) {
     if (refusal(personId, amount) != null) return false;
     _balance[personId] = balance(personId) - amount;
@@ -76,7 +84,9 @@ class WalletStore extends CampusStore {
     commit();
   }
 
-  /// The student hears what it is now, once for however many turns of the knob.
+  /// Sets the daily limit, zero for none. The student gets a message about it. An
+  /// earlier one that is still unread is replaced, so that several changes in a
+  /// row make only one message.
   void setDailyLimit(String personId, int amount) {
     if (dailyLimit(personId) == amount) return;
     _limit[personId] = amount;
@@ -97,7 +107,7 @@ class WalletStore extends CampusStore {
     commit();
   }
 
-  /// Where the daily limit is shown, and set.
+  /// The link to the page on which the daily limit is shown or set.
   static const limit = AppLink(LinkKind.wallet, 'limit');
 
   @override

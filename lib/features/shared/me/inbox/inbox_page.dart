@@ -46,7 +46,7 @@ class InboxPage extends StatelessWidget {
               child: SectionHead(
                 Fmt.day(day, now),
                 top: n == 0 ? 6 : Gap.section,
-                // Holds the line in place when the action goes.
+                // Keeps the heading as tall as before once "Read all" has gone.
                 trailing: n == 0 && fresh == 0 ? const SizedBox(height: 30) : null,
                 action: n == 0 && fresh > 0 ? 'Read all' : null,
                 onAction: () {

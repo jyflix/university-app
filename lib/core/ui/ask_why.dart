@@ -7,9 +7,12 @@ import 'fields.dart';
 import 'rows.dart';
 import 'sheet.dart';
 
-/// Asks somebody who says no for the reason, because whoever hears the no reads
-/// it. A tap on one of the [usual] reasons sends it. With [send], the words on
-/// a button, it can be put in other words first.
+/// Asks somebody who turns a request down for the reason, which the person who
+/// asked will read. Returns null when the sheet is closed without one.
+///
+/// A tap on one of the [usual] reasons sends it at once. With [send], the label
+/// of a button, the tap only fills a text field, so the reason can be changed
+/// before it goes.
 Future<String?> askWhy(
   BuildContext context, {
   required String title,
@@ -36,6 +39,7 @@ Future<String?> askWhy(
         ),
 );
 
+/// The usual reasons above a text field, and a button that sends what is in it.
 class _InWords extends StatefulWidget {
   const _InWords(this.usual, this.send);
   final List<String> usual;

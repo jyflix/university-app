@@ -32,8 +32,8 @@ class _GardenPageState extends State<GardenPage> {
     super.dispose();
   }
 
-  /// Whoever is best to begin with: somebody who can have an offer, then those
-  /// who have one, then anybody.
+  /// The plant that is picked until you touch another: somebody who can have an
+  /// offer, else somebody who has one, else anybody.
   static Applicant? _first(AdmissionStore store, DateTime now) =>
       _ready(store, now).firstOrNull ??
       store.at(Stage.offered).firstOrNull ??
@@ -42,7 +42,8 @@ class _GardenPageState extends State<GardenPage> {
   static Iterable<Applicant> _ready(AdmissionStore store, DateTime now) =>
       store.at(Stage.verified).where((a) => a.holds(now) == null);
 
-  /// A plant that was pulled up. For an offer there is a letter to sign first.
+  /// Moves a file on after its plant was pulled up. An offer has to be signed
+  /// first, so that opens the letter. False when something is missing.
   bool _moveOn(String id) {
     final store = context.campus.admissions, a = store.byId(id);
     if (a.stage == Stage.verified && store.blocker(a) == null) {
@@ -194,7 +195,8 @@ class _GardenPageState extends State<GardenPage> {
     );
   }
 
-  /// Interviews in the next two days, saplings without a time, missing papers.
+  /// What cannot wait: offers that lie with the registrar, interviews in the
+  /// next two days, and files that need a paper or an interview time.
   List<Widget> _waiting(AdmissionStore store, DateTime now) {
     final soon = [
       for (final a in store.at(Stage.verified))
@@ -309,14 +311,14 @@ class _GardenPageState extends State<GardenPage> {
   }
 }
 
-/// What a flower, a bud and a hole in the soil stand for.
+/// Explains the holes in the flower beds below.
 class _Legend extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Text('Each hole is a free seat', style: T.small.tint(context.hues.inkSoft));
 }
 
-/// The day and hour of an interview, as on a desk calendar.
+/// The hour and the day of an interview, at the start of its row.
 class _TimeBlock extends StatelessWidget {
   const _TimeBlock(this.at, this.now);
   final DateTime at;

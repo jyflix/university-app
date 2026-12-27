@@ -18,7 +18,8 @@ class MailRow extends StatefulWidget {
   });
   final InboxItem item;
 
-  /// Kept apart from [item], which changes in place.
+  /// Whether the message is read. It is passed apart from [item], because the
+  /// item itself is changed and an old row could not be told from a new one.
   final bool read;
   final VoidCallback onRead;
   final VoidCallback onOpen;
@@ -28,7 +29,7 @@ class MailRow extends StatefulWidget {
 }
 
 class _MailRowState extends State<MailRow> with TickerProviderStateMixin {
-  /// 1 is a whole slip, 0 a small square.
+  /// The size of the paper: 1 is a whole slip, 0 a small square.
   late final _paper = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 520),
@@ -49,8 +50,8 @@ class _MailRowState extends State<MailRow> with TickerProviderStateMixin {
       _paper.value = widget.read ? 0 : 1;
       return;
     }
-    // Marks fall in the order they stand on the screen, which is known once this
-    // frame is laid out.
+    // The petals fall one after the other, from the top of the screen down.
+    // Where each row stands is known once this frame is laid out.
     afterFrame(this, () {
       final y = (context.findRenderObject()! as RenderBox).localToGlobal(Offset.zero).dy;
       Future<void>.delayed(Duration(milliseconds: _past ? 0 : (y.clamp(0, 900) * .5).round()), () {
@@ -70,7 +71,8 @@ class _MailRowState extends State<MailRow> with TickerProviderStateMixin {
   }
 
   void _drag(DragUpdateDetails d) {
-    // Beyond the point of decision, and on things already read, it resists.
+    // The row follows the finger only heavily once it is far enough to count,
+    // or when the message is read already.
     final heavy = widget.read || _slide.value.abs() > _enough;
     _slide.value += d.delta.dx * (heavy ? .3 : 1);
     final past = !widget.read && _slide.value.abs() >= _enough;
@@ -81,7 +83,8 @@ class _MailRowState extends State<MailRow> with TickerProviderStateMixin {
   }
 
   void _drop(DragEndDetails d) {
-    // Its mark falls at once then.
+    // _past stays true for a message read this way, so that its petal falls
+    // without a delay.
     final read = _past && !widget.read;
     if (read) {
       Buzz.tap(context);
@@ -106,8 +109,8 @@ class _MailRowState extends State<MailRow> with TickerProviderStateMixin {
     _past = read;
   }
 
-  /// The page opens before the message counts as read: that way it knows that
-  /// there is news on it.
+  /// Opens the page before the message is marked as read, so that the page still
+  /// knows that there is news on it. Without a link the row unfolds instead.
   void _tap() {
     widget.item.link == null ? setState(() => _whole = !_whole) : widget.onOpen();
     if (!widget.read) widget.onRead();
@@ -216,7 +219,8 @@ class _MailRowState extends State<MailRow> with TickerProviderStateMixin {
   }
 }
 
-/// What letting go will do.
+/// The sign beside a row that is pushed aside. It lights up once letting go
+/// will mark the message as read.
 class _Verdict extends StatelessWidget {
   const _Verdict({required this.past});
   final bool past;

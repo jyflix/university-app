@@ -4,6 +4,7 @@ import 'link.dart';
 import 'people.dart';
 import 'store.dart';
 
+/// Homework that a teacher has given to a section. [points] is the best score.
 class Assignment {
   Assignment({
     required this.id,
@@ -24,10 +25,11 @@ class Assignment {
   final int points;
   final DateTime postedAt;
 
-  /// Late work is taken for another week.
+  /// When it can no longer be handed in: a week after it is due.
   DateTime get shut => dayPlus(due, 7, due.hour * 60 + due.minute);
 
-  /// `2 days late`, `3 h late`. Null for anything that is in time.
+  /// How late work handed in at [at] is, in words: `2 days late`, `3 h late`.
+  /// Null when it is in time.
   String? lateAt(DateTime at) {
     if (!at.isAfter(due)) return null;
     final by = at.difference(due);
@@ -35,6 +37,8 @@ class Assignment {
   }
 }
 
+/// What one student handed in for an [Assignment]. It is marked once it has a
+/// [score].
 class Submission {
   Submission({
     required this.assignmentId,
@@ -56,9 +60,15 @@ class Submission {
   bool get marked => score != null;
 }
 
-/// Late work can still be handed in, missed work cannot.
+/// How an assignment stands for one student. When it is [late], it can still be
+/// handed in. When it is [missed], it cannot.
 enum WorkState { open, late, submitted, marked, missed }
 
+/// Homework: what teachers give out, what students hand in, and the marks.
+///
+/// Handing in tells the teacher of the course ([Campus.timetable] knows who that
+/// is), and marking tells the student and the guardian. It changes no other
+/// store, except for the messages that go to [Campus.inbox].
 class WorkStore extends CampusStore {
   @override
   String get key => 'work';
@@ -78,8 +88,8 @@ class WorkStore extends CampusStore {
       if (campus.timetable.course(a.code).teacherId == teacherId) a,
   ]..sort((a, b) => b.due.compareTo(a.due));
 
-  /// What somebody still has to hand in, by the day it is due. Late work comes
-  /// first.
+  /// What a student still has to hand in, by the day it is due, so late work
+  /// comes first. [p] must have a section.
   List<Assignment> toHandIn(Person p) => [
     for (final a in forSection(p.section!))
       if (stateOf(a, p.id) case WorkState.open || WorkState.late) a,
@@ -168,7 +178,9 @@ class WorkStore extends CampusStore {
   String _handedIn(Assignment a, String studentId) =>
       '${campus.people.byId(studentId).name} handed in ${a.title}';
 
-  /// Takes work back while it is unmarked and before the deadline.
+  /// Takes work back, unless it is marked. The deadline is not checked here: the
+  /// page offers this only before it. If the teacher has not read the message
+  /// about the work yet, that goes too.
   void withdraw(String assignmentId, String studentId) {
     _subs.removeWhere(
       (s) => s.assignmentId == assignmentId && s.studentId == studentId && !s.marked,

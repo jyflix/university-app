@@ -17,10 +17,10 @@ class Bubble extends StatefulWidget {
   final String text;
   final bool mine;
 
-  /// First of a run by the same person.
+  /// Whether it is the first of several messages in a row by the same person.
   final bool first;
 
-  /// Has just arrived, so it moves into place.
+  /// Whether it has just arrived, and so moves into place.
   final bool fresh;
 
   /// Where your words were on the screen before you sent them. The bubble
@@ -39,8 +39,8 @@ class _BubbleState extends State<Bubble> with SingleTickerProviderStateMixin {
   );
   final _box = GlobalKey();
 
-  /// Where it starts, seen from its final place: edges of the field and the
-  /// distance down.
+  /// Where the bubble starts, measured from its final place: how far away the
+  /// left and right edges of the field are, and how far down it is.
   ({double left, double right, double down})? _start;
 
   @override
@@ -123,7 +123,7 @@ class _BubbleState extends State<Bubble> with SingleTickerProviderStateMixin {
           if (fly) {
             bubble = Transform.translate(offset: Offset(0, s.down * (1 - t)), child: bubble);
           } else if (widget.from != null) {
-            // One frame to measure it, unseen.
+            // Invisible for one frame, in which it is measured.
             bubble = Opacity(opacity: 0, child: bubble);
           } else {
             // Pops out of the side of whoever wrote it.

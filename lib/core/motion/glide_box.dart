@@ -6,8 +6,8 @@ import 'package:flutter/widgets.dart';
 
 import 'motion.dart';
 
-/// Finds out by itself, whenever it is painted, that its place is another one
-/// than before. So it costs nothing as long as nothing changes. Used by `Glide`.
+/// The render object widget behind `Glide`. Whenever it is painted, it compares
+/// its place with the one before, so it costs nothing while nothing changes.
 class GlideBox extends SingleChildRenderObjectWidget {
   const GlideBox({
     super.key,
@@ -34,8 +34,9 @@ class GlideBox extends SingleChildRenderObjectWidget {
     ..scroll = scroll;
 }
 
-/// Paints what lies on a [GlideBox] by itself. So nothing is painted again when it
-/// moves, and its picture is still there when it has gone.
+/// Gives the child of a [GlideBox] a layer of its own. So the child is not
+/// painted again when it moves, and its picture can still be shown after it has
+/// been removed.
 class GlideSheet extends SingleChildRenderObjectWidget {
   const GlideSheet({super.key, super.child});
 
@@ -43,11 +44,14 @@ class GlideSheet extends SingleChildRenderObjectWidget {
   RenderObject createRenderObject(BuildContext context) => RenderGlideSheet();
 }
 
+/// The render object of a [GlideSheet]. [picture] is the child as it was last
+/// painted.
 class RenderGlideSheet extends RenderRepaintBoundary {
   OffsetLayer? get picture => layer as OffsetLayer?;
 }
 
-/// What the parts of a `GlideList` lie on.
+/// The sliver under the parts of a `GlideList`. It arranges how they move, and
+/// paints those that have just been removed.
 class GlideFloor extends SingleChildRenderObjectWidget {
   const GlideFloor({super.key, super.child});
 
@@ -55,18 +59,19 @@ class GlideFloor extends SingleChildRenderObjectWidget {
   RenderObject createRenderObject(BuildContext context) => RenderGlideFloor();
 }
 
-/// A way of [Moves.brisk]. It begins with the frame after the one in which
-/// something has changed, for that one may take long.
+/// The course of one movement, which takes [Moves.brisk]. It begins with the
+/// frame after the one in which something has changed, because that one may
+/// take long.
 class _Way {
   Duration? _changed, _began;
 
-  /// Whether anybody has been there to see it.
+  /// Whether it has been painted at least once.
   bool get seen => _changed != null;
 
-  /// How much of the time is over.
+  /// How much of the time is over, 0 to 1.
   double t = 0;
 
-  /// How much of the way is still ahead.
+  /// How much of the way is still ahead, 1 to 0.
   double get ahead => 1 - Moves.ease.transform(t);
 
   /// To be called whenever it is painted.
@@ -77,7 +82,8 @@ class _Way {
   }
 }
 
-/// Something that has gone, as it was last seen.
+/// The last picture of something that was removed. It fades while the gap
+/// closes.
 class _Gone {
   _Gone(OffsetLayer picture, this.from, this.size) : to = from {
     _picture.layer = picture;
@@ -88,10 +94,10 @@ class _Gone {
   final way = _Way();
   final _since = SchedulerBinding.instance.currentSystemFrameTimeStamp;
 
-  /// Where the gap it has left closes.
+  /// The place where the gap it has left closes.
   Offset to;
 
-  /// How much of the time it is seen.
+  /// The share of the time after which it has faded away.
   static const _seen = .5;
 
   bool get over => _picture.layer == null || way.t >= _seen;
@@ -113,18 +119,21 @@ class _Gone {
   }
 }
 
-/// What is seen of something with this [size] while its room opens [from] a
-/// smaller height. The shadow of a slip reaches out of it a little.
+/// The part that is visible of something with this [size] while its room opens
+/// from the height [from]. [open] runs from 0 to 1. The margin leaves space for
+/// the shadow of a slip.
 Rect _open(Size size, double from, double open) =>
     Rect.fromLTRB(-24, -24, size.width + 24, from + (size.height + 12 - from) * open);
 
-/// Something that things lie on which come and go.
+/// A render object that holds [RenderGlide]s: the whole list, or one of them
+/// with others inside. It sends them on their way when some come or go.
 mixin GlideGround on RenderObject {
   final _gone = <_Gone>[];
   bool _changed = false, _due = false;
 
-  /// Something comes or goes with this frame. Once it is painted all have found
-  /// their places, and nobody has seen yet where they come from.
+  /// To be called when something comes or goes in this frame. The arranging waits
+  /// until the frame is painted, because only then does everything know its new
+  /// place.
   void _change() {
     if (_changed) return;
     _changed = true;
@@ -159,7 +168,8 @@ mixin GlideGround on RenderObject {
     });
   }
 
-  /// What has gone lies under everything else.
+  /// Paints what was removed. It is called first, so that this lies under
+  /// everything else.
   void _paintGone(PaintingContext context, Offset offset) {
     if (_gone.isEmpty) return;
     for (final gone in _gone) {
@@ -170,9 +180,9 @@ mixin GlideGround on RenderObject {
     _again();
   }
 
-  /// What comes, what goes, and what was not on the screen yet, keep to the
-  /// thing above them, which may be about to move itself. So nothing lies over
-  /// anything else on the way.
+  /// Decides where everything starts from. What comes, what goes and what was not
+  /// on the screen before moves along with the thing above it, so that nothing
+  /// lies over anything else on the way.
   void _arrange() {
     final all = <(RenderGlide, double)>[];
     void look(RenderObject node) {
@@ -235,6 +245,7 @@ mixin GlideGround on RenderObject {
   }
 }
 
+/// The render object of a [GlideFloor].
 class RenderGlideFloor extends RenderProxySliver with GlideGround {
   /// Whether something from [top] on, [height] tall, is on the screen. Most of
   /// what goes has been scrolled away.
@@ -242,10 +253,12 @@ class RenderGlideFloor extends RenderProxySliver with GlideGround {
       top + height > constraints.scrollOffset &&
       top < constraints.scrollOffset + constraints.remainingPaintExtent;
 
-  /// How often it has been painted. What is off the screen misses it.
+  /// How often it has been painted. A child that has missed a painting was off
+  /// the screen.
   int paints = 0;
 
-  /// A field with the keyboard is brought into view where it will be.
+  /// Scrolls to where [descendant] will be once everything has come to rest, such
+  /// as a text field when the keyboard opens.
   @override
   void showOnScreen({
     RenderObject? descendant,
@@ -264,14 +277,16 @@ class RenderGlideFloor extends RenderProxySliver with GlideGround {
   }
 }
 
+/// The render object of a [GlideBox]. It remembers where it was last painted, and
+/// when its place has jumped it paints itself on the way from there.
 class RenderGlide extends RenderProxyBox with GlideGround {
   RenderGlide({required this._fresh});
   bool calm = false;
   TextScaler? letters;
   ScrollPosition? scroll;
 
-  /// Less than this is no jump. Another line of words in the same thing is
-  /// simply there, somebody may be typing it.
+  /// The smallest move and the smallest growth that are animated, in pixels. One
+  /// more line of text appears at once, because somebody may be typing it.
   static const _least = 16.0, _lines = 32.0;
 
   static bool _atRest = false;
@@ -287,20 +302,20 @@ class RenderGlide extends RenderProxyBox with GlideGround {
     }
   }
 
-  /// Has never been painted, and is new to the page.
+  /// Whether it is new on the page and has not been painted yet.
   bool _fresh;
 
-  /// Where it lay when it was last painted and in what, how far the page had
-  /// been scrolled, how wide it was and its letters how large, and when it moved
-  /// and when it grew for the last time.
+  /// The state at the last painting: its place and the render object that place
+  /// is measured in, how far the page was scrolled, and its width with the text
+  /// scale. Then the times when it last moved and last grew.
   Offset? _place;
   RenderObject? _in;
   double? _pixels;
   (double, TextScaler?)? _shape;
   Duration? _moved, _grown;
 
-  /// When it was last painted, as which painting of the page, how high it was,
-  /// and by how much more before.
+  /// When it was last painted, the number of that painting of the page, its
+  /// height then, and how much height it had lost since the painting before.
   Duration? _painted;
   int? _paints;
   double _height = 0, _less = 0;
@@ -309,23 +324,24 @@ class RenderGlide extends RenderProxyBox with GlideGround {
   Offset _behind = Offset.zero;
   _Way? _way;
 
-  /// The time in which it opens room for itself, and how high it was before.
+  /// The movement in which it opens room for itself, and its height before that,
+  /// 0 for a newcomer.
   _Way? _opening;
   double _had = 0;
 
-  /// What it has left behind, should it have gone.
+  /// The picture it left behind when it was removed.
   _Gone? _left;
 
   Offset get _off => _way == null ? Offset.zero : _behind * _way!.ahead;
 
-  /// How much of its height it has lost with this very frame.
+  /// How much height it has lost in this very frame.
   double get _shorter => _painted == SchedulerBinding.instance.currentFrameTimeStamp ? _less : 0;
 
-  /// It has come with this very frame.
+  /// Whether it is a newcomer that has not begun to open yet.
   bool get _comes => _opening?.t == 0 && _had == 0;
 
-  /// With this very frame it has come into view, though it was on the page
-  /// before, or the page has been scrolled. Where it was cannot be told then.
+  /// Whether its old place is unknown in this very frame, because it has only just
+  /// come into view or the page has been scrolled.
   bool get _late =>
       (_unseen || _scrolled) && _painted == SchedulerBinding.instance.currentFrameTimeStamp;
   bool _unseen = false, _scrolled = false;
@@ -335,8 +351,8 @@ class RenderGlide extends RenderProxyBox with GlideGround {
     _way = behind == Offset.zero ? null : (_Way()..go());
   }
 
-  /// Its place in whatever is painted by itself around it. It is not painted
-  /// again when only that one moves.
+  /// Its place inside the nearest repaint boundary or sliver around it, and that
+  /// render object. When only that one moves, this is not painted again.
   (Offset, RenderObject?) _find() {
     var at = Offset.zero;
     RenderObject node = this;
@@ -351,7 +367,8 @@ class RenderGlide extends RenderProxyBox with GlideGround {
     }
   }
 
-  /// What it lies on, if it can be seen there.
+  /// The [GlideGround] it lies on. Null when there is none, or when something in
+  /// between is partly transparent.
   GlideGround? get _ground {
     var node = _in;
     if (node is RenderSliver) {
@@ -372,7 +389,8 @@ class RenderGlide extends RenderProxyBox with GlideGround {
       ? MatrixUtils.transformPoint(_in!.getTransformTo(ground.child), place)
       : place;
 
-  /// What it did a frame ago, it goes on with by itself.
+  /// Whether [before] was only a frame ago. Then the change is part of an
+  /// animation that somebody else runs, and is not a jump.
   bool _justNow(Duration? before) =>
       before != null &&
       SchedulerBinding.instance.currentFrameTimeStamp - before < const Duration(milliseconds: 40);
@@ -383,7 +401,7 @@ class RenderGlide extends RenderProxyBox with GlideGround {
       way.go();
       if (way.t == 1) {
         _way = null;
-        // A screen reader was told where it set out.
+        // Screen readers still have the place where it set out.
         markNeedsSemanticsUpdate();
       }
     }
@@ -441,7 +459,7 @@ class RenderGlide extends RenderProxyBox with GlideGround {
     final to = offset + _off;
     if (_opening case final opening? when opening.t < 1) {
       _again();
-      // The others are ahead of a newcomer.
+      // A newcomer fades in a little later, when the others have made room.
       final seen = _had > 0 ? 1.0 : ((opening.t - .1) / .5).clamp(0.0, 1.0);
       if (seen > 0) {
         context.pushClipRect(
@@ -483,15 +501,16 @@ class RenderGlide extends RenderProxyBox with GlideGround {
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    // It has not gone, it was only taken somewhere else, and nobody has seen it
-    // there yet.
+    // It was not removed, only moved to another place in the tree. So the
+    // picture it left behind is dropped, and it has no old place there.
     _left?.drop();
     _left = _place = _in = null;
   }
 
   @override
   void detach() {
-    // What it lay in may go too, with all that is on it.
+    // When the thing it lay in is removed as well, that one leaves a picture
+    // with everything on it, and this one needs none.
     if (_place case final place? when !calm && _opening == null && (_in?.attached ?? false)) {
       final ground = _ground, picture = (child as RenderGlideSheet?)?.picture;
       if (ground != null && picture != null) {

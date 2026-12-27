@@ -18,7 +18,7 @@ class SosPage extends StatefulWidget {
 }
 
 class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
-  // Three real seconds, also on phones that take animations out.
+  // Three real seconds, also on phones where animations are switched off.
   late final _hold = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 3),
@@ -28,7 +28,7 @@ class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
   late String _place = _guess.place.name;
   String? _what;
 
-  /// Help that is on its way already.
+  /// The open call of this person when they have already raised one, or null.
   late final _open = context.campus.safety.openAlerts
       .where((a) => a.personId == context.me.id)
       .firstOrNull;
@@ -51,7 +51,8 @@ class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
       place: _place,
       what: _what ?? 'Needs help',
     );
-    // Under its own name, so that news about it is not told over it again.
+    // The page gets the name of the alert, so that news about this alert is not
+    // announced on top of it.
     Navigator.of(context).pushReplacement(
       _InPlace(
         settings: RouteSettings(name: '${AppLink(LinkKind.alert, a.id)}'),
@@ -192,8 +193,8 @@ class _SosPageState extends State<SosPage> with SingleTickerProviderStateMixin {
   }
 }
 
-/// Takes the place of the page before it without moving, and leaves like any
-/// other page.
+/// The route of a page that appears without a transition, in place of the one
+/// before it, and leaves like any other page.
 class _InPlace extends MaterialPageRoute<void> {
   _InPlace({required super.builder, super.settings});
 
@@ -249,7 +250,8 @@ class _Chips extends StatelessWidget {
   );
 }
 
-/// Goes out of the way as soon as the button is held, or comes in with it.
+/// Fades its child out as soon as the button is held, or with [back] fades it
+/// in instead.
 class _Fading extends StatelessWidget {
   const _Fading(this.hold, {this.back = false, required this.child});
   final Animation<double> hold;
@@ -351,7 +353,7 @@ class _Calls extends StatelessWidget {
   }
 }
 
-/// The red pulled up and away, with a bellied hem.
+/// The red being pulled up like a curtain, with a curved lower edge.
 class _CurtainPainter extends CustomPainter {
   _CurtainPainter(this.t);
   final double t;

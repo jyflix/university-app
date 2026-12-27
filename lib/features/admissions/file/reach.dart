@@ -3,8 +3,8 @@ import 'dart:async';
 import '../../../core/core.dart';
 import '../../shared/applicants/words.dart';
 
-/// Rings an applicant. Nobody is really rung: it is played on the phone, and
-/// what came of it goes into the file.
+/// Opens a sheet that acts out a call to an applicant. Nobody is really rung.
+/// What came of the call goes into the file as a note.
 Future<void> callApplicant(BuildContext context, Applicant a) => showCampusSheet(
   context,
   title: 'Calling ${a.first}',
@@ -14,7 +14,9 @@ Future<void> callApplicant(BuildContext context, Applicant a) => showCampusSheet
   builder: (_) => _Call(a),
 );
 
-/// Writes to an applicant with one of the messages the desk sends every day.
+/// Opens a sheet with the messages the desk sends every day. None of them leaves
+/// the phone: the file only keeps a note of what was written. [onReminded] is
+/// called after a reminder about something that is missing.
 Future<void> writeToApplicant(BuildContext context, Applicant a, {VoidCallback? onReminded}) =>
     showCampusSheet(
       context,
@@ -37,6 +39,7 @@ class _Call extends StatefulWidget {
 
 class _CallState extends State<_Call> {
   late final Timer _answers;
+  /// Whether the applicant has picked up.
   bool _on = false;
 
   @override

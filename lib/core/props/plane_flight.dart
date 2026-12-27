@@ -14,7 +14,8 @@ class PlaneFlight extends StatefulWidget {
     required this.onDone,
   });
 
-  /// Where the sheet lies, and the middle of the face it goes to.
+  /// Where the sheet lies on the screen. [to] is the middle of the face that the
+  /// plane flies to.
   final Rect from;
   final Offset to;
   final Color tone;
@@ -39,7 +40,7 @@ class _PlaneFlightState extends State<PlaneFlight> with SingleTickerProviderStat
     widget.onDone();
   }
 
-  /// A tap in the hand for every crease.
+  /// A short vibration for every crease.
   void _creases() {
     const at = [.16, .3, .42, .56];
     while (_felt < at.length && _c.value > at[_felt]) {
@@ -56,7 +57,8 @@ class _PlaneFlightState extends State<PlaneFlight> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) => PopScope(
-    // What was sent arrives. Whoever goes back meanwhile sees it land now.
+    // Going back during the flight does not call it off: the plane counts as
+    // landed at once.
     canPop: false,
     onPopInvokedWithResult: (left, _) => left ? null : _land(),
     child: IgnorePointer(
@@ -68,8 +70,8 @@ class _PlaneFlightState extends State<PlaneFlight> with SingleTickerProviderStat
   );
 }
 
-/// The whole fold, drawn from one number. Up to .6 it is folding, then it
-/// flies.
+/// Paints the sheet at any moment of [PlaneFlight]. Until [t] is .6 it is being
+/// folded, after that the plane flies.
 class PlanePainter extends CustomPainter {
   PlanePainter(this.t, this.from, this.to, this.tone) : super(repaint: t);
   final Animation<double> t;
@@ -121,7 +123,7 @@ class PlanePainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// Seen from above while the corners come in, twice.
+  /// The sheet from above, while its corners are folded in, twice.
   void _flat(Canvas canvas, double corners, double sides) {
     const nose = Offset(0, -_h);
     // Where the second crease leaves the sheet.
@@ -216,7 +218,8 @@ class PlanePainter extends CustomPainter {
     );
   }
 
-  /// Folded in half along the middle, then the wings come down.
+  /// The sheet while it is folded in half along the middle, and then while the
+  /// wings come down.
   void _folded(Canvas canvas, double half, double wings) {
     const nose = Offset(0, -_h);
     // Width of what is seen of each side: it closes like a book, then opens as

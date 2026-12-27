@@ -40,7 +40,8 @@ class StrapPainter extends CustomPainter {
     final up = Offset(math.sin(lean), -math.cos(lean)) * 34;
     const n = Lanyard.links;
     final pts = [for (final (i, p) in body.strap.indexed) p + up * (i * i / (n * n))];
-    // Both ends of the loop go over a neck somewhere above the screen.
+    // The two ribbons spread towards the top, as if they went around a neck
+    // above the screen.
     final back = [
       for (final (i, p) in pts.indexed) p + Offset(-34 * (1 - i / (pts.length - 1)), 0),
     ];
@@ -114,8 +115,8 @@ class StrapPainter extends CustomPainter {
       old.flower != flower;
 }
 
-/// The way the clip points: along the card, or along the strap once the card
-/// is gone.
+/// The tilt of the clip in radians, 0 when it hangs straight. It follows the
+/// card, or the end of the strap once the card is off.
 double clipLean(Lanyard body, {required bool onCard}) {
   if (onCard) return body.lean;
   final above = body.strap.elementAt(Lanyard.links - 1), end = body.clip;

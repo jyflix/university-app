@@ -5,13 +5,14 @@ import 'package:flutter/foundation.dart';
 
 import '../core.dart';
 
-/// `B4`: the row and the place in it.
+/// The name of a seat, such as `B4`: the row and the place in it. Seats are
+/// counted from 0.
 String seatName(int seat) =>
     '${'ABCDEF'[seat ~/ LibraryStore.seatsPerRow]}${seat % LibraryStore.seatsPerRow + 1}';
 
 /// The reading room of Peepal Library from above: three long tables with a
-/// lamp at every seat. Lit lamps are taken. It runs from edge to edge of the
-/// screen, over the side margins of the page it is on.
+/// lamp at every seat. Where a lamp is lit, the seat is taken. The picture runs
+/// from edge to edge of the screen, over the side margins of its page.
 class ReadingRoomPicture extends StatelessWidget {
   const ReadingRoomPicture({
     super.key,
@@ -23,14 +24,14 @@ class ReadingRoomPicture extends StatelessWidget {
     this.lamps = const [1, 1, 1],
   });
 
-  /// Who sits where, by seat.
+  /// The seats that are taken, and who has each.
   final Map<int, String> seats;
   final ValueChanged<int> onTap;
 
-  /// Spoken name of a seat.
+  /// What a screen reader says for a seat.
   final String Function(int seat) labelOf;
 
-  /// The seat [me] has. Their face is shown there.
+  /// The seat that [me] has. Their face is shown there.
   final int? mine;
   final Person? me;
 
@@ -336,7 +337,7 @@ class _ReadersPainter extends CustomPainter {
         );
       if (k % 3 == 0) canvas.drawCircle(c + Offset(0, (-5 + nod) * to), 4.6, p);
     }
-    // A table whose lamps are out falls back into the dark, readers and all.
+    // A table whose lamps are out lies in the dark, and its readers with it.
     for (final (i, on) in lamps.indexed) {
       if (on < 1) {
         canvas.drawRect(

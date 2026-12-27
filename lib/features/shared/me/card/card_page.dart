@@ -24,7 +24,8 @@ class CardPage extends StatefulWidget {
   State<CardPage> createState() => _CardPageState();
 }
 
-/// Where the card hangs on a given screen.
+/// The measurements of the hanging card on a given screen: how large it is
+/// drawn, how long the strap is, and where the card comes to rest.
 class _Hang {
   _Hang(Size size, EdgeInsets pad, double scale) : wide = size.width {
     final room = size.height - pad.top - pad.bottom - 96 - 164 * scale;
@@ -61,7 +62,8 @@ class _CardPageState extends State<CardPage> with TickerProviderStateMixin {
   Duration? _since;
   Duration? _until;
 
-  /// Card outline at the moment it left the clip.
+  /// The card at the moment it left the clip: its outline, its tilt in radians,
+  /// and whether it showed its back.
   (Rect, double, bool) _leftFrom = (Rect.zero, 0, false);
 
   @override
@@ -114,7 +116,7 @@ class _CardPageState extends State<CardPage> with TickerProviderStateMixin {
     if (!_body.held) return;
     _body.drag(d.localPosition);
     _until = d.sourceTimeStamp;
-    // The strap creaks before the clip gives.
+    // The phone ticks as the strap stretches, before the clip gives.
     final notch = (_body.strain * 5).floor();
     if (notch > _notch) Buzz.tick(context);
     _notch = notch;
@@ -331,7 +333,7 @@ class _CardPageState extends State<CardPage> with TickerProviderStateMixin {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Out of the way while the card is pulled down over it.
+                  // The hint fades while the card is pulled down over it.
                   AnimatedBuilder(
                     animation: _body,
                     builder: (context, hint) =>

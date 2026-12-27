@@ -6,7 +6,7 @@ import 'people.dart';
 import 'store.dart';
 import 'university.dart';
 
-/// What a building needs and what can be switched off in it.
+/// Something that a building is supplied with and that can fail.
 enum Supply {
   water('Water', 'No water'),
   power('Power', 'No power'),
@@ -15,7 +15,7 @@ enum Supply {
   const Supply(this.label, this.gone);
   final String label;
 
-  /// `No water`.
+  /// The words for its absence: `No water`.
   final String gone;
 }
 
@@ -35,30 +35,33 @@ class Outage {
   final Supply supply;
   final String placeId;
 
-  /// `The tank is being cleaned`.
+  /// The reason: `The tank is being cleaned`.
   final String why;
   final String byId;
   final DateTime from;
 
-  /// When it is back. Switched on early, that is now.
+  /// When it is back. If it was switched on early, the time when that was done.
   DateTime until;
 
-  /// The word on the notice board about it.
+  /// The notice about it on the board.
   final String? noticeId;
 
   bool isOff(DateTime now) => !from.isAfter(now) && now.isBefore(until);
   bool isAhead(DateTime now) => from.isAfter(now);
 }
 
-/// The mains of the campus. Everybody who lives or works in a building hears
-/// when something is switched off there, and when it is back.
+/// Water, power and Wi-Fi of the buildings, and when they are off.
+///
+/// Switching something off puts up a notice ([Campus.board]) for the roles that
+/// use the building and for the technician. They hear when it takes longer and
+/// when it is back, and then the notice comes down.
 class OutageStore extends CampusStore {
   @override
   String get key => 'outages';
 
   final List<Outage> all = [];
 
-  /// Those that are off now, and those still to come, soonest first.
+  /// Outages that are on now or still to come, by the time they begin.
   List<Outage> get open => [
     for (final o in all)
       if (now.isBefore(o.until)) o,
@@ -68,7 +71,7 @@ class OutageStore extends CampusStore {
   Outage? off(Supply supply, String placeId) =>
       offAt(placeId).where((o) => o.supply == supply).firstOrNull;
 
-  /// Who is in a building every day.
+  /// The roles that hear about an outage in a building, by the id of the place.
   static const concerns = <String, Set<Role>>{
     'kaveri': {Role.student, Role.warden},
     'banyan': {Role.student, Role.teacher},
@@ -80,7 +83,8 @@ class OutageStore extends CampusStore {
     'bus': {Role.transport},
   };
 
-  /// Switches [supply] off in a building until then, and says so on the board.
+  /// Switches [supply] off in a building and puts a notice about it on the board.
+  /// If it is off already, that outage is returned and nothing changes.
   Outage switchOff(
     Supply supply,
     String placeId, {
@@ -114,7 +118,8 @@ class OutageStore extends CampusStore {
 
   String _word(String why, DateTime until) => '$why. It is back ${Fmt.at(until, now)}.';
 
-  /// It takes longer than thought.
+  /// Makes an outage last longer. The notice changes, and those concerned hear
+  /// about it.
   void extend(String id, Duration by) {
     final o = open.where((o) => o.id == id).firstOrNull;
     if (o == null) return;
@@ -128,7 +133,8 @@ class OutageStore extends CampusStore {
     commit();
   }
 
-  /// Everything runs again. The notice has done its work.
+  /// Ends an outage early, or cancels one that has not begun. The notice comes
+  /// down, and those concerned hear about it.
   void switchOn(String id) {
     final o = open.where((o) => o.id == id).firstOrNull;
     if (o == null) return;
@@ -168,7 +174,8 @@ class OutageStore extends CampusStore {
     }
   }
 
-  /// What came back at the hour it was promised needs no notice any more.
+  /// Takes down the notices about outages whose time is over. The live campus
+  /// calls this.
   void runOut() {
     final up = {for (final n in campus.board.notices) n.id};
     for (final o in all) {
@@ -184,7 +191,7 @@ class OutageStore extends CampusStore {
 
   @override
   void seed() {
-    // The warden has a notice up about it.
+    // The warden's notice about the water tank belongs to this outage.
     final dry = campus.board.waterOff;
     all
       ..clear()

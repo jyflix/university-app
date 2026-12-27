@@ -12,15 +12,18 @@ class ClockScene extends StatefulWidget {
   const ClockScene({super.key, required this.height, required this.carried});
   final double height;
 
-  /// Told the hour on the way to another one, and null once it is there.
+  /// Set by the scene: the hour it shows while the sun is on its way to another
+  /// one, and null once the campus has that hour.
   final ValueNotifier<double?> carried;
 
   @override
   State<ClockScene> createState() => ClockSceneState();
 }
 
+/// Public, so that the buttons on the settings page can call [goTo].
 class ClockSceneState extends State<ClockScene> with SingleTickerProviderStateMixin {
-  /// The hour shown while it moves, past midnight without wrapping.
+  /// The hour shown while the sun moves. It counts on past midnight, so 25 is one
+  /// in the morning.
   late final _turning = AnimationController.unbounded(vsync: this);
   bool _moving = false;
   bool _held = false;
@@ -111,8 +114,8 @@ class ClockSceneState extends State<ClockScene> with SingleTickerProviderStateMi
     widget.carried.value = null;
   }
 
-  /// Carries the sun to [hour], or home to the time on the phone, the short
-  /// way round. The campus follows once it is there.
+  /// Carries the sun to [hour] the short way round, or back to the time on the
+  /// phone when it is null. The clock of the campus changes once the sun is there.
   Future<void> goTo(double? hour) async {
     final from = _moving ? _turning.value : _clock.hour;
     var by = ((hour ?? _phoneHour) - from) % 24;
@@ -161,7 +164,8 @@ class ClockSceneState extends State<ClockScene> with SingleTickerProviderStateMi
                   onDecrease: () => goTo((_clock.hour - 1) % 24),
                   child: RawGestureDetector(
                     behavior: HitTestBehavior.deferToChild,
-                    // Taking hold of the sun never scrolls the page.
+                    // Wins over the scrolling of the page, so that a drag on the
+                    // path always moves the sun.
                     gestures: {
                       EagerPan: GestureRecognizerFactoryWithHandlers<EagerPan>(
                         EagerPan.new,
@@ -229,7 +233,8 @@ class ClockSceneState extends State<ClockScene> with SingleTickerProviderStateMi
   }
 }
 
-/// Only the path takes hold. Everywhere else a finger scrolls the page.
+/// Paints nothing. It limits touches to the path of the sun, so that a finger
+/// anywhere else scrolls the page.
 class _RingTarget extends CustomPainter {
   _RingTarget(this.plan);
   final PlanetPlan plan;

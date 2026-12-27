@@ -42,7 +42,7 @@ class RoadView extends StatefulWidget {
   /// Index of the stop to point out.
   final int? stop;
 
-  /// A stop was tapped.
+  /// Called with the index of a stop that was tapped.
   final ValueChanged<int>? onStop;
 
   /// Someone on board whose face to show above the bus.
@@ -66,11 +66,13 @@ class _RoadViewState extends State<RoadView> with SingleTickerProviderStateMixin
   /// Progress per second while the bus catches up with [RoadView.progress].
   double _pace = 0;
 
-  /// Pushed away from the bus by hand, and still sliding at this speed.
+  /// Whether somebody has dragged the view away from the bus, and how fast it
+  /// still slides after that, in pixels per second.
   bool _astray = false;
   double _slide = 0;
 
-  /// The time between two reports of where the bus is.
+  /// How long the bus takes to glide to a newly reported place, in seconds. It is
+  /// about the time between two reports.
   static const _beat = 3.2;
 
   @override
@@ -112,7 +114,7 @@ class _RoadViewState extends State<RoadView> with SingleTickerProviderStateMixin
   }
 
   void _wake() {
-    // A new route gets its land, and its place to look at, in build.
+    // For a new route, build makes the land and decides where to look.
     if (_land?.route.id != widget.route.id) return;
     if (context.calm) {
       _view

@@ -4,8 +4,8 @@ import '../file/file_page.dart';
 import 'counter_page.dart';
 import 'hall.dart';
 
-/// Somebody new asks about a place. The slip becomes a buff file, and a seed
-/// falls into a pot.
+/// The form for somebody new who asks about a place. Once it is sent, they have
+/// a buff file in the drawer and a seed in the greenhouse.
 class EnquiryForm extends StatefulWidget {
   const EnquiryForm({super.key});
 
@@ -42,7 +42,8 @@ class _EnquiryFormState extends State<EnquiryForm> {
 
   String get _first => (_tidy(_name) ?? 'them').split(' ').first;
 
-  /// Files begin with a full name in capitals, however quickly it was typed.
+  /// The text with a capital at the start of every word, however quickly it was
+  /// typed, or null when it is empty.
   static String? _tidy(TextEditingController c) => switch (_text(c)) {
     final text? => [
       for (final w in text.split(RegExp(r'\s+'))) w[0].toUpperCase() + w.substring(1),
@@ -60,7 +61,8 @@ class _EnquiryFormState extends State<EnquiryForm> {
       issuer: 'Admissions, Clock Tower',
       send: 'Plant the seed',
       onSend: (context) {
-        // Whoever asked at the counter has what they came for.
+        // When the person at the counter came for this, the file gets their face
+        // and the counter is free again.
         final asked = store.errand == Errand.enquiry.label;
         final a = store.enquire(
           name: _tidy(_name)!,

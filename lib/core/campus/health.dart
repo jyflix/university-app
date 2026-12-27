@@ -5,9 +5,11 @@ import 'people.dart';
 import 'store.dart';
 import 'university.dart';
 
+/// How far a visit to the clinic is.
 enum VisitStatus { booked, waiting, inRoom, done, cancelled }
 
-/// A visit to Neem House, from booking to the written note.
+/// A visit to Neem House, the clinic, from the booking to the doctor's note.
+/// [token] is its number in the queue of that day.
 class Visit {
   Visit({
     required this.id,
@@ -30,27 +32,33 @@ class Visit {
   VisitStatus status;
   String? note;
 
-  /// What they were given, and how to take it: `morning and night`.
+  /// Medicines they were given, and how to take each: `morning and night`.
   Map<String, String> medicines;
   int restDays;
   double? temperature;
   DateTime? seenAt;
 
-  /// Neither over nor called off.
+  /// Whether it is neither done nor cancelled.
   bool get open =>
       status == VisitStatus.booked || status == VisitStatus.waiting || status == VisitStatus.inRoom;
 
-  /// The day somebody is up again who was told to rest.
+  /// The first day after the rest.
   DateTime get restUntil => dayPlus(seenAt ?? at, restDays);
 }
 
+/// The clinic: visits, the queue in the waiting room, and the medicine shelf.
+///
+/// Everybody can book a visit. The doctor calls people in, writes the note and
+/// restocks the shelf. A note with rest days excuses the student in the
+/// registers ([Campus.attendance]), and the teacher and the warden hear about
+/// it.
 class HealthStore extends CampusStore {
   @override
   String get key => 'health';
 
   final List<Visit> visits = [];
 
-  /// Strips or bottles left on the shelf.
+  /// Strips or bottles left on the shelf, by the name of the medicine.
   final Map<String, int> shelf = {};
   static const lowStock = 10;
 
@@ -85,12 +93,13 @@ class HealthStore extends CampusStore {
       .where((v) => v.status == VisitStatus.done && v.seenAt != null && sameDay(v.seenAt!, now))
       .length;
 
-  /// The visit of somebody that is still to come, or going on.
+  /// The visit of [personId] that is still to come or going on, if there is one.
   Visit? openOf(String personId) =>
       visits.where((v) => v.personId == personId && v.open).firstOrNull;
 
-  /// [here] when they sit in the waiting room already. [by] took them in
-  /// without a booking.
+  /// Adds a visit. With [here] they are in the waiting room already. [by] is the
+  /// doctor when they took somebody in themselves: then the patient gets the
+  /// message, and otherwise the doctor does.
   Visit book({
     required String personId,
     required String reason,
@@ -140,8 +149,8 @@ class HealthStore extends CampusStore {
     notifyListeners();
   }
 
-  /// Possible until the doctor has called them. Whoever is taken off the list
-  /// [by] somebody else hears about it.
+  /// Cancels a visit, as long as the doctor has not called them in. When it was
+  /// done [by] somebody else, the patient hears about it.
   void cancel(String id, {String? by}) {
     final v = visit(id);
     if (v.status != VisitStatus.booked && v.status != VisitStatus.waiting) return;
@@ -166,7 +175,8 @@ class HealthStore extends CampusStore {
     commit();
   }
 
-  /// Brings the next person in. Does nothing while the room is taken.
+  /// Calls the next person into the room, or the one whose visit is [id]. Returns
+  /// null when the room is taken or nobody is waiting.
   Visit? callNext([String? id]) {
     if (inRoom != null) return null;
     final next = id == null ? queue.firstOrNull : queue.where((v) => v.id == id).firstOrNull;
@@ -183,6 +193,9 @@ class HealthStore extends CampusStore {
     return next;
   }
 
+  /// Ends a visit with the doctor's [note]. The medicines are taken from the
+  /// shelf, and patient and guardian get the note. With [restDays] a student is
+  /// excused from classes, and the teacher and the warden hear about it.
   void finish(
     String id, {
     required String note,
@@ -254,7 +267,7 @@ class HealthStore extends CampusStore {
   @override
   void seed() {
     final t = campus.clock.today;
-    // The doctor is there all night.
+    // The clinic is open all night, so these times are not moved out of it.
     DateTime min(int ago) => now.subtract(Duration(minutes: ago));
     visits
       ..clear()

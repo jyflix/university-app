@@ -63,7 +63,8 @@ class _DissolveState extends State<Dissolve> with SingleTickerProviderStateMixin
   );
 }
 
-/// A layer of its own that can be asked for a picture of what it shows.
+/// Paints its child on a layer of its own, which can be asked for a picture of
+/// what it shows.
 class _Still extends SingleChildRenderObjectWidget {
   const _Still({super.key, super.child});
 

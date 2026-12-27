@@ -34,8 +34,8 @@ class Deed {
   /// Other words people use for it, separated by spaces.
   final String words;
 
-  /// Does it. The context is the row that was tapped, so a form can grow out
-  /// of it with `row.pushPaper(...)`.
+  /// Starts it. [row] is the context of the row that was tapped, so a form can
+  /// grow out of it with `row.pushPaper(...)`.
   final void Function(BuildContext row) go;
 }
 

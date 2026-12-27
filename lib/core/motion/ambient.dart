@@ -35,8 +35,9 @@ class _AmbientState extends State<Ambient> with SingleTickerProviderStateMixin {
   double _before = Ambient.restingTime;
   bool _calm = false;
 
-  /// The last listener may be gone for this frame only, so it is the next tick
-  /// that stops the clock.
+  /// Moves the clock on, or stops it when nobody listens. That is decided here
+  /// and not when a listener leaves, because another often follows in the same
+  /// frame.
   void _tick(Duration d) => _time.heard ? _time.value = _before + d.inMicroseconds / 1e6 : _stop();
 
   void _wind() {
@@ -69,8 +70,9 @@ class _AmbientState extends State<Ambient> with SingleTickerProviderStateMixin {
       _AmbientScope(time: _time, covered: _covered, child: widget.child);
 }
 
-/// Keeps what is below still while nobody can see it. Unlike with a
-/// [TickerMode], whatever a tap has begun there still comes to its end.
+/// Stops the [Ambient] clock for everything below it while [resting], for tabs
+/// and pages that nobody can see. Unlike with a [TickerMode], animations that a
+/// tap has started there still run to their end.
 class AmbientRest extends StatelessWidget {
   const AmbientRest({super.key, required this.resting, required this.child});
   final bool resting;
@@ -97,7 +99,7 @@ class _AmbientScope extends InheritedWidget {
   bool updateShouldNotify(_AmbientScope old) => old.time != time;
 }
 
-/// Tells when somebody begins to listen.
+/// The time in seconds. Calls [onHeard] whenever a listener is added.
 class _Clock extends ValueNotifier<double> {
   _Clock(super.value, {required this.onHeard});
   final VoidCallback onHeard;

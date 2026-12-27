@@ -1,6 +1,7 @@
 import '../core.dart';
 
-/// A seat on the bus, for whoever sits in it and for the family at home.
+/// A small slip about a bus ride: the next stop while the bus is on its way,
+/// otherwise when it leaves. For the passenger and for the family at home.
 class RideSlip extends StatelessWidget {
   const RideSlip(this.trip, {super.key});
   final Trip trip;

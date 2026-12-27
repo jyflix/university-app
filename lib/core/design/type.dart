@@ -1,10 +1,11 @@
 import 'package:flutter/painting.dart';
 
-/// Text styles. The typeface is Anek Latin, whose weight and width both move,
-/// so a title can stretch as it arrives and tighten as it scrolls away.
+/// Text styles. The typeface is Anek Latin, a variable font: weight and width can
+/// take any value, so a title can stretch as it arrives and tighten as it
+/// scrolls away.
 ///
-/// Styles carry no colour: text inherits ink from its surface. Add one with
-/// `T.body.tint(hues.inkSoft)`.
+/// Styles carry no colour: text inherits it from its surface. Set another one
+/// with `T.body.tint(hues.inkSoft)`.
 abstract final class T {
   static TextStyle style(
     double size,
@@ -23,7 +24,7 @@ abstract final class T {
     fontFeatures: tabular ? const [FontFeature.tabularFigures()] : null,
   );
 
-  /// Role picker and one-word moments.
+  /// The largest style, for a few words or an amount that fill a page.
   static final display = style(52, 760, width: 112, height: .96, track: -1.2);
 
   /// The large line on a home scene.
@@ -59,6 +60,7 @@ abstract final class T {
   static final printed = style(13, 700, width: 80, height: 1.1, track: .4);
 }
 
+/// Changes one thing about a text style.
 extension TextStyleTweaks on TextStyle {
   TextStyle tint(Color color) => copyWith(color: color);
   TextStyle size(double size) => copyWith(fontSize: size);

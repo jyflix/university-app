@@ -6,7 +6,7 @@ import 'link.dart';
 import 'people.dart';
 import 'store.dart';
 
-/// Picture shown next to an inbox item.
+/// The picture shown next to an inbox item.
 enum InboxGlyph {
   pass,
   food,
@@ -28,6 +28,8 @@ enum InboxGlyph {
   admission,
 }
 
+/// One message in somebody's inbox. With a [link], touching it opens the thing
+/// it is about.
 class InboxItem {
   InboxItem({
     required this.id,
@@ -49,7 +51,10 @@ class InboxItem {
   bool read;
 }
 
-/// What each person has been told. Every cross-role action lands here.
+/// The inbox of every person on campus. Whenever an action at one desk concerns
+/// somebody else, its store calls [send], and they see it here.
+///
+/// Conversations between people are not in here but in [ChatStore].
 class InboxStore extends CampusStore {
   @override
   String get key => 'inbox';
@@ -57,7 +62,8 @@ class InboxStore extends CampusStore {
   final List<InboxItem> _all = [];
   final _arrivals = StreamController<InboxItem>.broadcast();
 
-  /// Items as they arrive, for toasts.
+  /// Every item at the moment it is sent, whoever it is for. The app shows those
+  /// for the person signed in as toasts.
   Stream<InboxItem> get arrivals => _arrivals.stream;
 
   List<InboxItem> of(String personId) => [
@@ -66,8 +72,9 @@ class InboxStore extends CampusStore {
   ];
   int unread(String personId) => _all.where((i) => i.to == personId && !i.read).length;
 
-  /// Tells [to] something. News about a thing takes the place of what they were
-  /// told about it before, so one thing never counts twice on the bell.
+  /// Puts a message into the inbox of [to], the id of a person. What they were
+  /// told earlier about the same thing counts as read from then on, so one thing
+  /// never counts twice on the bell.
   void send({
     required String to,
     required String title,
@@ -92,7 +99,7 @@ class InboxStore extends CampusStore {
     commit();
   }
 
-  /// Tells whoever is signed in as [role].
+  /// Sends a message to the person who plays [role], see [Cast.byRole].
   void sendRole(
     Role role, {
     required String title,
@@ -101,8 +108,8 @@ class InboxStore extends CampusStore {
     AppLink? link,
   }) => send(to: Cast.byRole[role]!, title: title, body: body, glyph: glyph, link: link);
 
-  /// [link] was taken back. Whoever has not read about it yet need not. With a
-  /// [title], only that news about it was.
+  /// Removes the unread messages about [link], because the thing was taken back.
+  /// With a [title], only those with that title.
   void forget(AppLink link, {String? title}) {
     final had = _all.length;
     _all.removeWhere((i) => i.link == link && !i.read && (title == null || i.title == title));
@@ -113,15 +120,16 @@ class InboxStore extends CampusStore {
     if (_read((i) => i.id == id)) commit();
   }
 
-  /// [personId] has the thing itself in front of them. True when that is how
-  /// they find out what happened to it.
+  /// Marks the messages about [link] as read, because [personId] is looking at the
+  /// thing itself. Returns whether any were unread, which means that they learn
+  /// the news only now.
   bool markSeen(String personId, AppLink link) {
     final news = _read((i) => i.to == personId && i.link == link);
     if (news) commit();
     return news;
   }
 
-  /// Whether [personId] was told something about [link] and has not looked yet.
+  /// Whether [personId] has an unread message about [link].
   bool hasNews(String personId, AppLink link) =>
       _all.any((i) => !i.read && i.to == personId && i.link == link);
 
@@ -129,7 +137,7 @@ class InboxStore extends CampusStore {
     if (_read((i) => i.to == personId)) commit();
   }
 
-  /// Whether there was anything unread among them.
+  /// Marks the items that match as read. Returns whether any were unread.
   bool _read(bool Function(InboxItem) which) {
     var any = false;
     for (final i in _all) {
@@ -138,7 +146,7 @@ class InboxStore extends CampusStore {
     return any;
   }
 
-  /// Comes after the other desks: every message fits what is on theirs.
+  /// Runs after all other stores, because the messages are about what is there.
   @override
   void seed() {
     _all.clear();
@@ -309,8 +317,7 @@ class InboxStore extends CampusStore {
     notifyListeners();
   }
 
-  /// Nobody can hold the phone of the others, so what they were told is not
-  /// kept for another time.
+  /// Leaves out the messages of people nobody can sign in as.
   @override
   Json toJson() => {
     'all': [

@@ -17,6 +17,7 @@ class Curtain extends StatefulWidget {
   State<Curtain> createState() => CurtainState();
 }
 
+/// Public, so that the app can start the change with [travel].
 class CurtainState extends State<Curtain> with SingleTickerProviderStateMixin {
   late final _c = AnimationController(vsync: this);
 
@@ -25,13 +26,15 @@ class CurtainState extends State<Curtain> with SingleTickerProviderStateMixin {
   bool _covering = false;
   bool _on = false;
 
-  /// Somebody is between two homes.
+  /// Whether the change from one role to another is still running.
   bool get travelling => _on;
 
-  /// What on the screen has turned into the curtain.
+  /// The badge on the screen that the flower grows out of. Null when it grows from
+  /// the middle.
   TakeOff? _from;
 
-  /// What the flower becomes in the end.
+  /// The badge that the flower shrinks into at the end. Null when it opens up to
+  /// show the new page instead.
   Rect? _into;
 
   /// Milliseconds until the flower fills the screen, until its name has been
@@ -44,9 +47,12 @@ class CurtainState extends State<Curtain> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
-  /// Covers the screen with the flower of [flower], runs [change], then opens
-  /// again. [from] is what on the screen does the covering. [into] finds the
-  /// flower it should become, once the new page is there.
+  /// Covers the screen with the flower of the role [flower], runs [change], then
+  /// opens again. With [named] the person and the role are shown in between.
+  ///
+  /// The flower grows out of [from], or out of the middle of the screen. [into] is
+  /// asked for the badge to shrink into, once the new page is there. With motion
+  /// switched off, only [change] happens.
   Future<void> travel({
     required Role flower,
     required VoidCallback change,
@@ -81,7 +87,8 @@ class CurtainState extends State<Curtain> with SingleTickerProviderStateMixin {
     if (await _run(const Duration(milliseconds: _open))) setState(() => _on = false);
   }
 
-  /// On a tablet the app does not begin at the edge of the screen.
+  /// A place on the screen, measured from the corner of the app. On a tablet the
+  /// app does not begin at the edge of the screen.
   Rect _here(Rect onScreen) =>
       (context.findRenderObject()! as RenderBox).globalToLocal(onScreen.topLeft) & onScreen.size;
 
@@ -127,9 +134,9 @@ class CurtainState extends State<Curtain> with SingleTickerProviderStateMixin {
   static double _span(double t, double from, double to) =>
       ((t - from) / (to - from)).clamp(0.0, 1.0);
 
-  /// Who you are about to be. The face comes along from where it was, the words
-  /// once nothing of the flower is left to see behind them, and both leave
-  /// before the opening cuts into them.
+  /// The face and the words for the role that is about to come. The face moves in
+  /// from where it was on the page. The words follow once the flower is one plain
+  /// colour behind them. Both leave before the opening cuts into them.
   List<Widget> _name(BuildContext context) {
     final look = RoleLook.of(_flower), person = context.campus.people.persona(_flower);
     final ink = look.darkOnBloom ? Hues.slipInk : Colors.white;
@@ -200,7 +207,8 @@ class _CurtainPainter extends CustomPainter {
   final Rect? from;
   final Rect? into;
 
-  /// Radius at which the solid heart of the flower reaches every corner.
+  /// The radius at which the solid middle of a flower around [c] covers every
+  /// corner of [whole].
   double _full(Rect whole, Offset c) =>
       [
         whole.topLeft,
@@ -210,7 +218,8 @@ class _CurtainPainter extends CustomPainter {
       ].map((k) => (k - c).distance).reduce(math.max) /
       .36;
 
-  /// [there] is less than 1 while it comes out of a badge, or turns into one.
+  /// Paints the flower at [at]. [there] is its opacity, less than 1 while it comes
+  /// out of a badge or turns into one.
   void _flower(Canvas canvas, Offset at, double r, double spin, {required double there}) {
     if (there < 1) {
       canvas.saveLayer(

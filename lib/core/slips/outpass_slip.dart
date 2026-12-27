@@ -13,7 +13,8 @@ import 'signature.dart';
 import 'slip.dart';
 import 'stamps.dart';
 
-/// The canary outpass.
+/// The yellow outpass, which lets a hostel resident leave the campus. The
+/// guardian signs it, the warden stamps it and the guard punches it at the gate.
 class OutpassSlip extends StatelessWidget {
   const OutpassSlip(this.pass, {super.key, this.compact = false, this.lift = 1, this.through});
   final Outpass pass;
@@ -22,7 +23,8 @@ class OutpassSlip extends StatelessWidget {
   final bool compact;
   final double lift;
 
-  /// Colour seen through the punched holes. The page's ground when null.
+  /// The colour seen through the punched holes. When null, it is the background
+  /// of the page.
   final Color? through;
 
   @override
@@ -154,7 +156,7 @@ class OutpassSlip extends StatelessWidget {
               ),
             ),
           ),
-          // Below the stamp, which would lie on a long one.
+          // The reason stands below the stamp, which would cover a long one.
           if (pass.declineReason != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),

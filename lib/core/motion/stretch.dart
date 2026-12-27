@@ -12,7 +12,8 @@ class StretchText extends StatefulWidget {
 
   final String text;
 
-  /// Size, height and colour. Its weight and width move.
+  /// Gives the size, height and colour. The weight and width are animated and
+  /// replace those of the style.
   final TextStyle style;
 
   @override
@@ -47,7 +48,8 @@ class _StretchTextState extends State<StretchText> with SingleTickerProviderStat
     super.dispose();
   }
 
-  /// The text broken where it breaks at full size. Null when it does not fit.
+  /// The text with a line break wherever it wraps at its final size. Null when it
+  /// needs more than [_lines] lines.
   String? _broken(BuildContext context, TextStyle full, double room) {
     final p = TextPainter(
       text: TextSpan(text: widget.text, style: DefaultTextStyle.of(context).style.merge(full)),
@@ -73,8 +75,8 @@ class _StretchTextState extends State<StretchText> with SingleTickerProviderStat
     final full = widget.style.weight(_weight).width(_width);
     return Stack(
       children: [
-        // Holds the final size, so nothing around the line moves, and is what a
-        // screen reader reads.
+        // Invisible. It holds the final size, so that nothing around the line
+        // moves, and it is what a screen reader reads.
         Opacity(
           opacity: 0,
           alwaysIncludeSemantics: true,

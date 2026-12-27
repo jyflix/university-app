@@ -40,7 +40,7 @@ class Lanyard extends ChangeNotifier {
   Offset get _foot => _now[links + 1];
   bool get held => _finger != null;
 
-  /// Nothing moves any more, so the ticker may stop.
+  /// Whether the card has come to rest, so that the ticker may stop.
   bool get resting => !held && _still > 40;
 
   /// Tilt of the card in radians, 0 when it hangs straight.
@@ -53,10 +53,11 @@ class Lanyard extends ChangeNotifier {
   double get yaw => _yaw;
   bool get showsBack => math.cos(_yaw) < 0;
 
-  /// Which side it is settling on, before the turn is complete.
+  /// Whether the card will show its back once the turn is complete.
   bool get endsOnBack => _half.isOdd;
 
-  /// 0 for a slack strap, 1 when the clip is about to give.
+  /// How far the strap is stretched: 0 at its own length or slack, 1 when the
+  /// clip gives.
   double get strain => ((clip - _anchor).distance - _strap).clamp(0, breaking) / breaking;
 
   /// The strap as points, for the painter.

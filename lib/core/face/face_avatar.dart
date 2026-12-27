@@ -9,7 +9,7 @@ import '../campus/store.dart' show stableHash;
 import '../motion/ambient.dart';
 import '../motion/motion.dart';
 
-/// A drawn portrait. It blinks now and then, and asks for no frames between.
+/// A drawn portrait. It blinks now and then, and is not painted again in between.
 class FaceAvatar extends StatefulWidget {
   const FaceAvatar(
     this.face, {
@@ -36,14 +36,14 @@ class FaceAvatar extends StatefulWidget {
   final Face face;
   final double size;
 
-  /// Decides the backdrop and when it blinks.
+  /// Decides when the face blinks, and the colour behind it if [back] is null.
   final int seed;
   final Color? back;
 
   /// Coloured outline, for status.
   final Color? ring;
 
-  /// Eyes closed.
+  /// Whether the eyes are closed.
   final bool asleep;
 
   /// Corner radius. Round when null.
@@ -86,7 +86,8 @@ class _FaceAvatarState extends State<FaceAvatar> {
       _next = Timer(Duration(milliseconds: (seconds * 1000).round()), _blink);
 
   void _blink() {
-    // Not all faces at once when the app comes back from the background.
+    // When the app comes back from the background, the faces should not all
+    // blink at once.
     _since = _time!.value + (SchedulerBinding.instance.framesEnabled ? 0 : widget.seed % 23 / 10);
     _time!.addListener(_look);
   }
@@ -182,13 +183,16 @@ const _wears = [
   Color(0xFF2B4C9B), Color(0xFF7B8A3A), Color(0xFFC2447A), Color(0xFFF4F1EA),
 ];
 
-/// The skin, hair and clothes of a face, for whatever else belongs to it.
+/// The colour of the skin of [f], for painting whatever else belongs to the
+/// same person.
 Color skinOf(Face f) => _skins[f.skin % _skins.length];
+/// The colour of the hair of [f].
 Color hairOf(Face f) => _hairs[f.hairTone % _hairs.length];
+/// The colour of the clothes of [f].
 Color wearOf(Face f) => _wears[f.wear % _wears.length];
 
-/// Paints a head and shoulders in a 100 by 100 box. [body] draws something
-/// else in place of the shoulders.
+/// Paints a head and shoulders in a 100 by 100 box. [lids] is 0 for open eyes and
+/// 1 for closed ones. [body] draws something else in place of the shoulders.
 void paintFace(
   Canvas canvas,
   Face f, {
@@ -556,7 +560,7 @@ class FaceStack extends StatelessWidget {
   final double size;
   final int max;
 
-  /// People beyond the ones listed.
+  /// How many people there are beyond the ones listed.
   final int more;
 
   /// Colour of the surface behind, drawn between faces.

@@ -7,7 +7,7 @@ import '../design/theme.dart';
 import 'buttons.dart';
 import 'links.dart';
 
-/// Opens the messages. It hangs in the upper right corner of every tab.
+/// The bell in the upper right corner of every tab. It opens the messages.
 class InboxBell extends StatelessWidget {
   const InboxBell({super.key, this.fill, this.ink});
   final Color? fill;

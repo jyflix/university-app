@@ -17,13 +17,14 @@ class GreenhouseLight {
   /// How much the lamps have to do, 0 to 1.
   late final double lamps = ((sky.night - .1) / .3).clamp(0.0, 1.0);
 
-  /// Something on the bench.
+  /// The colour of something on the bench, as it looks in this light.
   Color on(Color c) {
     final lit = Color.lerp(sky.on(c, .8 - lamps * .54), const Color(0xFFFFB45E), lamps * .07)!;
     return dark ? Color.lerp(lit, const Color(0xFF17122E), .1)! : lit;
   }
 
-  /// Something under the bench or behind it, where the lamps do not reach.
+  /// The colour of something under the bench or behind it, where the lamps do
+  /// not reach.
   Color low(Color c) => Color.lerp(on(c), const Color(0xFF17122E), lamps * .42 + (dark ? .12 : 0))!;
 
   @override

@@ -120,8 +120,8 @@ Widget _back(BuildContext context, Color fill, Color ink) => RoundButton(
   ink: ink,
 );
 
-/// A page opened over the tabs that starts with a scene. The same manners as
-/// [SceneHome], with a way back in place of the face.
+/// A page opened over the tabs that starts with a scene. It behaves like
+/// [SceneHome], with a back button in place of the face.
 class ScenePage extends StatelessWidget {
   const ScenePage({
     super.key,

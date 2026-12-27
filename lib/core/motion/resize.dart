@@ -2,8 +2,9 @@ import 'package:flutter/widgets.dart';
 
 import 'motion.dart';
 
-/// Grows and shrinks with its child. Use it in place of `AnimatedSize`, which
-/// fails during layout when it is given no time.
+/// Grows and shrinks smoothly with its child. Use it in place of `AnimatedSize`,
+/// which fails during layout when its duration is zero, as it is when motion is
+/// turned down.
 class Resize extends StatelessWidget {
   const Resize({
     super.key,

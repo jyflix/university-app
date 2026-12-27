@@ -5,7 +5,8 @@ import 'link.dart';
 import 'people.dart';
 import 'store.dart';
 
-/// A question asked to a whole section at once.
+/// A question that a teacher asks a whole section. [votes] holds the index of
+/// the chosen option by person id.
 class Poll {
   Poll({
     required this.id,
@@ -29,8 +30,8 @@ class Poll {
   int countFor(int option) => votes.values.where((v) => v == option).length;
   double share(int option) => votes.isEmpty ? 0 : countFor(option) / votes.length;
 
-  /// The answer most people gave, or null while two are level or nobody
-  /// answered.
+  /// The index of the answer most people gave. Null when nobody has answered or
+  /// two are level.
   int? get leader {
     final counts = [for (var i = 0; i < options.length; i++) countFor(i)];
     final top = counts.reduce(math.max);
@@ -38,6 +39,9 @@ class Poll {
   }
 }
 
+/// Questions that teachers ask during a class. Students answer them, and can
+/// change their answer until the teacher closes the poll. It changes no other
+/// store, except for the messages that go to [Campus.inbox].
 class PollStore extends CampusStore {
   @override
   String get key => 'polls';
@@ -91,7 +95,8 @@ class PollStore extends CampusStore {
     commit();
   }
 
-  /// Nobody can answer any more, so nobody has to be asked.
+  /// Ends a poll. The message that asks the student to answer goes too, if it is
+  /// still unread.
   void close(String pollId) {
     final p = byId(pollId);
     if (!p.open) return;

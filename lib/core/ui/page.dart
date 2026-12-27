@@ -16,9 +16,10 @@ import 'me_button.dart';
 import 'page_scroll.dart';
 import 'settles.dart';
 
-/// A page opened over the tabs. The title starts wide and large, tightens as
-/// you scroll, and stretches when you pull the page down. As a tab it carries
-/// your face in place of the way back, and the inbox.
+/// The usual page without a scene. The title starts wide and large, tightens as
+/// you scroll, and stretches when you pull the page down. Opened over the tabs
+/// it has a back button. Used as a tab it has your face there instead, and the
+/// inbox on the right.
 class CampusPage extends StatelessWidget {
   const CampusPage({
     super.key,
@@ -58,8 +59,8 @@ class CampusPage extends StatelessWidget {
   /// Replaces the normal back action.
   final VoidCallback? onBack;
 
-  /// The page before anybody has signed in. There is nowhere to go back to,
-  /// and no face to show.
+  /// Whether this is the page shown before anybody has signed in. It has neither
+  /// a back button nor a face.
   final bool front;
 
   @override
@@ -142,8 +143,8 @@ class CampusPage extends StatelessWidget {
   }
 }
 
-/// The part of a page that scrolls, by itself or moved by whoever holds
-/// [controller].
+/// The part of a page that scrolls. It uses [controller], or one of its own when
+/// that is null.
 class _Scrolls extends StatefulWidget {
   const _Scrolls({required this.controller, required this.slivers});
   final ScrollController? controller;
@@ -171,8 +172,8 @@ class _ScrollsState extends State<_Scrolls> {
   );
 }
 
-/// The room under a page. A page that scrolls at all scrolls [least] at least,
-/// or its title would come to rest between large and small.
+/// The room under a page. If the page scrolls only a little, the room grows until
+/// it scrolls by [least], or the title would stop between large and small.
 class _Foot extends StatelessWidget {
   const _Foot(this.height, {required this.least});
   final double height;
@@ -207,8 +208,8 @@ class _TitleBar extends SliverPersistentHeaderDelegate {
   final VoidCallback? onBack;
   final bool front;
 
-  /// Tab pages have nowhere to go back to, so the title stands beside the face
-  /// and shares its line with the actions. Their bar is that of a scene.
+  /// Whether the page is a tab. It has nowhere to go back to, so the title stands
+  /// beside the face, on one line with the actions, as in the bar of a scene.
   bool get _root => onBack == null && !front;
 
   double get _bar => (_root ? 60 : 56) + 10 * (scale - 1);
@@ -229,7 +230,8 @@ class _TitleBar extends SliverPersistentHeaderDelegate {
       final closed = (shrink / (maxExtent - minExtent)).clamp(0.0, 1.0),
           pulled = math.max(0.0, box.maxHeight - maxExtent);
       if (onBack != null) return _at(context, Curves.easeInOut.transform(closed), pulled);
-      // Hardly any way to go, so the title goes by itself.
+      // The title has only a short way between large and small here, so it does
+      // not follow the finger but changes by itself halfway.
       return TweenAnimationBuilder<double>(
         tween: Tween(end: closed > .5 ? 1 : 0),
         duration: context.motion(Moves.quick),
@@ -241,7 +243,8 @@ class _TitleBar extends SliverPersistentHeaderDelegate {
   Widget _at(BuildContext context, double t, double pulled) {
     final h = context.hues;
     final size = lerpDouble(32, 19, t)! + math.min(7, pulled * .05);
-    // Out of the way of the back button by the time it reaches its line.
+    // The title moves to the right early, so it is clear of the back button by
+    // the time it reaches that line.
     final left = _root
         ? 72.0
         : lerpDouble(

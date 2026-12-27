@@ -9,22 +9,23 @@ import 'timetable.dart';
 /// The chalks that lie on the ledge.
 enum ChalkColor { white, yellow, pink, blue }
 
-/// One mark on a blackboard. Whatever the screen, a board is [Blackboard.wide]
-/// by [Blackboard.high].
+/// One mark on a blackboard. Its coordinates do not depend on the screen: every
+/// board is [Blackboard.wide] by [Blackboard.high] units.
 sealed class BoardMark {
   const BoardMark(this.chalk);
   final ChalkColor chalk;
 }
 
-/// A line the way the hand went. A single point is a dot.
+/// A line through [points], in the order they were drawn. A single point is a
+/// dot.
 class BoardLine extends BoardMark {
   const BoardLine(super.chalk, this.points);
 
-  /// x and y in turn.
+  /// The coordinates one after the other: x, y, x, y.
   final List<int> points;
 }
 
-/// Something written, with its middle at [x], [y].
+/// A piece of text with its middle at [x], [y].
 class BoardWord extends BoardMark {
   const BoardWord(super.chalk, this.text, this.x, this.y, [this.size = 62]);
   final String text;
@@ -54,15 +55,18 @@ class Blackboard {
 
   static const wide = 1000, high = 820;
 
-  /// Everything written on it, for whoever cannot see the drawing.
+  /// Everything written on it, for screen readers.
   String get words => [
     for (final m in marks)
       if (m is BoardWord) m.text,
   ].join(', ');
 }
 
-/// Blackboards kept for the class, so that nobody has to copy them, and whoever
-/// was away sees what they missed.
+/// The blackboards that teachers have kept for their classes. Students look at
+/// them later instead of copying them, or to see what they missed.
+///
+/// Each belongs to a class of the timetable ([Campus.timetable]). Keeping one
+/// tells the student, in other words if they were marked absent.
 class BlackboardStore extends CampusStore {
   @override
   String get key => 'blackboards';

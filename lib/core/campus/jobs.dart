@@ -4,8 +4,11 @@ import 'link.dart';
 import 'people.dart';
 import 'store.dart';
 
+/// How far a [Job] has come. It is over when whoever asked for it has
+/// confirmed that it works.
 enum JobStatus { raised, assigned, started, done, confirmed }
 
+/// What a repair is about.
 enum JobKind {
   water('Water'),
   power('Power'),
@@ -20,14 +23,16 @@ enum JobKind {
   final String label;
 }
 
-/// `2 tap washers`, `1 box of bolts`, `3 network cables of 5 m`.
+/// A number of spare parts in words. The name of a part may have its size or
+/// packing after a comma: `2 tap washers`, `1 box of bolts`, `3 network cables
+/// of 5 m`.
 String partCount(int n, String part) {
   final [name, ...more] = Fmt.inside(part).split(', ');
   if (more.firstOrNull == 'box') return '$n ${n == 1 ? 'box' : 'boxes'} of $name';
   return ['$n $name${n == 1 ? '' : 's'}', ...more].join(' of ');
 }
 
-/// A repair, from the first complaint to the last bolt.
+/// A repair, from the first complaint until it works again.
 class Job {
   Job({
     required this.id,
@@ -55,10 +60,10 @@ class Job {
   final String title;
   final String detail;
 
-  /// Human place, for example `Kaveri 304`.
+  /// The place in words, for example `Kaveri 304`.
   final String place;
 
-  /// Building on the campus map.
+  /// The building on the campus map, the id of one of [University.places].
   final String placeId;
   final String raisedBy;
   final DateTime raisedAt;
@@ -66,7 +71,8 @@ class Job {
   JobStatus status;
   String? assigneeId;
 
-  /// Whoever has it picked it up, nobody gave it to them.
+  /// Whether the technician picked the job themselves. False when it was given
+  /// to them.
   bool took;
   DateTime? assignedAt;
   DateTime? startedAt;
@@ -74,11 +80,12 @@ class Job {
   DateTime? confirmedAt;
   String? fixNote;
 
-  /// Parts from the store that went into it.
+  /// The spare parts that went into it, and how many of each.
   final Map<String, int> used;
+  /// One to five petals, from whoever asked for the repair. Null until then.
   int? rating;
 
-  /// `Used 2 tap washers and 1 door hinge.` Nothing when it took no parts.
+  /// `Used 2 tap washers and 1 door hinge.` Empty when it took no parts.
   String get usedLine {
     final all = [
       for (final MapEntry(key: part, value: n) in used.entries)
@@ -95,17 +102,24 @@ class Job {
 
   bool get open => status != JobStatus.done && status != JobStatus.confirmed;
 
-  /// It was fixed once, and did not work when they tried it.
+  /// Whether it was fixed once, but turned out to be still broken.
   bool get cameBack => open && fixNote != null;
 }
 
+/// Repairs all over campus, and the shelf with the spare parts.
+///
+/// Anybody can ask for a repair. The warden hears of it and gives it to
+/// somebody, or a technician picks it. The technician mends it, and whoever
+/// asked says whether it works. Each of them hears of the next step through the
+/// inbox. A confirmed repair is also reported to [TransitStore], in case it was
+/// a bus.
 class JobStore extends CampusStore {
   @override
   String get key => 'jobs';
 
   final List<Job> all = [];
 
-  /// Spare parts on the shelf.
+  /// The spare parts on the shelf, and how many there are of each.
   final Map<String, int> parts = {};
 
   Job byId(String id) => all.firstWhere((j) => j.id == id);
@@ -126,9 +140,10 @@ class JobStore extends CampusStore {
       if (j.open) j,
   ];
 
-  /// `Urgent: leaking tap`.
+  /// The title for a message: `Urgent: leaking tap`.
   static String _named(Job j) => j.urgent ? 'Urgent: ${Fmt.inside(j.title)}' : j.title;
 
+  /// Asks for a repair. The warden hears of it.
   Job raise({
     required JobKind kind,
     required String title,
@@ -161,8 +176,8 @@ class JobStore extends CampusStore {
     return j;
   }
 
-  /// Gives a job nobody has begun to somebody, who hears about it. So does
-  /// whoever had it before.
+  /// Gives a job that nobody has begun to [personId], who hears about it. If
+  /// somebody else had it before, they hear that it is off their list.
   void assign(String id, String personId, {bool? urgent}) {
     final j = byId(id), before = j.assigneeId;
     if (j.status != JobStatus.raised && j.status != JobStatus.assigned) return;
@@ -188,7 +203,7 @@ class JobStore extends CampusStore {
     _give(j, personId);
   }
 
-  /// Somebody picks a job up by themselves. The first one gets it.
+  /// Lets [personId] pick a job that nobody has yet. The first one gets it.
   void take(String id, String personId) {
     final j = byId(id);
     if (j.status == JobStatus.raised) _give(j, personId, took: true);
@@ -212,7 +227,9 @@ class JobStore extends CampusStore {
     commit();
   }
 
-  /// A job that had to be done again keeps what was written the first time.
+  /// Marks a job as done, takes the parts off the shelf and asks whoever raised
+  /// it to try it. If it had to be done again, [note] and [used] are added to
+  /// those of the first time.
   void finish(String id, {String note = '', Map<String, int> used = const {}}) {
     final j = byId(id);
     if (j.status != JobStatus.assigned && j.status != JobStatus.started) return;
@@ -235,7 +252,8 @@ class JobStore extends CampusStore {
     commit();
   }
 
-  /// Whoever asked for it has tried it. The petals go to whoever fixed it.
+  /// Closes a job that works again, with a [rating] of one to five petals.
+  /// Whoever fixed it hears of it.
   void confirm(String id, int rating) {
     final j = byId(id);
     if (j.status != JobStatus.done) return;
@@ -257,7 +275,7 @@ class JobStore extends CampusStore {
     commit();
   }
 
-  /// Whoever asked for it says it is still broken.
+  /// Gives a job back to the same technician, because it is still broken.
   void reopen(String id) {
     final j = byId(id);
     if (j.status != JobStatus.done) return;
@@ -278,6 +296,7 @@ class JobStore extends CampusStore {
     commit();
   }
 
+  /// Puts [n] more of a spare part on the shelf.
   void restock(String part, int n) {
     parts[part] = (parts[part] ?? 0) + n;
     commit();

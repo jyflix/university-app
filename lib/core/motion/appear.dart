@@ -3,9 +3,9 @@ import 'package:flutter/widgets.dart';
 import 'glide.dart';
 import 'motion.dart';
 
-/// Brings its child in once, with a page that opens: a short rise, a fade and a
+/// Brings its child in once, when its page opens: a short rise, a fade and a
 /// spring. Give rows in a list increasing [index] values and they follow each
-/// other. Those that come later are brought in by a [Glide].
+/// other. Rows that are added to an open page are brought in by a [Glide].
 class Appear extends StatefulWidget {
   const Appear({
     super.key,
@@ -137,8 +137,9 @@ class Swap extends StatelessWidget {
 /// the new one covers it, so the dark window behind never shines through. Give
 /// each page a key.
 ///
-/// Two pages on the same [ground] would show two titles over each other for a
-/// moment. Named here, it covers the old page before the new one appears on it.
+/// Set [ground] when both pages have the same background colour. That colour
+/// then covers the old page before the new one appears, so two titles never lie
+/// over each other.
 class PageSwap extends StatelessWidget {
   const PageSwap({super.key, required this.child, this.ground});
   final Widget child;
@@ -167,8 +168,8 @@ class PageSwap extends StatelessWidget {
     switchInCurve: ground == null ? Moves.ease : Curves.linear,
     switchOutCurve: const Threshold(0),
     transitionBuilder: ground == null ? AnimatedSwitcher.defaultTransitionBuilder : _over,
-    // Both may show the same slip. When somebody goes back meanwhile, only
-    // the one that stays flies home.
+    // Both pages may show the same slip as a Hero. When somebody goes back
+    // during the change, only the one on the new page may fly.
     layoutBuilder: (now, before) => Stack(
       alignment: Alignment.center,
       children: [

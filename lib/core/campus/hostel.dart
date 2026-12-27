@@ -6,12 +6,15 @@ import 'people.dart';
 import 'store.dart';
 import 'university.dart';
 
-/// Where a hostel resident is right now.
+/// Where a hostel resident is: in their room, elsewhere on campus, out with a
+/// pass, or out for longer than the pass allows.
 enum Presence { room, campus, out, late }
 
+/// What became of a [BedRequest].
 enum BedStatus { asked, given, declined, cancelled }
 
-/// Somebody needs a bed in the house, or another one than they have.
+/// Somebody needs a bed in the hostel, or a different one from the one they
+/// have. The warden decides.
 class BedRequest {
   BedRequest({
     required this.id,
@@ -31,20 +34,28 @@ class BedRequest {
   final String why;
   final DateTime at;
 
-  /// The room they lived in then. Null for somebody who is new.
+  /// The room they lived in when they asked. Null for somebody who had none.
   final String? from;
   BedStatus status;
 
-  /// The room they got.
+  /// The room they were given. Null until then.
   String? room;
   DateTime? decidedAt;
 
-  /// Why not.
+  /// Why the warden said no. Null unless it was declined.
   String? reason;
 
   bool get open => status == BedStatus.asked;
 }
 
+/// The hostel, Kaveri House: who lives in which room, who asked for a bed, and
+/// the roll call at night.
+///
+/// The warden works here. Students ask for another room, and the admissions
+/// desk asks for beds for new ones. The room itself is kept with the person, in
+/// [PeopleStore]. Whether a resident is out comes from [OutpassStore]. Whoever
+/// is missing at roll call is reported to the gate, and the gate reports back
+/// when they come in.
 class HostelStore extends CampusStore {
   @override
   String get key => 'hostel';
@@ -68,7 +79,7 @@ class HostelStore extends CampusStore {
       if (p.room != null) p,
   ];
 
-  // Beds.
+  // Beds: who asked for one, and which are free.
 
   /// Everyone who asked for a bed, the newest first.
   final List<BedRequest> beds = [];
@@ -79,7 +90,7 @@ class HostelStore extends CampusStore {
       if (b.open) b,
   ]..sort((a, b) => a.at.compareTo(b.at));
 
-  /// What [personId] asked for last.
+  /// The latest request of [personId] that they did not take back, or null.
   BedRequest? bedOf(String personId) =>
       beds.where((b) => b.personId == personId && b.status != BedStatus.cancelled).firstOrNull;
 
@@ -99,6 +110,8 @@ class HostelStore extends CampusStore {
   /// `Fifth floor` for `508`.
   static String floorOf(String room) => floorName(int.parse(room[0]));
 
+  /// Asks the warden for a bed, or for another room if they have one already.
+  /// Somebody whose request is still open gets that one back.
   BedRequest askForBed(String personId, {required String why}) {
     if (toHouse.where((b) => b.personId == personId).firstOrNull case final waiting?) {
       return waiting;
@@ -122,8 +135,9 @@ class HostelStore extends CampusStore {
     return b;
   }
 
-  /// Gives somebody a bed in [room], whether they asked or not. They hear it,
-  /// and their family, whoever lives there, and the desk that asked for them.
+  /// Gives somebody a bed in [room], whether they asked or not. Does nothing when
+  /// the room is full. They hear about it, and so do their guardian and whoever
+  /// lives in that room. For somebody new, the admissions desk does too.
   void moveTo(String personId, String room) {
     final p = campus.people.byId(personId);
     if (p.room == room || !freeBeds.contains(room)) return;
@@ -167,6 +181,8 @@ class HostelStore extends CampusStore {
     commit();
   }
 
+  /// Says no to a request and tells them why. For somebody new, the admissions
+  /// desk hears it as well.
   void refuseBed(String id, String reason) {
     final b = beds.firstWhere((b) => b.id == id);
     if (!b.open) return;
@@ -179,7 +195,7 @@ class HostelStore extends CampusStore {
     commit();
   }
 
-  /// Taken back before anybody decided.
+  /// Takes a request back that nobody has decided yet.
   void cancelBed(String id) {
     final b = beds.firstWhere((b) => b.id == id);
     if (!b.open) return;
@@ -196,12 +212,13 @@ class HostelStore extends CampusStore {
     link: AppLink(LinkKind.bed, b.id),
   );
 
-  /// For somebody new the admissions desk asked.
+  /// Tells the admissions desk, if the request is for somebody new: it asked.
   void _tellDesk(BedRequest b, String title, String body) {
     if (b.from == null) _bedNews(b, Cast.admissions, title, body);
   }
 
-  /// Combines the outpass book with what the warden has seen.
+  /// Where a resident is. An outpass in use decides it. Otherwise it is where
+  /// they were last seen.
   Presence presenceOf(String studentId) {
     final pass = campus.outpass.activeOf(studentId);
     if (pass != null && pass.status == PassStatus.out) {
@@ -212,8 +229,9 @@ class HostelStore extends CampusStore {
 
   int countOf(Presence p) => residents.where((r) => presenceOf(r.id) == p).length;
 
-  /// Where somebody is at this hour by habit: most rooms are full at night and
-  /// empty during classes, and the same few are always about.
+  /// Where a resident would be at this hour on a usual day: most are in their
+  /// rooms at night and elsewhere during classes. It is chance, but the same for
+  /// the same person and hour.
   Presence usualOf(String studentId) {
     final home = switch (campus.clock.hour) {
       < 6 || >= 22 => .93,
@@ -235,16 +253,18 @@ class HostelStore extends CampusStore {
   @override
   void turned(Duration by) => _settle();
 
+  /// Notes where a resident was seen.
   void setPresence(String studentId, Presence p) {
     _presence[studentId] = p;
     commit();
   }
 
-  // Night roll call.
+  // Night roll call. Null means that somebody has not been counted yet.
   bool? rollOf(String studentId) => _roll[studentId];
   int get rollCounted => _roll.length;
   bool get rollOpen => rollClosedAt == null;
 
+  /// Counts one resident as present or missing, as long as the roll is open.
   void tick(String studentId, {required bool present}) {
     if (!rollOpen) return;
     _roll[studentId] = present;
@@ -252,7 +272,8 @@ class HostelStore extends CampusStore {
     commit();
   }
 
-  /// Marks everyone who should be in their room as present.
+  /// Counts everyone as present who is in their room by [presenceOf] and has not
+  /// been counted yet.
   void tickEveryoneIn() {
     if (!rollOpen) return;
     for (final r in residents) {
@@ -261,8 +282,8 @@ class HostelStore extends CampusStore {
     commit();
   }
 
-  /// Whoever was not there when the last roll was closed and has not turned up
-  /// since. By the next morning nobody looks for them any more.
+  /// Whoever was marked missing at the last closed roll call and has not turned
+  /// up since. Empty while the roll is open, and again ten hours after it closed.
   List<Person> get missing {
     final at = rollClosedAt;
     if (at == null || now.difference(at).inHours.abs() >= 10) return const [];
@@ -272,6 +293,8 @@ class HostelStore extends CampusStore {
     ];
   }
 
+  /// Ends the roll call. The gate gets the names of all who are missing. Of
+  /// those, only the student you can sign in as gets a message.
   void closeRoll() {
     if (!rollOpen) return;
     rollClosedAt = now;
@@ -301,8 +324,8 @@ class HostelStore extends CampusStore {
     commit();
   }
 
-  /// Somebody who was missing came in through the gate. The warden can stop
-  /// worrying.
+  /// Takes somebody off the [missing] because they came in through the gate, and
+  /// tells the warden. Does nothing for anybody else.
   void found(String studentId) {
     final p = missing.where((p) => p.id == studentId).firstOrNull;
     if (p == null) return;
@@ -318,13 +341,13 @@ class HostelStore extends CampusStore {
     commit();
   }
 
-  /// Goes on with a roll that was closed too early.
+  /// Opens a roll again that was closed too early. What was counted stays.
   void reopenRoll() {
     rollClosedAt = null;
     commit();
   }
 
-  /// Rings the bell for a new night: nobody has been counted yet.
+  /// Opens the roll for a new night, with nobody counted yet.
   void startRoll() {
     _roll.clear();
     rollClosedAt = null;

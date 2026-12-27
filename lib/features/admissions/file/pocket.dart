@@ -70,7 +70,8 @@ class PaperPocket extends StatelessWidget {
   }
 }
 
-/// One paper on its way into the pocket, or out of it.
+/// One paper in the pocket, or its dashed outline while it is missing. When that
+/// changes, the paper flies in or out.
 class _Sheet extends StatefulWidget {
   const _Sheet(this.a, {required this.kind, required this.inside, required this.onTap});
   final Applicant a;

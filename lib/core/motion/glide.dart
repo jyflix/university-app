@@ -5,39 +5,40 @@ import '../ui/rows.dart' show SectionHead;
 import 'glide_box.dart';
 import 'motion.dart';
 
-/// Moves its child to its new place when the things around it come, go or
-/// change their size at one stroke. A newcomer, or something that has grown,
-/// opens room for itself, and what has gone is seen a moment longer while the
-/// others close over it. What moves or grows by itself, a little on every frame,
-/// is only followed.
+/// Lets its child glide to its new place when the layout around it jumps because
+/// something came, went or changed its size. A child that is new or has grown
+/// opens room for itself. One that was removed stays visible for a moment while
+/// the others close the gap. A child that already moves or grows a little on
+/// every frame is left alone.
 ///
-/// Pages, piles, headings and rows of the kit are made of these. A list needs
-/// nothing but a key for every row, so that it is known again in its new place.
+/// The pages, piles, headings and rows of the kit use this already. All a list
+/// has to do is give every row a key, so that it is recognised in its new place.
 class Glide extends StatefulWidget {
   const Glide({super.key, this.fresh, required this.child});
 
-  /// It has just come to a page that was there before. When null, that is found
-  /// out from the [Glide] around it.
+  /// Whether the child is new on a page that was there before. When null, the
+  /// [Glide] around this one decides it: the child is new if it was built later.
   final bool? fresh;
   final Widget child;
 
-  /// Whether something that is built now comes to a page that was there before.
-  /// Then it is brought in by a [Glide], and needs no beginning of its own.
+  /// Whether a widget that is being built in this frame is new on a page that was
+  /// there before. Then a [Glide] brings it in, and it needs no entrance of its
+  /// own.
   static bool comes(BuildContext context) =>
       context.findAncestorStateOfType<_GlideState>()?._comes ?? false;
 
-  /// Measures where things will lie once they have come to rest, for scrolling
-  /// to one of them.
+  /// Runs [measure] as if every glide were over, and returns its result. For
+  /// finding the place to scroll to while things still move.
   static R atRest<R>(R Function() measure) => RenderGlide.atRest(measure);
 
   @override
   State<Glide> createState() => _GlideState();
 }
 
-/// What lies on a page, from top to bottom, as a sliver. Each part is a [Glide],
+/// The parts of a page, from top to bottom, as a sliver. Each part is a [Glide],
 /// so when one comes, goes or grows, the others move out of its way. Headings
-/// are known by their words, whatever they count. Other parts of the same kind
-/// that come and go want a key.
+/// are recognised by their words, without the numbers in them. Other parts of
+/// the same type need a key if they come and go.
 class GlideList extends StatefulWidget {
   const GlideList({super.key, required this.children});
   final List<Widget> children;
@@ -47,8 +48,8 @@ class GlideList extends StatefulWidget {
 }
 
 class _GlideListState extends State<GlideList> with _Parts {
-  // The boundary of a Glide is inside of it: from outside it would never be
-  // painted when only its place has changed.
+  // Every Glide has its repaint boundary inside. With one around it, it would
+  // not be painted when only its place changes, and would not notice the move.
   @override
   Widget build(BuildContext context) => GlideFloor(
     child: SliverList(
@@ -81,7 +82,8 @@ mixin _Parts<T extends StatefulWidget> on State<T> {
   /// What was there the last time, from top to bottom.
   List<Object>? _before;
 
-  /// How often something has changed its place among the others.
+  /// How often each part has changed its order among the others. It is in the key,
+  /// so a part that jumps over others is built as a new one.
   final _moves = <Object, int>{};
 
   static final _count = RegExp(r'\d+');
@@ -110,17 +112,17 @@ mixin _Parts<T extends StatefulWidget> on State<T> {
   }
 }
 
-/// The most of [now] that has followed each other in the same order [before].
-/// Anything else would have to pass over the others, so it goes there and comes
-/// here instead.
+/// The largest set of things in [now] that stood in the same order [before].
+/// These can glide. Anything else would have to pass over the others, so it
+/// disappears in its old place and appears in the new one.
 Set<Object> _inOrder(List<Object> before, List<Object> now) {
   final at = {for (final (i, one) in before.indexed) one: i};
   final both = [
     for (final one in now)
       if (at.containsKey(one)) one,
   ];
-  // The longest row that ends with each of them: how many are in it, and which
-  // comes before.
+  // For each of them, the longest run in the old order that ends with it: how
+  // many are in the run, and which one comes before it.
   final length = <int>[], last = <int>[];
   var end = -1;
   for (var i = 0; i < both.length; i++) {
@@ -140,7 +142,7 @@ class _GlideState extends State<Glide> {
   late final _GlideState? _around;
   late final bool _fresh;
 
-  /// It, or something that it lies on, has just come.
+  /// Whether this, or a [Glide] around it, is new on the page in this very frame.
   bool get _comes =>
       _born == SchedulerBinding.instance.currentSystemFrameTimeStamp &&
       (_fresh || (_around?._comes ?? false));

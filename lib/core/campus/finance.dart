@@ -4,14 +4,19 @@ import 'link.dart';
 import 'people.dart';
 import 'store.dart';
 
+/// Whether a bill is still to be paid. It is waived when a concession covers
+/// all of it.
 enum InvoiceStatus { due, paid, waived }
 
+/// One item on a bill, with its amount in rupees.
 class InvoiceLine {
   const InvoiceLine(this.what, this.amount);
   final String what;
   final int amount;
 }
 
+/// A bill for a student. [gross] is the sum of its lines, and [amount] is what
+/// is left to pay after the [concession].
 class Invoice {
   Invoice({
     required this.id,
@@ -41,8 +46,8 @@ class Invoice {
   int get gross => lines.fold(0, (s, l) => s + l.amount);
   int get amount => gross - concession;
 
-  /// How it was paid, to follow a word: ` by UPI`, ` in cash`. Empty when
-  /// nobody wrote it down.
+  /// How it was paid, to be put behind a word, with the space: ` by UPI`,
+  /// ` in cash`. Empty when that is not known.
   String get how => switch (method) {
     null => '',
     'UPI' => ' by UPI',
@@ -55,7 +60,13 @@ class Invoice {
   bool remindedToday(DateTime now) => remindedAt != null && sameDay(remindedAt!, now);
 }
 
-/// Fees: raised by the accounts office, paid by guardians, stamped PAID.
+/// The accounts office: all bills, and the money that came in.
+///
+/// Accounts raise bills, take money at the counter, grant concessions, send
+/// reminders and close the day. Guardians and students pay their bills in the
+/// app. Enrolling somebody ([AdmissionStore]) raises a bill too. This store
+/// changes no other one, except for the messages that go to [Campus.inbox]. The
+/// wallet is separate: see [WalletStore].
 class FinanceStore extends CampusStore {
   @override
   String get key => 'finance';
@@ -63,7 +74,8 @@ class FinanceStore extends CampusStore {
   final List<Invoice> all = [];
 
   /// Money collected on each of the last fourteen days, oldest first. The last
-  /// entry is today, before anything paid inside the app.
+  /// entry is today, without what was paid in the app: for that sum, see
+  /// [collectedToday].
   final List<int> daily = [];
 
   Invoice byId(String id) => all.firstWhere((i) => i.id == id);
@@ -95,22 +107,24 @@ class FinanceStore extends CampusStore {
   int get collectedToday => daily.last + _paidInApp.fold(0, (s, id) => s + byId(id).amount);
   final Set<String> _paidInApp = {};
 
-  /// When the day roll was signed, the newest first.
+  /// When the accounts of a day were closed, newest first. On the screen that is
+  /// a signed paper roll.
   final List<DateTime> rolls = [];
 
-  /// Rolls signed today.
+  /// Those of [rolls] from today.
   List<DateTime> get rollsToday => [
     for (final r in rolls)
       if (sameDay(r, now)) r,
   ];
 
-  /// When today was closed. Null again as soon as more money has come in.
+  /// When today's accounts were closed. Null when they were not, or when a bill
+  /// was paid since then.
   DateTime? get closedAt {
     final last = rollsToday.firstOrNull;
     return last == null || paid.any((i) => i.paidAt!.isAfter(last)) ? null : last;
   }
 
-  /// Closes the day. The registrar gets a copy of the roll.
+  /// Closes the accounts of today, and tells the registrar how much came in.
   void closeDay(String byId) {
     final today = [
       for (final i in paid)
@@ -128,6 +142,9 @@ class FinanceStore extends CampusStore {
     commit();
   }
 
+  /// Marks a bill as paid. [byId] is whoever paid it, or the accounts officer when
+  /// it was paid at the counter. The student and the guardian hear about it, and
+  /// so do accounts if they did not take the money themselves.
   void pay(String id, {required String method, String? byId}) {
     final i = this.byId(id);
     if (i.status != InvoiceStatus.due) return;
@@ -137,7 +154,7 @@ class FinanceStore extends CampusStore {
       ..method = method;
     _paidInApp.add(id);
     final s = campus.people.byId(i.studentId);
-    // Whoever took it at the counter knows already.
+    // If accounts took the money at the counter, they know already.
     if (byId != Cast.accounts) {
       final payer = campus.people.find(byId) ?? s;
       campus.inbox.sendRole(
@@ -167,7 +184,8 @@ class FinanceStore extends CampusStore {
     commit();
   }
 
-  /// One reminder a day is enough.
+  /// Reminds the guardian, or the student if there is none, of a bill. Does
+  /// nothing when a reminder went out today already.
   void remind(String id) {
     final i = byId(id);
     if (i.status != InvoiceStatus.due || i.remindedToday(now)) return;
@@ -183,7 +201,8 @@ class FinanceStore extends CampusStore {
     commit();
   }
 
-  /// Takes [off] from what is to pay, all of it at most.
+  /// Sets the concession on a bill to [off] rupees, in place of an earlier one.
+  /// If nothing is left to pay, the bill is waived.
   void concede(String id, int off, String reason) {
     final i = byId(id), amount = off.clamp(0, i.gross);
     // It may have been paid meanwhile.

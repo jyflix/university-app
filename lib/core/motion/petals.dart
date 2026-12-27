@@ -94,7 +94,8 @@ abstract final class PetalBurst {
         (box == null || !box.hasSize
             ? Offset.zero
             : box.localToGlobal(box.size.center(Offset.zero)));
-    // On a tablet the app does not start at the edge of the screen.
+    // On a tablet the app does not begin at the edge of the screen, so the
+    // point is converted to the overlay's own coordinates.
     final from = (overlay.context.findRenderObject()! as RenderBox).globalToLocal(screen);
     late final OverlayEntry entry;
     entry = OverlayEntry(

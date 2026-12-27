@@ -22,7 +22,7 @@ class SlipNote extends StatelessWidget {
   final String line;
   final IconData? icon;
 
-  /// A number worth seeing from across the room, on the right.
+  /// A number in large type on the right, such as that of a token.
   final String? figure;
 
   /// Writes the line in red.

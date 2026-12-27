@@ -3,8 +3,8 @@ import 'package:flutter/widgets.dart';
 import '../campus/store.dart' show Dice, stableHash;
 import '../motion/motion.dart';
 
-/// A handwritten signature made up from [name]. It writes itself when [signed]
-/// turns true.
+/// A handwritten signature made up from [name], the same one every time. It
+/// writes itself when [signed] turns true.
 class Signature extends StatefulWidget {
   const Signature(
     this.name, {

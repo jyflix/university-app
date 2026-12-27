@@ -23,10 +23,10 @@ class Hand {
   /// When they did it, if anyone wrote it down.
   final DateTime? at;
 
-  /// Whether they did it. True when there is a time.
+  /// Whether they did it. Unless it is given, this is true when there is a time.
   final bool done;
 
-  /// It ended here.
+  /// Whether the slip ended with this person, because they declined it.
   final bool stopped;
 }
 
@@ -36,8 +36,9 @@ class Hands extends StatelessWidget {
   const Hands(this.hands, {super.key});
   final List<Hand> hands;
 
-  /// The four pairs of hands on an outpass. Residents without a guardian on
-  /// file have one pair fewer.
+  /// The people an outpass passes through: student, guardian, warden and guard.
+  /// The guardian is left out when there is none on file, or when the warden has
+  /// decided without them.
   factory Hands.outpass(BuildContext context, Outpass p) {
     final people = context.campus.people;
     final who = people.byId(p.studentId);

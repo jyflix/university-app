@@ -9,7 +9,7 @@ import 'bill_slips.dart';
 import 'codes.dart';
 import 'slip.dart';
 
-/// The pink canteen token.
+/// The pink canteen token for an order, with its number in large type.
 class TokenSlip extends StatelessWidget {
   const TokenSlip(
     this.order, {
@@ -21,7 +21,7 @@ class TokenSlip extends StatelessWidget {
   final Order order;
   final double lift;
 
-  /// For the kitchen, which needs to know whose it is.
+  /// Shows whose order it is. For the kitchen.
   final bool showName;
 
   /// Number and dishes only.

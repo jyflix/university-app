@@ -4,6 +4,7 @@ import 'link.dart';
 import 'people.dart';
 import 'store.dart';
 
+/// A course, and the teacher who usually gives it.
 class Course {
   const Course(this.code, this.name, this.credits, this.teacherId, this.tone);
   final String code;
@@ -15,9 +16,11 @@ class Course {
   final int tone;
 }
 
+/// The form of a class.
 enum SlotKind { lecture, lab, tutorial }
 
-/// A weekly class. [start] and [end] are minutes after midnight.
+/// A class that takes place every week. [start] and [end] are minutes after
+/// midnight, and [weekday] is 1 for Monday.
 class ClassSlot {
   const ClassSlot(
     this.id,
@@ -39,7 +42,8 @@ class ClassSlot {
   final SlotKind kind;
 }
 
-/// A one-off change to a class on one date.
+/// A change to a class on one date: cancelled, with another teacher, or in
+/// another room.
 class SlotChange {
   SlotChange({
     required this.slotId,
@@ -58,9 +62,11 @@ class SlotChange {
   String get key => '$slotId@${date.year}-${date.month}-${date.day}';
 }
 
+/// Where a class is in time, or that it does not take place.
 enum SessionPhase { before, live, after, cancelled }
 
-/// A class on a specific day, with any change applied.
+/// A class on a certain day, with the change for that day applied. Its [id] is
+/// the one of the slot and the date: `b5@2026-3-14`.
 class ClassSession {
   ClassSession(this.slot, this.course, this.date, [this.change]);
   final ClassSlot slot;
@@ -89,6 +95,14 @@ class ClassSession {
       (now.difference(start).inSeconds / end.difference(start).inSeconds).clamp(0.0, 1.0);
 }
 
+/// The timetable: the weekly plan, which is fixed, and the changes to it on
+/// single days, which are saved.
+///
+/// Everybody reads it. Teachers and the registrar cancel classes, move them to
+/// other rooms and find substitutes. When a teacher goes on leave
+/// ([Campus.leave]), their classes are handed over here. The people concerned
+/// hear about every change. Registers, blackboards and links refer to a class
+/// by [ClassSession.id].
 class TimetableStore extends CampusStore {
   @override
   String get key => 'timetable';
@@ -152,7 +166,8 @@ class TimetableStore extends CampusStore {
   bool teaches(String teacherId, String section) =>
       slots.any((s) => s.section == section && course(s.code).teacherId == teacherId);
 
-  /// The five theory courses Ira's section is marked on.
+  /// The five courses in which attendance is counted for the section of Ira, the
+  /// student you can sign in as.
   static const attended = ['CS201', 'CS203', 'CS205', 'MA202', 'HS204'];
 
   ClassSession session(ClassSlot slot, DateTime date) {
@@ -161,7 +176,7 @@ class TimetableStore extends CampusStore {
     return ClassSession(slot, course(slot.code), day, _changes[key]);
   }
 
-  /// Null when there is no such class.
+  /// The class with this [ClassSession.id], or null when there is none.
   ClassSession? sessionById(String id) {
     final cut = id.indexOf('@');
     if (cut < 0) return null;
@@ -179,7 +194,8 @@ class TimetableStore extends CampusStore {
       if (s.section == section && s.weekday == date.weekday) session(s, date),
   ]);
 
-  /// Classes taught by [teacherId] on [date], including substitutions.
+  /// Classes of [teacherId] on [date], in time order: those they take for others,
+  /// and their own, even when somebody else takes them or they are cancelled.
   List<ClassSession> teacherDay(String teacherId, DateTime date) => _sorted([
     for (final s in slots)
       if (s.weekday == date.weekday)
@@ -248,8 +264,9 @@ class TimetableStore extends CampusStore {
     return d;
   }
 
-  // The students of a class hear about every change to it. So do its teachers,
-  // unless they made the change themselves: [by] is whoever did, if not them.
+  // In the actions below, [by] is whoever makes the change. The students always
+  // hear about it. The teachers of the class hear about it when [by] is somebody
+  // else. Without [by], only the students hear.
 
   void cancel(ClassSession s, {String? by}) => _change(
     s,
@@ -259,8 +276,8 @@ class TimetableStore extends CampusStore {
     body: '${_when(s)}. Nobody has to be in ${s.room}.',
   );
 
-  /// Somebody else takes the class. If it had moved to another room, it stays
-  /// there.
+  /// Lets another teacher take the class. If it had moved to another room, it
+  /// stays there.
   void substitute(ClassSession s, String teacherId, {String? by}) {
     final news = _change(
       s,
@@ -282,7 +299,7 @@ class TimetableStore extends CampusStore {
     );
   }
 
-  /// Another room at the same time. If somebody stands in, they still do.
+  /// Moves the class to another room at the same time. A substitute stays.
   void moveRoom(ClassSession s, String room, {String? by}) => _change(
     s,
     by,
@@ -291,8 +308,9 @@ class TimetableStore extends CampusStore {
     body: '${_when(s)}, as planned.',
   );
 
-  /// The teacher of [classes] is on leave. [coverId] takes them, or they do not
-  /// take place. Who has several of them hears of it once for every course.
+  /// Finds a solution for the [classes] of a teacher on leave: [coverId] takes
+  /// them, or they are cancelled when it is null. The student gets one message
+  /// per course, and the substitute gets one for all of them.
   void handOver(List<ClassSession> classes, String? coverId) {
     for (final s in classes) {
       _put(s, cancelled: coverId == null, teacherId: coverId);
@@ -320,9 +338,9 @@ class TimetableStore extends CampusStore {
     commit();
   }
 
-  /// Whether [restore] can do anything for [s]. A class whose teacher is on
-  /// leave has nobody to go back to, unless somebody stands in. And whoever
-  /// would give it may teach somewhere else by now.
+  /// Whether [restore] can undo the change to [s]. While its teacher is on leave,
+  /// that takes a substitute, and something other than the substitute to undo.
+  /// Whoever would give the class must also be free at that time.
   bool canRestore(ClassSession s) {
     final change = _changes[s.id];
     if (change == null) return false;
@@ -333,8 +351,8 @@ class TimetableStore extends CampusStore {
         clash(who, s) == null;
   }
 
-  /// Everything as the timetable has it. Whoever stands in for a teacher on
-  /// leave goes on doing so.
+  /// Undoes the change to a class, so that it is as in the weekly plan. Only the
+  /// substitute for a teacher on leave stays.
   void restore(ClassSession s, {String? by}) {
     if (!canRestore(s)) return;
     final before = _changes.remove(s.id)!;
@@ -346,7 +364,8 @@ class TimetableStore extends CampusStore {
 
   String _when(ClassSession s) => Fmt.dayTime(s.start, now);
 
-  /// False when it is written down like that already.
+  /// Saves a change. A substitute or room that is not given stays as it was.
+  /// Returns false when nothing is different.
   bool _put(ClassSession s, {bool cancelled = false, String? teacherId, String? room}) {
     final before = _changes[s.id];
     final change = SlotChange(
@@ -361,7 +380,8 @@ class TimetableStore extends CampusStore {
     return true;
   }
 
-  /// False when nothing is new about it, and then nobody hears of it either.
+  /// Saves a change and tells the people concerned. Returns false, and tells
+  /// nobody, when nothing is different.
   bool _change(
     ClassSession s,
     String? by, {
@@ -377,7 +397,8 @@ class TimetableStore extends CampusStore {
     return true;
   }
 
-  /// Whether it is a class of the one student who has an inbox.
+  /// Whether it is a class of Ira, the only student you can sign in as and so the
+  /// only one who needs a message.
   bool _ira(ClassSession s) => s.slot.section == campus.people.byId(Cast.student).section;
 
   void _send(String to, ClassSession s, String title, String body) => campus.inbox.send(

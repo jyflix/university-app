@@ -10,8 +10,8 @@ import '../motion/motion.dart';
 import 'slip.dart';
 import 'stamps.dart';
 
-/// An assignment on paper: the task, what was handed in, and the red pen of
-/// whoever marked it.
+/// An assignment on paper: the task, what was handed in, and the marks of the
+/// teacher in red pen.
 class AssignmentSlip extends StatelessWidget {
   const AssignmentSlip(this.work, {super.key, this.handed});
   final Assignment work;
@@ -158,7 +158,8 @@ class PenLine extends StatelessWidget {
   const PenLine(this.words, {super.key});
   final String words;
 
-  /// The last word never stands alone on a line.
+  /// The words, with the last two tied together, so that the last one never
+  /// stands alone on a line.
   String get text => words.replaceFirst(RegExp(r' (?=\S+$)'), '\u00A0');
 
   @override
@@ -175,7 +176,8 @@ class PenLine extends StatelessWidget {
             TextSpan(
               children: [
                 TextSpan(text: text.substring(0, n)),
-                // Keeps its place, so the lines do not jump.
+                // The unwritten rest is there but invisible, so the lines do not
+                // jump.
                 TextSpan(
                   text: text.substring(n),
                   style: const TextStyle(color: Colors.transparent),

@@ -1,4 +1,5 @@
-/// Everything a screen needs. Features import this and nothing else.
+/// Everything from `lib/core` that a screen needs, in one import, together with
+/// the widgets of Flutter and `provider`.
 library;
 
 export 'package:material_ui/material_ui.dart';

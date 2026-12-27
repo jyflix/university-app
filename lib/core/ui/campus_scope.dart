@@ -7,10 +7,10 @@ import '../campus/session.dart';
 /// Makes the campus and each of its stores available below. Watch the stores a
 /// widget shows, for example `context.watch<OutpassStore>()`.
 ///
-/// Around something that can be covered, such as a tab, this keeps the news
-/// back until it is seen again, and then tells it all at once. Every stamp and
-/// every minute would otherwise build all the tabs, in the same frame in which
-/// something begins to move in front of them.
+/// Put another one around something that can be covered, such as a tab. While it
+/// is out of sight, changes in the stores do not rebuild it. They reach it all
+/// at once when it is seen again. Otherwise every stamp and every minute would
+/// rebuild all the tabs, often just as an animation starts in front of them.
 class CampusScope extends StatefulWidget {
   const CampusScope({super.key, required this.campus, required this.session, required this.child});
   final Campus campus;
@@ -24,7 +24,8 @@ class CampusScope extends StatefulWidget {
 class _CampusScopeState extends State<CampusScope> {
   bool _seen = true;
 
-  /// The stores with news for whoever watches them below.
+  /// The stores that changed while this was out of sight. Their watchers have not
+  /// been told yet.
   final _waiting = <InheritedContext<Object?>>{};
 
   @override

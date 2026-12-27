@@ -4,8 +4,9 @@ import 'package:flutter/widgets.dart';
 
 import '../motion/motion.dart';
 
-/// Around a page that is opened because of news about the thing on it. The
-/// newest mark on the paper is made once more, in front of whoever was told.
+/// Goes around a page that is opened from a piece of news. The newest mark on
+/// the paper, such as a stamp, is made once more, so that the reader sees what
+/// has happened.
 class Fresh extends StatefulWidget {
   const Fresh({super.key, required this.child});
   final Widget child;
@@ -15,7 +16,8 @@ class Fresh extends StatefulWidget {
 }
 
 class _FreshState extends State<Fresh> {
-  /// Marks that wait until the page lies still. Null from then on.
+  /// What starts each mark, kept until the page has finished opening. Null from
+  /// then on.
   List<VoidCallback>? _waiting = [];
   late final Timer _still;
 
@@ -49,12 +51,13 @@ class _News extends InheritedWidget {
   bool updateShouldNotify(_News old) => false;
 }
 
-/// A mark on paper that a [Fresh] page makes again.
+/// For the state of a mark on paper, such as a stamp or a punched hole, that a
+/// [Fresh] page makes again.
 mixin FreshMark<T extends StatefulWidget> on State<T> {
-  /// From nothing to the finished mark.
+  /// Runs from 0, no mark at all, to 1, the finished mark.
   AnimationController get mark;
 
-  /// Whether it is on the paper, and nothing newer is.
+  /// Whether the mark is on the paper and is the latest one there.
   bool get newest;
 
   bool _looked = false;

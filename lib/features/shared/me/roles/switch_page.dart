@@ -1,7 +1,7 @@
 import '../../../../core/core.dart';
 import 'role_list.dart';
 
-/// The list of roles for somebody who is signed in.
+/// The page where somebody who is signed in changes to another role.
 class SwitchPage extends StatelessWidget {
   const SwitchPage({super.key});
 

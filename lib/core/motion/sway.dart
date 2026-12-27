@@ -3,11 +3,11 @@ import 'package:flutter/widgets.dart';
 
 import 'ambient.dart';
 
-/// Lets its child sway, bob or pulse with the campus clock.
+/// Lets its child sway, bob or pulse with the [Ambient] clock.
 ///
-/// Only the place where the child is painted changes. An [AnimatedBuilder]
-/// would build it again on every frame, and inside a [LayoutBuilder] that lays
-/// out and paints the whole scene around it.
+/// Only the way the child is painted changes. An [AnimatedBuilder] would build
+/// on every frame, and inside a [LayoutBuilder] the whole scene around it would
+/// be laid out and painted again each time.
 class Sway extends StatelessWidget {
   const Sway({
     super.key,
@@ -31,7 +31,8 @@ class Sway extends StatelessWidget {
   final double Function(double time)? fade;
   final Alignment pivot;
 
-  /// What else moves it, such as a finger.
+  /// Something besides the clock that moves it, such as a drag. The child is
+  /// placed anew whenever this notifies.
   final Listenable? also;
   final Widget child;
 

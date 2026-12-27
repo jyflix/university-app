@@ -18,8 +18,10 @@ class _OfferPageState extends State<OfferPage> {
   final _scroll = PageScroll();
   bool _signed = false;
 
-  /// The ink is dry.
+  /// Whether the signature has dried. Only then can the letter be sent.
   bool _dry = false;
+  /// From where to where the letter flies as a paper plane, or null while it
+  /// has not been sent.
   (Rect, Offset)? _flight;
 
   @override
@@ -56,7 +58,8 @@ class _OfferPageState extends State<OfferPage> {
     };
 
     final from = on(_letter), to = on(_face);
-    // Somebody has scrolled on meanwhile. It goes out all the same.
+    // Somebody has scrolled the letter or the face out of sight. It is sent all
+    // the same, only without the flight.
     if (from == null || to == null) return _landed();
     setState(() => _flight = (from, to.center));
   }

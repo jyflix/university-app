@@ -8,9 +8,11 @@ import 'store.dart';
 import 'timetable.dart';
 import 'university.dart';
 
+/// A student's mark in a [Register]. Late counts as present, and an excused
+/// class does not count at all.
 enum Mark { present, late, absent, excused }
 
-/// How often one student came to one course.
+/// How often one student came to one course: [present] of [held] classes.
 class Tally {
   Tally(this.held, this.present);
   int held;
@@ -18,7 +20,8 @@ class Tally {
 
   double get rate => held == 0 ? 1 : present / held;
 
-  /// Classes that can still be missed without dropping under the bar.
+  /// Classes that can still be missed without dropping under
+  /// [University.attendanceBar].
   int get canMiss => math.max(0, (present / University.attendanceBar - held).floor());
 
   /// Classes in a row needed to climb back over the bar.
@@ -27,7 +30,7 @@ class Tally {
       : ((University.attendanceBar * held - present) / (1 - University.attendanceBar)).ceil();
 }
 
-/// Somebody says a closed register has them wrong.
+/// A student's objection to their mark in a closed register.
 class MarkQuery {
   MarkQuery({required this.why, required this.at, this.changed, this.answer});
   final String why;
@@ -36,7 +39,7 @@ class MarkQuery {
   /// Whether the mark was changed. Null while nobody has looked again.
   bool? changed;
 
-  /// Why it stays.
+  /// Why the mark stays, in the words of the teacher.
   String? answer;
 
   bool get open => changed == null;
@@ -58,7 +61,7 @@ class Register {
   final String code;
   final Map<String, Mark> marks;
 
-  /// Who wants their mark looked at again.
+  /// The objections to marks in this register, by student id.
   final Map<String, MarkQuery> queries;
   DateTime? submittedAt;
 
@@ -66,6 +69,13 @@ class Register {
   int count(Mark m) => marks.values.where((v) => v == m).length;
 }
 
+/// The registers of all classes, and how often every student came to every
+/// course.
+///
+/// Teachers mark and close a register. Students read their share, on which
+/// their place in the exams depends, and may object to a mark. Guardians hear
+/// about every absence. The doctor's rest notes ([Campus.health]) excuse
+/// students, and out-passes ([Campus.outpass]) explain why somebody was away.
 class AttendanceStore extends CampusStore {
   @override
   String get key => 'attendance';
@@ -73,7 +83,8 @@ class AttendanceStore extends CampusStore {
   final Map<String, Map<String, Tally>> _tallies = {};
   final Map<String, Register> _registers = {};
 
-  /// While this desk is filled, that of the passes still holds the day before.
+  /// Whether [seed] is running. The out-passes are filled later than this store,
+  /// so they must not be asked during that time.
   bool _seeding = false;
 
   Map<String, Tally> tallies(String studentId) => _tallies[studentId] ?? const {};
@@ -92,7 +103,8 @@ class AttendanceStore extends CampusStore {
   }
 
   /// Share of classes attended per day for the last [days] days, oldest first.
-  /// Null on days without classes.
+  /// Null on Sundays and for today. The days are made up to match [overall],
+  /// always in the same way. A server would send the real ones.
   List<double?> dayLog(String studentId, {int days = 84}) {
     final rate = overall(studentId);
     final today = campus.clock.today;
@@ -110,13 +122,15 @@ class AttendanceStore extends CampusStore {
     ];
   }
 
-  /// The register of a class. On an earlier day it was closed after the class.
+  /// The register of a class. If there is none yet, it is made: open for a class
+  /// of today, closed and filled in for one of an earlier day.
   Register registerFor(ClassSession s) => _registers.putIfAbsent(
     s.id,
     () => s.date.isBefore(campus.clock.today) ? _closed(s) : _open(s),
   );
 
-  /// Whoever has a note from the doctor is excused in it from the start.
+  /// A new, open register. Students with a rest note from the doctor are excused
+  /// in it from the start.
   Register _open(ClassSession s) => Register(
     sessionId: s.id,
     section: s.slot.section,
@@ -135,8 +149,8 @@ class AttendanceStore extends CampusStore {
     marks: {for (final p in campus.people.section(s.slot.section)) p.id: _cameTo(p, s)},
   );
 
-  /// Whether somebody came to a class that nobody took the register for on
-  /// this phone. The answer is the same every time.
+  /// A made-up mark for a class whose register was not taken in the app. It
+  /// respects rest notes and out-passes, and is the same every time.
   Mark _cameTo(Person p, ClassSession s) {
     if (campus.health.restNote(p.id, s.date) != null) return Mark.excused;
     final out =
@@ -149,7 +163,8 @@ class AttendanceStore extends CampusStore {
               (o.inAt ?? now).isAfter(s.start),
         );
     if (out) return Mark.absent;
-    // Ira missed the last class of the course that is wilting, and no other.
+    // Ira, the student of the example day, missed the last class of her weakest
+    // course, and no other.
     if (p.id == Cast.student) {
       return s.slot.code == 'HS204' &&
               s.date.isBefore(campus.clock.today) &&
@@ -174,7 +189,8 @@ class AttendanceStore extends CampusStore {
     return false;
   }
 
-  /// A teacher nobody can be closes the register soon after class.
+  /// Fills in and closes the register of a teacher nobody can sign in as. The
+  /// live campus calls this soon after the class.
   void closeByItself(ClassSession s) {
     final r = registerFor(s);
     if (r.submitted) return;
@@ -184,8 +200,8 @@ class AttendanceStore extends CampusStore {
     submit(s);
   }
 
-  /// The doctor told somebody to rest. The registers that are open know it too,
-  /// unless the teacher marked them already.
+  /// Marks a student as excused in every open register that their rest note
+  /// covers, unless the teacher has marked them already.
   void excuse(String studentId) {
     final section = campus.people.byId(studentId).section;
     for (final r in _registers.values) {
@@ -204,7 +220,8 @@ class AttendanceStore extends CampusStore {
     return s == null ? null : registerFor(s);
   }
 
-  /// Classes that have started but whose register is still open, newest first.
+  /// Classes of the last seven days that have started but whose register is
+  /// still open, newest first. Six at most, or a few more on the last day.
   List<ClassSession> openRegisters(String teacherId) {
     final out = <ClassSession>[];
     for (var d = 0; d < 7 && out.length < 6; d++) {
@@ -248,7 +265,8 @@ class AttendanceStore extends CampusStore {
     commit();
   }
 
-  /// Closes the register, updates every tally and tells guardians of anyone absent.
+  /// Closes the register and updates every tally. Whoever has no mark counts as
+  /// present. Those who were absent hear about it, and so do their guardians.
   void submit(ClassSession s) {
     final r = registerFor(s);
     if (r.submitted) return;
@@ -281,8 +299,8 @@ class AttendanceStore extends CampusStore {
     commit();
   }
 
-  /// [studentId] says that their mark in a closed register is wrong, once.
-  /// Whoever took the class looks at it again.
+  /// [studentId] objects to their mark in a closed register. That is possible
+  /// once per class. The teacher who gave the class is asked to check it.
   void question(ClassSession s, String studentId, String why) {
     final r = registerFor(s);
     if (!r.submitted || r.queries.containsKey(studentId)) return;
@@ -309,7 +327,9 @@ class AttendanceStore extends CampusStore {
 
   MarkQuery _query((ClassSession, String) of) => _registers[of.$1.id]!.queries[of.$2]!;
 
-  /// Changes a mark after the register was closed, and all that hangs on it.
+  /// Changes a mark after the register was closed. The tally changes with it, an
+  /// open objection is settled, and the student hears about it. The guardian
+  /// does too when an absence was added or removed.
   void correct(ClassSession s, String studentId, Mark to) {
     final r = registerFor(s), was = r.marks[studentId] ?? Mark.present;
     if (!r.submitted || was == to) return;
@@ -346,7 +366,8 @@ class AttendanceStore extends CampusStore {
     commit();
   }
 
-  /// The teacher looked again, and the mark stays.
+  /// The teacher has checked an objection and keeps the mark. The student hears
+  /// the [reason].
   void uphold(ClassSession s, String studentId, String reason) {
     final r = registerFor(s), q = r.queries[studentId];
     if (q == null || !q.open) return;
@@ -393,8 +414,8 @@ class AttendanceStore extends CampusStore {
           }(),
       };
     }
-    // The others have closed theirs after class. The teacher somebody can be
-    // finds every class of today still open.
+    // The other teachers have closed their registers after class. The one you
+    // can sign in as finds every class of today still open.
     for (final p in campus.people.ofRole(Role.teacher)) {
       for (final s in campus.timetable.teacherDay(p.id, now)) {
         if (!s.start.isAfter(now)) {
@@ -402,8 +423,8 @@ class AttendanceStore extends CampusStore {
         }
       }
     }
-    // So is the last one of their previous teaching day, and in one before it a
-    // mark is in question.
+    // The last register of their previous teaching day is open as well, and in
+    // one before that a student objects to a mark.
     final before = [
       for (var d = 1; d < 7; d++)
         ...campus.timetable.teacherDay(Cast.teacher, dayPlus(now, -d)).reversed,

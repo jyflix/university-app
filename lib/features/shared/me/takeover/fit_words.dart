@@ -17,8 +17,8 @@ class FitWords extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      // The size is worked out from the space, so the scale of the phone
-      // only sets how small it may get.
+      // The size is worked out from the space, so the text size set on the
+      // phone only decides how small it may get.
       final floor = MediaQuery.textScalerOf(context).scale(least);
       final widest = text.split(RegExp(r'\s+')).reduce((a, b) => a.length >= b.length ? a : b);
       final paint = TextPainter(textDirection: TextDirection.ltr);

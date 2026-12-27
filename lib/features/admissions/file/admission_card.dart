@@ -1,8 +1,9 @@
 import '../../../core/core.dart';
 import '../../shared/applicants/words.dart';
 
-/// The number that makes an applicant a student, fresh from the printer. Below
-/// it, whoever has them next.
+/// The card with the admission number that makes an applicant a student. Below
+/// it are the links to their page, to the warden for a bed, and to accounts for
+/// the admission fee.
 class AdmissionCard extends StatelessWidget {
   const AdmissionCard(this.a, {super.key, required this.fresh});
   final Applicant a;
@@ -81,7 +82,8 @@ class AdmissionCard extends StatelessWidget {
   Widget _printed(Widget card) => fresh ? PrintOut(child: card) : card;
 }
 
-/// Whether they live on campus. The warden gives out the rooms.
+/// The row about a room in the hostel: where the student lives, or a button to
+/// ask the warden for a bed.
 class _Bed extends StatelessWidget {
   const _Bed(this.student, {required this.short});
   final Person student;

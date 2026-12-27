@@ -15,7 +15,7 @@ class HallPlan {
   /// People in the queue.
   final int waiting;
 
-  /// Where the shoes are.
+  /// The line that people stand on, from the top.
   final double floor;
 
   /// From the headline to the floor.
@@ -82,7 +82,7 @@ class HallPainter extends CustomPainter {
       );
     }
     _dial(canvas);
-    // Panelling, then the floor in black and white.
+    // Panelling, then the floor with its cream and green tiles.
     final panel = floor - plan.person * .4;
     canvas
       ..drawRect(
@@ -201,7 +201,8 @@ class HallPainter extends CustomPainter {
       old.plan != plan || old.light != light || old.now != now || old.dim != dim;
 }
 
-/// The counter stands in front of the clerk.
+/// The counter, painted apart from the room because the clerk stands between
+/// the two.
 class CounterPainter extends CustomPainter {
   CounterPainter(this.plan, this.light);
   final HallPlan plan;
@@ -236,7 +237,7 @@ class CounterPainter extends CustomPainter {
         fill..color = light.on(const Color(0xFFE3AC72)),
       )
       ..drawRect(Rect.fromLTRB(l + 7, t + 5, w, t + 8), fill..color = const Color(0x33100A1C));
-    // A stack of buff files, and a seedling in its pot.
+    // A stack of buff files.
     for (var i = 0; i < 4; i++) {
       final y = t - 7 - i * 5.0;
       canvas.drawRRect(

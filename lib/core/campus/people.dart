@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import '../fmt.dart';
 import 'store.dart';
 
+/// The thirteen roles somebody can sign in with. Each has its own home screen,
+/// colour and flower. [Cast] says who plays them.
 enum Role {
   student('Student', 'Classes, food and hostel'),
   teacher('Teacher', 'Registers, marking and messages'),
@@ -26,9 +28,11 @@ enum Role {
   final String line;
 }
 
+/// What a drawn [Face] has on its head.
 enum Hair { crop, side, curls, bob, long, bun, braid, bald, turban, scarf, cap }
 
-/// Parameters for a drawn portrait. See `FaceAvatar`.
+/// What a drawn portrait looks like. `FaceAvatar` paints it. [skin], [hairTone]
+/// and [wear] are numbers of colours in its palettes.
 @immutable
 class Face {
   const Face({
@@ -41,7 +45,7 @@ class Face {
     this.bindi = false,
   });
 
-  /// A plain, everyday young face picked from [seed].
+  /// An everyday young face. The same [seed] always gives the same one.
   factory Face.seeded(int seed, {Hair? hair}) {
     final d = Dice(seed * 31 + 7);
     const everyday = [Hair.crop, Hair.side, Hair.curls, Hair.bob, Hair.long, Hair.bun, Hair.braid];
@@ -76,6 +80,8 @@ class Face {
   List<Object> toJson() => [skin, hair.name, hairTone, wear, glasses, beard, bindi];
 }
 
+/// Somebody in the directory of the university: a student, a guardian or a
+/// member of staff.
 class Person {
   Person({
     required this.id,
@@ -102,7 +108,7 @@ class Person {
   String title;
   final Face face;
 
-  /// Class section for students, for example `CS-2A`.
+  /// The class of a student, for example `CS-2A`. Null for everybody else.
   final String? section;
   final int? roll;
 
@@ -118,17 +124,17 @@ class Person {
   final List<String> allergies;
   final String? busRouteId;
 
-  /// Access can be paused by an admin.
+  /// False while the registrar has paused their access.
   bool active = true;
 
   /// How often the campus card was replaced.
   int cardsLost = 0;
 
   String get first => name.split(' ').first;
+  /// The name with the title in front of it, if there is one: `Dr. Menon`.
   String get styled => honorific == null ? name : '$honorific $name';
 
-  /// Whether somebody may mean them when they type this: a name, a job, a
-  /// section or a room.
+  /// Whether a search for [typed] finds them, by name, job, section or room.
   bool answersTo(String typed) => finds(typed, '$styled $title ${section ?? ''} ${room ?? ''}');
 
   /// Number printed on the ID card. Every new card has one of its own.
@@ -172,6 +178,12 @@ abstract final class Cast {
       byRole.entries.where((e) => e.value == personId).firstOrNull?.key;
 }
 
+/// The directory: everybody who studies, works or has a child here.
+///
+/// All other stores refer to people by their id and look them up here. The
+/// registrar corrects names, replaces cards and pauses access. The admissions
+/// desk adds new students, and [HostelStore] changes their rooms. Nobody gets a
+/// message from here: whoever calls an action sends it.
 class PeopleStore extends CampusStore {
   @override
   String get key => 'people';
@@ -189,7 +201,9 @@ class PeopleStore extends CampusStore {
   ];
 
   Person byId(String id) => _byId[id]!;
+  /// Like [byId], but null when there is nobody with that id.
   Person? find(String? id) => id == null ? null : _byId[id];
+  /// The person you are when you sign in as [role].
   Person persona(Role role) => byId(Cast.byRole[role]!);
 
   List<Person> section(String section) => [
@@ -197,8 +211,9 @@ class PeopleStore extends CampusStore {
       if (p.section == section) p,
   ]..sort((a, b) => a.roll!.compareTo(b.roll!));
 
-  /// Whoever goes home in the evening and walks through the gate as they like.
-  /// Those who live in the hostel need an outpass.
+  /// The people who walk in and out through the gate on their own, for
+  /// [LiveCampus]. Leaves out those who live in the hostel and need an outpass,
+  /// guardians, guards, drivers, and everybody you can sign in as.
   List<Person> get commuters => [
     for (final p in all)
       if (p.room == null &&
@@ -217,7 +232,8 @@ class PeopleStore extends CampusStore {
       if (p.role == role) p,
   ];
 
-  /// Whoever is meant by a name, a job, a section or a room.
+  /// Everybody whose name, job, section or room matches [query]. Nobody when it
+  /// is empty.
   List<Person> search(String query) => query.trim().isEmpty
       ? const []
       : [
@@ -225,19 +241,20 @@ class PeopleStore extends CampusStore {
             if (p.answersTo(query)) p,
         ];
 
+  /// Pauses somebody's access, or gives it back.
   void setActive(String id, bool active) {
     byId(id).active = active;
     commit();
   }
 
-  /// Gives out a new campus card. The number of the old one means nothing from
-  /// then on.
+  /// Gives somebody a new campus card. It has a new number, and the old one stops
+  /// being valid.
   void newCard(String id) {
     byId(id).cardsLost++;
     commit();
   }
 
-  /// Puts a name right, wherever it is written.
+  /// Corrects a name. The title of their guardian, which contains it, changes too.
   void rename(String id, String name) {
     _names[id] = name;
     _write(id, name);
@@ -249,11 +266,11 @@ class PeopleStore extends CampusStore {
     all.where((p) => p.wardId == id).firstOrNull?.title = 'Guardian of $name';
   }
 
-  /// Names that were corrected.
+  /// The corrected names, by the id of the person.
   final Map<String, String> _names = {};
 
-  /// Gives somebody a room in the hostel. Go through HostelStore.moveTo, it
-  /// knows which beds are free and who has to hear it.
+  /// Writes down the room somebody lives in. Call [HostelStore.moveTo] instead:
+  /// it checks that a bed is free and tells everybody concerned.
   void setRoom(String id, String room) {
     byId(id).room = _rooms[id] = room;
     commit();
@@ -262,7 +279,8 @@ class PeopleStore extends CampusStore {
   /// Rooms that were given out since the day began.
   final Map<String, String> _rooms = {};
 
-  /// Adds a newly enrolled student to the directory.
+  /// Adds a new student to the directory and returns them. Without a [face] or a
+  /// [phone] they get made-up ones.
   Person enrol({required String name, required String title, Face? face, String? phone}) {
     final n = _byId.length + 100;
     final p = Person(
@@ -595,8 +613,9 @@ class PeopleStore extends CampusStore {
     notifyListeners();
   }
 
-  /// Kaveri House has five floors of eight rooms, two beds each. The first 78
-  /// student numbers live there; Ira shares 206.
+  /// The hostel room of student number [n], or null for a day scholar. Kaveri
+  /// House has five floors of eight rooms with two beds each. The first 79
+  /// numbers live there, and one bed stays free.
   static String? _roomFor(int n) {
     if (n > 79) return null;
     final bed = n < 14 ? n - 1 : n - 2; // 0..77, Ira is placed by hand
@@ -618,7 +637,8 @@ class PeopleStore extends CampusStore {
 
   static const _bloods = ['O+', 'B+', 'A+', 'AB+', 'O-', 'B-', 'A-'];
 
-  /// The students, class after class. Number 14 is Ira, who is one of the cast.
+  /// The names of the students, class after class. Number 14 is Ira, the student
+  /// you can sign in as.
   static const _students = [
     // CS-2A
     'Tara Bose',

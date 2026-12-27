@@ -115,27 +115,28 @@ enum Fault {
   const Fault(this.kind, this.title, this.short, this.at, this._words, {this.apart = false});
   final JobKind kind;
 
-  /// Written on the job card: `Leaking tap`.
+  /// The title on the job card: `Leaking tap`.
   final String title;
 
-  /// Beside the part it belongs to: `It drips`.
+  /// The label beside the broken part: `It drips`.
   final String short;
 
-  /// The part, in the units of `paintThing`.
+  /// Where the broken part is, in the units of `paintThing`.
   final Offset at;
   final List<String> _words;
 
-  /// It belongs to a thing of its own, not to the one that stands for its kind.
+  /// Whether the fault belongs to a different thing than the usual one of its
+  /// [kind]: the water cooler or the geyser, and not the tap and basin.
   final bool apart;
 
-  /// The parts of the thing that stands for [kind].
+  /// The faults that the usual thing of this [kind] can have.
   static List<Fault> of(JobKind kind) => [
     for (final f in values)
       if (f.kind == kind && !f.apart) f,
   ];
 
-  /// The part a job is about. People write what they like, so this guesses
-  /// from the words.
+  /// The fault that a job is about. People word the title as they like, so this
+  /// guesses from the words. If none fits, it is the first fault of that kind.
   static Fault about(Job job) {
     final title = job.title.toLowerCase();
     final options = [
@@ -148,6 +149,8 @@ enum Fault {
   }
 }
 
+/// The thing that stands for each kind of repair job in the pictures: a chair
+/// for furniture, a router for the network.
 extension JobKindThing on JobKind {
   /// Width of the thing in the units of `paintThing`. All are 100 tall.
   double get wide => switch (this) {
@@ -161,7 +164,7 @@ extension JobKindThing on JobKind {
     JobKind.grounds => 84,
   };
 
-  /// What to call it in the room.
+  /// The name of the thing.
   String get thing => switch (this) {
     JobKind.water => 'Tap and basin',
     JobKind.power => 'Fan, lamp and socket',
@@ -173,7 +176,7 @@ extension JobKindThing on JobKind {
     JobKind.grounds => 'Fence and street light',
   };
 
-  /// What touching it does once it is repaired.
+  /// The label for trying the thing out once it is repaired.
   String get tryIt => switch (this) {
     JobKind.water => 'Turn it on',
     JobKind.power => 'Switch it on',
@@ -185,6 +188,6 @@ extension JobKindThing on JobKind {
     JobKind.grounds => 'Take a look',
   };
 
-  /// Stands under the sky and not in a room.
+  /// Whether the thing stands under the open sky and not in a room.
   bool get outdoors => this == JobKind.bus || this == JobKind.grounds;
 }

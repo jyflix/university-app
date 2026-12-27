@@ -12,7 +12,7 @@ import 'package:flutter/widgets.dart';
 class TouchRoom extends SingleChildRenderObjectWidget {
   const TouchRoom({super.key, required super.child});
 
-  /// What a fingertip needs.
+  /// The smallest width and height a finger can hit with ease, in pixels.
   static const least = 48.0;
 
   @override
@@ -46,7 +46,8 @@ class _RenderTouchRoom extends RenderProxyBox {
   bool get _small =>
       hasSize && !size.isEmpty && (size.width < TouchRoom.least || size.height < TouchRoom.least);
 
-  /// Screen readers are told the room a finger really has.
+  /// The area a screen reader shows for the control: widened to
+  /// [TouchRoom.least], unless another control is in the way.
   @override
   Rect get semanticBounds {
     final own = Offset.zero & size;
@@ -57,7 +58,7 @@ class _RenderTouchRoom extends RenderProxyBox {
     for (final other in _all) {
       if (other == this || !other.hasSize) continue;
       final r = MatrixUtils.transformRect(to, other._in(null));
-      // Something it lies on, or that lies on it, is not in the way.
+      // A control that this one lies on, or that lies on this one, does not count.
       if (r.overlaps(wide) && !r.overlaps(own)) return own;
     }
     return wide;
@@ -105,7 +106,7 @@ class _RenderTouchHost extends RenderProxyBox {
     }
     near.sort((a, b) => a.$1.compareTo(b.$1));
     for (final (_, at, r) in near) {
-      // It may be on another page, or under a sheet.
+      // The control may be on a covered page or under a sheet. Then it is not hit.
       if (_hits(at, r)) return super.hitTest(result, position: at);
     }
     return super.hitTest(result, position: position);

@@ -27,12 +27,14 @@ class TrailStep {
   final Person? who;
   final IconData? icon;
 
-  /// It ended here, and not well.
+  /// Whether the request ended here without success, for example because it was
+  /// declined.
   final bool stopped;
 }
 
 /// The life of a request, top to bottom: who did what, and what comes next.
-/// `Hands` says the same in one line, for a slip that passes from face to face.
+/// `Hands` shows the same in one row of faces, for a slip that passes from one
+/// person to the next.
 class Trail extends StatelessWidget {
   const Trail(this.steps, {super.key});
   final List<TrailStep> steps;

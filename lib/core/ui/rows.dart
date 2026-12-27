@@ -79,7 +79,7 @@ class CampusRow extends StatelessWidget {
   /// Hairline below.
   final bool rule;
 
-  /// For things that are over.
+  /// Paler, for things that are over.
   final bool faint;
   final double pad;
 
@@ -181,7 +181,8 @@ class Fact extends StatelessWidget {
           children: [
             Expanded(child: Text(label, style: T.body.tint(context.hues.inkSoft))),
             const SizedBox(width: 16),
-            // A short value leaves its room to the label.
+            // The value takes only the room it needs and leaves the rest to the
+            // label.
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: box.maxWidth * .6),
               child: Text(

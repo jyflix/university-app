@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../campus/blackboards.dart';
 import '../campus/store.dart';
 
+/// The colour each stick of chalk leaves on the board.
 extension ChalkInk on ChalkColor {
   Color get ink => switch (this) {
     ChalkColor.white => const Color(0xFFFFF4E2),
@@ -14,8 +15,8 @@ extension ChalkInk on ChalkColor {
   };
 }
 
-/// Lets a board show through whatever is written on it, the way chalk skips
-/// over a rough surface.
+/// Makes [child] look written in chalk: specks and scratches in the colour of
+/// the [board] lie over it, as if the chalk had skipped over a rough surface.
 class ChalkGrain extends StatelessWidget {
   const ChalkGrain({super.key, required this.board, required this.child});
   final Color board;
@@ -27,11 +28,13 @@ class ChalkGrain extends StatelessWidget {
   );
 }
 
+/// Paints the specks and scratches of [ChalkGrain] over the whole canvas.
 class ChalkGrainPainter extends CustomPainter {
   ChalkGrainPainter(this.board);
   final Color board;
 
-  /// One square of specks and scratches, laid side by side.
+  /// The side of the square of specks and scratches that is repeated over the
+  /// whole board.
   static const _side = 120.0;
   static final (List<Offset>, List<Offset>) _rough = () {
     final d = Dice(77);

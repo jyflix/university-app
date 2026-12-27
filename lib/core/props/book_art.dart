@@ -32,11 +32,12 @@ class BookLook {
   int get pattern => _seed ~/ 5 % 6;
 }
 
-/// How a book stands on a shelf with [tall] clear pixels.
+/// The size of a book's spine on a shelf that is [tall] pixels high inside.
 Size spineSize(Book b, double tall) => Size(21 + b.thick * 25, tall * .94 * b.height);
 
 /// Sets [s] as large as fits a box [room] long and [deep] high, on one line or
-/// two. Below [smallest] it gives up its last words.
+/// two. If it does not fit even at [smallest], the end is cut off with an
+/// ellipsis.
 TextPainter _fit(
   String s,
   TextStyle Function(double size) style, {
@@ -64,7 +65,7 @@ TextPainter _fit(
   }
 }
 
-/// The back of a book as it stands on the shelf: cloth, bands, the title
+/// The spine of a book as it stands on the shelf: cloth, bands, the title
 /// running up, and the library's own sticker near the foot.
 class SpineArt {
   SpineArt(Book book, this.size, {Color Function(Color)? light})
@@ -318,7 +319,8 @@ class BookThumb extends StatelessWidget {
   );
 }
 
-/// Too small for type, so only the cloth and the pattern.
+/// The cover of a [BookThumb]. It is too small for a title, so there is only the
+/// cloth and the pattern.
 class _ThumbPainter extends CustomPainter {
   _ThumbPainter(this.book);
   final Book book;

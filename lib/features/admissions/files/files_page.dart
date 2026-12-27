@@ -62,8 +62,8 @@ class _FilesPageState extends State<FilesPage> {
             a.phone.replaceAll(' ', '').startsWith(q.replaceAll(' ', '')));
   }
 
-  /// Closest to an offer first: those are the ones worth a call. Among equals,
-  /// whoever has waited longest.
+  /// Whoever has come furthest first: those are the ones worth a call. Among
+  /// equals, whoever has waited longest.
   static int _order(Applicant a, Applicant b) =>
       a.stage != b.stage ? b.stage.index - a.stage.index : a.since.compareTo(b.since);
 

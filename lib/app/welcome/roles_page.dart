@@ -12,16 +12,20 @@ class RolesPage extends StatefulWidget {
   State<RolesPage> createState() => RolesPageState();
 }
 
+/// Public, so that the curtain can ask for the badge it shrinks into with
+/// [spotOf].
 class RolesPageState extends State<RolesPage> with SingleTickerProviderStateMixin {
   final _list = GlobalKey<RoleListState>();
   late final _time = AnimationController(vsync: this, duration: Bouquet.length)
     ..addStatusListener(_done);
   late final _rows = CurvedAnimation(parent: _time, curve: Bouquet.rows);
 
-  /// Whether the flowers bring the list, and whether they are still at it.
+  /// Whether the flowers of the [Bouquet] bring the list, and whether they are
+  /// still on their way.
   bool _brought = false, _busy = false;
 
-  /// The list is built right after the first picture, which has to be quick.
+  /// Whether the list is built. When the app has just been opened, that waits for
+  /// the second frame, so that the first one is quick.
   bool _ready = true;
   bool _begun = false;
 
@@ -30,7 +34,7 @@ class RolesPageState extends State<RolesPage> with SingleTickerProviderStateMixi
     super.didChangeDependencies();
     if (_begun) return;
     _begun = true;
-    // Whoever has just signed out comes through the curtain.
+    // Whoever has just signed out comes through the curtain and sees no bouquet.
     if (context.calm || (context.findAncestorStateOfType<CurtainState>()?.travelling ?? false)) {
       _time.value = 1;
       return;
@@ -52,7 +56,8 @@ class RolesPageState extends State<RolesPage> with SingleTickerProviderStateMixi
     super.dispose();
   }
 
-  /// Nobody has to wait for the flowers.
+  /// Brings the flowers to their places quickly when the screen is touched, so
+  /// nobody has to wait for them.
   void _hurry() {
     if (_busy) {
       _time.animateTo(1, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);

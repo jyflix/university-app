@@ -1,6 +1,7 @@
 import '../../../../core/core.dart';
 
-/// The best guess at where [me] is right now, with the reason for it.
+/// The best guess at where [me] is right now, with the reason for it: the class
+/// that is on, or else the place where someone of their role usually is.
 ({Place place, String why}) whereIs(Campus campus, Person me) {
   final now = campus.clock.now;
   if (me.section case final section?) {
