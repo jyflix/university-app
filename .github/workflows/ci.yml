@@ -78,7 +78,11 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get
-      - run: flutter build apk --release --target-platform android-arm64
+      # Maven Central turns GitHub away when too many ask from there at once.
+      - name: Build the app, with a second try
+        run: |
+          build() { flutter build apk --release --target-platform android-arm64; }
+          build || { sleep 120; build; }
       - name: Let the emulator use the processor directly
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
