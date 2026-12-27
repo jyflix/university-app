@@ -3,6 +3,8 @@
 Thank you for looking into this. Bug reports, corrections and ideas are all welcome. For anything
 larger than a small fix, open an issue first, so that nobody works for nothing.
 
+Please be kind to each other: see the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Set it up
 
 You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50.4 or newer.
