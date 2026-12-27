@@ -4,6 +4,7 @@ import 'package:campus/core/core.dart';
 import 'package:campus/features/guardian/passes/pen_ink.dart';
 import 'package:campus/features/shared/me/roles/role_list.dart';
 import 'package:campus/features/shared/shared_module.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -121,6 +122,7 @@ class _Phone {
     bool fresh = true,
     void Function(Campus campus)? before,
   }) async {
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     if (fresh) await (await SharedPreferences.getInstance()).clear();
     final campus = Campus(), session = Session(campus);
     await campus.open();
