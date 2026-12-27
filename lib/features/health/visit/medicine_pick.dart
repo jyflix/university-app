@@ -8,7 +8,13 @@ import 'dose_sky.dart';
 /// Takes medicines off the shelf for one patient, or writes them down for the
 /// chemist, with a word of warning when it is needed.
 class MedicinePick extends StatefulWidget {
-  const MedicinePick({super.key, required this.who, required this.picked, required this.onToggle, required this.onDose});
+  const MedicinePick({
+    super.key,
+    required this.who,
+    required this.picked,
+    required this.onToggle,
+    required this.onDose,
+  });
   final Person who;
 
   /// What is on the note, and when it is taken. Null for what is not
@@ -48,68 +54,135 @@ class _MedicinePickState extends State<MedicinePick> {
   void _show() {
     final at = _below.currentContext;
     if (!mounted || at == null) return;
-    Scrollable.ensureVisible(at, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd, duration: context.motion(const Duration(milliseconds: 380)), curve: Curves.easeOutCubic);
+    Scrollable.ensureVisible(
+      at,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      duration: context.motion(const Duration(milliseconds: 380)),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final h = context.hues, who = widget.who;
     final shelf = context.watch<HealthStore>().shelf;
-    final bought = [for (final n in {...atTheChemist, ...widget.picked.keys}) if (!shelf.containsKey(n)) n];
+    final bought = [
+      for (final n in {...atTheChemist, ...widget.picked.keys})
+        if (!shelf.containsKey(n)) n,
+    ];
     final names = [...shelf.keys, if (_chemist) ...bought];
     final allergies = [for (final a in who.allergies) a.toLowerCase()].join(' and ');
-    final low = [for (final n in widget.picked.keys) if ((shelf[n] ?? HealthStore.lowStock) < HealthStore.lowStock) n];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (who.allergies.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: Text('${who.first} is allergic to $allergies.${names.any((n) => clashOf(n, who) != null) ? ' It is marked below.' : ' Nothing here is marked for that. Check the leaflet all the same.'}', style: T.body.weight(600).tint(h.bad)),
-        ),
-      LayoutBuilder(builder: (context, box) {
-        final across = box.maxWidth < 330 ? 3 : 4, wide = (box.maxWidth - 8 * (across - 1)) / across;
-        return Wrap(spacing: 8, runSpacing: 10, children: [
-          for (final n in names)
-            SizedBox(width: wide, child: _Choice(n, shelf[n], on: widget.picked.containsKey(n), clash: clashOf(n, who) != null, onTap: shelf[n] == 0 && !widget.picked.containsKey(n) ? null : () => _touch(n))),
-          if (!_chemist && bought.isNotEmpty) SizedBox(width: wide, child: _Chemist(onTap: () => setState(() => _chemist = true))),
-        ]);
-      }),
-      Resize(
-        key: _below,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (_doubt case final doubt?) _warning(doubt),
-          if (low.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: Text(leftLine(low, shelf), style: T.body.tint(h.inkSoft)),
+    final low = [
+      for (final n in widget.picked.keys)
+        if ((shelf[n] ?? HealthStore.lowStock) < HealthStore.lowStock) n,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (who.allergies.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Text(
+              '${who.first} is allergic to $allergies.${names.any((n) => clashOf(n, who) != null) ? ' It is marked below.' : ' Nothing here is marked for that. Check the leaflet all the same.'}',
+              style: T.body.weight(600).tint(h.bad),
             ),
-          for (final MapEntry(key: name, value: times) in widget.picked.entries)
-            if (times != null) _Dose(name, times, key: ValueKey(name), onChanged: (to) => widget.onDose(name, to)),
-          if (_doubt != null || widget.picked.isNotEmpty) const SizedBox(height: 14),
-        ]),
-      ),
-    ]);
+          ),
+        LayoutBuilder(
+          builder: (context, box) {
+            final across = box.maxWidth < 330 ? 3 : 4,
+                wide = (box.maxWidth - 8 * (across - 1)) / across;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 10,
+              children: [
+                for (final n in names)
+                  SizedBox(
+                    width: wide,
+                    child: _Choice(
+                      n,
+                      shelf[n],
+                      on: widget.picked.containsKey(n),
+                      clash: clashOf(n, who) != null,
+                      onTap: shelf[n] == 0 && !widget.picked.containsKey(n)
+                          ? null
+                          : () => _touch(n),
+                    ),
+                  ),
+                if (!_chemist && bought.isNotEmpty)
+                  SizedBox(
+                    width: wide,
+                    child: _Chemist(onTap: () => setState(() => _chemist = true)),
+                  ),
+              ],
+            );
+          },
+        ),
+        Resize(
+          key: _below,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_doubt case final doubt?) _warning(doubt),
+              if (low.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Text(leftLine(low, shelf), style: T.body.tint(h.inkSoft)),
+                ),
+              for (final MapEntry(key: name, value: times) in widget.picked.entries)
+                if (times != null)
+                  _Dose(
+                    name,
+                    times,
+                    key: ValueKey(name),
+                    onChanged: (to) => widget.onDose(name, to),
+                  ),
+              if (_doubt != null || widget.picked.isNotEmpty) const SizedBox(height: 14),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _warning(String doubt) => Appear(
-        key: ValueKey(doubt),
-        child: Padding(
-          padding: const EdgeInsets.only(top: 18),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('$doubt is a problem: ${widget.who.first} is allergic to ${clashOf(doubt, widget.who)?.toLowerCase()}.', style: T.lead.weight(680).tint(context.hues.bad)),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: CampusButton('Leave it', small: true, onTap: () => setState(() => _doubt = null))),
+    key: ValueKey(doubt),
+    child: Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '$doubt is a problem: ${widget.who.first} is allergic to ${clashOf(doubt, widget.who)?.toLowerCase()}.',
+            style: T.lead.weight(680).tint(context.hues.bad),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: CampusButton(
+                  'Leave it',
+                  small: true,
+                  onTap: () => setState(() => _doubt = null),
+                ),
+              ),
               const SizedBox(width: 10),
               Expanded(
-                child: CampusButton('Give it anyway', small: true, tone: Tone.quiet, onTap: () {
-                  setState(() => _doubt = null);
-                  widget.onToggle(doubt);
-                }),
+                child: CampusButton(
+                  'Give it anyway',
+                  small: true,
+                  tone: Tone.quiet,
+                  onTap: () {
+                    setState(() => _doubt = null);
+                    widget.onToggle(doubt);
+                  },
+                ),
               ),
-            ]),
-          ]),
-        ),
-      );
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// One medicine on the note, and when to take it.
@@ -125,16 +198,27 @@ class _Dose extends StatelessWidget {
     return Appear(
       child: Padding(
         padding: const EdgeInsets.only(top: 16),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, style: T.body.weight(700).tint(h.ink)),
-              Swap(child: Text('${line[0].toUpperCase()}${line.substring(1)}', key: ValueKey(line), style: T.small.tint(h.inkSoft))),
-            ]),
-          ),
-          const SizedBox(width: 12),
-          DoseSky(name: name, times: times, onChanged: onChanged),
-        ]),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: T.body.weight(700).tint(h.ink)),
+                  Swap(
+                    child: Text(
+                      '${line[0].toUpperCase()}${line.substring(1)}',
+                      key: ValueKey(line),
+                      style: T.small.tint(h.inkSoft),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            DoseSky(name: name, times: times, onChanged: onChanged),
+          ],
+        ),
       ),
     );
   }
@@ -152,15 +236,27 @@ class _Chemist extends StatelessWidget {
       onTap: onTap,
       give: .94,
       label: 'Something from the chemist',
-      child: Column(children: [
-        Container(
-          height: 92,
-          decoration: ShapeDecoration(shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(17), side: BorderSide(color: h.line, width: 2))),
-          child: Center(child: Icon(Icons.add_rounded, size: 30, color: h.inkSoft)),
-        ),
-        const SizedBox(height: 5),
-        Text('From the chemist', maxLines: 2, textAlign: TextAlign.center, style: T.tiny.weight(560).tint(h.ink)),
-      ]),
+      child: Column(
+        children: [
+          Container(
+            height: 92,
+            decoration: ShapeDecoration(
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(17),
+                side: BorderSide(color: h.line, width: 2),
+              ),
+            ),
+            child: Center(child: Icon(Icons.add_rounded, size: 30, color: h.inkSoft)),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            'From the chemist',
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            style: T.tiny.weight(560).tint(h.ink),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -178,41 +274,75 @@ class _Choice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = context.hues, light = IndoorLight.of(context);
-    final stock = switch (left) { null => 'from the chemist', 0 => 'none left', final n => '$n left' };
+    final stock = switch (left) {
+      null => 'from the chemist',
+      0 => 'none left',
+      final n => '$n left',
+    };
     return Press(
       onTap: onTap,
       give: .94,
       label: '$name, $stock${clash ? ', allergy' : ''}${on ? ', on the note' : ''}',
       child: Opacity(
         opacity: onTap == null ? .45 : 1,
-        child: Column(children: [
-          AnimatedContainer(
-            duration: context.motion(Moves.brisk),
-            curve: Moves.ease,
-            height: 92,
-            padding: const EdgeInsets.fromLTRB(6, 6, 6, 9),
-            decoration: ShapeDecoration(
-              color: on ? Color.alphaBlend(h.bloom.withValues(alpha: .24), h.ground) : h.well,
-              shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(17), side: BorderSide(color: clash ? h.bad : (on ? h.bloom : Colors.transparent), width: 2)),
-            ),
-            child: Stack(clipBehavior: Clip.none, children: [
-              Positioned.fill(child: CustomPaint(painter: left == null ? CartonPainter(name, light) : GlassPainter(name, left!, light))),
-              if (on || clash)
-                Positioned(
-                  right: -1,
-                  top: -1,
-                  child: Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(color: on ? h.bloom : h.bad, shape: BoxShape.circle),
-                    child: Icon(on ? Icons.check_rounded : Icons.priority_high_rounded, size: 16, color: on ? h.onBloom : h.ground),
+        child: Column(
+          children: [
+            AnimatedContainer(
+              duration: context.motion(Moves.brisk),
+              curve: Moves.ease,
+              height: 92,
+              padding: const EdgeInsets.fromLTRB(6, 6, 6, 9),
+              decoration: ShapeDecoration(
+                color: on ? Color.alphaBlend(h.bloom.withValues(alpha: .24), h.ground) : h.well,
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(17),
+                  side: BorderSide(
+                    color: clash ? h.bad : (on ? h.bloom : Colors.transparent),
+                    width: 2,
                   ),
                 ),
-            ]),
-          ),
-          const SizedBox(height: 5),
-          Text(name.split(',').first, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: T.tiny.weight(on ? 700 : 560).tint(h.ink)),
-        ]),
+              ),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: left == null
+                          ? CartonPainter(name, light)
+                          : GlassPainter(name, left!, light),
+                    ),
+                  ),
+                  if (on || clash)
+                    Positioned(
+                      right: -1,
+                      top: -1,
+                      child: Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: on ? h.bloom : h.bad,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          on ? Icons.check_rounded : Icons.priority_high_rounded,
+                          size: 16,
+                          color: on ? h.onBloom : h.ground,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              name.split(',').first,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: T.tiny.weight(on ? 700 : 560).tint(h.ink),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -10,19 +10,30 @@ class RegisterList extends StatelessWidget {
   final Lesson lesson;
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const SizedBox(height: 4),
-        Wrap(spacing: 16, runSpacing: 6, children: [
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: 4),
+      Wrap(
+        spacing: 16,
+        runSpacing: 6,
+        children: [
           for (final m in Mark.values)
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(m.icon, size: 16, color: context.hues.inkSoft),
-              const SizedBox(width: 5),
-              Text(m.label, style: T.small.tint(context.hues.inkSoft)),
-            ]),
-        ]),
-        const SizedBox(height: 8),
-        for (final (i, p) in lesson.people.indexed) _Line(lesson, p, last: i == lesson.people.length - 1),
-      ]);
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(m.icon, size: 16, color: context.hues.inkSoft),
+                const SizedBox(width: 5),
+                Text(m.label, style: T.small.tint(context.hues.inkSoft)),
+              ],
+            ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      for (final (i, p) in lesson.people.indexed)
+        _Line(lesson, p, last: i == lesson.people.length - 1),
+    ],
+  );
 }
 
 class _Line extends StatelessWidget {
@@ -38,34 +49,55 @@ class _Line extends StatelessWidget {
     final mark = lesson.register?.marks[person.id];
     final open = lesson.stage == LessonStage.taking;
     return DecoratedBox(
-      decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: h.line))),
+      decoration: BoxDecoration(
+        border: last ? null : Border(bottom: BorderSide(color: h.line)),
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(children: [
-          Expanded(
-            child: Press(
-              onTap: () => context.push(StudentPage(person.id)),
-              give: .98,
-              child: Row(children: [
-                FaceAvatar.of(person, size: 40),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(person.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.lead.size(15.5)),
-                    Text(absence(context, person, lesson.session!) ?? 'Roll ${person.roll}', style: T.tiny.tint(h.inkSoft)),
-                  ]),
+        child: Row(
+          children: [
+            Expanded(
+              child: Press(
+                onTap: () => context.push(StudentPage(person.id)),
+                give: .98,
+                child: Row(
+                  children: [
+                    FaceAvatar.of(person, size: 40),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            person.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: T.lead.size(15.5),
+                          ),
+                          Text(
+                            absence(context, person, lesson.session!) ?? 'Roll ${person.roll}',
+                            style: T.tiny.tint(h.inkSoft),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ]),
+              ),
             ),
-          ),
-          for (final m in Mark.values)
-            _Box(
-              m,
-              on: mark == m,
-              name: person.first,
-              onTap: open ? () => mark == m ? store.unmark(lesson.session!, person.id) : store.mark(lesson.session!, person.id, m) : null,
-            ),
-        ]),
+            for (final m in Mark.values)
+              _Box(
+                m,
+                on: mark == m,
+                name: person.first,
+                onTap: open
+                    ? () => mark == m
+                          ? store.unmark(lesson.session!, person.id)
+                          : store.mark(lesson.session!, person.id, m)
+                    : null,
+              ),
+          ],
+        ),
       ),
     );
   }

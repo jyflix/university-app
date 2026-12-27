@@ -71,13 +71,17 @@ class Hall extends StatefulWidget {
   final String label;
 
   /// Room for the top bar and three written lines.
-  static double boardBottomFor(BuildContext context, {double lines = 99}) => MediaQuery.paddingOf(context).top + 66 + lines * MediaQuery.textScalerOf(context).scale(10).clamp(10, 11.5) / 10;
+  static double boardBottomFor(BuildContext context, {double lines = 99}) =>
+      MediaQuery.paddingOf(context).top +
+      66 +
+      lines * MediaQuery.textScalerOf(context).scale(10).clamp(10, 11.5) / 10;
 
   /// The board covers this share of the width. The window has the rest.
   static const boardWide = .775;
 
   /// Whether names fit on the benches of a hall this high with a whole board.
-  static bool fitsNames(BuildContext context, double height, int rows) => (height - boardBottomFor(context) - 35) / rows > _nameRow;
+  static bool fitsNames(BuildContext context, double height, int rows) =>
+      (height - boardBottomFor(context) - 35) / rows > _nameRow;
 
   /// Below this the benches are too narrow to write on.
   static const _nameRow = 58.0;
@@ -92,7 +96,10 @@ typedef HallSpot = ({int from, int to, double t, double tight});
 
 class _HallState extends State<Hall> with TickerProviderStateMixin {
   late final _motion = HallMotion(this);
-  late final _dimmer = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  late final _dimmer = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
   final _dim = ValueNotifier<double>(0);
   final _light = ValueNotifier<(Offset, double)?>(null);
   final _tag = ValueNotifier<int?>(null);
@@ -131,7 +138,8 @@ class _HallState extends State<Hall> with TickerProviderStateMixin {
       old.spot?.removeListener(_aimLight);
       widget.spot?.addListener(_aimLight);
     }
-    if (old.people.length != widget.people.length || (widget.people.isNotEmpty && old.people.firstOrNull?.id != widget.people.first.id)) {
+    if (old.people.length != widget.people.length ||
+        (widget.people.isNotEmpty && old.people.firstOrNull?.id != widget.people.first.id)) {
       _paintFaces();
       _paintNames();
     }
@@ -163,7 +171,13 @@ class _HallState extends State<Hall> with TickerProviderStateMixin {
   void _paintFaces() {
     _sheet?.dispose();
     final cell = (68 * MediaQuery.devicePixelRatioOf(context)).clamp(96, 220).round();
-    _sheet = widget.people.isEmpty ? null : FaceSheet(widget.people, cell, grey: context.hues.dark ? const Color(0xFF5B4350) : const Color(0xFF9A7362));
+    _sheet = widget.people.isEmpty
+        ? null
+        : FaceSheet(
+            widget.people,
+            cell,
+            grey: context.hues.dark ? const Color(0xFF5B4350) : const Color(0xFF9A7362),
+          );
   }
 
   void _forgetNames() {
@@ -178,7 +192,16 @@ class _HallState extends State<Hall> with TickerProviderStateMixin {
     if (!widget.named) return;
     final ink = HallPalette.of(context).plate;
     _names = [
-      for (final p in widget.people) TextPainter(text: TextSpan(text: p.first, style: T.style(12.5, 640, width: 80, height: 1.1).tint(ink)), textDirection: TextDirection.ltr, maxLines: 1, ellipsis: '…'),
+      for (final p in widget.people)
+        TextPainter(
+          text: TextSpan(
+            text: p.first,
+            style: T.style(12.5, 640, width: 80, height: 1.1).tint(ink),
+          ),
+          textDirection: TextDirection.ltr,
+          maxLines: 1,
+          ellipsis: '…',
+        ),
     ];
     if (_layout case final l? when l.people == widget.people.length) _fitNames(l);
   }
@@ -191,7 +214,10 @@ class _HallState extends State<Hall> with TickerProviderStateMixin {
   }
 
   /// How far a seat is from the left wall, from 0 to 1.
-  double _across(int i) => switch (_layout) { final l? when i < l.people => l.deskAt(i).dx / l.size.width, _ => 0 };
+  double _across(int i) => switch (_layout) {
+    final l? when i < l.people => l.deskAt(i).dx / l.size.width,
+    _ => 0,
+  };
 
   void _aimLight() {
     final at = widget.spot?.value, l = _layout;
@@ -200,7 +226,10 @@ class _HallState extends State<Hall> with TickerProviderStateMixin {
       return;
     }
     final face = lerpDouble(l.rowOf(at.from).face, l.rowOf(at.to).face, at.t)!;
-    _light.value = (Offset.lerp(l.faceAt(at.from), l.faceAt(at.to), at.t)!, face * (1.35 - .6 * at.tight));
+    _light.value = (
+      Offset.lerp(l.faceAt(at.from), l.faceAt(at.to), at.t)!,
+      face * (1.35 - .6 * at.tight),
+    );
   }
 
   void _show(int seat) {
@@ -245,70 +274,145 @@ class _HallState extends State<Hall> with TickerProviderStateMixin {
     final time = Ambient.of(context);
     final tone = SkyTone.at(widget.hour, dim: context.hues.dark ? .22 : 0);
     final sweep = widget.onSweep != null;
-    return LayoutBuilder(builder: (context, box) {
-      final size = box.biggest;
-      final right = size.width * Hall.boardWide;
-      final bottom = widget.boardBottom;
-      final window = Rect.fromLTRB(right + 19, MediaQuery.paddingOf(context).top + 64, size.width + 16, bottom + 2);
-      final light = window.height > 50;
-      final desk = size.height < 400 ? 40.0 : 50.0;
-      final layout = _layout = _layoutFor(size, top: bottom + (size.height < 400 ? 5 : 10), bottom: size.height - desk * .5);
-      return Semantics(
-        label: widget.label,
-        image: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapUp: widget.onTap == null ? null : (d) => _tap(d.localPosition, widget.onTap),
-          onLongPressStart: widget.onHold == null ? null : (d) => _tap(d.localPosition, widget.onHold),
-          onPanStart: sweep && widget.anyWay ? (d) => _start(d.localPosition) : null,
-          onPanUpdate: sweep && widget.anyWay ? (d) => _move(d.localPosition) : null,
-          onHorizontalDragStart: sweep && !widget.anyWay ? (d) => _start(d.localPosition) : null,
-          onHorizontalDragUpdate: sweep && !widget.anyWay ? (d) => _move(d.localPosition) : null,
-          child: ClipRect(
-            child: Stack(fit: StackFit.expand, children: [
-              RepaintBoundary(child: CustomPaint(painter: HallRoomPainter(palette: look, boardBottom: bottom, boardRight: right))),
-              if (light) Positioned.fromRect(rect: window, child: HallWindow(hour: widget.hour, palette: look)),
-              RepaintBoundary(
-                child: CustomPaint(
-                  painter: HallRowsPainter(layout: layout, motion: _motion, sheet: _sheet, palette: look, time: time, dim: _dim, spot: widget.spot == null ? null : _light, names: layout.plates ? _names : null, dots: widget.dots),
-                ),
-              ),
-              if (light)
-                IgnorePointer(
-                  child: AnimatedBuilder(
-                    animation: _dim,
-                    builder: (_, _) => RepaintBoundary(child: CustomPaint(painter: WindowLight(from: window, time: time, strength: (1 - tone.night) * (1 + _dim.value * (widget.spot == null ? .3 : -.8)), color: Color.lerp(const Color(0xFFFFF4D6), tone.low, .35)!))),
+    return LayoutBuilder(
+      builder: (context, box) {
+        final size = box.biggest;
+        final right = size.width * Hall.boardWide;
+        final bottom = widget.boardBottom;
+        final window = Rect.fromLTRB(
+          right + 19,
+          MediaQuery.paddingOf(context).top + 64,
+          size.width + 16,
+          bottom + 2,
+        );
+        final light = window.height > 50;
+        final desk = size.height < 400 ? 40.0 : 50.0;
+        final layout = _layout = _layoutFor(
+          size,
+          top: bottom + (size.height < 400 ? 5 : 10),
+          bottom: size.height - desk * .5,
+        );
+        return Semantics(
+          label: widget.label,
+          image: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: widget.onTap == null ? null : (d) => _tap(d.localPosition, widget.onTap),
+            onLongPressStart: widget.onHold == null
+                ? null
+                : (d) => _tap(d.localPosition, widget.onHold),
+            onPanStart: sweep && widget.anyWay ? (d) => _start(d.localPosition) : null,
+            onPanUpdate: sweep && widget.anyWay ? (d) => _move(d.localPosition) : null,
+            onHorizontalDragStart: sweep && !widget.anyWay ? (d) => _start(d.localPosition) : null,
+            onHorizontalDragUpdate: sweep && !widget.anyWay ? (d) => _move(d.localPosition) : null,
+            child: ClipRect(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  RepaintBoundary(
+                    child: CustomPaint(
+                      painter: HallRoomPainter(
+                        palette: look,
+                        boardBottom: bottom,
+                        boardRight: right,
+                      ),
+                    ),
                   ),
-                ),
-              if (widget.hint) IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _HintPainter(layout, time)))),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: desk,
-                child: IgnorePointer(
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(end: widget.open ? 1 : 0),
-                    duration: context.motion(Moves.settle),
-                    curve: Moves.inOut,
-                    builder: (_, open, _) => CustomPaint(painter: TeacherDeskPainter(look, open: open, bare: layout.plates)),
+                  if (light)
+                    Positioned.fromRect(
+                      rect: window,
+                      child: HallWindow(hour: widget.hour, palette: look),
+                    ),
+                  RepaintBoundary(
+                    child: CustomPaint(
+                      painter: HallRowsPainter(
+                        layout: layout,
+                        motion: _motion,
+                        sheet: _sheet,
+                        palette: look,
+                        time: time,
+                        dim: _dim,
+                        spot: widget.spot == null ? null : _light,
+                        names: layout.plates ? _names : null,
+                        dots: widget.dots,
+                      ),
+                    ),
                   ),
-                ),
+                  if (light)
+                    IgnorePointer(
+                      child: AnimatedBuilder(
+                        animation: _dim,
+                        builder: (_, _) => RepaintBoundary(
+                          child: CustomPaint(
+                            painter: WindowLight(
+                              from: window,
+                              time: time,
+                              strength:
+                                  (1 - tone.night) *
+                                  (1 + _dim.value * (widget.spot == null ? .3 : -.8)),
+                              color: Color.lerp(const Color(0xFFFFF4D6), tone.low, .35)!,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (widget.hint)
+                    IgnorePointer(
+                      child: RepaintBoundary(
+                        child: CustomPaint(painter: _HintPainter(layout, time)),
+                      ),
+                    ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: desk,
+                    child: IgnorePointer(
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(end: widget.open ? 1 : 0),
+                        duration: context.motion(Moves.settle),
+                        curve: Moves.inOut,
+                        builder: (_, open, _) => CustomPaint(
+                          painter: TeacherDeskPainter(look, open: open, bare: layout.plates),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (widget.tag case final tag?)
+                    _Tag(
+                      key: ValueKey(widget.people.firstOrNull?.id),
+                      _tag,
+                      text: tag,
+                      at: (i) => layout.deskAt(i) - Offset(0, layout.rowOf(i).face * .86),
+                      within: size.width,
+                    ),
+                ],
               ),
-              if (widget.tag case final tag?)
-                _Tag(key: ValueKey(widget.people.firstOrNull?.id), _tag, text: tag, at: (i) => layout.deskAt(i) - Offset(0, layout.rowOf(i).face * .86), within: size.width),
-            ]),
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   HallLayout _layoutFor(Size size, {required double top, required double bottom}) {
     final was = _layout;
-    if (was != null && was.size == size && was.top == top && was.people == widget.people.length && was.rows.length == widget.rows) return was;
+    if (was != null &&
+        was.size == size &&
+        was.top == top &&
+        was.people == widget.people.length &&
+        was.rows.length == widget.rows) {
+      return was;
+    }
     final plates = widget.named && (bottom - top) / widget.rows > Hall._nameRow;
-    final now = HallLayout(size: size, people: widget.people.length, top: top, bottom: bottom, rows: widget.rows, plates: plates);
+    final now = HallLayout(
+      size: size,
+      people: widget.people.length,
+      top: top,
+      bottom: bottom,
+      rows: widget.rows,
+      plates: plates,
+    );
     _fitNames(now);
     return now;
   }
@@ -348,11 +452,11 @@ class _TagState extends State<_Tag> {
   }
 
   void _turn() => setState(() {
-        final seat = widget.seat.value;
-        if (seat != null && !_up) _times++;
-        _over = seat ?? _over;
-        _up = seat != null;
-      });
+    final seat = widget.seat.value;
+    if (seat != null && !_up) _times++;
+    _over = seat ?? _over;
+    _up = seat != null;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -363,16 +467,37 @@ class _TagState extends State<_Tag> {
       tween: Tween(end: widget.at(over)),
       duration: context.motion(const Duration(milliseconds: 120)),
       curve: Curves.easeOut,
-      builder: (_, at, child) => CustomSingleChildLayout(delegate: _Above(at, widget.within), child: child),
+      builder: (_, at, child) =>
+          CustomSingleChildLayout(delegate: _Above(at, widget.within), child: child),
       child: IgnorePointer(
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: _up ? 1 : 0),
           duration: context.motion(Moves.quick),
           curve: Moves.ease,
-          builder: (_, k, child) => Opacity(opacity: k, child: Transform.scale(scale: .7 + .3 * k, alignment: Alignment.bottomCenter, child: child)),
+          builder: (_, k, child) => Opacity(
+            opacity: k,
+            child: Transform.scale(
+              scale: .7 + .3 * k,
+              alignment: Alignment.bottomCenter,
+              child: child,
+            ),
+          ),
           child: DecoratedBox(
-            decoration: BoxDecoration(color: const Color(0xFFFFFDF6), borderRadius: BorderRadius.circular(9), boxShadow: const [BoxShadow(color: Color(0x401C1030), blurRadius: 8, offset: Offset(0, 3))]),
-            child: Padding(padding: const EdgeInsets.fromLTRB(10, 5, 10, 6), child: Text(widget.text(over), maxLines: 1, style: T.label.size(14).tint(Hues.slipInk))),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFDF6),
+              borderRadius: BorderRadius.circular(9),
+              boxShadow: const [
+                BoxShadow(color: Color(0x401C1030), blurRadius: 8, offset: Offset(0, 3)),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 5, 10, 6),
+              child: Text(
+                widget.text(over),
+                maxLines: 1,
+                style: T.label.size(14).tint(Hues.slipInk),
+              ),
+            ),
           ),
         ),
       ),
@@ -386,10 +511,14 @@ class _Above extends SingleChildLayoutDelegate {
   final double within;
 
   @override
-  BoxConstraints getConstraintsForChild(BoxConstraints box) => BoxConstraints(maxWidth: within - 24);
+  BoxConstraints getConstraintsForChild(BoxConstraints box) =>
+      BoxConstraints(maxWidth: within - 24);
 
   @override
-  Offset getPositionForChild(Size size, Size child) => Offset((at.dx - child.width / 2).clamp(10, size.width - child.width - 10), at.dy - child.height - 2);
+  Offset getPositionForChild(Size size, Size child) => Offset(
+    (at.dx - child.width / 2).clamp(10, size.width - child.width - 10),
+    at.dy - child.height - 2,
+  );
 
   @override
   bool shouldRelayout(_Above old) => old.at != at || old.within != within;
@@ -419,13 +548,14 @@ class _HintPainter extends CustomPainter {
     }
     path.lineTo(at(go).dx, at(go).dy);
     canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 13
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round
-          ..color = HallPalette.chalk.withValues(alpha: .34 * fade));
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 13
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = HallPalette.chalk.withValues(alpha: .34 * fade),
+    );
     canvas
       ..drawCircle(at(go), 15, Paint()..color = HallPalette.chalk.withValues(alpha: .5 * fade))
       ..drawCircle(at(go), 9, Paint()..color = HallPalette.chalk.withValues(alpha: .95 * fade));

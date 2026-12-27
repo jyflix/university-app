@@ -19,7 +19,10 @@ class ScoreDial extends StatefulWidget {
 }
 
 class _ScoreDialState extends State<ScoreDial> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController.unbounded(vsync: this, value: (widget.value ?? widget.max * .5).toDouble())..addListener(_tell);
+  late final _c = AnimationController.unbounded(
+    vsync: this,
+    value: (widget.value ?? widget.max * .5).toDouble(),
+  )..addListener(_tell);
   bool _held = false;
 
   /// Set while a button turns the ruler. The score is known already then.
@@ -66,9 +69,19 @@ class _ScoreDialState extends State<ScoreDial> with SingleTickerProviderStateMix
       widget.onChanged(goal.round());
       return;
     }
-    _c.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 120, damping: 20), _c.value, goal, v, tolerance: const Tolerance(distance: .004, velocity: .02))).whenCompleteOrCancel(() {
-      if (mounted && !_held && _c.status == AnimationStatus.completed) widget.onChanged(_at);
-    });
+    _c
+        .animateWith(
+          SpringSimulation(
+            const SpringDescription(mass: 1, stiffness: 120, damping: 20),
+            _c.value,
+            goal,
+            v,
+            tolerance: const Tolerance(distance: .004, velocity: .02),
+          ),
+        )
+        .whenCompleteOrCancel(() {
+          if (mounted && !_held && _c.status == AnimationStatus.completed) widget.onChanged(_at);
+        });
   }
 
   void _step(int by) {
@@ -76,48 +89,63 @@ class _ScoreDialState extends State<ScoreDial> with SingleTickerProviderStateMix
     Buzz.tick(context);
     widget.onChanged(goal);
     _stepping = true;
-    context.calm ? _c.value = goal.toDouble() : _c.animateTo(goal.toDouble(), duration: Moves.quick, curve: Moves.ease);
+    context.calm
+        ? _c.value = goal.toDouble()
+        : _c.animateTo(goal.toDouble(), duration: Moves.quick, curve: Moves.ease);
   }
 
   @override
   Widget build(BuildContext context) {
     final h = context.hues;
-    return Row(children: [
-      RoundButton(Icons.remove_rounded, label: 'One mark less', onTap: () => _step(-1)),
-      const SizedBox(width: 6),
-      Expanded(
-        child: Semantics(
-          slider: true,
-          label: 'Score out of ${widget.max}',
-          value: '${widget.value ?? 'not set'}',
-          increasedValue: '${math.min(widget.max, _at + 1)}',
-          decreasedValue: '${math.max(0, _at - 1)}',
-          onIncrease: () => _step(1),
-          onDecrease: () => _step(-1),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (d) {
-              final middle = (context.size!.width) / 2;
-              final to = _c.value + (d.localPosition.dx + 50 - middle) / _gap;
-              _step(to.round().clamp(0, widget.max) - (widget.value ?? _at));
-            },
-            onHorizontalDragStart: (_) {
-              _c.stop();
-              _stepping = false;
-              _held = true;
-            },
-            onHorizontalDragUpdate: (d) => _drag(d.primaryDelta!),
-            onHorizontalDragEnd: (d) => _settle(d.primaryVelocity ?? 0),
-            onHorizontalDragCancel: () => _settle(0),
-            child: RepaintBoundary(
-              child: CustomPaint(size: Size(double.infinity, 62 * MediaQuery.textScalerOf(context).scale(10).clamp(10, 12) / 10), painter: _RulerPainter(_c, widget.max, wood: h.dark ? const Color(0xFF6B4B45) : const Color(0xFFF3CE98), red: Hues.stampRed)),
+    return Row(
+      children: [
+        RoundButton(Icons.remove_rounded, label: 'One mark less', onTap: () => _step(-1)),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Semantics(
+            slider: true,
+            label: 'Score out of ${widget.max}',
+            value: '${widget.value ?? 'not set'}',
+            increasedValue: '${math.min(widget.max, _at + 1)}',
+            decreasedValue: '${math.max(0, _at - 1)}',
+            onIncrease: () => _step(1),
+            onDecrease: () => _step(-1),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (d) {
+                final middle = (context.size!.width) / 2;
+                final to = _c.value + (d.localPosition.dx + 50 - middle) / _gap;
+                _step(to.round().clamp(0, widget.max) - (widget.value ?? _at));
+              },
+              onHorizontalDragStart: (_) {
+                _c.stop();
+                _stepping = false;
+                _held = true;
+              },
+              onHorizontalDragUpdate: (d) => _drag(d.primaryDelta!),
+              onHorizontalDragEnd: (d) => _settle(d.primaryVelocity ?? 0),
+              onHorizontalDragCancel: () => _settle(0),
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  size: Size(
+                    double.infinity,
+                    62 * MediaQuery.textScalerOf(context).scale(10).clamp(10, 12) / 10,
+                  ),
+                  painter: _RulerPainter(
+                    _c,
+                    widget.max,
+                    wood: h.dark ? const Color(0xFF6B4B45) : const Color(0xFFF3CE98),
+                    red: Hues.stampRed,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
-      ),
-      const SizedBox(width: 6),
-      RoundButton(Icons.add_rounded, label: 'One mark more', onTap: () => _step(1)),
-    ]);
+        const SizedBox(width: 6),
+        RoundButton(Icons.add_rounded, label: 'One mark more', onTap: () => _step(1)),
+      ],
+    );
   }
 }
 
@@ -139,15 +167,29 @@ class _RulerPainter extends CustomPainter {
       ..save()
       ..clipRRect(body);
     final mark = Hues.on(wood);
-    for (var i = math.max(0, (at.value - mid / 24).floor()); i <= math.min(max, (at.value + mid / 24).ceil()); i++) {
+    for (
+      var i = math.max(0, (at.value - mid / 24).floor());
+      i <= math.min(max, (at.value + mid / 24).ceil());
+      i++
+    ) {
       final x = mid + (i - at.value) * 24;
       final far = ((x - mid).abs() / mid).clamp(0.0, 1.0);
       final big = i % 5 == 0;
-      canvas.drawLine(Offset(x, 6), Offset(x, big ? 24 : 17), p
-        ..color = mark.withValues(alpha: (1 - far * .7) * (big ? .9 : .55))
-        ..strokeWidth = big ? 2.2 : 1.5);
+      canvas.drawLine(
+        Offset(x, 6),
+        Offset(x, big ? 24 : 17),
+        p
+          ..color = mark.withValues(alpha: (1 - far * .7) * (big ? .9 : .55))
+          ..strokeWidth = big ? 2.2 : 1.5,
+      );
       if (big) {
-        final t = TextPainter(text: TextSpan(text: '$i', style: T.figureSmall.size(17).tint(mark.withValues(alpha: 1 - far * .6))), textDirection: TextDirection.ltr)..layout();
+        final t = TextPainter(
+          text: TextSpan(
+            text: '$i',
+            style: T.figureSmall.size(17).tint(mark.withValues(alpha: 1 - far * .6)),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
         t.paint(canvas, Offset(x - t.width / 2, h - t.height - 8));
         t.dispose();
       }
@@ -157,14 +199,15 @@ class _RulerPainter extends CustomPainter {
     p.color = red;
     canvas
       ..drawPath(
-          Path()
-            ..moveTo(mid - 8, 0)
-            ..lineTo(mid + 8, 0)
-            ..lineTo(mid + 8, 5)
-            ..lineTo(mid, 15)
-            ..lineTo(mid - 8, 5)
-            ..close(),
-          p)
+        Path()
+          ..moveTo(mid - 8, 0)
+          ..lineTo(mid + 8, 0)
+          ..lineTo(mid + 8, 5)
+          ..lineTo(mid, 15)
+          ..lineTo(mid - 8, 5)
+          ..close(),
+        p,
+      )
       ..drawLine(Offset(mid, 12), Offset(mid, 30), p..strokeWidth = 2.4);
   }
 

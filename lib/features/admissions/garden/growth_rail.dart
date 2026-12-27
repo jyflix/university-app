@@ -20,44 +20,69 @@ class GrowthRail extends StatelessWidget {
       maxScaleFactor: 1.15,
       child: SizedBox(
         height: 47 + MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15).scale(45),
-        child: Stack(children: [
-          Positioned(left: 0, right: 0, top: 47, height: 1.5, child: ColoredBox(color: h.line)),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 46,
-            height: 3.5,
-            child: AnimatedAlign(
-              duration: context.motion(Moves.brisk),
-              curve: Moves.ease,
-              alignment: Alignment(here.index / 2 - 1, 0),
-              child: FractionallySizedBox(
-                widthFactor: 1 / Stage.values.length,
-                child: Center(child: Container(width: 46, decoration: BoxDecoration(color: h.bloom, borderRadius: BorderRadius.circular(2)))),
-              ),
-            ),
-          ),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            for (final s in Stage.values)
-              Expanded(
-                child: Press(
-                  onTap: () => onGo(s),
-                  give: .92,
-                  selected: s == here,
-                  label: '${counts[s]} ${s.many.toLowerCase()}. ${s.means}',
-                  child: ExcludeSemantics(
-                    child: Column(children: [
-                      SizedBox(height: 47, width: double.infinity, child: CustomPaint(painter: _SprigPainter(s, h.dark))),
-                      const SizedBox(height: 7),
-                      RollingNumber(counts[s]!, style: T.figure.size(18).tint(h.ink)),
-                      const SizedBox(height: 2),
-                      Text(s.many, maxLines: 1, style: T.tiny.weight(s == here ? 680 : 520).tint(s == here ? h.ink : h.inkSoft)),
-                    ]),
+        child: Stack(
+          children: [
+            Positioned(left: 0, right: 0, top: 47, height: 1.5, child: ColoredBox(color: h.line)),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 46,
+              height: 3.5,
+              child: AnimatedAlign(
+                duration: context.motion(Moves.brisk),
+                curve: Moves.ease,
+                alignment: Alignment(here.index / 2 - 1, 0),
+                child: FractionallySizedBox(
+                  widthFactor: 1 / Stage.values.length,
+                  child: Center(
+                    child: Container(
+                      width: 46,
+                      decoration: BoxDecoration(
+                        color: h.bloom,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
                   ),
                 ),
               ),
-          ]),
-        ]),
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final s in Stage.values)
+                  Expanded(
+                    child: Press(
+                      onTap: () => onGo(s),
+                      give: .92,
+                      selected: s == here,
+                      label: '${counts[s]} ${s.many.toLowerCase()}. ${s.means}',
+                      child: ExcludeSemantics(
+                        child: Column(
+                          children: [
+                            SizedBox(
+                              height: 47,
+                              width: double.infinity,
+                              child: CustomPaint(painter: _SprigPainter(s, h.dark)),
+                            ),
+                            const SizedBox(height: 7),
+                            RollingNumber(counts[s]!, style: T.figure.size(18).tint(h.ink)),
+                            const SizedBox(height: 2),
+                            Text(
+                              s.many,
+                              maxLines: 1,
+                              style: T.tiny
+                                  .weight(s == here ? 680 : 520)
+                                  .tint(s == here ? h.ink : h.inkSoft),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -75,7 +100,13 @@ class _SprigPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.translate(size.width / 2, size.height);
     const unit = [.95, .8, .56, .43, .36];
-    paintPlant(canvas, PlantLook.seeded(_kinds[stage.index], 40 + stage.index * 3), stage.level, unit: unit[stage.index], light: (c) => dark ? Color.lerp(c, const Color(0xFF17122E), .08)! : c);
+    paintPlant(
+      canvas,
+      PlantLook.seeded(_kinds[stage.index], 40 + stage.index * 3),
+      stage.level,
+      unit: unit[stage.index],
+      light: (c) => dark ? Color.lerp(c, const Color(0xFF17122E), .08)! : c,
+    );
   }
 
   @override

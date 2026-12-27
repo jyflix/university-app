@@ -26,19 +26,34 @@ class StopLine extends StatelessWidget {
       tween: Tween(end: here.toDouble()),
       duration: context.motion(const Duration(milliseconds: 900)),
       curve: Moves.ease,
-      builder: (context, at, child) => CustomPaint(
-        painter: _ThreadPainter(at, route.stops.length, row, h),
-        child: child,
+      builder: (context, at, child) =>
+          CustomPaint(painter: _ThreadPainter(at, route.stops.length, row, h), child: child),
+      child: Column(
+        children: [
+          for (final (i, s) in route.stops.indexed)
+            _Stop(
+              s,
+              height: row,
+              at: transit.timeAt(route.id, i),
+              late: trip.delay > 0,
+              over: i < trip.passed.length,
+              next: running && i == trip.leg + 1,
+            ),
+        ],
       ),
-      child: Column(children: [
-        for (final (i, s) in route.stops.indexed) _Stop(s, height: row, at: transit.timeAt(route.id, i), late: trip.delay > 0, over: i < trip.passed.length, next: running && i == trip.leg + 1),
-      ]),
     );
   }
 }
 
 class _Stop extends StatelessWidget {
-  const _Stop(this.stop, {required this.height, required this.at, required this.late, required this.over, required this.next});
+  const _Stop(
+    this.stop, {
+    required this.height,
+    required this.at,
+    required this.late,
+    required this.over,
+    required this.next,
+  });
   final BusStop stop;
   final double height;
   final DateTime at;
@@ -53,12 +68,33 @@ class _Stop extends StatelessWidget {
     return MergeSemantics(
       child: SizedBox(
         height: height,
-        child: Row(children: [
-          const SizedBox(width: 58),
-          Expanded(child: Text(stop.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.title.size(next ? 24 : 21).weight(next ? 760 : 600).copyWith(height: 1.1).tint(ink))),
-          const SizedBox(width: 10),
-          MediaQuery.withClampedTextScaling(maxScaleFactor: 1.2, child: Text(Fmt.timeShort(at), style: T.figure.size(next ? 28 : 24).tint(over ? h.inkFaint : (late ? h.warn : h.ink)))),
-        ]),
+        child: Row(
+          children: [
+            const SizedBox(width: 58),
+            Expanded(
+              child: Text(
+                stop.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: T.title
+                    .size(next ? 24 : 21)
+                    .weight(next ? 760 : 600)
+                    .copyWith(height: 1.1)
+                    .tint(ink),
+              ),
+            ),
+            const SizedBox(width: 10),
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.2,
+              child: Text(
+                Fmt.timeShort(at),
+                style: T.figure
+                    .size(next ? 28 : 24)
+                    .tint(over ? h.inkFaint : (late ? h.warn : h.ink)),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -72,7 +108,16 @@ class _ThreadPainter extends CustomPainter {
   final Hues hues;
 
   static final icon = TextPainter(
-    text: TextSpan(text: String.fromCharCode(Icons.directions_bus_rounded.codePoint), style: TextStyle(fontFamily: Icons.directions_bus_rounded.fontFamily, package: Icons.directions_bus_rounded.fontPackage, fontSize: 24, height: 1, color: Hues.slipInk)),
+    text: TextSpan(
+      text: String.fromCharCode(Icons.directions_bus_rounded.codePoint),
+      style: TextStyle(
+        fontFamily: Icons.directions_bus_rounded.fontFamily,
+        package: Icons.directions_bus_rounded.fontPackage,
+        fontSize: 24,
+        height: 1,
+        color: Hues.slipInk,
+      ),
+    ),
     textDirection: TextDirection.ltr,
   )..layout();
 
@@ -89,7 +134,11 @@ class _ThreadPainter extends CustomPainter {
     for (var i = 0; i < count; i++) {
       final past = i <= at + .001;
       canvas
-        ..drawCircle(Offset(x, y(i.toDouble())), 11, Paint()..color = past ? hues.bloom : hues.inkFaint)
+        ..drawCircle(
+          Offset(x, y(i.toDouble())),
+          11,
+          Paint()..color = past ? hues.bloom : hues.inkFaint,
+        )
         ..drawCircle(Offset(x, y(i.toDouble())), 6, Paint()..color = hues.ground);
     }
     canvas
@@ -102,5 +151,6 @@ class _ThreadPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ThreadPainter old) => old.at != at || old.row != row || old.hues != hues || old.count != count;
+  bool shouldRepaint(_ThreadPainter old) =>
+      old.at != at || old.row != row || old.hues != hues || old.count != count;
 }

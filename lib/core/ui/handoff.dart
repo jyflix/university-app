@@ -27,7 +27,12 @@ class Handoff extends StatelessWidget {
   final AppLink link;
 
   @override
-  Widget build(BuildContext context) => OpenAs(to, line: 'Waiting for ${context.campus.people.persona(to).styled.replaceAll(' ', '\u00A0')} $doing', link: link);
+  Widget build(BuildContext context) => OpenAs(
+    to,
+    line:
+        'Waiting for ${context.campus.people.persona(to).styled.replaceAll(' ', '\u00A0')} $doing',
+    link: link,
+  );
 }
 
 /// Leads to the same thing as somebody else sees it. Their face goes to the
@@ -67,19 +72,32 @@ class _OpenAsState extends State<OpenAs> {
         decoration: ShapeDecoration(color: h.well, shape: Corners.soft(20)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 11, 14, 11),
-          child: Row(children: [
-            SizedBox.square(key: _face, dimension: 40, child: _gone ? null : FaceAvatar.of(context.campus.people.persona(role), size: 40)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                EvenText(widget.line, style: T.small.weight(560).tint(h.ink)),
-                const SizedBox(height: 2),
-                Text('Open as ${role.label.toLowerCase()}', style: T.label.tint(h.bloomText)),
-              ]),
-            ),
-            const SizedBox(width: 10),
-            SizedBox.square(key: _flower, dimension: 34, child: Blossom(RoleLook.of(role).flower, size: 34, sway: true)),
-          ]),
+          child: Row(
+            children: [
+              SizedBox.square(
+                key: _face,
+                dimension: 40,
+                child: _gone ? null : FaceAvatar.of(context.campus.people.persona(role), size: 40),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    EvenText(widget.line, style: T.small.weight(560).tint(h.ink)),
+                    const SizedBox(height: 2),
+                    Text('Open as ${role.label.toLowerCase()}', style: T.label.tint(h.bloomText)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox.square(
+                key: _flower,
+                dimension: 34,
+                child: Blossom(RoleLook.of(role).flower, size: 34, sway: true),
+              ),
+            ],
+          ),
         ),
       ),
     );

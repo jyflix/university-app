@@ -6,7 +6,14 @@ import '../../../core/core.dart';
 /// The day as a sky. The sun runs along the timetable: every class is a bead on
 /// its path, and the campus below lives at the same hour.
 class DayScene extends StatelessWidget {
-  const DayScene({super.key, required this.hour, required this.classes, required this.held, required this.hint, required this.room});
+  const DayScene({
+    super.key,
+    required this.hour,
+    required this.classes,
+    required this.held,
+    required this.hint,
+    required this.room,
+  });
 
   /// Hour shown, which is not always the hour now.
   final double hour;
@@ -25,41 +32,71 @@ class DayScene extends StatelessWidget {
   static const _reach = .43;
 
   /// The hour at which the sun stands [x] of the width from the left.
-  static double hourAt(double x) => sunset - (sunset - sunrise) * math.acos(((x - .5) / _reach).clamp(-1.0, 1.0)) / math.pi;
+  static double hourAt(double x) =>
+      sunset - (sunset - sunrise) * math.acos(((x - .5) / _reach).clamp(-1.0, 1.0)) / math.pi;
 
   /// Hours that go by while a finger drags the sun at [hour] over the whole
   /// width. The sun stays under the finger, except close to the ground.
-  static double perWidth(double hour) => (sunset - sunrise) / (_reach * math.pi * math.max(.45, math.sin(math.pi * (hour - sunrise) / (sunset - sunrise))));
+  static double perWidth(double hour) =>
+      (sunset - sunrise) /
+      (_reach * math.pi * math.max(.45, math.sin(math.pi * (hour - sunrise) / (sunset - sunrise))));
 
   @override
   Widget build(BuildContext context) {
     final time = Ambient.of(context);
     final dim = context.hues.dark ? .22 : 0.0;
-    return LayoutBuilder(builder: (context, box) {
-      // Measured from the ground up, so the ring round the sun stays clear of
-      // the headline, also while the page is pulled down.
-      final horizon = 1 - room * .36 / box.maxHeight, peak = 1 - (room - 40) / box.maxHeight;
-      return Stack(fit: StackFit.expand, children: [
-        Sky(hour: hour, dim: dim, horizon: horizon, peak: peak, clouds: 6),
-        TweenAnimationBuilder<double>(
-          tween: Tween(end: held ? 1 : 0),
-          duration: context.motion(Moves.brisk),
-          curve: Moves.ease,
-          builder: (context, grip, _) => RepaintBoundary(
-            child: CustomPaint(painter: _ArcPainter(hour, classes, dim, time, horizon: horizon, peak: peak, grip: grip, hint: hint)),
-          ),
-        ),
-        RepaintBoundary(child: CustomPaint(painter: _GroundsPainter(hour, classes, dim, time, room: room))),
-        const PetalDrift(flower: Flowers.gulmohar, count: 6, size: 11),
-      ]);
-    });
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Measured from the ground up, so the ring round the sun stays clear of
+        // the headline, also while the page is pulled down.
+        final horizon = 1 - room * .36 / box.maxHeight, peak = 1 - (room - 40) / box.maxHeight;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Sky(hour: hour, dim: dim, horizon: horizon, peak: peak, clouds: 6),
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: held ? 1 : 0),
+              duration: context.motion(Moves.brisk),
+              curve: Moves.ease,
+              builder: (context, grip, _) => RepaintBoundary(
+                child: CustomPaint(
+                  painter: _ArcPainter(
+                    hour,
+                    classes,
+                    dim,
+                    time,
+                    horizon: horizon,
+                    peak: peak,
+                    grip: grip,
+                    hint: hint,
+                  ),
+                ),
+              ),
+            ),
+            RepaintBoundary(
+              child: CustomPaint(painter: _GroundsPainter(hour, classes, dim, time, room: room)),
+            ),
+            const PetalDrift(flower: Flowers.gulmohar, count: 6, size: 11),
+          ],
+        );
+      },
+    );
   }
 }
 
 /// The sun's path with the day's classes on it. While a class runs, the ring
 /// round the sun fills with its colour.
 class _ArcPainter extends CustomPainter {
-  _ArcPainter(this.hour, this.classes, this.dim, this.time, {required this.horizon, required this.peak, required this.grip, required this.hint}) : super(repaint: hint ? time : null);
+  _ArcPainter(
+    this.hour,
+    this.classes,
+    this.dim,
+    this.time, {
+    required this.horizon,
+    required this.peak,
+    required this.grip,
+    required this.hint,
+  }) : super(repaint: hint ? time : null);
   final double hour;
   final List<ClassSession> classes;
   final double dim;
@@ -93,10 +130,12 @@ class _ArcPainter extends CustomPainter {
     final ring = 29 + 3 * grip;
     canvas
       ..save()
-      ..clipPath(Path()
-        ..fillType = PathFillType.evenOdd
-        ..addRect(Offset.zero & size)
-        ..addOval(Rect.fromCircle(center: sun, radius: ring + 4)));
+      ..clipPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(Offset.zero & size)
+          ..addOval(Rect.fromCircle(center: sun, radius: ring + 4)),
+      );
     final ink = tone.ink;
     final dot = Paint()..color = ink.withValues(alpha: tone.darkSky ? .42 : .3);
     for (var h = sunrise; h <= sunset; h += .22) {
@@ -111,25 +150,52 @@ class _ArcPainter extends CustomPainter {
       final path = stretch(_h(c.start) + .1, _h(c.end) - .1);
       final fade = done ? .5 - tone.night * .22 : 1.0;
       canvas
-        ..drawPath(path, line..strokeWidth = 12.5
-          ..color = Colors.white.withValues(alpha: .96 * fade))
-        ..drawPath(path, line..strokeWidth = 7.5
-          ..color = color.withValues(alpha: fade));
+        ..drawPath(
+          path,
+          line
+            ..strokeWidth = 12.5
+            ..color = Colors.white.withValues(alpha: .96 * fade),
+        )
+        ..drawPath(
+          path,
+          line
+            ..strokeWidth = 7.5
+            ..color = color.withValues(alpha: fade),
+        );
     }
     canvas.restore();
 
     final wave = math.max(grip, hint ? .5 + .5 * math.sin(time.value * 2.4) : 0.0);
-    final live = classes.where((c) => !c.cancelled && hour >= _h(c.start) && hour < _h(c.end)).firstOrNull;
+    final live = classes
+        .where((c) => !c.cancelled && hour >= _h(c.start) && hour < _h(c.end))
+        .firstOrNull;
     if (live != null) {
       final gone = (hour - _h(live.start)) / (_h(live.end) - _h(live.start));
       canvas
-        ..drawCircle(sun, ring, line..strokeWidth = 7.5
-          ..color = Colors.white.withValues(alpha: .96))
-        ..drawArc(Rect.fromCircle(center: sun, radius: ring), -math.pi / 2, 2 * math.pi * gone, false, line..strokeWidth = 4.5
-          ..color = Hues.toneSolid(live.course.tone));
+        ..drawCircle(
+          sun,
+          ring,
+          line
+            ..strokeWidth = 7.5
+            ..color = Colors.white.withValues(alpha: .96),
+        )
+        ..drawArc(
+          Rect.fromCircle(center: sun, radius: ring),
+          -math.pi / 2,
+          2 * math.pi * gone,
+          false,
+          line
+            ..strokeWidth = 4.5
+            ..color = Hues.toneSolid(live.course.tone),
+        );
     } else if (hint || grip > 0) {
-      canvas.drawCircle(sun, ring, line..strokeWidth = 2
-        ..color = ink.withValues(alpha: (.3 + .4 * wave) * (hint ? 1 : grip)));
+      canvas.drawCircle(
+        sun,
+        ring,
+        line
+          ..strokeWidth = 2
+          ..color = ink.withValues(alpha: (.3 + .4 * wave) * (hint ? 1 : grip)),
+      );
     }
     if (hint || grip > 0) {
       final arrow = Paint()
@@ -137,27 +203,38 @@ class _ArcPainter extends CustomPainter {
         ..strokeWidth = 2.6
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
-        ..color = (day ? Hues.slipInk : ink).withValues(alpha: (.4 + .5 * wave) * (hint ? 1 : grip));
+        ..color = (day ? Hues.slipInk : ink).withValues(
+          alpha: (.4 + .5 * wave) * (hint ? 1 : grip),
+        );
       // On the face of the sun, but beside the moon, which is too thin for them.
       for (final s in const [-1.0, 1.0]) {
         final o = sun + Offset(s * (day ? 8 + 4 * wave : ring + 11 + 4 * wave), 0);
         canvas.drawPath(
-            Path()
-              ..moveTo(o.dx - s * 3, o.dy - 5.5)
-              ..lineTo(o.dx + s * 2.5, o.dy)
-              ..lineTo(o.dx - s * 3, o.dy + 5.5),
-            arrow);
+          Path()
+            ..moveTo(o.dx - s * 3, o.dy - 5.5)
+            ..lineTo(o.dx + s * 2.5, o.dy)
+            ..lineTo(o.dx - s * 3, o.dy + 5.5),
+          arrow,
+        );
       }
     }
   }
 
   @override
-  bool shouldRepaint(_ArcPainter old) => old.hour != hour || old.classes != classes || old.grip != grip || old.hint != hint || old.dim != dim || old.peak != peak || old.horizon != horizon;
+  bool shouldRepaint(_ArcPainter old) =>
+      old.hour != hour ||
+      old.classes != classes ||
+      old.grip != grip ||
+      old.hint != hint ||
+      old.dim != dim ||
+      old.peak != peak ||
+      old.horizon != horizon;
 }
 
 /// The campus itself, low enough to leave the sky to the timetable.
 class _GroundsPainter extends CustomPainter {
-  _GroundsPainter(this.hour, this.classes, this.dim, this.time, {required this.room}) : super(repaint: time);
+  _GroundsPainter(this.hour, this.classes, this.dim, this.time, {required this.room})
+    : super(repaint: time);
   final double hour;
   final List<ClassSession> classes;
   final double dim;
@@ -185,31 +262,68 @@ class _GroundsPainter extends CustomPainter {
     final k = ((room - 105) / 132).clamp(.72, 1.0), tree = .4 + .6 * k;
     paintHills(canvas, size, tone, y: h - 62 * k, seed: 5, layers: k < .9 ? 2 : 3);
 
-    void block(double x, double width, double height, Block b, {double far = 0, double drop = 0}) => paintBlock(canvas, Rect.fromLTWH(w * x, ground - height * k - drop, w * width, height * k + drop), tone, b, far: far, time: t);
+    void block(double x, double width, double height, Block b, {double far = 0, double drop = 0}) =>
+        paintBlock(
+          canvas,
+          Rect.fromLTWH(w * x, ground - height * k - drop, w * width, height * k + drop),
+          tone,
+          b,
+          far: far,
+          time: t,
+        );
     paintTree(canvas, Offset(w * .3, ground - 12), 62 * k, tone, far: .3, seed: 4);
     paintTree(canvas, Offset(w * .76, ground - 12), 70 * k, tone, far: .3, seed: 9);
-    block(.145, .3, 62, const Block(wall: Color(0xFFF1B98C), floors: 2, bays: 6, arches: true, seed: 3), far: .06, drop: 6);
-    block(.62, .27, 54, const Block(wall: Color(0xFFE79A86), floors: 2, bays: 5, arches: true, seed: 8), far: .06, drop: 6);
+    block(
+      .145,
+      .3,
+      62,
+      const Block(wall: Color(0xFFF1B98C), floors: 2, bays: 6, arches: true, seed: 3),
+      far: .06,
+      drop: 6,
+    );
+    block(
+      .62,
+      .27,
+      54,
+      const Block(wall: Color(0xFFE79A86), floors: 2, bays: 5, arches: true, seed: 8),
+      far: .06,
+      drop: 6,
+    );
     paintClockTower(canvas, Offset(w * .53, ground), 132 * k, tone, hour: hour);
     paintLamp(canvas, Offset(w * .4, ground + 1), 42 * tree, tone);
     paintLamp(canvas, Offset(w * .69, ground + 1), 42 * tree, tone);
 
     final lawn = Paint()..color = tone.on(const Color(0xFF5E9C57));
     canvas.drawPath(
-        Path()
-          ..moveTo(0, ground - 5)
-          ..quadraticBezierTo(w * .5, ground + 6, w, ground - 6)
-          ..lineTo(w, h)
-          ..lineTo(0, h)
-          ..close(),
-        lawn);
+      Path()
+        ..moveTo(0, ground - 5)
+        ..quadraticBezierTo(w * .5, ground + 6, w, ground - 6)
+        ..lineTo(w, h)
+        ..lineTo(0, h)
+        ..close(),
+      lawn,
+    );
     paintGulmohar(canvas, Offset(w * .055, ground + 3), 118 * tree, tone, time: t, seed: 3);
     paintGulmohar(canvas, Offset(w * .955, ground + 5), 134 * tree, tone, time: t, seed: 7);
     _dog(canvas, Offset(w * .155, ground + 6), tone, t);
 
     final bustle = _bustle;
-    const wear = [Color(0xFFDB3515), Color(0xFF2F6FE0), Color(0xFFF2B21E), Color(0xFF1E9E86), Color(0xFFD65A9E), Color(0xFF6D55D8)];
-    const skin = [Color(0xFFC98B5E), Color(0xFF8D5A3B), Color(0xFFDDA77B), Color(0xFFA9714A), Color(0xFFC98B5E), Color(0xFF6E4630)];
+    const wear = [
+      Color(0xFFDB3515),
+      Color(0xFF2F6FE0),
+      Color(0xFFF2B21E),
+      Color(0xFF1E9E86),
+      Color(0xFFD65A9E),
+      Color(0xFF6D55D8),
+    ];
+    const skin = [
+      Color(0xFFC98B5E),
+      Color(0xFF8D5A3B),
+      Color(0xFFDDA77B),
+      Color(0xFFA9714A),
+      Color(0xFFC98B5E),
+      Color(0xFF6E4630),
+    ];
     final n = (bustle * 6).round();
     for (var i = 0; i < n; i++) {
       final right = i.isEven;
@@ -217,7 +331,17 @@ class _GroundsPainter extends CustomPainter {
       final run = w + 70;
       var x = (t * pace + i * 137) % run - 35;
       if (!right) x = w - x;
-      paintWalker(canvas, Offset(x, ground + 5 + (i % 3) * 3.0), (33 - (i % 3) * 1.6) * tree, tone, wear: wear[i], skin: skin[i], bag: i % 3 == 0 ? const Color(0xFF3B3350) : (i % 3 == 1 ? const Color(0xFFE0A100) : null), phase: t * (1.9 + i * .1) + i, right: right);
+      paintWalker(
+        canvas,
+        Offset(x, ground + 5 + (i % 3) * 3.0),
+        (33 - (i % 3) * 1.6) * tree,
+        tone,
+        wear: wear[i],
+        skin: skin[i],
+        bag: i % 3 == 0 ? const Color(0xFF3B3350) : (i % 3 == 1 ? const Color(0xFFE0A100) : null),
+        phase: t * (1.9 + i * .1) + i,
+        right: right,
+      );
     }
     paintBirds(canvas, size, tone, t, y: .5, seed: 2);
   }
@@ -238,10 +362,17 @@ class _GroundsPainter extends CustomPainter {
     canvas
       ..translate(9, -4)
       ..rotate(-.5 + wag)
-      ..drawRRect(RRect.fromRectAndRadius(const ui.Rect.fromLTWH(-1, -1.3, 10, 2.6), const Radius.circular(1.3)), coat)
+      ..drawRRect(
+        RRect.fromRectAndRadius(
+          const ui.Rect.fromLTWH(-1, -1.3, 10, 2.6),
+          const Radius.circular(1.3),
+        ),
+        coat,
+      )
       ..restore();
   }
 
   @override
-  bool shouldRepaint(_GroundsPainter old) => old.hour != hour || old.dim != dim || old.classes != classes || old.room != room;
+  bool shouldRepaint(_GroundsPainter old) =>
+      old.hour != hour || old.dim != dim || old.classes != classes || old.room != room;
 }

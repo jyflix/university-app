@@ -9,7 +9,15 @@ import '../motion/motion.dart';
 
 /// A thin progress bar. [goal] draws a named mark across it.
 class MeterBar extends StatelessWidget {
-  const MeterBar(this.value, {super.key, this.color, this.goal, this.goalLabel, this.thick = 9, this.label});
+  const MeterBar(
+    this.value, {
+    super.key,
+    this.color,
+    this.goal,
+    this.goalLabel,
+    this.thick = 9,
+    this.label,
+  });
 
   /// 0 to 1.
   final double value;
@@ -31,22 +39,35 @@ class MeterBar extends StatelessWidget {
       label: label,
       value: '${(value * 100).round()}%',
       child: ExcludeSemantics(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: value.clamp(0, 1)),
-            duration: context.motion(const Duration(milliseconds: 900)),
-            curve: Moves.inOut,
-            builder: (_, v, _) => CustomPaint(
-              size: Size(double.infinity, goal == null ? thick : thick + 8),
-              painter: _MeterPainter(v, ink, Color.alphaBlend(ink.withValues(alpha: .18), h.paper), goal, h.ink, thick),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: value.clamp(0, 1)),
+              duration: context.motion(const Duration(milliseconds: 900)),
+              curve: Moves.inOut,
+              builder: (_, v, _) => CustomPaint(
+                size: Size(double.infinity, goal == null ? thick : thick + 8),
+                painter: _MeterPainter(
+                  v,
+                  ink,
+                  Color.alphaBlend(ink.withValues(alpha: .18), h.paper),
+                  goal,
+                  h.ink,
+                  thick,
+                ),
+              ),
             ),
-          ),
-          if (goal != null && goalLabel != null)
-            Align(
-              alignment: Alignment((goal! * 2 - 1).clamp(-1, 1), 0),
-              child: Padding(padding: const EdgeInsets.only(top: 3), child: Text(goalLabel!, style: T.tiny.tint(h.inkSoft))),
-            ),
-        ]),
+            if (goal != null && goalLabel != null)
+              Align(
+                alignment: Alignment((goal! * 2 - 1).clamp(-1, 1), 0),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Text(goalLabel!, style: T.tiny.tint(h.inkSoft)),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -71,23 +92,28 @@ class _MeterPainter extends CustomPainter {
       canvas
         ..save()
         ..clipRRect(whole)
-        ..drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(0, top, math.max(thick, size.width * v), thick), r), Paint()..color = color)
+        ..drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTWH(0, top, math.max(thick, size.width * v), thick), r),
+          Paint()..color = color,
+        )
         ..restore();
     }
     if (goal != null) {
       final x = size.width * goal!;
       canvas.drawLine(
-          Offset(x, 0),
-          Offset(x, size.height),
-          Paint()
-            ..color = ink
-            ..strokeWidth = 2
-            ..strokeCap = StrokeCap.round);
+        Offset(x, 0),
+        Offset(x, size.height),
+        Paint()
+          ..color = ink
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round,
+      );
     }
   }
 
   @override
-  bool shouldRepaint(_MeterPainter old) => old.v != v || old.color != color || old.goal != goal || old.ink != ink;
+  bool shouldRepaint(_MeterPainter old) =>
+      old.v != v || old.color != color || old.goal != goal || old.ink != ink;
 }
 
 /// A ring that fills clockwise, with anything in the middle.
@@ -126,7 +152,10 @@ class _RingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final r = Rect.fromCircle(center: size.center(Offset.zero), radius: (size.shortestSide - _thick) / 2);
+    final r = Rect.fromCircle(
+      center: size.center(Offset.zero),
+      radius: (size.shortestSide - _thick) / 2,
+    );
     final p = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = _thick
@@ -152,27 +181,46 @@ class SplitBar extends StatelessWidget {
     final h = context.hues;
     final whole = parts.fold<num>(0, (s, p) => s + p.$2);
     final write = format ?? (n) => '$n';
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      ExcludeSemantics(
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: 1),
-          duration: context.motion(const Duration(milliseconds: 900)),
-          curve: Moves.inOut,
-          builder: (_, t, _) => CustomPaint(size: const Size(double.infinity, 14), painter: _SplitPainter([for (final p in parts) (whole == 0 ? 0.0 : p.$2 / whole, p.$3)], t)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ExcludeSemantics(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: context.motion(const Duration(milliseconds: 900)),
+            curve: Moves.inOut,
+            builder: (_, t, _) => CustomPaint(
+              size: const Size(double.infinity, 14),
+              painter: _SplitPainter([
+                for (final p in parts) (whole == 0 ? 0.0 : p.$2 / whole, p.$3),
+              ], t),
+            ),
+          ),
         ),
-      ),
-      const SizedBox(height: 10),
-      Wrap(spacing: 18, runSpacing: 6, children: [
-        for (final p in parts)
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            Container(width: 10, height: 10, decoration: BoxDecoration(color: p.$3, borderRadius: BorderRadius.circular(3))),
-            const SizedBox(width: 7),
-            Text(p.$1, style: T.small.tint(h.inkSoft)),
-            const SizedBox(width: 5),
-            Text(write(p.$2), style: T.figureSmall.tint(h.ink)),
-          ]),
-      ]),
-    ]);
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 18,
+          runSpacing: 6,
+          children: [
+            for (final p in parts)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(color: p.$3, borderRadius: BorderRadius.circular(3)),
+                  ),
+                  const SizedBox(width: 7),
+                  Text(p.$1, style: T.small.tint(h.inkSoft)),
+                  const SizedBox(width: 5),
+                  Text(write(p.$2), style: T.figureSmall.tint(h.ink)),
+                ],
+              ),
+          ],
+        ),
+      ],
+    );
   }
 }
 
@@ -183,8 +231,16 @@ class _SplitPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.clipRRect(RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, size.width * t, size.height), Radius.circular(size.height / 2)));
-    final there = [for (final s in shares) if (s.$1 > 0) s];
+    canvas.clipRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(0, 0, size.width * t, size.height),
+        Radius.circular(size.height / 2),
+      ),
+    );
+    final there = [
+      for (final s in shares)
+        if (s.$1 > 0) s,
+    ];
     final room = size.width - 2 * (there.length - 1);
     var x = 0.0;
     for (final (share, color) in there) {
@@ -200,7 +256,13 @@ class _SplitPainter extends CustomPainter {
 /// Days as squares, seven to a column, darker where more happened. [values]
 /// runs from the oldest day to today; null means nothing was planned.
 class DayGrid extends StatelessWidget {
-  const DayGrid({super.key, required this.values, required this.end, this.name = 'Days', this.legend = ('Less', 'More')});
+  const DayGrid({
+    super.key,
+    required this.values,
+    required this.end,
+    this.name = 'Days',
+    this.legend = ('Less', 'More'),
+  });
   final List<double?> values;
   final DateTime end;
   final String name;
@@ -212,31 +274,48 @@ class DayGrid extends StatelessWidget {
     Color step(double v) => Color.alphaBlend(h.bloom.withValues(alpha: .16 + .84 * v), h.ground);
     return Semantics(
       label: name,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        LayoutBuilder(builder: (context, box) {
-          // The grid ends on today's weekday, so rows are Monday to Sunday.
-          final lead = (7 - values.length % 7 + end.weekday) % 7;
-          final weeks = ((values.length + lead) / 7).ceil();
-          final cell = math.min(24.0, (box.maxWidth - (weeks - 1) * 3) / weeks);
-          return TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: context.motion(const Duration(milliseconds: 1000)),
-            builder: (_, t, _) => CustomPaint(
-              size: Size(cell * weeks + 3 * (weeks - 1), cell * 7 + 18),
-              painter: _DayGridPainter(values, lead, cell, t, step, h.well),
-            ),
-          );
-        }),
-        const SizedBox(height: 8),
-        Row(children: [
-          Text(legend.$1, style: T.tiny.tint(h.inkSoft)),
-          const SizedBox(width: 6),
-          for (final v in const [0.0, .25, .5, .75, 1.0])
-            Padding(padding: const EdgeInsets.only(right: 3), child: Container(width: 12, height: 12, decoration: BoxDecoration(color: step(v), borderRadius: BorderRadius.circular(3.5)))),
-          const SizedBox(width: 3),
-          Text(legend.$2, style: T.tiny.tint(h.inkSoft)),
-        ]),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LayoutBuilder(
+            builder: (context, box) {
+              // The grid ends on today's weekday, so rows are Monday to Sunday.
+              final lead = (7 - values.length % 7 + end.weekday) % 7;
+              final weeks = ((values.length + lead) / 7).ceil();
+              final cell = math.min(24.0, (box.maxWidth - (weeks - 1) * 3) / weeks);
+              return TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: context.motion(const Duration(milliseconds: 1000)),
+                builder: (_, t, _) => CustomPaint(
+                  size: Size(cell * weeks + 3 * (weeks - 1), cell * 7 + 18),
+                  painter: _DayGridPainter(values, lead, cell, t, step, h.well),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Text(legend.$1, style: T.tiny.tint(h.inkSoft)),
+              const SizedBox(width: 6),
+              for (final v in const [0.0, .25, .5, .75, 1.0])
+                Padding(
+                  padding: const EdgeInsets.only(right: 3),
+                  child: Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: step(v),
+                      borderRadius: BorderRadius.circular(3.5),
+                    ),
+                  ),
+                ),
+              const SizedBox(width: 3),
+              Text(legend.$2, style: T.tiny.tint(h.inkSoft)),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -260,10 +339,14 @@ class _DayGridPainter extends CustomPainter {
       if (grow <= 0) continue;
       final c = Offset(week * (cell + 3) + cell / 2, day * (cell + 3) + cell / 2);
       final r = Rect.fromCenter(center: c, width: cell * grow, height: cell * grow);
-      canvas.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(cell * .28)), Paint()..color = v == null ? none : step(v));
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(r, Radius.circular(cell * .28)),
+        Paint()..color = v == null ? none : step(v),
+      );
     }
   }
 
   @override
-  bool shouldRepaint(_DayGridPainter old) => old.t != t || old.values != values || old.cell != cell || old.none != none;
+  bool shouldRepaint(_DayGridPainter old) =>
+      old.t != t || old.values != values || old.cell != cell || old.none != none;
 }

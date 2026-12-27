@@ -24,37 +24,45 @@ void main() {
       'neem': (Flowers.neem, Color(0xFF0F5F3E)),
       'nagphani': (Flowers.nagphani, Color(0xFF3D4E10)),
     };
-    await tester.pumpWidget(Directionality(
-      textDirection: TextDirection.ltr,
-      child: RepaintBoundary(
-        key: shotKey,
-        child: Wrap(children: [
-          for (final e in flowers.entries)
-            Container(
-              width: 220,
-              height: 220,
-              color: e.value.$2,
-              padding: const EdgeInsets.all(14),
-              child: CustomPaint(painter: BlossomPainter(spec: e.value.$1)),
-            ),
-          for (final o in const [.25, .5, .75])
-            Container(
-              width: 110,
-              height: 220,
-              color: const Color(0xFFFFFFFF),
-              padding: const EdgeInsets.all(6),
-              child: CustomPaint(painter: BlossomPainter(spec: Flowers.gulmohar, open: o)),
-            ),
-          Container(
-            width: 110,
-            height: 220,
-            color: const Color(0xFFFFFFFF),
-            padding: const EdgeInsets.all(6),
-            child: CustomPaint(painter: BlossomPainter(spec: Flowers.gulmohar, next: Flowers.kamal, morph: .5)),
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: RepaintBoundary(
+          key: shotKey,
+          child: Wrap(
+            children: [
+              for (final e in flowers.entries)
+                Container(
+                  width: 220,
+                  height: 220,
+                  color: e.value.$2,
+                  padding: const EdgeInsets.all(14),
+                  child: CustomPaint(painter: BlossomPainter(spec: e.value.$1)),
+                ),
+              for (final o in const [.25, .5, .75])
+                Container(
+                  width: 110,
+                  height: 220,
+                  color: const Color(0xFFFFFFFF),
+                  padding: const EdgeInsets.all(6),
+                  child: CustomPaint(
+                    painter: BlossomPainter(spec: Flowers.gulmohar, open: o),
+                  ),
+                ),
+              Container(
+                width: 110,
+                height: 220,
+                color: const Color(0xFFFFFFFF),
+                padding: const EdgeInsets.all(6),
+                child: CustomPaint(
+                  painter: BlossomPainter(spec: Flowers.gulmohar, next: Flowers.kamal, morph: .5),
+                ),
+              ),
+            ],
           ),
-        ]),
+        ),
       ),
-    ));
+    );
     await shoot(tester, 'flowers', dpr: 1.4);
   });
 }

@@ -9,14 +9,21 @@ import '../../../core/core.dart';
 /// touches the paper at [PressPainter.touch]; from there the gold spreads.
 /// [away] from 0 to 1 is the press leaving after its work.
 class PressPainter extends CustomPainter {
-  PressPainter({required this.down, required this.away, required this.dark}) : super(repaint: Listenable.merge([down, away]));
+  PressPainter({required this.down, required this.away, required this.dark})
+    : super(repaint: Listenable.merge([down, away]));
   final Animation<double> down;
   final Animation<double> away;
   final bool dark;
 
   static const touch = .48;
 
-  static const _brass = Color(0xFFE3AC43), _pale = Color(0xFFFFE3A0), _deep = Color(0xFFA87226), _iron = Color(0xFF2B1B36), _ironLight = Color(0xFF54405F), _grip = Color(0xFFB72A63), _gripDeep = Color(0xFF7F1A45);
+  static const _brass = Color(0xFFE3AC43),
+      _pale = Color(0xFFFFE3A0),
+      _deep = Color(0xFFA87226),
+      _iron = Color(0xFF2B1B36),
+      _ironLight = Color(0xFF54405F),
+      _grip = Color(0xFFB72A63),
+      _gripDeep = Color(0xFF7F1A45);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -39,7 +46,10 @@ class PressPainter extends CustomPainter {
         ..translate(at.dx + 4 + high * 16, at.dy + 5 + high * 30)
         ..scale(scale);
       if (turns) canvas.rotate(turn);
-      draw(p..color = const Color(0xFF150A1E).withValues(alpha: .34 - math.min(.16, high * .1)), true);
+      draw(
+        p..color = const Color(0xFF150A1E).withValues(alpha: .34 - math.min(.16, high * .1)),
+        true,
+      );
       canvas
         ..restore()
         ..save()
@@ -60,8 +70,14 @@ class PressPainter extends CustomPainter {
     }, turns: false);
     // The wheel on the screw.
     shape((p, shadow) {
-      final bar = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: r * 2.06, height: r * .2), Radius.circular(r * .1));
-      final cross = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: r * .15, height: r * 1.02), Radius.circular(r * .07));
+      final bar = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset.zero, width: r * 2.06, height: r * .2),
+        Radius.circular(r * .1),
+      );
+      final cross = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset.zero, width: r * .15, height: r * 1.02),
+        Radius.circular(r * .07),
+      );
       final rim = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = r * .13
@@ -76,14 +92,22 @@ class PressPainter extends CustomPainter {
         if (shadow) continue;
         canvas
           ..drawCircle(knob - Offset(r * .015, r * .02), r * .17, p..color = on(_grip))
-          ..drawCircle(knob - Offset(r * .06, r * .07), r * .045, p..color = on(const Color(0xFFFFD9E7)));
+          ..drawCircle(
+            knob - Offset(r * .06, r * .07),
+            r * .045,
+            p..color = on(const Color(0xFFFFD9E7)),
+          );
       }
       if (shadow) return;
       canvas
-        ..drawLine(Offset(-r * .74, -r * .055), Offset(r * .74, -r * .055), Paint()
-          ..color = on(_pale)
-          ..strokeWidth = r * .03
-          ..strokeCap = StrokeCap.round)
+        ..drawLine(
+          Offset(-r * .74, -r * .055),
+          Offset(r * .74, -r * .055),
+          Paint()
+            ..color = on(_pale)
+            ..strokeWidth = r * .03
+            ..strokeCap = StrokeCap.round,
+        )
         ..drawCircle(Offset.zero, r * .23, p..color = on(_deep))
         ..drawCircle(Offset.zero, r * .17, p..color = on(_pale));
     }, turns: true);
@@ -92,11 +116,17 @@ class PressPainter extends CustomPainter {
       ..save()
       ..translate(at.dx, at.dy)
       ..scale(scale)
-      ..drawArc(Rect.fromCircle(center: Offset.zero, radius: r * .53), -2.7, .9, false, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = r * .035
-        ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFFFFF4E2))
+      ..drawArc(
+        Rect.fromCircle(center: Offset.zero, radius: r * .53),
+        -2.7,
+        .9,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = r * .035
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xFFFFF4E2),
+      )
       ..restore();
   }
 
@@ -109,7 +139,11 @@ class PressPainter extends CustomPainter {
     for (var i = 0; i <= steps; i++) {
       final a = i / steps * math.pi * 2;
       final eager = .5 + .5 * math.sin(a * 5 + 1.3) * math.cos(a * 2);
-      final d = r * (.6 + .22 * Curves.easeOut.transform((squeeze * (1.1 + eager * .7)).clamp(0.0, 1.0)) + .012 * math.cos(a * 28));
+      final d =
+          r *
+          (.6 +
+              .22 * Curves.easeOut.transform((squeeze * (1.1 + eager * .7)).clamp(0.0, 1.0)) +
+              .012 * math.cos(a * 28));
       final at = c + Offset(math.cos(a), math.sin(a)) * d;
       i == 0 ? edge.moveTo(at.dx, at.dy) : edge.lineTo(at.dx, at.dy);
     }
@@ -118,11 +152,12 @@ class PressPainter extends CustomPainter {
       ..drawPath(edge.shift(const Offset(1.5, 3)), Paint()..color = const Color(0x553A2205))
       ..drawPath(edge, Paint()..color = const Color(0xFFF1BE3E))
       ..drawPath(
-          edge,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.4
-            ..color = const Color(0xFFFFE9A8));
+        edge,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4
+          ..color = const Color(0xFFFFE9A8),
+      );
   }
 
   @override

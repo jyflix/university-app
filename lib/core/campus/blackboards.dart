@@ -35,7 +35,14 @@ class BoardWord extends BoardMark {
 
 /// What was on the board in one class, in the order it was drawn.
 class Blackboard {
-  Blackboard({required this.id, required this.sessionId, required this.byId, required this.at, required this.title, required this.marks});
+  Blackboard({
+    required this.id,
+    required this.sessionId,
+    required this.byId,
+    required this.at,
+    required this.title,
+    required this.marks,
+  });
   final String id;
   final String sessionId;
   final String byId;
@@ -48,7 +55,10 @@ class Blackboard {
   static const wide = 1000, high = 820;
 
   /// Everything written on it, for whoever cannot see the drawing.
-  String get words => [for (final m in marks) if (m is BoardWord) m.text].join(', ');
+  String get words => [
+    for (final m in marks)
+      if (m is BoardWord) m.text,
+  ].join(', ');
 }
 
 /// Blackboards kept for the class, so that nobody has to copy them, and whoever
@@ -60,19 +70,33 @@ class BlackboardStore extends CampusStore {
   /// Newest class first.
   final List<Blackboard> all = [];
 
-  Blackboard? forSession(String sessionId) => all.where((b) => b.sessionId == sessionId).firstOrNull;
+  Blackboard? forSession(String sessionId) =>
+      all.where((b) => b.sessionId == sessionId).firstOrNull;
 
   /// What [section] had on the board, in every course.
   List<(Blackboard, ClassSession)> forSection(String section) => [
-        for (final b in all)
-          if (campus.timetable.sessionById(b.sessionId) case final s? when s.slot.section == section) (b, s),
-      ];
+    for (final b in all)
+      if (campus.timetable.sessionById(b.sessionId) case final s? when s.slot.section == section)
+        (b, s),
+  ];
 
   /// Keeps a board for everyone in the class. A class has one board: keeping
   /// it again replaces what was there.
-  Blackboard keep(ClassSession s, {required String title, required List<BoardMark> marks, required String byId}) {
+  Blackboard keep(
+    ClassSession s, {
+    required String title,
+    required List<BoardMark> marks,
+    required String byId,
+  }) {
     final before = forSession(s.id);
-    final b = Blackboard(id: before?.id ?? campus.nextId('bb'), sessionId: s.id, byId: byId, at: now, title: title, marks: List.unmodifiable(marks));
+    final b = Blackboard(
+      id: before?.id ?? campus.nextId('bb'),
+      sessionId: s.id,
+      byId: byId,
+      at: now,
+      title: title,
+      marks: List.unmodifiable(marks),
+    );
     all
       ..remove(before)
       ..add(b);
@@ -82,7 +106,9 @@ class BlackboardStore extends CampusStore {
       campus.inbox.send(
         to: Cast.student,
         glyph: InboxGlyph.classes,
-        title: away ? 'What you missed in ${s.course.name}' : 'The blackboard from ${s.course.name}',
+        title: away
+            ? 'What you missed in ${s.course.name}'
+            : 'The blackboard from ${s.course.name}',
         body: title,
         link: AppLink(LinkKind.register, s.id),
       );
@@ -112,7 +138,18 @@ class BlackboardStore extends CampusStore {
     for (final (section, code, title, marks) in exampleBoards()) {
       final n = seen.update('$section $code', (v) => v + 1, ifAbsent: () => 0);
       final s = _held(section, code).elementAtOrNull(n);
-      if (s != null) all.add(Blackboard(id: 'bb-${all.length + 1}', sessionId: s.id, byId: s.teacherId, at: s.end, title: title, marks: marks));
+      if (s != null) {
+        all.add(
+          Blackboard(
+            id: 'bb-${all.length + 1}',
+            sessionId: s.id,
+            byId: s.teacherId,
+            at: s.end,
+            title: title,
+            marks: marks,
+          ),
+        );
+      }
     }
     _sort();
     notifyListeners();
@@ -120,35 +157,55 @@ class BlackboardStore extends CampusStore {
 
   @override
   Json toJson() => {
-        'all': [
-          for (final b in all)
-            {
-              'id': b.id,
-              's': b.sessionId,
-              'by': b.byId,
-              'at': toMs(b.at),
-              't': b.title,
-              'm': [
-                for (final m in b.marks)
-                  switch (m) {
-                    BoardLine(:final chalk, :final points) => {'c': chalk.name, 'p': points},
-                    BoardWord(:final chalk, :final text, :final x, :final y, :final size) => {'c': chalk.name, 'w': text, 'x': x, 'y': y, 'z': size},
-                  },
-              ],
-            },
-        ],
-      };
+    'all': [
+      for (final b in all)
+        {
+          'id': b.id,
+          's': b.sessionId,
+          'by': b.byId,
+          'at': toMs(b.at),
+          't': b.title,
+          'm': [
+            for (final m in b.marks)
+              switch (m) {
+                BoardLine(:final chalk, :final points) => {'c': chalk.name, 'p': points},
+                BoardWord(:final chalk, :final text, :final x, :final y, :final size) => {
+                  'c': chalk.name,
+                  'w': text,
+                  'x': x,
+                  'y': y,
+                  'z': size,
+                },
+              },
+          ],
+        },
+    ],
+  };
 
   @override
   void fromJson(Json json) {
     BoardMark mark(Json j) {
       final chalk = enumOf(ChalkColor.values, j['c'], ChalkColor.white);
-      return j['w'] is String ? BoardWord(chalk, j['w'] as String, j['x'] as int, j['y'] as int, j['z'] as int) : BoardLine(chalk, (j['p'] as List).cast<int>());
+      return j['w'] is String
+          ? BoardWord(chalk, j['w'] as String, j['x'] as int, j['y'] as int, j['z'] as int)
+          : BoardLine(chalk, (j['p'] as List).cast<int>());
     }
 
     all
       ..clear()
-      ..addAll(listOf(json['all'], (j) => Blackboard(id: j['id'] as String, sessionId: j['s'] as String, byId: j['by'] as String, at: fromMs(j['at'])!, title: j['t'] as String, marks: listOf(j['m'], mark))));
+      ..addAll(
+        listOf(
+          json['all'],
+          (j) => Blackboard(
+            id: j['id'] as String,
+            sessionId: j['s'] as String,
+            byId: j['by'] as String,
+            at: fromMs(j['at'])!,
+            title: j['t'] as String,
+            marks: listOf(j['m'], mark),
+          ),
+        ),
+      );
     notifyListeners();
   }
 }

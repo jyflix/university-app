@@ -7,7 +7,16 @@ import 'lanyard.dart';
 /// The two ribbons of the strap and the flat shadow the card throws on the
 /// wall.
 class StrapPainter extends CustomPainter {
-  StrapPainter(this.body, {required this.card, required this.slot, required this.ribbon, required this.print, required this.shade, required this.flower, required this.showCard}) : super(repaint: body);
+  StrapPainter(
+    this.body, {
+    required this.card,
+    required this.slot,
+    required this.ribbon,
+    required this.print,
+    required this.shade,
+    required this.flower,
+    required this.showCard,
+  }) : super(repaint: body);
   final Lanyard body;
 
   /// Size of the card on screen.
@@ -32,8 +41,12 @@ class StrapPainter extends CustomPainter {
     const n = Lanyard.links;
     final pts = [for (final (i, p) in body.strap.indexed) p + up * (i * i / (n * n))];
     // Both ends of the loop go over a neck somewhere above the screen.
-    final back = [for (final (i, p) in pts.indexed) p + Offset(-34 * (1 - i / (pts.length - 1)), 0)];
-    final front = [for (final (i, p) in pts.indexed) p + Offset(34 * (1 - i / (pts.length - 1)), 0)];
+    final back = [
+      for (final (i, p) in pts.indexed) p + Offset(-34 * (1 - i / (pts.length - 1)), 0),
+    ];
+    final front = [
+      for (final (i, p) in pts.indexed) p + Offset(34 * (1 - i / (pts.length - 1)), 0),
+    ];
     canvas.save();
     canvas.translate(9, 15);
     _ribbon(canvas, back, shade, null);
@@ -49,7 +62,13 @@ class StrapPainter extends CustomPainter {
       ..translate(body.clip.dx + 15, body.clip.dy + 24)
       ..rotate(body.lean)
       ..scale(math.max(.05, math.cos(body.yaw).abs()), 1)
-      ..drawRSuperellipse(RSuperellipse.fromRectAndRadius(Offset(-card.width / 2, -slot) & card, Radius.circular(24 * card.width / 280)), Paint()..color = shade)
+      ..drawRSuperellipse(
+        RSuperellipse.fromRectAndRadius(
+          Offset(-card.width / 2, -slot) & card,
+          Radius.circular(24 * card.width / 280),
+        ),
+        Paint()..color = shade,
+      )
       ..restore();
   }
 
@@ -63,12 +82,13 @@ class StrapPainter extends CustomPainter {
     // Webbing gets narrower as it is pulled.
     final wide = _wide * (1 - .22 * body.strain);
     canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = wide
-          ..strokeJoin = StrokeJoin.round
-          ..color = color);
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = wide
+        ..strokeJoin = StrokeJoin.round
+        ..color = color,
+    );
     if (print == null) return;
     final ink = Paint()..color = print;
     final mark = blossomOutline(flower, wide * .32);
@@ -86,7 +106,12 @@ class StrapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(StrapPainter old) => old.showCard != showCard || old.card != card || old.ribbon != ribbon || old.shade != shade || old.flower != flower;
+  bool shouldRepaint(StrapPainter old) =>
+      old.showCard != showCard ||
+      old.card != card ||
+      old.ribbon != ribbon ||
+      old.shade != shade ||
+      old.flower != flower;
 }
 
 /// The way the clip points: along the card, or along the strap once the card
@@ -113,27 +138,32 @@ class ClipPainter extends CustomPainter {
       ..translate(body.clip.dx, body.clip.dy)
       ..rotate(clipLean(body, onCard: onCard))
       // Ferrule that holds both ribbons.
-      ..drawRRect(RRect.fromRectAndRadius(const ui.Rect.fromLTWH(-13, -40, 26, 13), const Radius.circular(3)), steel)
+      ..drawRRect(
+        RRect.fromRectAndRadius(const ui.Rect.fromLTWH(-13, -40, 26, 13), const Radius.circular(3)),
+        steel,
+      )
       ..drawRect(const ui.Rect.fromLTWH(-13, -31, 26, 4), dark)
       ..drawCircle(const Offset(0, -23.5), 5, dark)
       ..drawCircle(const Offset(0, -23.5), 2.2, steel)
       ..drawPath(
-          Path()
-            ..moveTo(0, -20)
-            ..cubicTo(11, -17, 10, -2, 7, 3)
-            ..arcToPoint(const Offset(-6, 1), radius: const Radius.circular(6.6)),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 4.6
-            ..strokeCap = StrokeCap.round
-            ..color = steel.color)
+        Path()
+          ..moveTo(0, -20)
+          ..cubicTo(11, -17, 10, -2, 7, 3)
+          ..arcToPoint(const Offset(-6, 1), radius: const Radius.circular(6.6)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4.6
+          ..strokeCap = StrokeCap.round
+          ..color = steel.color,
+      )
       ..drawLine(
-          const Offset(-3.5, -18),
-          const Offset(-6.4, -3),
-          Paint()
-            ..strokeWidth = 3
-            ..strokeCap = StrokeCap.round
-            ..color = dark.color)
+        const Offset(-3.5, -18),
+        const Offset(-6.4, -3),
+        Paint()
+          ..strokeWidth = 3
+          ..strokeCap = StrokeCap.round
+          ..color = dark.color,
+      )
       ..restore();
   }
 

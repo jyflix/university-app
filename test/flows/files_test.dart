@@ -7,10 +7,17 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
-Future<Campus> _open(WidgetTester tester, Widget page, {double textScale = 1, Size size = const Size(390, 844)}) async {
+Future<Campus> _open(
+  WidgetTester tester,
+  Widget page, {
+  double textScale = 1,
+  Size size = const Size(390, 844),
+}) async {
   usePhone(tester, size: size);
   final t = testCampus(role: Role.health);
-  await tester.pumpWidget(stage(campus: t.campus, session: t.session, textScale: textScale, child: page));
+  await tester.pumpWidget(
+    stage(campus: t.campus, session: t.session, textScale: textScale, child: page),
+  );
   await settle(tester);
   return t.campus;
 }
@@ -43,13 +50,18 @@ void main() {
     expect((v.reason, v.status, v.token), ('Feels dizzy', VisitStatus.waiting, 11));
     // Ira hears it, the doctor who did it does not.
     expect(c.inbox.of(Cast.student).first.title, 'You have token 11');
-    expect(c.inbox.of(Cast.byRole[Role.health]!).any((m) => m.link == AppLink(LinkKind.visit, v.id)), isFalse);
+    expect(
+      c.inbox.of(Cast.byRole[Role.health]!).any((m) => m.link == AppLink(LinkKind.visit, v.id)),
+      isFalse,
+    );
     expect(find.byType(FilesPage), findsNothing);
     expect(find.text('Feels dizzy'), findsOneWidget);
     await tester.pump(const Duration(seconds: 6));
   });
 
-  testWidgets('the card number finds the folder too, and an open visit is not doubled', (tester) async {
+  testWidgets('the card number finds the folder too, and an open visit is not doubled', (
+    tester,
+  ) async {
     final c = await _open(tester, const FilesPage());
     final who = c.people.byId(c.health.queue.first.personId);
     await tester.enterText(find.byType(EditableText), who.cardNo.toLowerCase());

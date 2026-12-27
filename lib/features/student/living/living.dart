@@ -18,10 +18,12 @@ class LivingTab extends StatelessWidget {
 Widget? livingPage(BuildContext context, AppLink link) {
   final campus = context.campus;
   return switch (link) {
-    AppLink(kind: LinkKind.order, :final id?) when campus.canteen.orders.any((o) => o.id == id) => OrderPage(id),
+    AppLink(kind: LinkKind.order, :final id?) when campus.canteen.orders.any((o) => o.id == id) =>
+      OrderPage(id),
     AppLink(kind: LinkKind.order) => const MenuPage(),
     AppLink(kind: LinkKind.wallet) => const WalletPage(),
-    AppLink(kind: LinkKind.invoice, :final id?) when campus.finance.all.any((i) => i.id == id) => BillPage(id),
+    AppLink(kind: LinkKind.invoice, :final id?) when campus.finance.all.any((i) => i.id == id) =>
+      BillPage(id),
     AppLink(kind: LinkKind.invoice) => const BillsPage(),
     _ => null,
   };

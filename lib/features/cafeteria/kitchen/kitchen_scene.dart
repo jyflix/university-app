@@ -16,7 +16,19 @@ import 'ticket_art.dart';
 /// hood and swing. Pull one down and it is cooked, pull it off the stove and it
 /// is ready, pull it off the counter and it is gone.
 class KitchenScene extends StatefulWidget {
-  const KitchenScene({super.key, required this.orders, this.through, required this.clear, required this.hour, required this.now, required this.served, required this.onStep, this.onOpen, this.scroll, this.hint = false});
+  const KitchenScene({
+    super.key,
+    required this.orders,
+    this.through,
+    required this.clear,
+    required this.hour,
+    required this.now,
+    required this.served,
+    required this.onStep,
+    this.onOpen,
+    this.scroll,
+    this.hint = false,
+  });
 
   /// Live orders. More than one may be in any place.
   final List<Order> orders;
@@ -107,7 +119,10 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
   bool _catches(Offset at) {
     final l = _layout;
     if (l == null) return false;
-    final band = at.dy > l.rail - 14 && at.dy < l.rail + l.ticket.height && widget.orders.any((o) => o.status == OrderStatus.placed);
+    final band =
+        at.dy > l.rail - 14 &&
+        at.dy < l.rail + l.ticket.height &&
+        widget.orders.any((o) => o.status == OrderStatus.placed);
     return band || _onBell(at) || _onSign(at) != null || _world.ticketAt(at) != null;
   }
 
@@ -145,7 +160,10 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
         _world.pushing = true;
       } else if (by.dy < 0 || _under == null) {
         _drag = _Drag.page;
-        _page = widget.scroll?.position.drag(DragStartDetails(globalPosition: d.globalPosition), () => _page = null);
+        _page = widget.scroll?.position.drag(
+          DragStartDetails(globalPosition: d.globalPosition),
+          () => _page = null,
+        );
       } else {
         _drag = _Drag.ticket;
       }
@@ -154,7 +172,13 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
       case _Drag.rail:
         _world.slide(d.delta.dx, _finger);
       case _Drag.page:
-        _page?.update(DragUpdateDetails(globalPosition: d.globalPosition, delta: Offset(0, d.delta.dy), primaryDelta: d.delta.dy));
+        _page?.update(
+          DragUpdateDetails(
+            globalPosition: d.globalPosition,
+            delta: Offset(0, d.delta.dy),
+            primaryDelta: d.delta.dy,
+          ),
+        );
       case _Drag.ticket:
         final t = _under;
         if (t == null || t.goes) return;
@@ -182,7 +206,12 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
         _world.fling(speed.dx);
         if (context.calm) setState(() {});
       case _Drag.page:
-        _page?.end(DragEndDetails(velocity: Velocity(pixelsPerSecond: Offset(0, speed.dy)), primaryVelocity: speed.dy));
+        _page?.end(
+          DragEndDetails(
+            velocity: Velocity(pixelsPerSecond: Offset(0, speed.dy)),
+            primaryVelocity: speed.dy,
+          ),
+        );
         _page = null;
       case _Drag.ticket:
         if (t == null || t.goes) return;
@@ -202,45 +231,84 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
     // Orders that just left are still on their way out of the picture.
     final look = <String, TicketLook>{
       for (final o in {...widget.orders, for (final t in _world.tickets) t.order})
-        o.id: (words: TicketWords(o, widget.now, allergy: dangersIn(campus, o.lines.keys, o.personId).isNotEmpty), dishes: dishesOf(campus.canteen, o), done: shouldBeDone(campus.canteen, o, widget.now), of: campus.people.find(o.personId)?.face ?? Face(skin: o.token % 5, wear: o.token % 7)),
-    };
-    return LayoutBuilder(builder: (context, box) {
-      final layout = _layout = KitchenLayout(box.biggest, widget.clear);
-      _world.fit(layout);
-      return Stack(fit: StackFit.expand, children: [
-        RepaintBoundary(child: CustomPaint(painter: KitchenRoomPainter(layout, light))),
-        EagerDrag(
-          catches: _catches,
-          onStart: _start,
-          onMove: _move,
-          onEnd: _end,
-          child: RepaintBoundary(
-            child: CustomPaint(
-              painter: KitchenLifePainter(world: _world, layout: layout, light: light, look: look, ink: _ink, plates: _plates, served: widget.served, hint: widget.hint && !context.calm, time: Ambient.of(context)),
-              child: const SizedBox.expand(),
-            ),
+        o.id: (
+          words: TicketWords(
+            o,
+            widget.now,
+            allergy: dangersIn(campus, o.lines.keys, o.personId).isNotEmpty,
           ),
+          dishes: dishesOf(campus.canteen, o),
+          done: shouldBeDone(campus.canteen, o, widget.now),
+          of: campus.people.find(o.personId)?.face ?? Face(skin: o.token % 5, wear: o.token % 7),
         ),
-        if (widget.through case final o?) Leftovers(o, key: ValueKey(o.id), layout: layout, light: light, ink: _ink, late: _world.tickets.isNotEmpty),
-        for (final t in _world.tickets)
-          if (t.order.live) _spoken(context, t),
-        for (final (right, n) in [(false, _world.beyond.left), (true, _world.beyond.right)])
-          if (n > 0)
-            Positioned.fromRect(
-              rect: layout.sign(right: right).inflate(11),
-              child: IgnorePointer(
-                child: Semantics(button: true, label: '$n more on the ${right ? 'right' : 'left'}', hint: 'Pushes the rail along', onTap: () => _turn(right), child: const SizedBox.expand()),
+    };
+    return LayoutBuilder(
+      builder: (context, box) {
+        final layout = _layout = KitchenLayout(box.biggest, widget.clear);
+        _world.fit(layout);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            RepaintBoundary(child: CustomPaint(painter: KitchenRoomPainter(layout, light))),
+            EagerDrag(
+              catches: _catches,
+              onStart: _start,
+              onMove: _move,
+              onEnd: _end,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: KitchenLifePainter(
+                    world: _world,
+                    layout: layout,
+                    light: light,
+                    look: look,
+                    ink: _ink,
+                    plates: _plates,
+                    served: widget.served,
+                    hint: widget.hint && !context.calm,
+                    time: Ambient.of(context),
+                  ),
+                  child: const SizedBox.expand(),
+                ),
               ),
             ),
-      ]);
-    });
+            if (widget.through case final o?)
+              Leftovers(
+                o,
+                key: ValueKey(o.id),
+                layout: layout,
+                light: light,
+                ink: _ink,
+                late: _world.tickets.isNotEmpty,
+              ),
+            for (final t in _world.tickets)
+              if (t.order.live) _spoken(context, t),
+            for (final (right, n) in [(false, _world.beyond.left), (true, _world.beyond.right)])
+              if (n > 0)
+                Positioned.fromRect(
+                  rect: layout.sign(right: right).inflate(11),
+                  child: IgnorePointer(
+                    child: Semantics(
+                      button: true,
+                      label: '$n more on the ${right ? 'right' : 'left'}',
+                      hint: 'Pushes the rail along',
+                      onTap: () => _turn(right),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ),
+          ],
+        );
+      },
+    );
   }
 
   /// The same three actions for screen readers, where each ticket hangs.
   Widget _spoken(BuildContext context, Ticket t) {
     final o = t.order;
     final canteen = context.campus.canteen;
-    final what = [for (final e in o.lines.entries) '${e.value} ${canteen.dish(e.key).name}'].join(', ');
+    final what = [for (final e in o.lines.entries) '${e.value} ${canteen.dish(e.key).name}']
+        .join(', ');
     return Positioned.fromRect(
       key: ValueKey(o.id),
       rect: _world.spot(t),
@@ -248,9 +316,12 @@ class _KitchenSceneState extends State<KitchenScene> with SingleTickerProviderSt
         child: Semantics(
           button: true,
           container: true,
-          label: 'Token ${o.token}. $what. ${o.status.spot}, ${widget.now.difference(o.placedAt).inMinutes} minutes old',
+          label:
+              'Token ${o.token}. $what. ${o.status.spot}, ${widget.now.difference(o.placedAt).inMinutes} minutes old',
           onTap: widget.onOpen == null ? null : () => widget.onOpen!(o),
-          customSemanticsActions: {CustomSemanticsAction(label: o.status.step): () => widget.onStep(o)},
+          customSemanticsActions: {
+            CustomSemanticsAction(label: o.status.step): () => widget.onStep(o),
+          },
           child: const SizedBox.expand(),
         ),
       ),

@@ -12,21 +12,27 @@ class MessRow extends StatelessWidget {
     final canteen = context.watch<CanteenStore>();
     final next = nextSittings(now).first;
     final on = !startOf(next).isAfter(now);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionHead('At the mess'),
-      CampusRow(
-        leading: SizedBox(
-          width: 56,
-          height: 44,
-          child: CustomPaint(painter: _TwoBowls(foodAt(next).take(2).toList())),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHead('At the mess'),
+        CampusRow(
+          leading: SizedBox(
+            width: 56,
+            height: 44,
+            child: CustomPaint(painter: _TwoBowls(foodAt(next).take(2).toList())),
+          ),
+          title: '${next.meal.label} for ${canteen.headcount(next.meal)}',
+          sub: listFood(foodAt(next)),
+          trailing: Pill(
+            on ? 'Now' : Fmt.until(startOf(next), now),
+            tone: on ? PillTone.bloom : PillTone.plain,
+          ),
+          rule: false,
+          onTap: () => context.push(const MessPage()),
         ),
-        title: '${next.meal.label} for ${canteen.headcount(next.meal)}',
-        sub: listFood(foodAt(next)),
-        trailing: Pill(on ? 'Now' : Fmt.until(startOf(next), now), tone: on ? PillTone.bloom : PillTone.plain),
-        rule: false,
-        onTap: () => context.push(const MessPage()),
-      ),
-    ]);
+      ],
+    );
   }
 }
 

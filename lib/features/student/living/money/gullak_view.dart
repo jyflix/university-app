@@ -28,7 +28,15 @@ class _GullakViewState extends State<GullakView> with SingleTickerProviderStateM
   static const _most = 40;
 
   /// What one coin stands for. Chosen once, so adding money adds coins.
-  late final int _worth = const [10, 20, 50, 100, 200, 500, 1000].firstWhere((v) => widget.balance / v <= 34, orElse: () => 1000);
+  late final int _worth = const [
+    10,
+    20,
+    50,
+    100,
+    200,
+    500,
+    1000,
+  ].firstWhere((v) => widget.balance / v <= 34, orElse: () => 1000);
   final _box = CoinBox(rx: _pot * .49, ry: _pot * .345, r: _pot * .053);
   late final Ticker _ticker = createTicker(_step);
   final _frame = ValueNotifier(0);
@@ -141,7 +149,9 @@ class _GullakViewState extends State<GullakView> with SingleTickerProviderStateM
       }
     }
     _frame.value++;
-    _still = moving || _held || _falling.isNotEmpty || _x.abs() > .2 || _speed.abs() > 2 ? 0 : _still + dt;
+    _still = moving || _held || _falling.isNotEmpty || _x.abs() > .2 || _speed.abs() > 2
+        ? 0
+        : _still + dt;
     if (_still > .4) {
       _x = _speed = _push = 0;
       _ticker.stop();
@@ -165,52 +175,53 @@ class _GullakViewState extends State<GullakView> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: 'Your gullak. Each coin is ${Fmt.rupees(_worth)}.',
-        hint: 'Shakes it',
-        onTap: _shake,
-        child: GestureDetector(
-          excludeFromSemantics: true,
-          behavior: HitTestBehavior.opaque,
-          onTap: _shake,
-          onHorizontalDragStart: (_) {
-            if (context.calm) return;
-            _held = true;
-            _drag = _x;
-            _wake();
-          },
-          onHorizontalDragUpdate: (d) => _drag += d.delta.dx,
-          onHorizontalDragEnd: (d) => _letGo(d.velocity.pixelsPerSecond.dx),
-          onHorizontalDragCancel: () => _letGo(0),
-          child: RepaintBoundary(
-            child: SizedBox(
-              height: GullakView.height,
-              child: CustomPaint(
-                painter: _GullakPainter(this, context.hues.dark, _frame),
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: _foot),
-                    child: SizedBox.fromSize(
-                      size: gullakSize(_pot),
-                      child: GullakSpot(
-                        tone: _tone(context.hues.dark),
-                        onAway: (away) {
-                          _away = away;
-                          _frame.value++;
-                        },
-                        draw: _draw,
-                      ),
-                    ),
+    button: true,
+    label: 'Your gullak. Each coin is ${Fmt.rupees(_worth)}.',
+    hint: 'Shakes it',
+    onTap: _shake,
+    child: GestureDetector(
+      excludeFromSemantics: true,
+      behavior: HitTestBehavior.opaque,
+      onTap: _shake,
+      onHorizontalDragStart: (_) {
+        if (context.calm) return;
+        _held = true;
+        _drag = _x;
+        _wake();
+      },
+      onHorizontalDragUpdate: (d) => _drag += d.delta.dx,
+      onHorizontalDragEnd: (d) => _letGo(d.velocity.pixelsPerSecond.dx),
+      onHorizontalDragCancel: () => _letGo(0),
+      child: RepaintBoundary(
+        child: SizedBox(
+          height: GullakView.height,
+          child: CustomPaint(
+            painter: _GullakPainter(this, context.hues.dark, _frame),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: _foot),
+                child: SizedBox.fromSize(
+                  size: gullakSize(_pot),
+                  child: GullakSpot(
+                    tone: _tone(context.hues.dark),
+                    onAway: (away) {
+                      _away = away;
+                      _frame.value++;
+                    },
+                    draw: _draw,
                   ),
                 ),
               ),
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 
-  static Color Function(Color) _tone(bool dark) => dark ? (c) => Color.lerp(c, const Color(0xFF1B1533), .14)! : (c) => c;
+  static Color Function(Color) _tone(bool dark) =>
+      dark ? (c) => Color.lerp(c, const Color(0xFF1B1533), .14)! : (c) => c;
 
   /// The pot, with its window cut so far [open]. Closed, it has the painted
   /// band it shows in the room.
@@ -219,18 +230,32 @@ class _GullakViewState extends State<GullakView> with SingleTickerProviderStateM
     canvas
       ..save()
       ..scale(size / h)
-      ..drawOval(Rect.fromCenter(center: const Offset(0, -h * 1.02), width: h * .2, height: h * .16), Paint()..color = on(clayDark));
+      ..drawOval(
+        Rect.fromCenter(center: const Offset(0, -h * 1.02), width: h * .2, height: h * .16),
+        Paint()..color = on(clayDark),
+      );
     final body = gullakPath(h);
     canvas
       ..drawPath(body, Paint()..color = on(clay))
       ..save()
       ..clipPath(body)
-      ..drawOval(const Rect.fromLTWH(h * .1, -h * 1.08, h * .9, h * 1.3), Paint()..color = on(clayDark).withValues(alpha: .5))
-      ..drawOval(const Rect.fromLTWH(-h * .46, -h * .93, h * .3, h * .16), Paint()..color = on(clayLight).withValues(alpha: .7));
+      ..drawOval(
+        const Rect.fromLTWH(h * .1, -h * 1.08, h * .9, h * 1.3),
+        Paint()..color = on(clayDark).withValues(alpha: .5),
+      )
+      ..drawOval(
+        const Rect.fromLTWH(-h * .46, -h * .93, h * .3, h * .16),
+        Paint()..color = on(clayLight).withValues(alpha: .7),
+      );
     if (open < 1) paintGullakBand(canvas, h, (c) => on(c).withValues(alpha: 1 - open));
     final white = Paint()..color = on(const Color(0xFFFFF4E2)).withValues(alpha: open);
     for (var i = -7; i <= 7; i++) {
-      canvas.drawCircle(Offset(i * h * .075, -h * (.13 + .55 * math.sqrt(math.max(0, 1 - i * i / 62)))) - const Offset(0, h * .145), h * .012, white);
+      canvas.drawCircle(
+        Offset(i * h * .075, -h * (.13 + .55 * math.sqrt(math.max(0, 1 - i * i / 62)))) -
+            const Offset(0, h * .145),
+        h * .012,
+        white,
+      );
     }
     canvas.restore();
     paintGullakSlot(canvas, h, on);
@@ -239,7 +264,11 @@ class _GullakViewState extends State<GullakView> with SingleTickerProviderStateM
   }
 
   void _window(Canvas canvas, double open, Color Function(Color) on) {
-    final hole = Rect.fromCenter(center: const Offset(0, -_pot * .4), width: _box.rx * 2 * open, height: _box.ry * 2 * open);
+    final hole = Rect.fromCenter(
+      center: const Offset(0, -_pot * .4),
+      width: _box.rx * 2 * open,
+      height: _box.ry * 2 * open,
+    );
     canvas
       ..drawOval(hole.inflate(6 * open), Paint()..color = on(clayLight))
       ..drawOval(hole.inflate(1.5 * open), Paint()..color = on(clayDark))
@@ -266,13 +295,35 @@ class _GullakPainter extends CustomPainter {
     const h = _GullakViewState._pot;
     final floor = size.height - _GullakViewState._foot;
     canvas
-      ..drawRRect(RRect.fromLTRBR(0, floor, size.width, floor + 13, const Radius.circular(4)), Paint()..color = on(const Color(0xFFBE7A4B)))
-      ..drawRRect(RRect.fromLTRBAndCorners(0, floor + 7, size.width, floor + 13, bottomLeft: const Radius.circular(4), bottomRight: const Radius.circular(4)), Paint()..color = on(const Color(0xFF9A5B36)))
-      ..drawRect(Rect.fromLTRB(28, floor + 13, 40, floor + 24), Paint()..color = on(const Color(0xFF74402A)))
-      ..drawRect(Rect.fromLTRB(size.width - 40, floor + 13, size.width - 28, floor + 24), Paint()..color = on(const Color(0xFF74402A)));
+      ..drawRRect(
+        RRect.fromLTRBR(0, floor, size.width, floor + 13, const Radius.circular(4)),
+        Paint()..color = on(const Color(0xFFBE7A4B)),
+      )
+      ..drawRRect(
+        RRect.fromLTRBAndCorners(
+          0,
+          floor + 7,
+          size.width,
+          floor + 13,
+          bottomLeft: const Radius.circular(4),
+          bottomRight: const Radius.circular(4),
+        ),
+        Paint()..color = on(const Color(0xFF9A5B36)),
+      )
+      ..drawRect(
+        Rect.fromLTRB(28, floor + 13, 40, floor + 24),
+        Paint()..color = on(const Color(0xFF74402A)),
+      )
+      ..drawRect(
+        Rect.fromLTRB(size.width - 40, floor + 13, size.width - 28, floor + 24),
+        Paint()..color = on(const Color(0xFF74402A)),
+      );
     if (s._away) return;
     canvas
-      ..drawOval(Rect.fromCenter(center: Offset(size.width / 2 + s._x, floor), width: h * .8, height: 9), Paint()..color = const Color(0xFF1C1030).withValues(alpha: .22))
+      ..drawOval(
+        Rect.fromCenter(center: Offset(size.width / 2 + s._x, floor), width: h * .8, height: 9),
+        Paint()..color = const Color(0xFF1C1030).withValues(alpha: .22),
+      )
       ..save()
       ..translate(size.width / 2 + s._x, floor)
       ..rotate((s._x * .0016 + s._speed * .00005).clamp(-.16, .16));

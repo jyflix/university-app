@@ -13,7 +13,13 @@ extension DayRangeLength on DayRange {
 /// may then wander down into the next week. Tapping a first and a last day
 /// does the same.
 class RangeCalendar extends StatefulWidget {
-  const RangeCalendar({super.key, required this.today, required this.value, required this.onChanged, this.marks = const {}});
+  const RangeCalendar({
+    super.key,
+    required this.today,
+    required this.value,
+    required this.onChanged,
+    this.marks = const {},
+  });
   final DateTime today;
   final DayRange? value;
   final ValueChanged<DayRange> onChanged;
@@ -28,7 +34,11 @@ class RangeCalendar extends StatefulWidget {
 class _RangeCalendarState extends State<RangeCalendar> {
   static const _weeks = 5;
   double get _row => MediaQuery.sizeOf(context).height < 700 ? 44 : 48;
-  late final DateTime _first = DateTime(widget.today.year, widget.today.month, widget.today.day - widget.today.weekday + 1);
+  late final DateTime _first = DateTime(
+    widget.today.year,
+    widget.today.month,
+    widget.today.day - widget.today.weekday + 1,
+  );
   DateTime? _anchor;
 
   DateTime _day(int i) => DateTime(_first.year, _first.month, _first.day + i);
@@ -36,7 +46,8 @@ class _RangeCalendarState extends State<RangeCalendar> {
   bool _past(DateTime d) => d.isBefore(widget.today);
 
   DateTime? _at(Offset o, double width) {
-    final i = (o.dy / _row).floor().clamp(0, _weeks - 1) * 7 + (o.dx / (width / 7)).floor().clamp(0, 6);
+    final i =
+        (o.dy / _row).floor().clamp(0, _weeks - 1) * 7 + (o.dx / (width / 7)).floor().clamp(0, 6);
     final d = _day(i);
     return _past(d) ? null : d;
   }
@@ -57,51 +68,73 @@ class _RangeCalendarState extends State<RangeCalendar> {
   Widget build(BuildContext context) {
     final h = context.hues;
     final v = widget.value;
-    return Column(children: [
-      Row(children: [
-        for (var i = 0; i < 7; i++) Expanded(child: Center(child: Text(Fmt.weekdayShort(_day(i)), style: T.tiny.tint(h.inkSoft)))),
-      ]),
-      const SizedBox(height: 4),
-      LayoutBuilder(builder: (context, box) {
-        final width = box.maxWidth;
-        return GestureDetector(
-          // The first day is the one under the finger, not where the drag was noticed.
-          dragStartBehavior: DragStartBehavior.down,
-          onHorizontalDragStart: (d) {
-            _anchor = _at(d.localPosition, width);
-            if (_anchor case final a?) _set(a, a);
+    return Column(
+      children: [
+        Row(
+          children: [
+            for (var i = 0; i < 7; i++)
+              Expanded(
+                child: Center(
+                  child: Text(Fmt.weekdayShort(_day(i)), style: T.tiny.tint(h.inkSoft)),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        LayoutBuilder(
+          builder: (context, box) {
+            final width = box.maxWidth;
+            return GestureDetector(
+              // The first day is the one under the finger, not where the drag was noticed.
+              dragStartBehavior: DragStartBehavior.down,
+              onHorizontalDragStart: (d) {
+                _anchor = _at(d.localPosition, width);
+                if (_anchor case final a?) _set(a, a);
+              },
+              onHorizontalDragUpdate: (d) {
+                if ((_anchor, _at(d.localPosition, width)) case (final a?, final b?)) _set(a, b);
+              },
+              child: SizedBox(
+                height: _weeks * _row,
+                child: Stack(
+                  children: [
+                    if (v != null) ..._bars(v, width / 7, h.bloom),
+                    for (var i = 0; i < _weeks * 7; i++)
+                      Positioned(
+                        left: i % 7 * width / 7,
+                        top: i ~/ 7 * _row,
+                        width: width / 7,
+                        height: _row,
+                        child: _cell(context, _day(i), v),
+                      ),
+                  ],
+                ),
+              ),
+            );
           },
-          onHorizontalDragUpdate: (d) {
-            if ((_anchor, _at(d.localPosition, width)) case (final a?, final b?)) _set(a, b);
-          },
-          child: SizedBox(
-            height: _weeks * _row,
-            child: Stack(children: [
-              if (v != null) ..._bars(v, width / 7, h.bloom),
-              for (var i = 0; i < _weeks * 7; i++)
-                Positioned(left: i % 7 * width / 7, top: i ~/ 7 * _row, width: width / 7, height: _row, child: _cell(context, _day(i), v)),
-            ]),
-          ),
-        );
-      }),
-    ]);
+        ),
+      ],
+    );
   }
 
   /// One bar per week. Its ends move like a drop when the range changes.
   List<Widget> _bars(DayRange v, double cell, Color color) => [
-        for (var w = 0; w < _weeks; w++)
-          if ((_index(v.from).clamp(w * 7, w * 7 + 7), (_index(v.to) + 1).clamp(w * 7, w * 7 + 7)) case (final a, final b) when b > a)
-            AnimatedPositioned(
-              key: ValueKey(w),
-              duration: context.motion(Moves.quick),
-              curve: Moves.ease,
-              left: (a - w * 7) * cell + 2,
-              top: w * _row + 3,
-              width: (b - a) * cell - 4,
-              height: _row - 6,
-              child: DecoratedBox(decoration: ShapeDecoration(color: color, shape: Corners.soft(Corners.control))),
-            ),
-      ];
+    for (var w = 0; w < _weeks; w++)
+      if ((_index(v.from).clamp(w * 7, w * 7 + 7), (_index(v.to) + 1).clamp(w * 7, w * 7 + 7))
+          case (final a, final b) when b > a)
+        AnimatedPositioned(
+          key: ValueKey(w),
+          duration: context.motion(Moves.quick),
+          curve: Moves.ease,
+          left: (a - w * 7) * cell + 2,
+          top: w * _row + 3,
+          width: (b - a) * cell - 4,
+          height: _row - 6,
+          child: DecoratedBox(
+            decoration: ShapeDecoration(color: color, shape: Corners.soft(Corners.control)),
+          ),
+        ),
+  ];
 
   Widget _cell(BuildContext context, DateTime d, DayRange? v) {
     final h = context.hues;
@@ -119,14 +152,32 @@ class _RangeCalendarState extends State<RangeCalendar> {
         child: ExcludeSemantics(
           child: MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.15,
-            child: Stack(alignment: Alignment.center, children: [
-              Column(mainAxisSize: MainAxisSize.min, children: [
-                if (d.day == 1 || d == _first) Text(Fmt.month(d), style: T.tiny.size(11).copyWith(height: 1).tint(ink)),
-                Text('${d.day}', style: T.figureSmall.size(18).tint(today && !on ? h.bloomText : ink)),
-                if (d.day == 1) const SizedBox(height: 7),
-              ]),
-              if (widget.marks.contains(d) && !past) Positioned(bottom: d.day == 1 ? 4 : 6, child: Container(width: 4.5, height: 4.5, decoration: BoxDecoration(color: ink, shape: BoxShape.circle))),
-            ]),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (d.day == 1 || d == _first)
+                      Text(Fmt.month(d), style: T.tiny.size(11).copyWith(height: 1).tint(ink)),
+                    Text(
+                      '${d.day}',
+                      style: T.figureSmall.size(18).tint(today && !on ? h.bloomText : ink),
+                    ),
+                    if (d.day == 1) const SizedBox(height: 7),
+                  ],
+                ),
+                if (widget.marks.contains(d) && !past)
+                  Positioned(
+                    bottom: d.day == 1 ? 4 : 6,
+                    child: Container(
+                      width: 4.5,
+                      height: 4.5,
+                      decoration: BoxDecoration(color: ink, shape: BoxShape.circle),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

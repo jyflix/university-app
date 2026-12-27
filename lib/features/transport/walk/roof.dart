@@ -42,7 +42,9 @@ class RoofPainter {
     }
 
     rails(near: false);
-    for (final (box, tall, color) in [..._load]..sort((a, b) => view.depth(b.$1.center).compareTo(view.depth(a.$1.center)))) {
+    for (final (box, tall, color) in [
+      ..._load,
+    ]..sort((a, b) => view.depth(b.$1.center).compareTo(view.depth(a.$1.center)))) {
       _box(canvas, box, tall, color);
     }
     rails(near: true);
@@ -67,13 +69,20 @@ class RoofPainter {
       (Side.back, box.topLeft, box.bottomLeft),
       (Side.front, box.bottomRight, box.topRight),
     ]) {
-      final top = [view.point(a, _roof - tall), view.point(b, _roof - tall)], foot = [view.point(b, _roof), view.point(a, _roof)];
+      final top = [view.point(a, _roof - tall), view.point(b, _roof - tall)],
+          foot = [view.point(b, _roof), view.point(a, _roof)];
       if (top.last.dx <= top.first.dx) continue;
-      final light = tone.on(Color.lerp(color, const Color(0xFF16143A), .38 * (1 - view.facing(side)).clamp(0, 1))!);
+      final light = tone.on(
+        Color.lerp(color, const Color(0xFF16143A), .38 * (1 - view.facing(side)).clamp(0, 1))!,
+      );
       canvas.drawPath(Path()..addPolygon([...top, ...foot], true), fill..color = light);
       for (final along in const [.28, .72]) {
         final at = Offset.lerp(a, b, along)!;
-        canvas.drawLine(view.point(at, _roof - tall), view.point(at, _roof), _rail..color = Color.lerp(light, Colors.white, .34)!);
+        canvas.drawLine(
+          view.point(at, _roof - tall),
+          view.point(at, _roof),
+          _rail..color = Color.lerp(light, Colors.white, .34)!,
+        );
       }
     }
   }
@@ -94,7 +103,11 @@ class RoofPainter {
         ..drawLine(view.point(Offset(x, z), -48), view.point(Offset(x + 6, z), -48), rail);
     }
     for (var y = _roof + 2; y < 16; y += 11) {
-      canvas.drawLine(view.point(const Offset(x, left), y), view.point(const Offset(x, right), y), rail);
+      canvas.drawLine(
+        view.point(const Offset(x, left), y),
+        view.point(const Offset(x, right), y),
+        rail,
+      );
     }
   }
 }

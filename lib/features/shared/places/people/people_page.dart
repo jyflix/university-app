@@ -26,27 +26,49 @@ class _PeoplePageState extends State<PeoplePage> {
   Widget build(BuildContext context) {
     final store = context.watch<PeopleStore>();
     final me = context.me;
-    final open = [for (final p in store.all) if (mayFind(me, p)) p];
-    final roles = [for (final r in Role.values) if (open.any((p) => p.role == r)) r];
+    final open = [
+      for (final p in store.all)
+        if (mayFind(me, p)) p,
+    ];
+    final roles = [
+      for (final r in Role.values)
+        if (open.any((p) => p.role == r)) r,
+    ];
     final q = _field.text;
-    final found = [
-      for (final p in open)
-        if ((_role == null || p.role == _role) && p.answersTo(q)) p,
-    ]..sort((a, b) => (a.role == Role.student) != (b.role == Role.student) ? (a.role == Role.student ? 1 : -1) : a.name.compareTo(b.name));
+    final found =
+        [
+          for (final p in open)
+            if ((_role == null || p.role == _role) && p.answersTo(q)) p,
+        ]..sort(
+          (a, b) => (a.role == Role.student) != (b.role == Role.student)
+              ? (a.role == Role.student ? 1 : -1)
+              : a.name.compareTo(b.name),
+        );
     return CampusPage(
       title: 'People',
       children: [
         const SizedBox(height: 4),
-        SearchField(hint: 'Name, section or job', controller: _field, onChanged: (_) => setState(() {})),
+        SearchField(
+          hint: 'Name, section or job',
+          controller: _field,
+          onChanged: (_) => setState(() {}),
+        ),
         const SizedBox(height: 12),
         ChoiceWrap<Role?>(
           scroll: true,
-          options: {null: 'Everyone', for (final r in roles) r: r == Role.health ? 'Health' : r.label},
+          options: {
+            null: 'Everyone',
+            for (final r in roles) r: r == Role.health ? 'Health' : r.label,
+          },
           isOn: (r) => r == _role,
           onTap: (r) => setState(() => _role = r),
         ),
         const SizedBox(height: 6),
-        if (found.isEmpty) const EmptyState(title: 'Nobody by that name', line: 'Try a first name, or a job like nurse or driver.'),
+        if (found.isEmpty)
+          const EmptyState(
+            title: 'Nobody by that name',
+            line: 'Try a first name, or a job like nurse or driver.',
+          ),
         for (final p in found) PersonRow(p, key: ValueKey(p.id), rule: p != found.last),
       ],
     );
@@ -61,10 +83,10 @@ class PersonRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CampusRow(
-        leading: FaceAvatar.of(person, size: 46),
-        title: person.styled,
-        sub: person.section == null ? person.title : '${person.title}, ${person.section}',
-        onTap: () => showPersonSheet(context, person),
-        rule: rule,
-      );
+    leading: FaceAvatar.of(person, size: 46),
+    title: person.styled,
+    sub: person.section == null ? person.title : '${person.title}, ${person.section}',
+    onTap: () => showPersonSheet(context, person),
+    rule: rule,
+  );
 }

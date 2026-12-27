@@ -39,16 +39,34 @@ class _EventsPageState extends State<EventsPage> {
     return _pages = PageController(viewportFraction: share, initialPage: _at);
   }
 
-  double get _place => _pages!.hasClients && _pages!.position.haveDimensions ? _pages!.page! : _at.toDouble();
+  double get _place =>
+      _pages!.hasClients && _pages!.position.haveDimensions ? _pages!.page! : _at.toDouble();
 
   @override
   Widget build(BuildContext context) {
     final events = context.watch<BoardStore>().upcoming;
     final now = context.watchNow();
     final h = context.hues;
-    final footer = mayPin.contains(context.me.role) ? Builder(builder: (button) => CampusButton('Put up a poster', icon: Icons.local_activity_rounded, onTap: () => putUpPoster(button))) : null;
+    final footer = mayPin.contains(context.me.role)
+        ? Builder(
+            builder: (button) => CampusButton(
+              'Put up a poster',
+              icon: Icons.local_activity_rounded,
+              onTap: () => putUpPoster(button),
+            ),
+          )
+        : null;
     if (events.isEmpty) {
-      return CampusPage(title: 'What is on', footer: footer, children: const [EmptyState(title: 'No posters up', line: 'Clubs and departments put theirs here. Check again tomorrow.')]);
+      return CampusPage(
+        title: 'What is on',
+        footer: footer,
+        children: const [
+          EmptyState(
+            title: 'No posters up',
+            line: 'Clubs and departments put theirs here. Check again tomorrow.',
+          ),
+        ],
+      );
     }
     final size = MediaQuery.sizeOf(context);
     final wide = math.min(size.width * .74, (size.height * .56) * .75);
@@ -80,8 +98,24 @@ class _EventsPageState extends State<EventsPage> {
                       child: Tilted(
                         away: away,
                         child: Press(
-                          onTap: () => i == _at ? context.openLink(AppLink(LinkKind.event, events[i].id)) : pages.animateToPage(i, duration: context.motion(Moves.brisk), curve: Moves.ease),
-                          child: SizedBox(width: wide, child: PosterHero(id: events[i].id, child: Poster(events[i], shift: away.clamp(-1, 1), lift: 1 - away.abs().clamp(0, 1) * .6))),
+                          onTap: () => i == _at
+                              ? context.openLink(AppLink(LinkKind.event, events[i].id))
+                              : pages.animateToPage(
+                                  i,
+                                  duration: context.motion(Moves.brisk),
+                                  curve: Moves.ease,
+                                ),
+                          child: SizedBox(
+                            width: wide,
+                            child: PosterHero(
+                              id: events[i].id,
+                              child: Poster(
+                                events[i],
+                                shift: away.clamp(-1, 1),
+                                lift: 1 - away.abs().clamp(0, 1) * .6,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     );
@@ -93,37 +127,43 @@ class _EventsPageState extends State<EventsPage> {
         ),
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-          sliver: GlideList(children: [
-            Swap(
-              child: Column(
-                key: ValueKey(e.id),
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 4),
-                  Text('${Fmt.dayTime(e.start, now)}, ${e.place}', style: T.lead),
-                  const SizedBox(height: 4),
-                  Text(e.about, style: T.body.tint(h.inkSoft)),
-                ],
-              ),
-            ),
-            const SectionHead('By day'),
-            for (final (i, e) in events.indexed)
-              CampusRow(
-                key: ValueKey(e.id),
-                leading: SizedBox(
-                  width: 44,
-                  child: Column(children: [
-                    Text(Fmt.weekdayShort(e.start), style: T.tiny.tint(h.inkSoft)),
-                    Text('${e.start.day}', style: T.figure.size(24)),
-                  ]),
+          sliver: GlideList(
+            children: [
+              Swap(
+                child: Column(
+                  key: ValueKey(e.id),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 4),
+                    Text('${Fmt.dayTime(e.start, now)}, ${e.place}', style: T.lead),
+                    const SizedBox(height: 4),
+                    Text(e.about, style: T.body.tint(h.inkSoft)),
+                  ],
                 ),
-                title: e.title,
-                sub: '${Fmt.time(e.start)}, ${e.place}',
-                trailing: e.going.contains(context.me.id) ? const Pill('Going', tone: PillTone.good, icon: Icons.check_rounded) : (e.full ? const Pill('Full') : null),
-                onTap: () => context.openLink(AppLink(LinkKind.event, e.id)),
-                rule: i < events.length - 1,
               ),
-          ]),
+              const SectionHead('By day'),
+              for (final (i, e) in events.indexed)
+                CampusRow(
+                  key: ValueKey(e.id),
+                  leading: SizedBox(
+                    width: 44,
+                    child: Column(
+                      children: [
+                        Text(Fmt.weekdayShort(e.start), style: T.tiny.tint(h.inkSoft)),
+                        Text('${e.start.day}', style: T.figure.size(24)),
+                      ],
+                    ),
+                  ),
+                  title: e.title,
+                  sub: '${Fmt.time(e.start)}, ${e.place}',
+                  trailing: e.going.contains(context.me.id)
+                      ? const Pill('Going', tone: PillTone.good, icon: Icons.check_rounded)
+                      : (e.full ? const Pill('Full') : null),
+                  onTap: () => context.openLink(AppLink(LinkKind.event, e.id)),
+                  rule: i < events.length - 1,
+                ),
+            ],
+          ),
         ),
       ],
     );

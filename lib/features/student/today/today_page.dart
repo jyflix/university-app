@@ -17,7 +17,8 @@ class TodayPage extends StatefulWidget {
 
 class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMixin {
   /// Carries the sun to where it was sent, and back to where it belongs.
-  late final _trip = AnimationController(vsync: this, animationBehavior: AnimationBehavior.preserve)..addListener(_travel);
+  late final _trip = AnimationController(vsync: this, animationBehavior: AnimationBehavior.preserve)
+    ..addListener(_travel);
 
   /// The hour being looked at. Null follows the clock.
   final _looking = ValueNotifier<double?>(null);
@@ -66,8 +67,8 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
   double? get _spoken => !_trip.isAnimating
       ? _looking.value
       : _trip.value < _leave
-          ? _stop
-          : null;
+      ? _stop
+      : null;
 
   void _send(double? stop) {
     _from = _looking.value ?? _now;
@@ -85,7 +86,10 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
   }
 
   void _drag(double dx, List<ClassSession> classes) {
-    final h = (_looking.value! + dx / MediaQuery.sizeOf(context).width * DayScene.perWidth(_looking.value!)).clamp(_first, _last);
+    final h =
+        (_looking.value! +
+                dx / MediaQuery.sizeOf(context).width * DayScene.perWidth(_looking.value!))
+            .clamp(_first, _last);
     _looking.value = h;
     final bead = classes.indexWhere((c) => h >= _of(c.start) && h < _of(c.end));
     if (bead != _bead) {
@@ -107,7 +111,12 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
 
   /// A tap on the path sends the sun there for a moment. A tap on the headline
   /// opens what it speaks of.
-  void _tap(Offset at, List<ClassSession> classes, {required double clear, required AppLink? open}) {
+  void _tap(
+    Offset at,
+    List<ClassSession> classes, {
+    required double clear,
+    required AppLink? open,
+  }) {
     if (at.dy < clear) {
       if (open != null) context.openLink(open);
       return;
@@ -123,7 +132,9 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
   void _step(int by, List<ClassSession> classes) {
     _trip.stop();
     final h = _looking.value ?? _now;
-    final next = by > 0 ? classes.where((c) => _of(c.start) > h + .02).firstOrNull : classes.where((c) => _of(c.start) < h - .02).lastOrNull;
+    final next = by > 0
+        ? classes.where((c) => _of(c.start) > h + .02).firstOrNull
+        : classes.where((c) => _of(c.start) < h - .02).lastOrNull;
     _looking.value = next == null ? null : _of(next.start);
     setState(() {});
   }
@@ -143,13 +154,23 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
       builder: (context, looking, _) {
         final hour = looking ?? _of(now), spoken = _spoken;
         final at = spoken == null ? now : dayPlus(now, 0, (spoken * 60).round());
-        final usual = pass?.outAt != null ? _away(context, pass!, now) : (note != null ? _resting(context, note, now) : _say(context, classes, now, now, true));
+        final usual = pass?.outAt != null
+            ? _away(context, pass!, now)
+            : (note != null
+                  ? _resting(context, note, now)
+                  : _say(context, classes, now, now, true));
         final say = spoken == null ? usual : _say(context, classes, at, now, false);
         final sky = SkyTone.at(hour, dim: dim), ink = sky.ink;
         final headline = SceneHeadline(
           // The picture keeps its height while the sun is moved.
           like: SceneTitle(usual.line, above: usual.above, below: usual.below, ink: ink),
-          child: SceneTitle(say.line, above: say.above, below: say.below, ink: ink, oneLine: spoken != null),
+          child: SceneTitle(
+            say.line,
+            above: say.above,
+            below: say.below,
+            ink: ink,
+            oneLine: spoken != null,
+          ),
         );
         final clear = SceneTitle.clearOf(context, headline);
         return SceneHome(
@@ -173,7 +194,20 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
               onHorizontalDragUpdate: (d) => _drag(d.delta.dx, classes),
               onHorizontalDragEnd: (_) => _release(),
               onHorizontalDragCancel: _release,
-              child: DayScene(hour: hour, classes: classes, held: _held, hint: !_learned, room: SceneHome.heightOf(context, height: _height, picture: _picture, headline: headline) - clear),
+              child: DayScene(
+                hour: hour,
+                classes: classes,
+                held: _held,
+                hint: !_learned,
+                room:
+                    SceneHome.heightOf(
+                      context,
+                      height: _height,
+                      picture: _picture,
+                      headline: headline,
+                    ) -
+                    clear,
+              ),
             ),
           ),
           headline: headline,
@@ -200,40 +234,80 @@ typedef _Say = ({String above, String line, String below, AppLink? open});
 
 /// What to say while the student is out on [pass].
 _Say _away(BuildContext context, Outpass pass, DateTime now) => (
-      above: '${Fmt.greeting(now.hour + now.minute / 60)}, ${context.me.first}',
-      line: pass.lateAt(now) ? 'You are ${Fmt.span(now.difference(pass.backBy))} late' : 'Out in ${pass.destination.split(',').first}',
-      below: pass.lateAt(now) ? 'Due back ${Fmt.at(pass.backBy, now)}' : 'Be back ${Fmt.by(pass.backBy, now)}',
-      open: AppLink(LinkKind.outpass, pass.id),
-    );
+  above: '${Fmt.greeting(now.hour + now.minute / 60)}, ${context.me.first}',
+  line: pass.lateAt(now)
+      ? 'You are ${Fmt.span(now.difference(pass.backBy))} late'
+      : 'Out in ${pass.destination.split(',').first}',
+  below: pass.lateAt(now)
+      ? 'Due back ${Fmt.at(pass.backBy, now)}'
+      : 'Be back ${Fmt.by(pass.backBy, now)}',
+  open: AppLink(LinkKind.outpass, pass.id),
+);
 
 /// What to say to somebody the doctor sent to bed.
 _Say _resting(BuildContext context, Visit note, DateTime now) => (
-      above: '${Fmt.greeting(now.hour + now.minute / 60)}, ${context.me.first}',
-      line: 'Rest until ${Fmt.dayIn(note.restUntil, now)}',
-      below: 'You are excused from class',
-      open: AppLink(LinkKind.visit, note.id),
-    );
+  above: '${Fmt.greeting(now.hour + now.minute / 60)}, ${context.me.first}',
+  line: 'Rest until ${Fmt.dayIn(note.restUntil, now)}',
+  below: 'You are excused from class',
+  open: AppLink(LinkKind.visit, note.id),
+);
 
 /// What to say about the day at [at].
 _Say _say(BuildContext context, List<ClassSession> classes, DateTime at, DateTime now, bool live) {
-  final above = live ? '${Fmt.greeting(at.hour + at.minute / 60)}, ${context.me.first}' : 'At ${Fmt.time(at)}';
+  final above = live
+      ? '${Fmt.greeting(at.hour + at.minute / 60)}, ${context.me.first}'
+      : 'At ${Fmt.time(at)}';
   final on = classes.where((c) => !c.cancelled).toList();
   final current = on.where((c) => c.phase(at) == SessionPhase.live).firstOrNull;
-  if (current != null) return (above: above, line: current.course.name, below: '${current.room}, until ${Fmt.time(current.end)}', open: AppLink(LinkKind.register, current.id));
+  if (current != null) {
+    return (
+      above: above,
+      line: current.course.name,
+      below: '${current.room}, until ${Fmt.time(current.end)}',
+      open: AppLink(LinkKind.register, current.id),
+    );
+  }
   final next = on.where((c) => c.start.isAfter(at)).firstOrNull;
   if (next != null) {
     final wait = Fmt.minutesTo(next.start, at);
-    if (live && wait <= 45) return (above: above, line: '${next.course.name} in ${wait <= 1 ? 'a moment' : '$wait\u00A0min'}', below: '${next.room}${next.moved ? ', not ${next.slot.room}' : ''}, at ${Fmt.time(next.start)}', open: AppLink(LinkKind.register, next.id));
+    if (live && wait <= 45) {
+      return (
+        above: above,
+        line: '${next.course.name} in ${wait <= 1 ? 'a moment' : '$wait\u00A0min'}',
+        below:
+            '${next.room}${next.moved ? ', not ${next.slot.room}' : ''}, at ${Fmt.time(next.start)}',
+        open: AppLink(LinkKind.register, next.id),
+      );
+    }
     final early = next == on.first;
-    return (above: above, line: early ? 'First class at ${Fmt.timeShort(next.start)}' : 'Free until ${Fmt.timeShort(next.start)}', below: '${next.course.name}, ${next.room}', open: AppLink(LinkKind.register, next.id));
+    return (
+      above: above,
+      line: early
+          ? 'First class at ${Fmt.timeShort(next.start)}'
+          : 'Free until ${Fmt.timeShort(next.start)}',
+      below: '${next.course.name}, ${next.room}',
+      open: AppLink(LinkKind.register, next.id),
+    );
   }
   if (on.isNotEmpty) {
     final (:meal, :day, :today, now: served) = nextMeal(at);
     final when = served ? 'until ${meal.closes}' : (today ? 'at ${meal.opens}' : 'tomorrow');
-    return (above: above, line: 'Classes are over', below: '${meal.label} $when: ${listFood(meal.on(day).take(2).toList(), inside: true)}', open: null);
+    return (
+      above: above,
+      line: 'Classes are over',
+      below: '${meal.label} $when: ${listFood(meal.on(day).take(2).toList(), inside: true)}',
+      open: null,
+    );
   }
   final then = context.campus.timetable.nowOrNext(context.me.section!, at);
-  return (above: above, line: 'No classes today', below: then == null ? 'Enjoy it' : '${then.course.name} ${Fmt.onDay(then.start, now)}, ${Fmt.time(then.start)}', open: then == null ? null : AppLink(LinkKind.register, then.id));
+  return (
+    above: above,
+    line: 'No classes today',
+    below: then == null
+        ? 'Enjoy it'
+        : '${then.course.name} ${Fmt.onDay(then.start, now)}, ${Fmt.time(then.start)}',
+    open: then == null ? null : AppLink(LinkKind.register, then.id),
+  );
 }
 
 /// Today's classes, or the next day that has any.
@@ -247,13 +321,28 @@ class _Classes extends StatelessWidget {
     final table = context.watch<TimetableStore>();
     final marks = context.watch<AttendanceStore>();
     final today = table.sectionDay(me.section!, now);
-    final over = today.isEmpty || today.every((c) => c.phase(now) == SessionPhase.after || c.phase(now) == SessionPhase.cancelled);
+    final over =
+        today.isEmpty ||
+        today.every(
+          (c) => c.phase(now) == SessionPhase.after || c.phase(now) == SessionPhase.cancelled,
+        );
     final day = over ? table.nextTeachingDay(me.section!, dayPlus(now, 1)) : dateOnly(now);
     final list = over ? table.sectionDay(me.section!, day) : today;
-    return GlideColumn(children: [
-      SectionHead(over ? '${Fmt.day(day, now)}’s classes' : 'Classes', action: 'Week', onAction: () => context.openLink(const AppLink(LinkKind.register))),
-      for (final (i, c) in list.indexed) Appear(key: ValueKey(c.id), index: i, child: _ClassRow(c, now, mark: marks.markOf(me.id, c), last: i == list.length - 1)),
-    ]);
+    return GlideColumn(
+      children: [
+        SectionHead(
+          over ? '${Fmt.day(day, now)}’s classes' : 'Classes',
+          action: 'Week',
+          onAction: () => context.openLink(const AppLink(LinkKind.register)),
+        ),
+        for (final (i, c) in list.indexed)
+          Appear(
+            key: ValueKey(c.id),
+            index: i,
+            child: _ClassRow(c, now, mark: marks.markOf(me.id, c), last: i == list.length - 1),
+          ),
+      ],
+    );
   }
 }
 
@@ -275,49 +364,71 @@ class _ClassRow extends StatelessWidget {
       onTap: () => context.openLink(AppLink(LinkKind.register, c.id)),
       give: .985,
       child: IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SizedBox(
-            width: 50,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: Text(Fmt.timeShort(c.start), style: T.figureSmall.size(17).tint(over ? h.inkFaint : h.ink)),
-            ),
-          ),
-          DayThread(c, now, last: last),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(c.course.name, style: T.lead.tint(over ? h.inkSoft : h.ink)),
-                    const SizedBox(height: 2),
-                    Text(live ? '${c.room}. ${(c.end.difference(now).inSeconds / 60).ceil()} min left' : '${c.room}, ${c.moved ? 'not ${c.slot.room}' : who.styled}', maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.tint(h.inkSoft)),
-                  ]),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: 50,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Text(
+                  Fmt.timeShort(c.start),
+                  style: T.figureSmall.size(17).tint(over ? h.inkFaint : h.ink),
                 ),
-                const SizedBox(width: 10),
-                if (c.cancelled)
-                  const Pill('Cancelled')
-                else if (mark != null)
-                  switch (mark!) {
-                    Mark.present => const Pill('Present', tone: PillTone.good, icon: Icons.check_rounded),
-                    Mark.late => const Pill('Late', tone: PillTone.warn),
-                    Mark.absent => const Pill('Absent', tone: PillTone.bad),
-                    Mark.excused => const Pill('Excused'),
-                  }
-                else if (live)
-                  const Pill('Now', tone: PillTone.bloom)
-                else if (c.moved)
-                  const Pill('Moved', tone: PillTone.warn)
-                else if (c.substituted)
-                  const Pill('Stand-in', tone: PillTone.warn)
-                else if (c.slot.kind == SlotKind.lab)
-                  const Pill('Lab'),
-              ]),
+              ),
             ),
-          ),
-        ]),
+            DayThread(c, now, last: last),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(c.course.name, style: T.lead.tint(over ? h.inkSoft : h.ink)),
+                          const SizedBox(height: 2),
+                          Text(
+                            live
+                                ? '${c.room}. ${(c.end.difference(now).inSeconds / 60).ceil()} min left'
+                                : '${c.room}, ${c.moved ? 'not ${c.slot.room}' : who.styled}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: T.small.tint(h.inkSoft),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    if (c.cancelled)
+                      const Pill('Cancelled')
+                    else if (mark != null)
+                      switch (mark!) {
+                        Mark.present => const Pill(
+                          'Present',
+                          tone: PillTone.good,
+                          icon: Icons.check_rounded,
+                        ),
+                        Mark.late => const Pill('Late', tone: PillTone.warn),
+                        Mark.absent => const Pill('Absent', tone: PillTone.bad),
+                        Mark.excused => const Pill('Excused'),
+                      }
+                    else if (live)
+                      const Pill('Now', tone: PillTone.bloom)
+                    else if (c.moved)
+                      const Pill('Moved', tone: PillTone.warn)
+                    else if (c.substituted)
+                      const Pill('Stand-in', tone: PillTone.warn)
+                    else if (c.slot.kind == SlotKind.lab)
+                      const Pill('Lab'),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -333,13 +444,25 @@ class _Due extends StatelessWidget {
     final me = context.me;
     final work = context.watch<WorkStore>();
     final due = [
-      for (final a in work.toHandIn(me)) if (daysBetween(now, a.due) <= 1) a,
+      for (final a in work.toHandIn(me))
+        if (daysBetween(now, a.due) <= 1) a,
     ];
     if (due.isEmpty) return const SizedBox.shrink();
-    return GlideColumn(children: [
-      SectionHead('To hand in', action: 'All work', onAction: () => context.openLink(const AppLink(LinkKind.work))),
-      for (final (i, a) in due.indexed) Appear(key: ValueKey(a.id), index: i, child: WorkRow(a, rule: i < due.length - 1)),
-    ]);
+    return GlideColumn(
+      children: [
+        SectionHead(
+          'To hand in',
+          action: 'All work',
+          onAction: () => context.openLink(const AppLink(LinkKind.work)),
+        ),
+        for (final (i, a) in due.indexed)
+          Appear(
+            key: ValueKey(a.id),
+            index: i,
+            child: WorkRow(a, rule: i < due.length - 1),
+          ),
+      ],
+    );
   }
 }
 
@@ -354,15 +477,25 @@ class _Tonight extends StatelessWidget {
     final me = context.me;
     if (me.room == null) return const SizedBox.shrink();
     final (:meal, :day, :today, now: _) = nextMeal(now);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHead(today ? '${meal.label} at the mess' : 'Breakfast tomorrow'),
-      EvenText(listFood(meal.on(day)), style: T.lead.size(18).weight(560)),
-      const SizedBox(height: 4),
-      Text('Served ${meal.hours}.${today ? ' ${canteen.headcount(meal)} are coming.' : ''}', style: T.small.tint(context.hues.inkSoft)),
-      if (today) ...[
-        const SizedBox(height: 14),
-        ChoiceBar<bool?>(options: const {true: 'I’ll eat', false: 'Skip it'}, value: canteen.coming(meal, me.id), onChanged: (v) => canteen.rsvp(meal, me.id, yes: v!)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHead(today ? '${meal.label} at the mess' : 'Breakfast tomorrow'),
+        EvenText(listFood(meal.on(day)), style: T.lead.size(18).weight(560)),
+        const SizedBox(height: 4),
+        Text(
+          'Served ${meal.hours}.${today ? ' ${canteen.headcount(meal)} are coming.' : ''}',
+          style: T.small.tint(context.hues.inkSoft),
+        ),
+        if (today) ...[
+          const SizedBox(height: 14),
+          ChoiceBar<bool?>(
+            options: const {true: 'I’ll eat', false: 'Skip it'},
+            value: canteen.coming(meal, me.id),
+            onChanged: (v) => canteen.rsvp(meal, me.id, yes: v!),
+          ),
+        ],
       ],
-    ]);
+    );
   }
 }

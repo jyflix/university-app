@@ -22,19 +22,26 @@ class SlipList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHead(title, top: top),
-      for (final (i, (id, slip)) in items.indexed)
-        Glide(
-          key: ValueKey(id),
-          child: Padding(
-            padding: EdgeInsets.only(bottom: i == items.length - 1 ? 0 : 12),
-            child: Appear(
-              index: i,
-              child: Press(onTap: () => context.openLink(AppLink(kind, id)), give: .98, child: SlipHero(id: '$kind-$id', child: slip)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHead(title, top: top),
+        for (final (i, (id, slip)) in items.indexed)
+          Glide(
+            key: ValueKey(id),
+            child: Padding(
+              padding: EdgeInsets.only(bottom: i == items.length - 1 ? 0 : 12),
+              child: Appear(
+                index: i,
+                child: Press(
+                  onTap: () => context.openLink(AppLink(kind, id)),
+                  give: .98,
+                  child: SlipHero(id: '$kind-$id', child: slip),
+                ),
+              ),
             ),
           ),
-        ),
-    ]);
+      ],
+    );
   }
 }

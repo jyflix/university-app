@@ -20,17 +20,35 @@ import '../support/stage.dart';
 void main() {
   setUpAll(loadFonts);
 
-  Future<Campus> open(WidgetTester tester, Widget page, {int hour = 10, bool calm = false, Size size = const Size(390, 844), double scale = 1, void Function(BuildContext, AppLink)? onLink}) async {
+  Future<Campus> open(
+    WidgetTester tester,
+    Widget page, {
+    int hour = 10,
+    bool calm = false,
+    Size size = const Size(390, 844),
+    double scale = 1,
+    void Function(BuildContext, AppLink)? onLink,
+  }) async {
     usePhone(tester, size: size);
     final t = testCampus(role: Role.warden, at: DateTime(2026, 7, 14, hour, 20));
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, calm: calm, textScale: scale, onLink: onLink, child: page));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        calm: calm,
+        textScale: scale,
+        onLink: onLink,
+        child: page,
+      ),
+    );
     await settle(tester, const Duration(seconds: 2));
     return t.campus;
   }
 
   Offset window(WidgetTester tester, int floor, int index) {
     final view = find.byType(HouseView).last;
-    return tester.getTopLeft(view) + tester.widget<HouseView>(view).layout.window(floor, index).center;
+    return tester.getTopLeft(view) +
+        tester.widget<HouseView>(view).layout.window(floor, index).center;
   }
 
   /// Carries something from [from] to [to] and lets go there.
@@ -44,7 +62,8 @@ void main() {
     await settle(tester, const Duration(seconds: 2));
   }
 
-  Offset stampOf(WidgetTester tester) => tester.getBottomRight(find.byType(StampTool)) - const Offset(66, 90);
+  Offset stampOf(WidgetTester tester) =>
+      tester.getBottomRight(find.byType(StampTool)) - const Offset(66, 90);
 
   group('the house', () {
     testWidgets('a tap on a window opens that room', (tester) async {
@@ -55,7 +74,9 @@ void main() {
       expect(find.text('Room 304'), findsWidgets);
     });
 
-    testWidgets('roll call: a sweep counts a floor, buttons count the rest, good night closes it', (tester) async {
+    testWidgets('roll call: a sweep counts a floor, buttons count the rest, good night closes it', (
+      tester,
+    ) async {
       final c = await open(tester, const HousePage(), hour: 21);
       await tester.tap(find.text('Start roll call'));
       await settle(tester, const Duration(seconds: 3));
@@ -68,14 +89,25 @@ void main() {
       }
       await finger.up();
       await settle(tester);
-      final floor = [for (final p in c.hostel.residents) if (p.room!.startsWith('2') && c.hostel.presenceOf(p.id) == Presence.room) p];
+      final floor = [
+        for (final p in c.hostel.residents)
+          if (p.room!.startsWith('2') && c.hostel.presenceOf(p.id) == Presence.room) p,
+      ];
       expect(floor, isNotEmpty);
-      expect({for (final p in floor) if (c.hostel.rollOf(p.id) != true) p.room}, isEmpty);
+      expect({
+        for (final p in floor)
+          if (c.hostel.rollOf(p.id) != true) p.room,
+      }, isEmpty);
       expect(counted(), greaterThanOrEqualTo(floor.length));
 
       await tester.tap(find.text('Everyone who is in'));
       await settle(tester);
-      expect(c.hostel.residents.where((p) => c.hostel.presenceOf(p.id) == Presence.room).every((p) => c.hostel.rollOf(p.id)!), isTrue);
+      expect(
+        c.hostel.residents
+            .where((p) => c.hostel.presenceOf(p.id) == Presence.room)
+            .every((p) => c.hostel.rollOf(p.id)!),
+        isTrue,
+      );
       await tester.tap(find.textContaining('as not in'));
       await settle(tester);
       expect(c.hostel.rollClosedAt, isNull);
@@ -145,13 +177,18 @@ void main() {
 
     testWidgets('the student sees the stamp in the same place', (tester) async {
       Offset share(Type paper, Type ink) {
-        final area = tester.getRect(find.byType(paper)), at = tester.getCenter(find.byType(ink)) - area.topLeft;
+        final area = tester.getRect(find.byType(paper)),
+            at = tester.getCenter(find.byType(ink)) - area.topLeft;
         return Offset(at.dx / area.width, at.dy);
       }
 
       final c = await open(tester, const PassPage('op-3'));
       final paper = tester.getRect(find.byType(PassPaper));
-      await carry(tester, stampOf(tester), paper.topLeft + Offset(paper.width * .3, paper.height * .4));
+      await carry(
+        tester,
+        stampOf(tester),
+        paper.topLeft + Offset(paper.width * .3, paper.height * .4),
+      );
       final here = share(PassPaper, InkPrint);
       await open(tester, SingleChildScrollView(child: OutpassSlip(c.outpass.byId('op-3'))));
       final there = share(OutpassSlip, RubberStamp);
@@ -166,7 +203,13 @@ void main() {
 
     for (final calm in [false, true]) {
       testWidgets('the button stamps too${calm ? ', without motion' : ''}', (tester) async {
-        final c = await open(tester, const PassPage('op-4'), calm: calm, size: const Size(360, 690), scale: 1.3);
+        final c = await open(
+          tester,
+          const PassPage('op-4'),
+          calm: calm,
+          size: const Size(360, 690),
+          scale: 1.3,
+        );
         await tester.tap(find.text('Stamp it'));
         await settle(tester, const Duration(seconds: 3));
         expect(c.outpass.byId('op-4').status, PassStatus.approved);
@@ -194,7 +237,12 @@ void main() {
 
     testWidgets('the book can be narrowed to one kind', (tester) async {
       final opened = <AppLink>[];
-      await open(tester, const SlipsPage(), size: const Size(500, 1600), onLink: (_, link) => opened.add(link));
+      await open(
+        tester,
+        const SlipsPage(),
+        size: const Size(500, 1600),
+        onLink: (_, link) => opened.add(link),
+      );
       expect(find.text('Manav Ghosh, 301'), findsOneWidget);
       await tester.tap(find.text('Back'));
       await settle(tester);
@@ -228,9 +276,19 @@ void main() {
       final c = await open(tester, const RepairsPage(), size: const Size(390, 2400));
       final library = tester.getTopLeft(find.text('Reading lamp out')).dy;
       expect(library, greaterThan(tester.getTopLeft(find.text('Elsewhere on campus')).dy));
-      expect(tester.getTopLeft(find.text('Fan makes a grinding noise')).dy, lessThan(tester.getTopLeft(find.text('The crew')).dy));
+      expect(
+        tester.getTopLeft(find.text('Fan makes a grinding noise')).dy,
+        lessThan(tester.getTopLeft(find.text('The crew')).dy),
+      );
       // A new card from another building is still one to give out, after the ones of the house.
-      final far = c.jobs.raise(kind: JobKind.furniture, title: 'Loose rail', detail: 'By the steps.', place: 'Banyan Block', placeId: 'banyan', by: Cast.teacher);
+      final far = c.jobs.raise(
+        kind: JobKind.furniture,
+        title: 'Loose rail',
+        detail: 'By the steps.',
+        place: 'Banyan Block',
+        placeId: 'banyan',
+        by: Cast.teacher,
+      );
       await settle(tester);
       expect(find.text('3 new cards'), findsWidgets);
       expect(tester.widget<JobDeck>(find.byType(JobDeck)).jobs.last.id, far.id);

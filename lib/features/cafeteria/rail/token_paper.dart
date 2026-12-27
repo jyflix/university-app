@@ -15,7 +15,15 @@ enum _By { paper, finger, air, customer }
 /// it, is pulled off and flies to whoever is waiting for it. The rest goes on
 /// the rail.
 class TokenPaper extends StatefulWidget {
-  const TokenPaper(this.order, {super.key, this.short = false, required this.hand, required this.onPrinted, required this.onLoose, required this.onGiven});
+  const TokenPaper(
+    this.order, {
+    super.key,
+    this.short = false,
+    required this.hand,
+    required this.onPrinted,
+    required this.onLoose,
+    required this.onGiven,
+  });
   final Order order;
 
   /// Little room: the dishes in one line instead of one below the other, so
@@ -89,7 +97,18 @@ class TokenPaperState extends State<TokenPaper> with TickerProviderStateMixin {
     if (_by == _By.finger) {
       _given ??= _send(d.velocity.pixelsPerSecond);
     } else if (_by == _By.paper) {
-      context.calm ? _slack.value = 0 : unawaited(_slack.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 460, damping: 24), 1, 0, 0)));
+      context.calm
+          ? _slack.value = 0
+          : unawaited(
+              _slack.animateWith(
+                SpringSimulation(
+                  const SpringDescription(mass: 1, stiffness: 460, damping: 24),
+                  1,
+                  0,
+                  0,
+                ),
+              ),
+            );
     }
   }
 
@@ -109,7 +128,11 @@ class TokenPaperState extends State<TokenPaper> with TickerProviderStateMixin {
       _pull = const Offset(-18, _holds);
       if (!context.calm) {
         _slack.value = 0;
-        await _slack.animateTo(1, duration: const Duration(milliseconds: 200), curve: Curves.easeIn);
+        await _slack.animateTo(
+          1,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeIn,
+        );
         if (!mounted) return;
       }
       _rip();
@@ -140,13 +163,17 @@ class TokenPaperState extends State<TokenPaper> with TickerProviderStateMixin {
 
   /// Where the middle of the stub is, seen from its place on the paper.
   ({Offset at, double turn, double size}) _pose() => switch (_by) {
-        _By.paper => _torn((_pull * _slack.value).distance / _holds),
-        _By.finger => () {
-            final torn = _torn(1), t = Curves.easeOut.transform(_catch.value);
-            return (at: Offset.lerp(torn.at, _pull, t)!, turn: ui.lerpDouble(torn.turn, (_pull.dx / 700).clamp(-.24, .24), t)!, size: 1.0);
-          }(),
-        _ => _flight(_fly.value),
-      };
+    _By.paper => _torn((_pull * _slack.value).distance / _holds),
+    _By.finger => () {
+      final torn = _torn(1), t = Curves.easeOut.transform(_catch.value);
+      return (
+        at: Offset.lerp(torn.at, _pull, t)!,
+        turn: ui.lerpDouble(torn.turn, (_pull.dx / 700).clamp(-.24, .24), t)!,
+        size: 1.0,
+      );
+    }(),
+    _ => _flight(_fly.value),
+  };
 
   /// Still hanging by one corner, [part] of the way off.
   ({Offset at, double turn, double size}) _torn(double part) {
@@ -154,79 +181,114 @@ class TokenPaperState extends State<TokenPaper> with TickerProviderStateMixin {
     if (r == 0) return (at: Offset.zero, turn: 0, size: 1);
     final turn = -.1 * r * _corner, c = math.cos(turn), s = math.sin(turn);
     final hold = Offset(_corner * _box.size.width / 2, -_box.size.height / 2);
-    return (at: hold - Offset(hold.dx * c - hold.dy * s, hold.dx * s + hold.dy * c) + Offset(0, 3 * r), turn: turn, size: 1);
+    return (
+      at: hold - Offset(hold.dx * c - hold.dy * s, hold.dx * s + hold.dy * c) + Offset(0, 3 * r),
+      turn: turn,
+      size: 1,
+    );
   }
 
   /// Leaves with the speed of the finger, swings round and comes down into the
   /// hand from above.
   ({Offset at, double turn, double size}) _flight(double t) {
     final time = _fly.duration!.inMilliseconds / 1000, t2 = t * t, t3 = t2 * t;
-    final at = _from.at * (2 * t3 - 3 * t2 + 1) + _speed * time * (t3 - 2 * t2 + t) + _to * (3 * t2 - 2 * t3) + const Offset(90, 420) * time * (t3 - t2);
+    final at =
+        _from.at * (2 * t3 - 3 * t2 + 1) +
+        _speed * time * (t3 - 2 * t2 + t) +
+        _to * (3 * t2 - 2 * t3) +
+        const Offset(90, 420) * time * (t3 - t2);
     final shrink = Curves.easeInOut.transform(t);
-    return (at: at, turn: ui.lerpDouble(_from.turn, -.1, shrink)! + math.sin(t * math.pi * 2) * .2 * (1 - t), size: math.exp(math.log(_small) * shrink));
+    return (
+      at: at,
+      turn: ui.lerpDouble(_from.turn, -.1, shrink)! + math.sin(t * math.pi * 2) * .2 * (1 - t),
+      size: math.exp(math.log(_small) * shrink),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final paper = MediaQuery.withClampedTextScaling(
       maxScaleFactor: widget.short ? 1 : 1.15,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        AnimatedBuilder(animation: _rise, builder: (_, child) => Transform.translate(offset: _climb(_rise.value), child: Transform.rotate(angle: .22 * Curves.easeIn.transform(_rise.value), child: child)), child: _Ticket(widget.order, short: widget.short)),
-        _stub(),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AnimatedBuilder(
+            animation: _rise,
+            builder: (_, child) => Transform.translate(
+              offset: _climb(_rise.value),
+              child: Transform.rotate(
+                angle: .22 * Curves.easeIn.transform(_rise.value),
+                child: child,
+              ),
+            ),
+            child: _Ticket(widget.order, short: widget.short),
+          ),
+          _stub(),
+        ],
+      ),
     );
     return _out
         ? paper
         : PrintOut(
             onDone: () => afterFrame(this, () {
-                  setState(() => _out = true);
-                  widget.onPrinted();
-                }),
+              setState(() => _out = true);
+              widget.onPrinted();
+            }),
             child: paper,
           );
   }
 
   /// A short tug to free it from the printer, then up and away.
   static Offset _climb(double t) {
-    final tug = math.sin(math.min(1, t / .3) * math.pi) * 8, up = Curves.easeInCubic.transform(((t - .14) / .86).clamp(0, 1));
+    final tug = math.sin(math.min(1, t / .3) * math.pi) * 8,
+        up = Curves.easeInCubic.transform(((t - .14) / .86).clamp(0, 1));
     return Offset(70 * up, tug - 640 * up);
   }
 
   Widget _stub() => Semantics(
-        key: _slot,
-        button: true,
-        enabled: _out && _by == _By.paper,
-        label: 'Stub with number ${widget.order.token}',
-        hint: 'Tears it off and hands it over',
-        onTap: () => unawaited(give()),
-        excludeSemantics: true,
-        child: RawGestureDetector(
-          excludeFromSemantics: true,
-          gestures: {
-            TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(TapGestureRecognizer.new, (r) => r.onTap = _out ? () => unawaited(give()) : null),
-            // Paper in a hand comes first, the page scrolls everywhere else.
-            PanGestureRecognizer: GestureRecognizerFactoryWithHandlers<PanGestureRecognizer>(
-              PanGestureRecognizer.new,
-              (r) => r
-                ..gestureSettings = const DeviceGestureSettings(touchSlop: 5)
-                ..onDown = _grab
-                ..onUpdate = _drag
-                ..onEnd = _drop
-                ..onCancel = () => _slack.value == 1 && _by == _By.paper ? _pull = Offset.zero : null,
-            ),
-          },
-          child: AnimatedBuilder(
-            animation: _moves,
-            child: _Stub(widget.order),
-            builder: (_, child) {
-              if (_by == _By.customer) return Opacity(opacity: 0, child: child);
-              if (_by == _By.paper && _pull == Offset.zero) return child!;
-              final pose = _pose();
-              return Transform.translate(offset: pose.at, child: Transform.rotate(angle: pose.turn, child: Transform.scale(scale: pose.size, child: child)));
-            },
-          ),
+    key: _slot,
+    button: true,
+    enabled: _out && _by == _By.paper,
+    label: 'Stub with number ${widget.order.token}',
+    hint: 'Tears it off and hands it over',
+    onTap: () => unawaited(give()),
+    excludeSemantics: true,
+    child: RawGestureDetector(
+      excludeFromSemantics: true,
+      gestures: {
+        TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+          TapGestureRecognizer.new,
+          (r) => r.onTap = _out ? () => unawaited(give()) : null,
         ),
-      );
+        // Paper in a hand comes first, the page scrolls everywhere else.
+        PanGestureRecognizer: GestureRecognizerFactoryWithHandlers<PanGestureRecognizer>(
+          PanGestureRecognizer.new,
+          (r) => r
+            ..gestureSettings = const DeviceGestureSettings(touchSlop: 5)
+            ..onDown = _grab
+            ..onUpdate = _drag
+            ..onEnd = _drop
+            ..onCancel = () => _slack.value == 1 && _by == _By.paper ? _pull = Offset.zero : null,
+        ),
+      },
+      child: AnimatedBuilder(
+        animation: _moves,
+        child: _Stub(widget.order),
+        builder: (_, child) {
+          if (_by == _By.customer) return Opacity(opacity: 0, child: child);
+          if (_by == _By.paper && _pull == Offset.zero) return child!;
+          final pose = _pose();
+          return Transform.translate(
+            offset: pose.at,
+            child: Transform.rotate(
+              angle: pose.turn,
+              child: Transform.scale(scale: pose.size, child: child),
+            ),
+          );
+        },
+      ),
+    ),
+  );
 }
 
 /// The part for the kitchen: what to make, and what was paid.
@@ -241,32 +303,59 @@ class _Ticket extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canteen = context.campus.canteen;
-    final lines = [for (final e in order.lines.entries) (canteen.dish(e.key), e.value)], more = lines.length - _most;
+    final lines = [for (final e in order.lines.entries) (canteen.dish(e.key), e.value)],
+        more = lines.length - _most;
     return Slip(
       paper: Paper.pink,
       bottom: SlipEdge.cut,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 13),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Text('${order.token}', style: T.figureLarge.size(40)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(context.campus.people.find(order.personId)?.name ?? 'Walk-in', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead.weight(700)),
-              Text('Paid at ${Fmt.time(order.placedAt)}', style: T.small.weight(560).tint(Hues.slipInkSoft)),
-            ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text('${order.token}', style: T.figureLarge.size(40)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.campus.people.find(order.personId)?.name ?? 'Walk-in',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: T.lead.weight(700),
+                    ),
+                    Text(
+                      'Paid at ${Fmt.time(order.placedAt)}',
+                      style: T.small.weight(560).tint(Hues.slipInkSoft),
+                    ),
+                  ],
+                ),
+              ),
+              if (short) Text(Fmt.rupees(order.total), style: T.figure.size(22)),
+            ],
           ),
-          if (short) Text(Fmt.rupees(order.total), style: T.figure.size(22)),
-        ]),
-        const SizedBox(height: 4),
-        if (short)
-          Text([for (final (d, n) in lines) '$n ${dishInside(d)}'].join(', '), maxLines: 2, overflow: TextOverflow.ellipsis, style: T.body.weight(560))
-        else ...[
-          for (final (d, n) in more > 1 ? lines.take(_most) : lines) SlipLine('$n × ${d.name}', Fmt.rupees(d.price * n)),
-          if (more > 1) Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text('and $more more dishes', style: T.body)),
-          SlipLine('Total', Fmt.rupees(order.total), strong: true),
+          const SizedBox(height: 4),
+          if (short)
+            Text(
+              [for (final (d, n) in lines) '$n ${dishInside(d)}'].join(', '),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: T.body.weight(560),
+            )
+          else ...[
+            for (final (d, n) in more > 1 ? lines.take(_most) : lines)
+              SlipLine('$n × ${d.name}', Fmt.rupees(d.price * n)),
+            if (more > 1)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Text('and $more more dishes', style: T.body),
+              ),
+            SlipLine('Total', Fmt.rupees(order.total), strong: true),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }
@@ -278,20 +367,30 @@ class _Stub extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Slip(
-        paper: Paper.pink,
-        top: SlipEdge.cut,
-        bottom: SlipEdge.zigzag,
-        padding: const EdgeInsets.fromLTRB(18, 13, 18, 19),
-        child: Row(children: [
-          Text('${order.token}', style: T.figureLarge.size(60)),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('We call this number', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead.weight(700)),
+    paper: Paper.pink,
+    top: SlipEdge.cut,
+    bottom: SlipEdge.zigzag,
+    padding: const EdgeInsets.fromLTRB(18, 13, 18, 19),
+    child: Row(
+      children: [
+        Text('${order.token}', style: T.figureLarge.size(60)),
+        const SizedBox(width: 18),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'We call this number',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: T.lead.weight(700),
+              ),
               const SizedBox(height: 6),
               BarStrip('${order.id}-${order.token}', height: 26),
-            ]),
+            ],
           ),
-        ]),
-      );
+        ),
+      ],
+    ),
+  );
 }

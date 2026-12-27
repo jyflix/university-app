@@ -59,10 +59,10 @@ class DeskPlan {
 
   /// Shoes of whoever is [place] in the queue, 0 at the desk.
   Offset stand(int place) => switch (place) {
-        0 => Offset(book.dx, 12 + reader),
-        1 => Offset(book.dx - 116, 15 + reader),
-        _ => const Offset(-70, 15 + reader),
-      };
+    0 => Offset(book.dx, 12 + reader),
+    1 => Offset(book.dx - 116, 15 + reader),
+    _ => const Offset(-70, 15 + reader),
+  };
 
   /// The way out.
   Offset get out => Offset(w + 74, 12 + reader);

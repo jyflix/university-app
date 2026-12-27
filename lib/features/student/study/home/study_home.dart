@@ -47,36 +47,46 @@ class _StudyHomeState extends State<StudyHome> {
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<String?>(
-        valueListenable: _picked,
-        builder: (context, picked, _) {
-          context
-            ..watch<AttendanceStore>()
-            ..watch<TimetableStore>();
-          final forecast = Forecast.of(context.campus, context.me, context.watchNow(), code: picked);
-          final ink = NotebookLook.of(context).pencil;
-          // Neither the ruler nor the flower moves when a petal is held up or
-          // the ruler is slid.
-          final like = _verdict(context, forecast, null, 0, ink);
-          return SceneHome(
-            title: 'Study',
-            height: 500,
-            share: .56,
-            picture: 226,
-            overlap: 16,
-            ink: ink,
-            edge: SceneEdge.torn,
-            scene: FlowerScene(forecast: forecast, missed: _missed, picked: picked, onPick: _pick, clear: SceneTitle.clearOf(context, like)),
-            headline: SceneHeadline(
-              like: like,
-              child: ValueListenableBuilder<double>(valueListenable: _missed, builder: (context, missed, _) => _verdict(context, forecast, picked, missed.round(), ink)),
-            ),
-            children: [
-              MissRuler(key: ValueKey(picked), forecast: forecast, missed: _missed),
-              ..._below,
-            ],
-          );
-        },
+    valueListenable: _picked,
+    builder: (context, picked, _) {
+      context
+        ..watch<AttendanceStore>()
+        ..watch<TimetableStore>();
+      final forecast = Forecast.of(context.campus, context.me, context.watchNow(), code: picked);
+      final ink = NotebookLook.of(context).pencil;
+      // Neither the ruler nor the flower moves when a petal is held up or
+      // the ruler is slid.
+      final like = _verdict(context, forecast, null, 0, ink);
+      return SceneHome(
+        title: 'Study',
+        height: 500,
+        share: .56,
+        picture: 226,
+        overlap: 16,
+        ink: ink,
+        edge: SceneEdge.torn,
+        scene: FlowerScene(
+          forecast: forecast,
+          missed: _missed,
+          picked: picked,
+          onPick: _pick,
+          clear: SceneTitle.clearOf(context, like),
+        ),
+        headline: SceneHeadline(
+          like: like,
+          child: ValueListenableBuilder<double>(
+            valueListenable: _missed,
+            builder: (context, missed, _) =>
+                _verdict(context, forecast, picked, missed.round(), ink),
+          ),
+        ),
+        children: [
+          MissRuler(key: ValueKey(picked), forecast: forecast, missed: _missed),
+          ..._below,
+        ],
       );
+    },
+  );
 }
 
 SceneTitle _verdict(BuildContext context, Forecast f, String? picked, int missed, Color ink) {
@@ -90,7 +100,9 @@ typedef _Say = ({String above, String line, String below});
 _Say _say(BuildContext context, Forecast f, String? picked, int missed) {
   final table = context.campus.timetable;
   String nick(String code) => table.course(code).nick;
-  final above = missed == 0 ? 'Attendance' : 'If you miss the next ${missed == 1 ? 'class' : missed}';
+  final above = missed == 0
+      ? 'Attendance'
+      : 'If you miss the next ${missed == 1 ? 'class' : missed}';
   if (picked != null) {
     final t = f.after(picked, missed);
     return (
@@ -107,8 +119,16 @@ _Say _say(BuildContext context, Forecast f, String? picked, int missed) {
   final list = Fmt.list(under.map(nick));
   return switch (under.length) {
     0 => (above: above, line: 'All in bloom', below: 'Every course is above the 75% you need'),
-    1 => (above: above, line: '$list is wilting', below: 'Come to the next ${f.after(under.first, missed).mustAttend} to get back to 75%'),
-    5 => (above: above, line: 'Nothing left to pick', below: 'No course would let you sit its exam'),
+    1 => (
+      above: above,
+      line: '$list is wilting',
+      below: 'Come to the next ${f.after(under.first, missed).mustAttend} to get back to 75%',
+    ),
+    5 => (
+      above: above,
+      line: 'Nothing left to pick',
+      below: 'No course would let you sit its exam',
+    ),
     final n => (above: above, line: '$n of 5 are wilting', below: list),
   };
 }

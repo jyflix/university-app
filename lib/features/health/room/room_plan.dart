@@ -18,7 +18,12 @@ class RoomPlan {
   double get pulse => clear + (small ? 17 : 22);
 
   /// The opening of the doorway, with nothing in it.
-  Rect get opening => Rect.fromLTRB(size.width * .13, clear + (small ? 48 : 58), size.width * .87, size.height - (small ? 58 : 80));
+  Rect get opening => Rect.fromLTRB(
+    size.width * .13,
+    clear + (small ? 48 : 58),
+    size.width * .87,
+    size.height - (small ? 58 : 80),
+  );
 
   /// The brass rail the doors hang from.
   double get rail => opening.top - 5;

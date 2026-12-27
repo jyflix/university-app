@@ -27,7 +27,13 @@ class HallRoomPainter extends CustomPainter {
 
   void _board(Canvas canvas, Paint p) {
     // It runs off the top and the left of the screen.
-    final frame = RRect.fromLTRBR(-20, -20, boardRight + 7, boardBottom + 7, const Radius.circular(9));
+    final frame = RRect.fromLTRBR(
+      -20,
+      -20,
+      boardRight + 7,
+      boardBottom + 7,
+      const Radius.circular(9),
+    );
     final board = RRect.fromLTRBR(-20, -20, boardRight, boardBottom, const Radius.circular(4));
     canvas
       ..drawRRect(frame, p..color = palette.frame)
@@ -43,7 +49,12 @@ class HallRoomPainter extends CustomPainter {
     for (var i = 0; i < 9; i++) {
       final o = Offset(d.unit() * boardRight, d.unit() * boardBottom);
       cloud.strokeWidth = 22 + d.unit() * 26;
-      canvas.drawPath(Path()..moveTo(o.dx - 70, o.dy + 16)..quadraticBezierTo(o.dx, o.dy - 26, o.dx + 84, o.dy + 8), cloud);
+      canvas.drawPath(
+        Path()
+          ..moveTo(o.dx - 70, o.dy + 16)
+          ..quadraticBezierTo(o.dx, o.dy - 26, o.dx + 84, o.dy + 8),
+        cloud,
+      );
     }
     canvas.restore();
 
@@ -51,14 +62,27 @@ class HallRoomPainter extends CustomPainter {
     final ledge = Rect.fromLTRB(-4, boardBottom, boardRight + 11, boardBottom + 7);
     canvas
       ..drawRect(ledge.translate(0, 4), p..color = Colors.black.withValues(alpha: .14))
-      ..drawRRect(RRect.fromRectAndRadius(ledge, const Radius.circular(3)), p..color = palette.frameLight);
-    for (final (x, len, c) in [(boardRight * .62, 22.0, HallPalette.chalk), (boardRight * .73, 14.0, const Color(0xFFF3A9BE))]) {
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, boardBottom - 3.6, len, 4.6), const Radius.circular(2.3)), p..color = c);
+      ..drawRRect(
+        RRect.fromRectAndRadius(ledge, const Radius.circular(3)),
+        p..color = palette.frameLight,
+      );
+    for (final (x, len, c) in [
+      (boardRight * .62, 22.0, HallPalette.chalk),
+      (boardRight * .73, 14.0, const Color(0xFFF3A9BE)),
+    ]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x, boardBottom - 3.6, len, 4.6),
+          const Radius.circular(2.3),
+        ),
+        p..color = c,
+      );
     }
   }
 
   @override
-  bool shouldRepaint(HallRoomPainter old) => old.palette != palette || old.boardBottom != boardBottom || old.boardRight != boardRight;
+  bool shouldRepaint(HallRoomPainter old) =>
+      old.palette != palette || old.boardBottom != boardBottom || old.boardRight != boardRight;
 }
 
 /// What you see through the tall window: the sky at this hour and a jacaranda.
@@ -69,8 +93,11 @@ class HallWindow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(size: Size.infinite, painter: _WindowPainter(hour, context.hues.dark ? .22 : 0, palette, Ambient.of(context))),
-      );
+    child: CustomPaint(
+      size: Size.infinite,
+      painter: _WindowPainter(hour, context.hues.dark ? .22 : 0, palette, Ambient.of(context)),
+    ),
+  );
 }
 
 class _WindowPainter extends CustomPainter {
@@ -83,7 +110,10 @@ class _WindowPainter extends CustomPainter {
   static Path _arch(Rect r) => Path()
     ..moveTo(r.left, r.bottom)
     ..lineTo(r.left, r.top + r.width * .42)
-    ..arcToPoint(Offset(r.right, r.top + r.width * .42), radius: Radius.elliptical(r.width / 2, r.width * .42))
+    ..arcToPoint(
+      Offset(r.right, r.top + r.width * .42),
+      radius: Radius.elliptical(r.width / 2, r.width * .42),
+    )
     ..lineTo(r.right, r.bottom)
     ..close();
 
@@ -96,15 +126,49 @@ class _WindowPainter extends CustomPainter {
       ..drawPath(_arch(r), Paint()..color = palette.frameLight)
       ..save()
       ..clipPath(_arch(pane))
-      ..drawRect(r, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [tone.top, tone.middle, tone.low]).createShader(r));
-    paintCloud(canvas, Offset(size.width * .1 + math.sin(time.value * .05) * 6, size.height * .3), 46, Colors.white.withValues(alpha: .7 - tone.night * .55));
-    canvas.drawPath(hillPath(size, size.height * .78, rise: 12, seed: 4), Paint()..color = tone.haze(const Color(0xFF6FA37A), .35));
-    paintGulmohar(canvas, Offset(size.width * .72, size.height + 8), size.height * .86, tone, time: time.value, seed: 5, flower: const Color(0xFF8B6CE8));
+      ..drawRect(
+        r,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [tone.top, tone.middle, tone.low],
+          ).createShader(r),
+      );
+    paintCloud(
+      canvas,
+      Offset(size.width * .1 + math.sin(time.value * .05) * 6, size.height * .3),
+      46,
+      Colors.white.withValues(alpha: .7 - tone.night * .55),
+    );
+    canvas.drawPath(
+      hillPath(size, size.height * .78, rise: 12, seed: 4),
+      Paint()..color = tone.haze(const Color(0xFF6FA37A), .35),
+    );
+    paintGulmohar(
+      canvas,
+      Offset(size.width * .72, size.height + 8),
+      size.height * .86,
+      tone,
+      time: time.value,
+      seed: 5,
+      flower: const Color(0xFF8B6CE8),
+    );
     // Three petals on their way down.
     final petal = Paint()..color = tone.on(const Color(0xFFB9A2F5));
     for (var i = 0; i < 3; i++) {
       final t = (time.value * .09 + i * .37) % 1;
-      canvas.drawOval(Rect.fromCenter(center: Offset(size.width * (.35 + .2 * i) + math.sin(t * 9 + i) * 7, size.height * (.3 + .75 * t)), width: 4.6, height: 3), petal);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(
+            size.width * (.35 + .2 * i) + math.sin(t * 9 + i) * 7,
+            size.height * (.3 + .75 * t),
+          ),
+          width: 4.6,
+          height: 3,
+        ),
+        petal,
+      );
     }
     canvas.restore();
     final bar = Paint()
@@ -113,16 +177,24 @@ class _WindowPainter extends CustomPainter {
     canvas
       ..drawLine(Offset(size.width / 2, 4), Offset(size.width / 2, size.height - 3), bar)
       ..drawLine(Offset(3, size.height * .52), Offset(size.width - 3, size.height * .52), bar)
-      ..drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(-5, size.height - 6, size.width + 10, 8), const Radius.circular(3)), Paint()..color = palette.benchTop);
+      ..drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(-5, size.height - 6, size.width + 10, 8),
+          const Radius.circular(3),
+        ),
+        Paint()..color = palette.benchTop,
+      );
   }
 
   @override
-  bool shouldRepaint(_WindowPainter old) => old.hour != hour || old.dim != dim || old.palette != palette;
+  bool shouldRepaint(_WindowPainter old) =>
+      old.hour != hour || old.dim != dim || old.palette != palette;
 }
 
 /// Light falling from the window across the benches.
 class WindowLight extends CustomPainter {
-  WindowLight({required this.from, required this.strength, required this.color, required this.time}) : super(repaint: time);
+  WindowLight({required this.from, required this.strength, required this.color, required this.time})
+    : super(repaint: time);
 
   /// The window it falls through.
   final Rect from;
@@ -139,24 +211,33 @@ class WindowLight extends CustomPainter {
     for (final (a, b) in const [(0.0, .46), (.54, 1.0)]) {
       final l = from.left + from.width * a, r = from.left + from.width * b;
       final beam = Path()
-            ..moveTo(l, from.bottom)
-            ..lineTo(r, from.bottom)
-            ..lineTo(r - reach * .72, size.height)
-            ..lineTo(l - reach * .92, size.height)
-            ..close();
+        ..moveTo(l, from.bottom)
+        ..lineTo(r, from.bottom)
+        ..lineTo(r - reach * .72, size.height)
+        ..lineTo(l - reach * .92, size.height)
+        ..close();
       canvas.drawPath(beam, p);
     }
     // Chalk dust that never quite settles.
     p.color = color.withValues(alpha: .5 * strength);
     for (var i = 0; i < 16; i++) {
       final t = (time.value * (.012 + i % 5 * .003) + i * .173) % 1;
-      final x = from.left + from.width * (i * .37 % 1) - (from.bottom + reach * t - from.top) * .8 + math.sin(time.value * .5 + i) * 7;
-      canvas.drawCircle(Offset(x + reach * .1, from.bottom + (size.height - from.bottom) * t), .8 + i % 3 * .45, p);
+      final x =
+          from.left +
+          from.width * (i * .37 % 1) -
+          (from.bottom + reach * t - from.top) * .8 +
+          math.sin(time.value * .5 + i) * 7;
+      canvas.drawCircle(
+        Offset(x + reach * .1, from.bottom + (size.height - from.bottom) * t),
+        .8 + i % 3 * .45,
+        p,
+      );
     }
   }
 
   @override
-  bool shouldRepaint(WindowLight old) => old.from != from || old.strength != strength || old.color != color;
+  bool shouldRepaint(WindowLight old) =>
+      old.from != from || old.strength != strength || old.color != color;
 }
 
 /// The teacher's desk at the bottom edge: the register, a glass of chai and a
@@ -207,7 +288,15 @@ class TeacherDeskPainter extends CustomPainter {
       ..drawPath(half(turn, up: up, rim: 3), p..color = turn > 0 ? buff : inside);
     if (turn < 0) canvas.drawPath(half(turn, up: up), p..color = const Color(0xFFFFFDF4));
     canvas
-      ..drawPath(Path()..addPolygon([const Offset(-2.5, 4), const Offset(3.5, 3.5), const Offset(3, -9), const Offset(-2, -8.5)], true), p..color = const Color(0xFFB3382B))
+      ..drawPath(
+        Path()..addPolygon([
+          const Offset(-2.5, 4),
+          const Offset(3.5, 3.5),
+          const Offset(3, -9),
+          const Offset(-2, -8.5),
+        ], true),
+        p..color = const Color(0xFFB3382B),
+      )
       ..restore();
   }
 
@@ -215,8 +304,24 @@ class TeacherDeskPainter extends CustomPainter {
     canvas
       ..save()
       ..translate(at.dx, at.dy)
-      ..drawPath(Path()..moveTo(-8, -20)..lineTo(8, -20)..lineTo(5.6, 1)..lineTo(-5.6, 1)..close(), p..color = const Color(0xFFFFFFFF).withValues(alpha: .42))
-      ..drawPath(Path()..moveTo(-7.2, -14.5)..lineTo(7.2, -14.5)..lineTo(5.2, -.6)..lineTo(-5.2, -.6)..close(), p..color = const Color(0xFFC07A3E))
+      ..drawPath(
+        Path()
+          ..moveTo(-8, -20)
+          ..lineTo(8, -20)
+          ..lineTo(5.6, 1)
+          ..lineTo(-5.6, 1)
+          ..close(),
+        p..color = const Color(0xFFFFFFFF).withValues(alpha: .42),
+      )
+      ..drawPath(
+        Path()
+          ..moveTo(-7.2, -14.5)
+          ..lineTo(7.2, -14.5)
+          ..lineTo(5.2, -.6)
+          ..lineTo(-5.2, -.6)
+          ..close(),
+        p..color = const Color(0xFFC07A3E),
+      )
       ..drawRect(const Rect.fromLTWH(-7.2, -14.5, 14.4, 2), p..color = const Color(0xFFE0A66B))
       ..restore();
   }
@@ -233,22 +338,38 @@ class TeacherDeskPainter extends CustomPainter {
       ..scale(h < 45 ? .78 : 1);
     final heads = <Offset>[];
     for (final (dx, dy) in const [(-13.0, -25.0), (-4.0, -33.0), (8.0, -29.0), (1.0, -22.0)]) {
-      canvas.drawPath(Path()..moveTo(0, -4)..quadraticBezierTo(dx * .2, dy * .6, dx, dy), stem);
+      canvas.drawPath(
+        Path()
+          ..moveTo(0, -4)
+          ..quadraticBezierTo(dx * .2, dy * .6, dx, dy),
+        stem,
+      );
       heads.add(Offset(dx, dy));
     }
     for (final o in heads) {
       for (var i = 0; i < 5; i++) {
         final a = i * math.pi * 2 / 5 + o.dx;
-        canvas.drawCircle(o + Offset(math.cos(a), math.sin(a)) * 3.1, 2.7, p..color = i.isEven ? const Color(0xFF8B6CE8) : const Color(0xFFA78CF2));
+        canvas.drawCircle(
+          o + Offset(math.cos(a), math.sin(a)) * 3.1,
+          2.7,
+          p..color = i.isEven ? const Color(0xFF8B6CE8) : const Color(0xFFA78CF2),
+        );
       }
       canvas.drawCircle(o, 1.5, p..color = const Color(0xFFFFE6A8));
     }
     canvas
-      ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-6.5, -12, 13, 13), const Radius.circular(3)), p..color = const Color(0xFFBFE0E8).withValues(alpha: .8))
-      ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-6.5, -7, 13, 8), const Radius.circular(3)), p..color = const Color(0xFF8FC3CF).withValues(alpha: .8))
+      ..drawRRect(
+        RRect.fromRectAndRadius(const Rect.fromLTWH(-6.5, -12, 13, 13), const Radius.circular(3)),
+        p..color = const Color(0xFFBFE0E8).withValues(alpha: .8),
+      )
+      ..drawRRect(
+        RRect.fromRectAndRadius(const Rect.fromLTWH(-6.5, -7, 13, 8), const Radius.circular(3)),
+        p..color = const Color(0xFF8FC3CF).withValues(alpha: .8),
+      )
       ..restore();
   }
 
   @override
-  bool shouldRepaint(TeacherDeskPainter old) => old.palette != palette || old.open != open || old.bare != bare;
+  bool shouldRepaint(TeacherDeskPainter old) =>
+      old.palette != palette || old.open != open || old.bare != bare;
 }

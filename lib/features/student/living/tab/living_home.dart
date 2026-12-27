@@ -35,7 +35,10 @@ class _LivingHomeState extends State<LivingHome> {
       RoomThing.tiffin => AppLink(LinkKind.order, campus.canteen.liveOrderOf(id)?.id),
       RoomThing.books => AppLink(LinkKind.loan, loans.firstOrNull?.id),
       RoomThing.bill => AppLink(LinkKind.invoice, campus.finance.dueFor(id).firstOrNull?.id),
-      RoomThing.parcel => AppLink(LinkKind.parcel, campus.gate.parcelsFor(id).where((p) => p.waiting).firstOrNull?.id),
+      RoomThing.parcel => AppLink(
+        LinkKind.parcel,
+        campus.gate.parcelsFor(id).where((p) => p.waiting).firstOrNull?.id,
+      ),
       RoomThing.roommate => chatWith(context, roommateOf(context)!),
     });
   }
@@ -46,44 +49,66 @@ class _LivingHomeState extends State<LivingHome> {
     final look = lookAtRoom(context, now);
     final news = newsOf(context, now);
     final ink = RoomLight(look.hour, dark: look.dark, lamp: _lamp && look.power ? 1 : 0).ink;
-    final headline = SceneTitle(news.line, above: 'Room ${context.me.room}', below: news.below, ink: ink, oneLine: true);
-    final plan = RoomPlan(Size(MediaQuery.sizeOf(context).width, SceneHome.heightOf(context, height: _height, headline: headline)), MediaQuery.paddingOf(context).top);
-    return Stack(children: [
-      SceneHome(
-        title: 'Living',
-        height: _height,
-        edge: SceneEdge.flat,
-        ink: ink,
-        controller: _scroll,
-        // The room gives way in step with the page when the headline grows.
-        scene: TweenAnimationBuilder<double>(
-          tween: Tween(end: SceneTitle.clearOf(context, headline)),
-          duration: context.motion(Moves.brisk),
-          curve: Moves.ease,
-          builder: (context, clear, _) => RoomScene(key: _room, look: look, clear: clear, lamp: _lamp && look.power, onLamp: (on) => setState(() => _lamp = on), onOpen: _open),
-        ),
-        headline: headline,
-        children: _below,
+    final headline = SceneTitle(
+      news.line,
+      above: 'Room ${context.me.room}',
+      below: news.below,
+      ink: ink,
+      oneLine: true,
+    );
+    final plan = RoomPlan(
+      Size(
+        MediaQuery.sizeOf(context).width,
+        SceneHome.heightOf(context, height: _height, headline: headline),
       ),
-      // The bar at the top takes every touch, so the fan is reached from above
-      // it, for as long as the fan is in view.
-      Positioned.fromRect(
-        rect: Rect.fromCenter(center: plan.fan, width: plan.fanReach * 2, height: 52),
-        child: ListenableBuilder(
-          listenable: _scroll,
-          builder: (context, child) => _scroll.hasClients && _scroll.offset > 30 ? const SizedBox.shrink() : child!,
-          child: Press(
-            label: look.fanAiling ? 'Ceiling fan: ${look.tags[RoomThing.fan]}' : 'Ceiling fan',
-            hint: look.fanAiling ? 'Opens the repair' : 'Reports a repair',
-            onTap: () {
-              _room.currentState?.poke(RoomThing.fan);
-              _open(RoomThing.fan);
-            },
-            child: const SizedBox.expand(),
+      MediaQuery.paddingOf(context).top,
+    );
+    return Stack(
+      children: [
+        SceneHome(
+          title: 'Living',
+          height: _height,
+          edge: SceneEdge.flat,
+          ink: ink,
+          controller: _scroll,
+          // The room gives way in step with the page when the headline grows.
+          scene: TweenAnimationBuilder<double>(
+            tween: Tween(end: SceneTitle.clearOf(context, headline)),
+            duration: context.motion(Moves.brisk),
+            curve: Moves.ease,
+            builder: (context, clear, _) => RoomScene(
+              key: _room,
+              look: look,
+              clear: clear,
+              lamp: _lamp && look.power,
+              onLamp: (on) => setState(() => _lamp = on),
+              onOpen: _open,
+            ),
+          ),
+          headline: headline,
+          children: _below,
+        ),
+        // The bar at the top takes every touch, so the fan is reached from above
+        // it, for as long as the fan is in view.
+        Positioned.fromRect(
+          rect: Rect.fromCenter(center: plan.fan, width: plan.fanReach * 2, height: 52),
+          child: ListenableBuilder(
+            listenable: _scroll,
+            builder: (context, child) =>
+                _scroll.hasClients && _scroll.offset > 30 ? const SizedBox.shrink() : child!,
+            child: Press(
+              label: look.fanAiling ? 'Ceiling fan: ${look.tags[RoomThing.fan]}' : 'Ceiling fan',
+              hint: look.fanAiling ? 'Opens the repair' : 'Reports a repair',
+              onTap: () {
+                _room.currentState?.poke(RoomThing.fan);
+                _open(RoomThing.fan);
+              },
+              child: const SizedBox.expand(),
+            ),
           ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 
   /// Kept as one list, so the lamp does not rebuild the page under it.

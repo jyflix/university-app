@@ -12,11 +12,20 @@ class ShelfPage extends StatelessWidget {
     final now = context.watchNow();
     final waiting = gate.waitingParcels;
     final oldest = waiting.isEmpty ? null : waiting.reduce((a, b) => a.at.isBefore(b.at) ? a : b);
-    final done = [for (final p in gate.parcels) if (!p.waiting) p]..sort((a, b) => b.collectedAt!.compareTo(a.collectedAt!));
+    final done = [
+      for (final p in gate.parcels)
+        if (!p.waiting) p,
+    ]..sort((a, b) => b.collectedAt!.compareTo(a.collectedAt!));
     return CampusPage(
       title: 'Parcels',
-      lead: oldest == null ? null : '${Fmt.plural(waiting.length, 'parcel')} on the shelf. The oldest is for ${context.campus.people.byId(oldest.personId).first}, ${Fmt.ago(oldest.at, now)}.',
-      footer: CampusButton('Take one in', icon: Icons.add_box_rounded, onTap: () => context.push(const ReceiveForm())),
+      lead: oldest == null
+          ? null
+          : '${Fmt.plural(waiting.length, 'parcel')} on the shelf. The oldest is for ${context.campus.people.byId(oldest.personId).first}, ${Fmt.ago(oldest.at, now)}.',
+      footer: CampusButton(
+        'Take one in',
+        icon: Icons.add_box_rounded,
+        onTap: () => context.push(const ReceiveForm()),
+      ),
       children: [
         const SizedBox(height: 6),
         ParcelShelf(waiting),

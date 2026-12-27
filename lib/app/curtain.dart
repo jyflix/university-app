@@ -47,7 +47,13 @@ class CurtainState extends State<Curtain> with SingleTickerProviderStateMixin {
   /// Covers the screen with the flower of [flower], runs [change], then opens
   /// again. [from] is what on the screen does the covering. [into] finds the
   /// flower it should become, once the new page is there.
-  Future<void> travel({required Role flower, required VoidCallback change, bool named = true, TakeOff? from, Rect? Function()? into}) async {
+  Future<void> travel({
+    required Role flower,
+    required VoidCallback change,
+    bool named = true,
+    TakeOff? from,
+    Rect? Function()? into,
+  }) async {
     if (_on) return;
     if (context.calm) {
       change();
@@ -76,7 +82,8 @@ class CurtainState extends State<Curtain> with SingleTickerProviderStateMixin {
   }
 
   /// On a tablet the app does not begin at the edge of the screen.
-  Rect _here(Rect onScreen) => (context.findRenderObject()! as RenderBox).globalToLocal(onScreen.topLeft) & onScreen.size;
+  Rect _here(Rect onScreen) =>
+      (context.findRenderObject()! as RenderBox).globalToLocal(onScreen.topLeft) & onScreen.size;
 
   Future<bool> _run(Duration d) async {
     _c
@@ -87,23 +94,38 @@ class CurtainState extends State<Curtain> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        widget.child,
-        if (_on)
-          AnimatedBuilder(
-            animation: _c,
-            builder: (context, _) => AbsorbPointer(
-              // The new home can be used before the last petal is gone.
-              absorbing: _covering || _c.value < .5,
-              child: Stack(fit: StackFit.expand, children: [
-                CustomPaint(painter: _CurtainPainter(look: RoleLook.of(_flower), t: _covering && _named ? math.min(1, _c.value * _read / _cover) : _c.value, covering: _covering, from: _from?.flower, into: _into)),
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      widget.child,
+      if (_on)
+        AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) => AbsorbPointer(
+            // The new home can be used before the last petal is gone.
+            absorbing: _covering || _c.value < .5,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                CustomPaint(
+                  painter: _CurtainPainter(
+                    look: RoleLook.of(_flower),
+                    t: _covering && _named ? math.min(1, _c.value * _read / _cover) : _c.value,
+                    covering: _covering,
+                    from: _from?.flower,
+                    into: _into,
+                  ),
+                ),
                 if (_named) ..._name(context),
-              ]),
+              ],
             ),
           ),
-      ]);
+        ),
+    ],
+  );
 
-  static double _span(double t, double from, double to) => ((t - from) / (to - from)).clamp(0.0, 1.0);
+  static double _span(double t, double from, double to) =>
+      ((t - from) / (to - from)).clamp(0.0, 1.0);
 
   /// Who you are about to be. The face comes along from where it was, the words
   /// once nothing of the flower is left to see behind them, and both leave
@@ -111,17 +133,27 @@ class CurtainState extends State<Curtain> with SingleTickerProviderStateMixin {
   List<Widget> _name(BuildContext context) {
     final look = RoleLook.of(_flower), person = context.campus.people.persona(_flower);
     final ink = look.darkOnBloom ? Hues.slipInk : Colors.white;
-    final words = _covering ? Curves.easeOutCubic.transform(_span(_c.value, .44, .72)) : 1 - _span(_c.value, 0, .16);
+    final words = _covering
+        ? Curves.easeOutCubic.transform(_span(_c.value, .44, .72))
+        : 1 - _span(_c.value, 0, .16);
     if (words == 0 && !_covering) return const [];
-    final home = Rect.fromCenter(center: MediaQuery.sizeOf(context).center(const Offset(0, -56)), width: 96, height: 96);
-    final from = _from?.face, way = _covering ? Curves.easeInOutCubic.transform(_span(_c.value, .02, .62)) : 1.0;
+    final home = Rect.fromCenter(
+      center: MediaQuery.sizeOf(context).center(const Offset(0, -56)),
+      width: 96,
+      height: 96,
+    );
+    final from = _from?.face,
+        way = _covering ? Curves.easeInOutCubic.transform(_span(_c.value, .02, .62)) : 1.0;
     final at = from == null ? home.center : Offset.lerp(from.center, home.center, way)!;
     return [
       Positioned.fromRect(
         rect: home.shift(at - home.center),
         child: Opacity(
           opacity: from != null && _covering ? 1 : words,
-          child: Transform.scale(scale: from == null ? .6 + .4 * words : lerpDouble(from.width / home.width, 1, way), child: FaceAvatar.of(person, size: home.width)),
+          child: Transform.scale(
+            scale: from == null ? .6 + .4 * words : lerpDouble(from.width / home.width, 1, way),
+            child: FaceAvatar.of(person, size: home.width),
+          ),
         ),
       ),
       Positioned(
@@ -130,11 +162,24 @@ class CurtainState extends State<Curtain> with SingleTickerProviderStateMixin {
         top: home.bottom + 18,
         child: Opacity(
           opacity: words,
-          child: Column(children: [
-            FittedBox(child: Text(_flower.label, style: T.style(50, 420 + 340 * words, width: 76 + 40 * words, height: 1, track: -1).tint(ink))),
-            const SizedBox(height: 10),
-            Text(person.styled, textAlign: TextAlign.center, style: T.lead.size(18).tint(ink.withValues(alpha: .92))),
-          ]),
+          child: Column(
+            children: [
+              FittedBox(
+                child: Text(
+                  _flower.label,
+                  style: T
+                      .style(50, 420 + 340 * words, width: 76 + 40 * words, height: 1, track: -1)
+                      .tint(ink),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                person.styled,
+                textAlign: TextAlign.center,
+                style: T.lead.size(18).tint(ink.withValues(alpha: .92)),
+              ),
+            ],
+          ),
         ),
       ),
     ];
@@ -142,7 +187,13 @@ class CurtainState extends State<Curtain> with SingleTickerProviderStateMixin {
 }
 
 class _CurtainPainter extends CustomPainter {
-  _CurtainPainter({required this.look, required this.t, required this.covering, required this.from, required this.into});
+  _CurtainPainter({
+    required this.look,
+    required this.t,
+    required this.covering,
+    required this.from,
+    required this.into,
+  });
   final RoleLook look;
   final double t;
   final bool covering;
@@ -150,11 +201,23 @@ class _CurtainPainter extends CustomPainter {
   final Rect? into;
 
   /// Radius at which the solid heart of the flower reaches every corner.
-  double _full(Rect whole, Offset c) => [whole.topLeft, whole.topRight, whole.bottomLeft, whole.bottomRight].map((k) => (k - c).distance).reduce(math.max) / .36;
+  double _full(Rect whole, Offset c) =>
+      [
+        whole.topLeft,
+        whole.topRight,
+        whole.bottomLeft,
+        whole.bottomRight,
+      ].map((k) => (k - c).distance).reduce(math.max) /
+      .36;
 
   /// [there] is less than 1 while it comes out of a badge, or turns into one.
   void _flower(Canvas canvas, Offset at, double r, double spin, {required double there}) {
-    if (there < 1) canvas.saveLayer(Rect.fromCircle(center: at, radius: r * 1.2), Paint()..color = Color.fromRGBO(0, 0, 0, there));
+    if (there < 1) {
+      canvas.saveLayer(
+        Rect.fromCircle(center: at, radius: r * 1.2),
+        Paint()..color = Color.fromRGBO(0, 0, 0, there),
+      );
+    }
     canvas
       ..save()
       ..translate(at.dx, at.dy);
@@ -168,14 +231,31 @@ class _CurtainPainter extends CustomPainter {
     final whole = Offset.zero & size;
     if (covering) {
       final c = from?.center ?? whole.center, start = (from?.width ?? 0) / 2;
-      _flower(canvas, c, lerpDouble(start, _full(whole, c), math.pow(t, 2.7).toDouble())!, Curves.easeInOut.transform(t) * .16, there: from == null ? 1 : math.min(1, t / .16));
+      _flower(
+        canvas,
+        c,
+        lerpDouble(start, _full(whole, c), math.pow(t, 2.7).toDouble())!,
+        Curves.easeInOut.transform(t) * .16,
+        there: from == null ? 1 : math.min(1, t / .16),
+      );
       final wash = ((t - .3) / .5).clamp(0.0, 1.0);
-      if (wash > 0) canvas.drawRect(whole, Paint()..color = look.bloom.withValues(alpha: Curves.easeIn.transform(wash)));
+      if (wash > 0) {
+        canvas.drawRect(
+          whole,
+          Paint()..color = look.bloom.withValues(alpha: Curves.easeIn.transform(wash)),
+        );
+      }
       return;
     }
     if (into case final to?) {
       final k = Curves.easeInOutCubicEmphasized.transform(t), full = _full(whole, whole.center);
-      _flower(canvas, Offset.lerp(whole.center, to.center, k)!, full * math.pow(to.width / 2 / full, k), (1 - k) * -.16, there: ((1 - t) / .2).clamp(0, 1));
+      _flower(
+        canvas,
+        Offset.lerp(whole.center, to.center, k)!,
+        full * math.pow(to.width / 2 / full, k),
+        (1 - k) * -.16,
+        there: ((1 - t) / .2).clamp(0, 1),
+      );
       final wash = 1 - (t / .3).clamp(0.0, 1.0);
       if (wash > 0) canvas.drawRect(whole, Paint()..color = look.bloom.withValues(alpha: wash));
       return;
@@ -187,11 +267,15 @@ class _CurtainPainter extends CustomPainter {
     if (r > 0) {
       canvas
         ..translate(whole.center.dx, whole.center.dy)
-        ..drawPath(blossomOutline(look.flower, r.toDouble(), spin: -t * .12, heart: .66), Paint()..blendMode = BlendMode.clear);
+        ..drawPath(
+          blossomOutline(look.flower, r.toDouble(), spin: -t * .12, heart: .66),
+          Paint()..blendMode = BlendMode.clear,
+        );
     }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_CurtainPainter old) => old.t != t || old.covering != covering || old.look != look;
+  bool shouldRepaint(_CurtainPainter old) =>
+      old.t != t || old.covering != covering || old.look != look;
 }

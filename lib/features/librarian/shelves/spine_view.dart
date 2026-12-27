@@ -19,7 +19,11 @@ class _SpineViewState extends State<SpineView> {
   @override
   void didUpdateWidget(SpineView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.book == widget.book && oldWidget.size == widget.size && oldWidget.light == widget.light) return;
+    if (oldWidget.book == widget.book &&
+        oldWidget.size == widget.size &&
+        oldWidget.light == widget.light) {
+      return;
+    }
     _art.dispose();
     _art = _make();
   }
@@ -31,7 +35,9 @@ class _SpineViewState extends State<SpineView> {
   }
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(child: CustomPaint(size: widget.size, painter: _SpineViewPainter(_art)));
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(size: widget.size, painter: _SpineViewPainter(_art)),
+  );
 }
 
 class _SpineViewPainter extends CustomPainter {

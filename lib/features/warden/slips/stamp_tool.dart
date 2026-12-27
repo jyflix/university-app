@@ -10,7 +10,13 @@ import 'stamp_art.dart';
 /// slip and let go: it comes down right there. Dropped anywhere else it goes
 /// back to its pad.
 class StampTool extends StatefulWidget {
-  const StampTool({super.key, required this.lands, required this.onHit, required this.used, this.onPut});
+  const StampTool({
+    super.key,
+    required this.lands,
+    required this.onHit,
+    required this.used,
+    this.onPut,
+  });
 
   /// Whether the slip is under this point of the screen.
   final bool Function(Offset at) lands;
@@ -200,22 +206,26 @@ class StampToolState extends State<StampTool> with SingleTickerProviderStateMixi
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: widget.used ? 'The stamp, back on its pad' : 'The rubber stamp on its ink pad',
-        child: SizedBox(
-          // The handle ends just below the line above, clear of what is written there.
-          height: 142 * _small,
-          child: LayoutBuilder(builder: (context, box) {
-            final pad = _pad(box.biggest);
-            return EagerDrag(
-              catches: (at) => !widget.used && const Rect.fromLTRB(-52, -118, 58, 34).contains((at - pad) / _small),
-              onStart: _take,
-              onMove: _move,
-              onEnd: _drop,
-              child: CustomPaint(size: Size.infinite, painter: _ToolPainter(this, pad, _frame)),
-            );
-          }),
-        ),
-      );
+    label: widget.used ? 'The stamp, back on its pad' : 'The rubber stamp on its ink pad',
+    child: SizedBox(
+      // The handle ends just below the line above, clear of what is written there.
+      height: 142 * _small,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final pad = _pad(box.biggest);
+          return EagerDrag(
+            catches: (at) =>
+                !widget.used &&
+                const Rect.fromLTRB(-52, -118, 58, 34).contains((at - pad) / _small),
+            onStart: _take,
+            onMove: _move,
+            onEnd: _drop,
+            child: CustomPaint(size: Size.infinite, painter: _ToolPainter(this, pad, _frame)),
+          );
+        },
+      ),
+    ),
+  );
 }
 
 class _ToolPainter extends CustomPainter {

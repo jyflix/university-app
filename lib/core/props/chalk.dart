@@ -7,11 +7,11 @@ import '../campus/store.dart';
 
 extension ChalkInk on ChalkColor {
   Color get ink => switch (this) {
-        ChalkColor.white => const Color(0xFFFFF4E2),
-        ChalkColor.yellow => const Color(0xFFFFDC7A),
-        ChalkColor.pink => const Color(0xFFFFB3C0),
-        ChalkColor.blue => const Color(0xFF9FD3F2),
-      };
+    ChalkColor.white => const Color(0xFFFFF4E2),
+    ChalkColor.yellow => const Color(0xFFFFDC7A),
+    ChalkColor.pink => const Color(0xFFFFB3C0),
+    ChalkColor.blue => const Color(0xFF9FD3F2),
+  };
 }
 
 /// Lets a board show through whatever is written on it, the way chalk skips
@@ -22,7 +22,9 @@ class ChalkGrain extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(child: CustomPaint(foregroundPainter: ChalkGrainPainter(board), child: child));
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(foregroundPainter: ChalkGrainPainter(board), child: child),
+  );
 }
 
 class ChalkGrainPainter extends CustomPainter {

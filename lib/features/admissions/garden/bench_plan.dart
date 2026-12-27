@@ -47,10 +47,10 @@ class BenchPlan {
   /// How much higher the back row stands.
   static const _riser = 30.0;
   static double pitch(Stage s) => switch (s) {
-        Stage.enquiry || Stage.applied => 54,
-        Stage.verified => 62,
-        _ => 74,
-      };
+    Stage.enquiry || Stage.applied => 54,
+    Stage.verified => 62,
+    _ => 74,
+  };
 
   /// The top of the bench. Its front and the floor are below, and the last 36
   /// pixels belong to the edge of the page.

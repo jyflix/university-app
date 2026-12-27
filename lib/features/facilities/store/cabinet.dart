@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-
 import '../../../core/core.dart';
 import 'part_art.dart';
 
@@ -11,7 +10,16 @@ const lowMark = 3;
 /// The workshop wall: tools on their hooks behind the headline, and below them
 /// the drawers. Pull one towards you, or tap it.
 class Cabinet extends StatelessWidget {
-  const Cabinet({super.key, required this.parts, required this.clear, required this.open, required this.pull, required this.onPull, required this.onDrop, required this.onTap});
+  const Cabinet({
+    super.key,
+    required this.parts,
+    required this.clear,
+    required this.open,
+    required this.pull,
+    required this.onPull,
+    required this.onDrop,
+    required this.onTap,
+  });
   final Map<String, int> parts;
 
   /// Where the headline ends.
@@ -45,32 +53,37 @@ class Cabinet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final light = IndoorLight.of(context);
-    return LayoutBuilder(builder: (context, box) {
-      final size = box.biggest;
-      final all = places(parts.keys);
-      final rows = all.isEmpty ? 1 : all.last.row + 1;
-      final frame = Rect.fromLTRB(10, clear + 20, size.width - 10, size.height + 4);
-      final w = (frame.width - 14) / 4, h = (frame.height - 13) / math.max(2, rows);
-      return Stack(fit: StackFit.expand, children: [
-        RepaintBoundary(child: CustomPaint(painter: _WallPainter(light, frame))),
-        for (final d in all)
-          Positioned(
-            left: frame.left + 7 + d.column * w,
-            top: frame.top + 9 + d.row * h,
-            width: w * d.span,
-            height: h,
-            child: _Front(
-              part: d.part,
-              count: parts[d.part]!,
-              light: light,
-              pull: open == d.part ? pull : null,
-              onPull: (by) => onPull(d.part, by),
-              onDrop: onDrop,
-              onTap: () => onTap(d.part),
-            ),
-          ),
-      ]);
-    });
+    return LayoutBuilder(
+      builder: (context, box) {
+        final size = box.biggest;
+        final all = places(parts.keys);
+        final rows = all.isEmpty ? 1 : all.last.row + 1;
+        final frame = Rect.fromLTRB(10, clear + 20, size.width - 10, size.height + 4);
+        final w = (frame.width - 14) / 4, h = (frame.height - 13) / math.max(2, rows);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            RepaintBoundary(child: CustomPaint(painter: _WallPainter(light, frame))),
+            for (final d in all)
+              Positioned(
+                left: frame.left + 7 + d.column * w,
+                top: frame.top + 9 + d.row * h,
+                width: w * d.span,
+                height: h,
+                child: _Front(
+                  part: d.part,
+                  count: parts[d.part]!,
+                  light: light,
+                  pull: open == d.part ? pull : null,
+                  onPull: (by) => onPull(d.part, by),
+                  onDrop: onDrop,
+                  onTap: () => onTap(d.part),
+                ),
+              ),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -93,35 +106,98 @@ class _WallPainter extends CustomPainter {
     _tools(canvas, size);
     // The cabinet, with a lamp over it at night.
     canvas
-      ..drawRRect(RRect.fromRectAndCorners(frame.translate(0, 8), topLeft: const Radius.circular(12), topRight: const Radius.circular(12)), p..color = const Color(0xFF1B1440).withValues(alpha: .22))
-      ..drawRRect(RRect.fromRectAndCorners(frame, topLeft: const Radius.circular(10), topRight: const Radius.circular(10)), p..color = light.on(const Color(0xFF41511A)))
-      ..drawRRect(RRect.fromLTRBAndCorners(frame.left - 4, frame.top - 5, frame.right + 4, frame.top + 4, topLeft: const Radius.circular(5), topRight: const Radius.circular(5), bottomLeft: const Radius.circular(3), bottomRight: const Radius.circular(3)), p..color = light.on(const Color(0xFF7D9A2C)));
+      ..drawRRect(
+        RRect.fromRectAndCorners(
+          frame.translate(0, 8),
+          topLeft: const Radius.circular(12),
+          topRight: const Radius.circular(12),
+        ),
+        p..color = const Color(0xFF1B1440).withValues(alpha: .22),
+      )
+      ..drawRRect(
+        RRect.fromRectAndCorners(
+          frame,
+          topLeft: const Radius.circular(10),
+          topRight: const Radius.circular(10),
+        ),
+        p..color = light.on(const Color(0xFF41511A)),
+      )
+      ..drawRRect(
+        RRect.fromLTRBAndCorners(
+          frame.left - 4,
+          frame.top - 5,
+          frame.right + 4,
+          frame.top + 4,
+          topLeft: const Radius.circular(5),
+          topRight: const Radius.circular(5),
+          bottomLeft: const Radius.circular(3),
+          bottomRight: const Radius.circular(3),
+        ),
+        p..color = light.on(const Color(0xFF7D9A2C)),
+      );
     if (light.night) {
       final c = Offset(size.width / 2, frame.top - 20);
-      canvas.drawCircle(c, size.width * .8, Paint()..shader = ui.Gradient.radial(c, size.width * .8, [const Color(0x3DFFD98A), const Color(0x00FFD98A)]));
+      canvas.drawCircle(
+        c,
+        size.width * .8,
+        Paint()
+          ..shader = ui.Gradient.radial(c, size.width * .8, [
+            const Color(0x3DFFD98A),
+            const Color(0x00FFD98A),
+          ]),
+      );
     }
   }
 
   /// Hung up to the right, where the headline seldom reaches.
   void _tools(Canvas canvas, Size size) {
     final p = Paint();
-    Color on(int argb) => light.night ? light.wall(Color(argb)) : Color.lerp(Color(argb), const Color(0xFFE9B98A), .3)!;
+    Color on(int argb) => light.night
+        ? light.wall(Color(argb))
+        : Color.lerp(Color(argb), const Color(0xFFE9B98A), .3)!;
     // A saw above the headline, a hammer and pliers at its end.
     final x = size.width * .5;
     canvas
       ..save()
       ..translate(x - 40, 58)
-      ..drawPath(Path()..moveTo(0, 0)..lineTo(84, 8)..lineTo(84, 18)..lineTo(0, 27)..close(), p..color = on(0xFFD5DCE3))
-      ..drawRRect(RRect.fromLTRBR(-26, -4, 4, 31, const Radius.circular(8)), p..color = on(0xFFB4552A))
-      ..drawRRect(RRect.fromLTRBR(-19, 6, -5, 21, const Radius.circular(6)), p..color = light.wall(const Color(0xFFE9B98A)))
+      ..drawPath(
+        Path()
+          ..moveTo(0, 0)
+          ..lineTo(84, 8)
+          ..lineTo(84, 18)
+          ..lineTo(0, 27)
+          ..close(),
+        p..color = on(0xFFD5DCE3),
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(-26, -4, 4, 31, const Radius.circular(8)),
+        p..color = on(0xFFB4552A),
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(-19, 6, -5, 21, const Radius.circular(6)),
+        p..color = light.wall(const Color(0xFFE9B98A)),
+      )
       ..restore();
     if (size.width < 380) return;
     canvas
       ..save()
       ..translate(size.width - 54, 112)
-      ..drawRRect(RRect.fromLTRBR(-4, 4, 4, 62, const Radius.circular(4)), p..color = on(0xFFB4552A))
-      ..drawRRect(RRect.fromLTRBR(-20, -7, 14, 8, const Radius.circular(3)), p..color = on(0xFF6D7885))
-      ..drawPath(Path()..moveTo(14, -6)..lineTo(27, 3)..lineTo(14, 7)..close(), p)
+      ..drawRRect(
+        RRect.fromLTRBR(-4, 4, 4, 62, const Radius.circular(4)),
+        p..color = on(0xFFB4552A),
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(-20, -7, 14, 8, const Radius.circular(3)),
+        p..color = on(0xFF6D7885),
+      )
+      ..drawPath(
+        Path()
+          ..moveTo(14, -6)
+          ..lineTo(27, 3)
+          ..lineTo(14, 7)
+          ..close(),
+        p,
+      )
       ..restore();
   }
 
@@ -132,7 +208,15 @@ class _WallPainter extends CustomPainter {
 /// The front of one drawer: a window with the part behind it, the label, and
 /// the handle. When it is out you look into the dark hole it left.
 class _Front extends StatelessWidget {
-  const _Front({required this.part, required this.count, required this.light, required this.pull, required this.onPull, required this.onDrop, required this.onTap});
+  const _Front({
+    required this.part,
+    required this.count,
+    required this.light,
+    required this.pull,
+    required this.onPull,
+    required this.onDrop,
+    required this.onTap,
+  });
   final String part;
   final int count;
   final IndoorLight light;
@@ -165,25 +249,45 @@ class _Front extends StatelessWidget {
             child: Opacity(
               opacity: 1 - ((pull?.value ?? 0) * 5).clamp(0.0, 1.0),
               child: MediaQuery.withNoTextScaling(
-                child: LayoutBuilder(builder: (context, box) {
-                  final r = _plate(box.biggest).deflate(1);
-                  return Stack(children: [
-                    Positioned.fromRect(
-                      rect: r,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: r.width - 2),
-                          child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            Text(part, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: T.style(12, 620, width: 86, height: 1.02).tint(Hues.slipInk)),
-                            const SizedBox(height: 1),
-                            Text('$count', style: T.figure.size(18).tint(low ? Hues.stampRed : Hues.slipInk)),
-                          ]),
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final r = _plate(box.biggest).deflate(1);
+                    return Stack(
+                      children: [
+                        Positioned.fromRect(
+                          rect: r,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: r.width - 2),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    part,
+                                    maxLines: 2,
+                                    textAlign: TextAlign.center,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: T
+                                        .style(12, 620, width: 86, height: 1.02)
+                                        .tint(Hues.slipInk),
+                                  ),
+                                  const SizedBox(height: 1),
+                                  Text(
+                                    '$count',
+                                    style: T.figure
+                                        .size(18)
+                                        .tint(low ? Hues.stampRed : Hues.slipInk),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ]);
-                }),
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -220,26 +324,60 @@ class _FrontPainter extends CustomPainter {
     final r = box.outerRect;
     canvas
       ..drawRRect(box, p..color = light.on(const Color(0xFF8AA834)))
-      ..drawRRect(RRect.fromLTRBAndCorners(r.left, r.top, r.right, r.top + 5, topLeft: const Radius.circular(7), topRight: const Radius.circular(7)), p..color = light.on(const Color(0xFFA9C653)));
+      ..drawRRect(
+        RRect.fromLTRBAndCorners(
+          r.left,
+          r.top,
+          r.right,
+          r.top + 5,
+          topLeft: const Radius.circular(7),
+          topRight: const Radius.circular(7),
+        ),
+        p..color = light.on(const Color(0xFFA9C653)),
+      );
     // A window with one part behind it.
     final pane = Rect.fromLTRB(r.left + 9, r.top + 10, r.right - 9, _plate(size).top - 4);
     canvas
-      ..drawRRect(RRect.fromRectAndRadius(pane, const Radius.circular(5)), p..color = light.on(const Color(0xFF55691C)))
+      ..drawRRect(
+        RRect.fromRectAndRadius(pane, const Radius.circular(5)),
+        p..color = light.on(const Color(0xFF55691C)),
+      )
       ..save()
       ..clipRRect(RRect.fromRectAndRadius(pane, const Radius.circular(5)));
-    final s = math.min(pane.height * .9 / look.size.height, pane.width * .86 / look.size.width).clamp(.3, 1.0);
+    final s = math
+        .min(pane.height * .9 / look.size.height, pane.width * .86 / look.size.width)
+        .clamp(.3, 1.0);
     paintPart(canvas, look, pane.center, light, scale: s);
     canvas
       ..restore()
       // The label.
-      ..drawRRect(RRect.fromRectAndRadius(_plate(size), const Radius.circular(3)), p..color = light.on(const Color(0xFFFFF4E2)))
-      ..drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(r.center.dx, r.bottom - r.height * .09), width: 30, height: 6), const Radius.circular(3)), p..color = light.on(const Color(0xFFE7ECF0)));
+      ..drawRRect(
+        RRect.fromRectAndRadius(_plate(size), const Radius.circular(3)),
+        p..color = light.on(const Color(0xFFFFF4E2)),
+      )
+      ..drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset(r.center.dx, r.bottom - r.height * .09),
+            width: 30,
+            height: 6,
+          ),
+          const Radius.circular(3),
+        ),
+        p..color = light.on(const Color(0xFFE7ECF0)),
+      );
     if (low) {
       final c = Offset(r.right - 11, r.top + 10);
       canvas
         ..drawCircle(c, 9.5, p..color = light.on(const Color(0xFFFFF4E2)))
         ..drawCircle(c, 8, p..color = const Color(0xFFC03A1C))
-        ..drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: c - const Offset(0, 1.6), width: 2.4, height: 6.4), const Radius.circular(1.2)), p..color = Colors.white)
+        ..drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: c - const Offset(0, 1.6), width: 2.4, height: 6.4),
+            const Radius.circular(1.2),
+          ),
+          p..color = Colors.white,
+        )
         ..drawCircle(c + const Offset(0, 3.9), 1.4, p);
     }
     if (gone > 0) canvas.restore();
@@ -247,5 +385,6 @@ class _FrontPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FrontPainter old) => old.look != look || old.light != light || old.low != low || old.out != out;
+  bool shouldRepaint(_FrontPainter old) =>
+      old.look != look || old.light != light || old.low != low || old.out != out;
 }

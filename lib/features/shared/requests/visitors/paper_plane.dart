@@ -5,7 +5,13 @@ import '../../../../core/core.dart';
 /// The pass, folded into a plane. Throw it at the guest and it loops across
 /// and lands in their hand. [PaperPlaneState.fly] does the same for a button.
 class PaperPlane extends StatefulWidget {
-  const PaperPlane({super.key, required this.from, required this.to, required this.peak, required this.onLanded});
+  const PaperPlane({
+    super.key,
+    required this.from,
+    required this.to,
+    required this.peak,
+    required this.onLanded,
+  });
 
   /// Where it waits to be thrown.
   final Offset from;
@@ -21,8 +27,14 @@ class PaperPlane extends StatefulWidget {
 
 class PaperPlaneState extends State<PaperPlane> with TickerProviderStateMixin {
   /// 0 is a flat sheet, 1 a plane.
-  late final AnimationController _fold = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
-  late final AnimationController _flight = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
+  late final AnimationController _fold = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+  late final AnimationController _flight = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  );
   Offset _pull = Offset.zero;
   Path? _way;
 
@@ -69,7 +81,14 @@ class PaperPlaneState extends State<PaperPlane> with TickerProviderStateMixin {
     final loop = Offset(from.dx + wide * .46, top + r);
     return Path()
       ..moveTo(from.dx, from.dy)
-      ..cubicTo(from.dx + wide * .2, from.dy - 4, loop.dx - r * 2.2, loop.dy + r, loop.dx, loop.dy + r)
+      ..cubicTo(
+        from.dx + wide * .2,
+        from.dy - 4,
+        loop.dx - r * 2.2,
+        loop.dy + r,
+        loop.dx,
+        loop.dy + r,
+      )
       ..arcTo(Rect.fromCircle(center: loop, radius: r), math.pi / 2, -math.pi * 1.98, false)
       ..cubicTo(loop.dx + wide * .2, loop.dy + r, to.dx - wide * .16, to.dy - 40, to.dx, to.dy);
   }
@@ -82,39 +101,65 @@ class PaperPlaneState extends State<PaperPlane> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final time = Ambient.of(context);
-    return Stack(clipBehavior: Clip.none, children: [
-      Positioned.fill(
-        child: IgnorePointer(
-          child: CustomPaint(painter: _PlanePainter(widget.from + _pull, _way, _course(widget.from), _fold, _flight, time, Listenable.merge([_fold, _flight, time]))),
-        ),
-      ),
-      if (_way == null)
-        Positioned(
-          left: widget.from.dx + _pull.dx - 48,
-          top: widget.from.dy + _pull.dy - 48,
-          width: 96,
-          height: 84,
-          child: Semantics(
-            button: true,
-            label: 'Throw the pass to the guest',
-            onTap: fly,
-            excludeSemantics: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: fly,
-              onHorizontalDragStart: (_) => Buzz.tick(context),
-              onHorizontalDragUpdate: (d) => setState(() => _pull = Offset((_pull.dx + d.delta.dx).clamp(-34, 90), (_pull.dy + d.delta.dy).clamp(-60, 14))),
-              onHorizontalDragEnd: _release,
-              onHorizontalDragCancel: () => setState(() => _pull = Offset.zero),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(
+              painter: _PlanePainter(
+                widget.from + _pull,
+                _way,
+                _course(widget.from),
+                _fold,
+                _flight,
+                time,
+                Listenable.merge([_fold, _flight, time]),
+              ),
             ),
           ),
         ),
-    ]);
+        if (_way == null)
+          Positioned(
+            left: widget.from.dx + _pull.dx - 48,
+            top: widget.from.dy + _pull.dy - 48,
+            width: 96,
+            height: 84,
+            child: Semantics(
+              button: true,
+              label: 'Throw the pass to the guest',
+              onTap: fly,
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: fly,
+                onHorizontalDragStart: (_) => Buzz.tick(context),
+                onHorizontalDragUpdate: (d) => setState(
+                  () => _pull = Offset(
+                    (_pull.dx + d.delta.dx).clamp(-34, 90),
+                    (_pull.dy + d.delta.dy).clamp(-60, 14),
+                  ),
+                ),
+                onHorizontalDragEnd: _release,
+                onHorizontalDragCancel: () => setState(() => _pull = Offset.zero),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }
 
 class _PlanePainter extends CustomPainter {
-  _PlanePainter(this.rest, this.way, this.hint, this.fold, this.flight, this.time, Listenable repaint) : super(repaint: repaint);
+  _PlanePainter(
+    this.rest,
+    this.way,
+    this.hint,
+    this.fold,
+    this.flight,
+    this.time,
+    Listenable repaint,
+  ) : super(repaint: repaint);
   final Offset rest;
   final Path? way;
   final Path hint;
@@ -136,12 +181,13 @@ class _PlanePainter extends CustomPainter {
       scale = 1 - .55 * k;
       // The trail it leaves.
       canvas.drawPath(
-          m.extractPath(m.length * math.max(0, k - .3), m.length * k),
-          Paint()
-            ..color = const Color(0xCCFFFFFF)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.4
-            ..strokeCap = StrokeCap.round);
+        m.extractPath(m.length * math.max(0, k - .3), m.length * k),
+        Paint()
+          ..color = const Color(0xCCFFFFFF)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4
+          ..strokeCap = StrokeCap.round,
+      );
     } else {
       at += Offset(0, math.sin(time.value * 1.8) * 3 * fold.value);
       if (fold.value == 1) _dots(canvas);
@@ -162,7 +208,11 @@ class _PlanePainter extends CustomPainter {
     final dot = Paint();
     final run = time.value * 26 % 15;
     for (var d = 52 + run; d < m.length - 14; d += 15) {
-      canvas.drawCircle(m.getTangentForOffset(d)!.position, 1.9, dot..color = Colors.white.withValues(alpha: .85 * (1 - d / m.length * .5)));
+      canvas.drawCircle(
+        m.getTangentForOffset(d)!.position,
+        1.9,
+        dot..color = Colors.white.withValues(alpha: .85 * (1 - d / m.length * .5)),
+      );
     }
   }
 
@@ -172,10 +222,25 @@ class _PlanePainter extends CustomPainter {
     final nose = mix(const Offset(26, 0), const Offset(36, 2));
     final tail = mix(const Offset(-26, 0), const Offset(-24, 6));
     final far = Path()
-      ..addPolygon([nose, mix(const Offset(26, -20), const Offset(30, 0)), mix(const Offset(-26, -20), const Offset(-30, -17)), tail], true);
+      ..addPolygon([
+        nose,
+        mix(const Offset(26, -20), const Offset(30, 0)),
+        mix(const Offset(-26, -20), const Offset(-30, -17)),
+        tail,
+      ], true);
     final near = Path()
-      ..addPolygon([nose, mix(const Offset(26, 20), const Offset(32, 4)), mix(const Offset(-26, 20), const Offset(-33, 3)), mix(const Offset(-26, 0), const Offset(-20, 7))], true);
-    final keel = Path()..addPolygon([nose, mix(const Offset(-26, 0), const Offset(-20, 7)), mix(const Offset(-26, 0), const Offset(-15, 19))], true);
+      ..addPolygon([
+        nose,
+        mix(const Offset(26, 20), const Offset(32, 4)),
+        mix(const Offset(-26, 20), const Offset(-33, 3)),
+        mix(const Offset(-26, 0), const Offset(-20, 7)),
+      ], true);
+    final keel = Path()
+      ..addPolygon([
+        nose,
+        mix(const Offset(-26, 0), const Offset(-20, 7)),
+        mix(const Offset(-26, 0), const Offset(-15, 19)),
+      ], true);
     final day = Paper.lilac.day;
     final edge = Paint()
       ..color = const Color(0xFFFFFFFF)

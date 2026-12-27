@@ -6,9 +6,12 @@ import 'papers/papers_page.dart';
 
 /// Pages for the library and the registrar's office.
 Widget? errandsPage(BuildContext context, AppLink link) => switch (link) {
-      AppLink(kind: LinkKind.loan, :final id?) when context.campus.library.loans.any((l) => l.id == id) => LoanPage(id),
-      AppLink(kind: LinkKind.loan) => const LibraryPage(),
-      AppLink(kind: LinkKind.paper, :final id?) when context.campus.papers.all.any((p) => p.id == id) => PaperPage(id: id),
-      AppLink(kind: LinkKind.paper) => const PapersPage(),
-      _ => null,
-    };
+  AppLink(kind: LinkKind.loan, :final id?)
+      when context.campus.library.loans.any((l) => l.id == id) =>
+    LoanPage(id),
+  AppLink(kind: LinkKind.loan) => const LibraryPage(),
+  AppLink(kind: LinkKind.paper, :final id?) when context.campus.papers.all.any((p) => p.id == id) =>
+    PaperPage(id: id),
+  AppLink(kind: LinkKind.paper) => const PapersPage(),
+  _ => null,
+};

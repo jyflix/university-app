@@ -10,18 +10,27 @@ String shortTitle(String title, [int room = 34]) {
 /// `CS-2A`, or what somebody on the staff does.
 String readerLine(Campus campus, Person p) {
   final books = campus.library.openLoansOf(p.id).length;
-  final late = campus.library.openLoansOf(p.id).where((l) => l.daysLate(campus.clock.now) > 0).length;
+  final late = campus.library
+      .openLoansOf(p.id)
+      .where((l) => l.daysLate(campus.clock.now) > 0)
+      .length;
   return '${p.section ?? p.title.split(',').first}. ${books == 0 ? 'No books at home' : '${Fmt.plural(books, 'book')} at home${late > 0 ? ', $late late' : ''}'}';
 }
 
 /// `15 days at ₹2 a day is ₹30`
-String fineLine(Loan l, DateTime now) => '${Fmt.plural(l.daysLate(now), 'day')} at ${Fmt.rupees(LibraryStore.finePerDay)} a day is ${Fmt.rupees(l.fine(now))}';
+String fineLine(Loan l, DateTime now) =>
+    '${Fmt.plural(l.daysLate(now), 'day')} at ${Fmt.rupees(LibraryStore.finePerDay)} a day is ${Fmt.rupees(l.fine(now))}';
 
 /// Why a loan can or cannot run on, said to the librarian.
 String renewLine(Campus campus, Loan l, DateTime now) {
-  final waiting = [for (final h in campus.library.holds) if (h.bookId == l.bookId) campus.people.byId(h.personId)];
+  final waiting = [
+    for (final h in campus.library.holds)
+      if (h.bookId == l.bookId) campus.people.byId(h.personId),
+  ];
   if (l.daysLate(now) > 0) return 'A late book cannot be renewed. It has to come back first.';
-  if (waiting.isNotEmpty) return '${waiting.first.first} is waiting for this book, so it cannot be renewed.';
+  if (waiting.isNotEmpty) {
+    return '${waiting.first.first} is waiting for this book, so it cannot be renewed.';
+  }
   return switch (LibraryStore.maxRenewals - l.renewals) {
     0 => 'Renewed twice, which is as far as it goes.',
     1 => 'It can be renewed once more, for two weeks.',
@@ -36,5 +45,7 @@ String holdLine(Campus campus, Hold h) {
   final back = library.openLoans.where((l) => l.bookId == h.bookId).firstOrNull;
   if (back == null) return 'Waiting for a copy';
   final late = back.daysLate(campus.clock.now) > 0;
-  return late ? 'Waits for ${campus.people.byId(back.personId).first}, who is late' : 'Next copy due ${Fmt.dayMonth(back.dueAt)}';
+  return late
+      ? 'Waits for ${campus.people.byId(back.personId).first}, who is late'
+      : 'Next copy due ${Fmt.dayMonth(back.dueAt)}';
 }

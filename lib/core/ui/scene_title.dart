@@ -9,7 +9,15 @@ import '../motion/stretch.dart';
 /// The large line on a scene, with a small line above and below. Touches go
 /// through it to the picture.
 class SceneTitle extends StatelessWidget {
-  const SceneTitle(this.line, {super.key, this.above, this.below, required this.ink, this.size = 34, this.oneLine = false});
+  const SceneTitle(
+    this.line, {
+    super.key,
+    this.above,
+    this.below,
+    required this.ink,
+    this.size = 34,
+    this.oneLine = false,
+  });
   final String line;
   final String? above;
   final String? below;
@@ -34,22 +42,33 @@ class SceneTitle extends StatelessWidget {
 
   static double _widthIn(BuildContext context) => MediaQuery.sizeOf(context).width - 2 * Gap.page;
 
-  static TextPainter _lay(BuildContext context, String text, TextStyle style, int lines, double width) =>
-      TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: _grow), maxLines: lines)..layout(maxWidth: width);
+  static TextPainter _lay(
+    BuildContext context,
+    String text,
+    TextStyle style,
+    int lines,
+    double width,
+  ) => TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: _grow),
+    maxLines: lines,
+  )..layout(maxWidth: width);
 
   /// Where a headline starts on a scene, measured from the top of the screen.
   static double topOf(BuildContext context) => MediaQuery.paddingOf(context).top + 66;
 
   /// Where [headline] ends on a scene, measured from the top of the screen.
   /// The subject of the picture belongs below this line.
-  static double clearOf(BuildContext context, Widget headline) => topOf(context) + endsOf(context, headline).last;
+  static double clearOf(BuildContext context, Widget headline) =>
+      topOf(context) + endsOf(context, headline).last;
 
   /// Where the parts of [headline] end, measured from its top.
   static List<double> endsOf(BuildContext context, Widget headline) => switch (headline) {
-        final SceneTitle title => title._endsIn(context),
-        SceneHeadline(:final like) => like._endsIn(context),
-        _ => const [86],
-      };
+    final SceneTitle title => title._endsIn(context),
+    SceneHeadline(:final like) => like._endsIn(context),
+    _ => const [86],
+  };
 
   /// The line above, the large line however often it breaks, the line below.
   List<double> _endsIn(BuildContext context) {
@@ -78,15 +97,30 @@ class SceneTitle extends StatelessWidget {
         header: true,
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: _grow,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            if (above != null) Text(above!, maxLines: 1, overflow: TextOverflow.ellipsis, style: _aboveStyle.tint(soft)),
-            const SizedBox(height: 3),
-            StretchText(line, style: style),
-            if (below != null) ...[
-              const SizedBox(height: 6),
-              Text(below!, maxLines: 2, overflow: TextOverflow.ellipsis, style: _belowStyle.tint(soft)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (above != null)
+                Text(
+                  above!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _aboveStyle.tint(soft),
+                ),
+              const SizedBox(height: 3),
+              StretchText(line, style: style),
+              if (below != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  below!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: _belowStyle.tint(soft),
+                ),
+              ],
             ],
-          ]),
+          ),
         ),
       ),
     );

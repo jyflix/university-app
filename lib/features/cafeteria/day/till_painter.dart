@@ -39,7 +39,19 @@ class TillLayout {
 /// The counter with the till on the left and what sold best beside it: one
 /// plate on the stack for every portion.
 class TillPainter extends CustomPainter {
-  TillPainter({required this.layout, required this.light, required this.sold, required this.takings, required this.picked, required this.grow, required this.wobble, required this.drawer, required this.ink, required this.plates, required this.time}) : super(repaint: Listenable.merge([grow, wobble, drawer, time]));
+  TillPainter({
+    required this.layout,
+    required this.light,
+    required this.sold,
+    required this.takings,
+    required this.picked,
+    required this.grow,
+    required this.wobble,
+    required this.drawer,
+    required this.ink,
+    required this.plates,
+    required this.time,
+  }) : super(repaint: Listenable.merge([grow, wobble, drawer, time]));
   final TillLayout layout;
   final KitchenLight light;
   final List<(Dish, int)> sold;
@@ -67,8 +79,14 @@ class TillPainter extends CustomPainter {
     // The lower half of the wall is painted darker, against greasy elbows.
     final dado = l.counter - (l.counter - l.clear) * .36;
     canvas
-      ..drawRect(Rect.fromLTRB(0, dado, size.width, size.height), Paint()..color = _wall(const Color(0xFFE9846F)))
-      ..drawRect(Rect.fromLTRB(0, dado - 5, size.width, dado), Paint()..color = _wall(const Color(0xFFFFDFC4)));
+      ..drawRect(
+        Rect.fromLTRB(0, dado, size.width, size.height),
+        Paint()..color = _wall(const Color(0xFFE9846F)),
+      )
+      ..drawRect(
+        Rect.fromLTRB(0, dado - 5, size.width, dado),
+        Paint()..color = _wall(const Color(0xFFFFDFC4)),
+      );
     if (l.roomy) _clock(canvas, Offset(size.width - 46, l.clear - 36), 25);
     if (l.festive) _garland(canvas, size, t);
     for (final (i, s) in sold.indexed) {
@@ -90,7 +108,11 @@ class TillPainter extends CustomPainter {
       final a = i * math.pi / 6;
       canvas.drawCircle(c + Offset(math.sin(a), -math.cos(a)) * (r - 8), 1.5, hand);
     }
-    void point(double turn, double long, double wide) => canvas.drawLine(c, c + Offset(math.sin(turn * 2 * math.pi), -math.cos(turn * 2 * math.pi)) * long, hand..strokeWidth = wide);
+    void point(double turn, double long, double wide) => canvas.drawLine(
+      c,
+      c + Offset(math.sin(turn * 2 * math.pi), -math.cos(turn * 2 * math.pi)) * long,
+      hand..strokeWidth = wide,
+    );
     point(light.hour / 12, r * .42, 3.4);
     point(light.hour % 1, r * .6, 2.4);
     canvas.drawCircle(c, 2.6, Paint()..color = light.on(const Color(0xFFD8301F)));
@@ -102,7 +124,9 @@ class TillPainter extends CustomPainter {
     final y = layout.clear + 12;
     const swags = 3;
     final wide = (size.width + 20) / swags;
-    final deep = Paint()..color = light.on(const Color(0xFFE0641A)), bright = Paint()..color = light.on(const Color(0xFFFFB21E)), leaf = Paint()..color = light.on(const Color(0xFF3F8A52));
+    final deep = Paint()..color = light.on(const Color(0xFFE0641A)),
+        bright = Paint()..color = light.on(const Color(0xFFFFB21E)),
+        leaf = Paint()..color = light.on(const Color(0xFF3F8A52));
     for (var s = 0; s < swags; s++) {
       final x = -10 + s * wide;
       const n = 13;
@@ -124,12 +148,13 @@ class TillPainter extends CustomPainter {
           ..save()
           ..rotate(a)
           ..drawPath(
-              Path()
-                ..moveTo(0, 2)
-                ..quadraticBezierTo(8, 14, 0, 30)
-                ..quadraticBezierTo(-8, 14, 0, 2)
-                ..close(),
-              leaf)
+            Path()
+              ..moveTo(0, 2)
+              ..quadraticBezierTo(8, 14, 0, 30)
+              ..quadraticBezierTo(-8, 14, 0, 2)
+              ..close(),
+            leaf,
+          )
           ..restore();
       }
       canvas
@@ -147,19 +172,45 @@ class TillPainter extends CustomPainter {
     final own = Curves.easeOut.transform(((grow.value - i * .1) / .7).clamp(0, 1));
     final n = (count * own).round();
     final on = i == picked;
-    final sway = on && wobble.value < 1.6 ? math.sin(wobble.value * 15) * math.pow(1 - wobble.value / 1.6, 2) * .05 : 0.0;
+    final sway = on && wobble.value < 1.6
+        ? math.sin(wobble.value * 15) * math.pow(1 - wobble.value / 1.6, 2) * .05
+        : 0.0;
     final r = l.plate, x = l.stack(i);
     var at = Offset(x, l.counter + 3);
-    canvas.drawOval(Rect.fromCenter(center: at + const Offset(2, 1), width: r * 2.1, height: 9), Paint()..color = const Color(0x38120D24));
-    final rim = Paint()..color = light.on(KitchenLight.steel), under = Paint()..color = light.on(KitchenLight.steelDeep), shine = Paint()..color = light.on(KitchenLight.steelShine);
+    canvas.drawOval(
+      Rect.fromCenter(center: at + const Offset(2, 1), width: r * 2.1, height: 9),
+      Paint()..color = const Color(0x38120D24),
+    );
+    final rim = Paint()..color = light.on(KitchenLight.steel),
+        under = Paint()..color = light.on(KitchenLight.steelDeep),
+        shine = Paint()..color = light.on(KitchenLight.steelShine);
     for (var p = 0; p < n; p++) {
       final shift = sway * p * p * thick * .5 + (p * 7 % 5 - 2) * .35;
       at = Offset(x + shift, l.counter + 1 - (p + 1) * thick);
       final h = math.max(1.6, thick * .62);
       canvas
-        ..drawRRect(RRect.fromRectAndCorners(Rect.fromLTRB(at.dx - r * .62, at.dy + h * .5, at.dx + r * .62, at.dy + thick), bottomLeft: Radius.circular(thick * .5), bottomRight: Radius.circular(thick * .5)), under)
-        ..drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(at.dx - r, at.dy, at.dx + r, at.dy + h), Radius.circular(h)), rim)
-        ..drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(at.dx - r * .82, at.dy, at.dx + r * .1, at.dy + h * .4), Radius.circular(h)), shine);
+        ..drawRRect(
+          RRect.fromRectAndCorners(
+            Rect.fromLTRB(at.dx - r * .62, at.dy + h * .5, at.dx + r * .62, at.dy + thick),
+            bottomLeft: Radius.circular(thick * .5),
+            bottomRight: Radius.circular(thick * .5),
+          ),
+          under,
+        )
+        ..drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTRB(at.dx - r, at.dy, at.dx + r, at.dy + h),
+            Radius.circular(h),
+          ),
+          rim,
+        )
+        ..drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTRB(at.dx - r * .82, at.dy, at.dx + r * .1, at.dy + h * .4),
+            Radius.circular(h),
+          ),
+          shine,
+        );
     }
     final top = at - Offset(0, r * .86);
     canvas
@@ -169,17 +220,34 @@ class TillPainter extends CustomPainter {
       ..scale(r / 50)
       ..drawPicture(plates.of(dish))
       ..restore();
-    final words = ink.of('$n', T.figureLarge.size(on ? 30 : 23).tint(light.dark ? KitchenLight.cream.withValues(alpha: on ? 1 : .8) : Hues.slipInk));
+    final words = ink.of(
+      '$n',
+      T.figureLarge
+          .size(on ? 30 : 23)
+          .tint(light.dark ? KitchenLight.cream.withValues(alpha: on ? 1 : .8) : Hues.slipInk),
+    );
     words.paint(canvas, Offset(top.dx - words.width / 2, top.dy - r - words.height - 2));
   }
 
   void _counter(Canvas canvas, Size s) {
     final y = layout.counter;
     canvas
-      ..drawRect(Rect.fromLTRB(0, y + 14, s.width, s.height), Paint()..color = light.on(const Color(0xFF8E4A32)))
-      ..drawRect(Rect.fromLTRB(0, y + 12, s.width, y + 19), Paint()..color = const Color(0x40120D24))
-      ..drawRect(Rect.fromLTRB(0, y + 1, s.width, y + 14), Paint()..color = light.on(const Color(0xFFC97A4A)))
-      ..drawRect(Rect.fromLTRB(0, y + 1, s.width, y + 4), Paint()..color = light.on(const Color(0xFFE09A66)));
+      ..drawRect(
+        Rect.fromLTRB(0, y + 14, s.width, s.height),
+        Paint()..color = light.on(const Color(0xFF8E4A32)),
+      )
+      ..drawRect(
+        Rect.fromLTRB(0, y + 12, s.width, y + 19),
+        Paint()..color = const Color(0x40120D24),
+      )
+      ..drawRect(
+        Rect.fromLTRB(0, y + 1, s.width, y + 14),
+        Paint()..color = light.on(const Color(0xFFC97A4A)),
+      )
+      ..drawRect(
+        Rect.fromLTRB(0, y + 1, s.width, y + 4),
+        Paint()..color = light.on(const Color(0xFFE09A66)),
+      );
     final slat = Paint()
       ..strokeWidth = 1.6
       ..color = light.on(const Color(0xFF743A27));
@@ -191,9 +259,19 @@ class TillPainter extends CustomPainter {
   /// An old till in teal enamel. What came in today stands in its window.
   void _till(Canvas canvas) {
     final r = layout.till, u = r.width / 130;
-    final body = Paint()..color = light.on(KitchenLight.tile), deep = Paint()..color = light.on(const Color(0xFF1F5F5B)), brass = Paint()..color = light.on(KitchenLight.brass), brassDeep = Paint()..color = light.on(KitchenLight.brassDeep);
+    final body = Paint()..color = light.on(KitchenLight.tile),
+        deep = Paint()..color = light.on(const Color(0xFF1F5F5B)),
+        brass = Paint()..color = light.on(KitchenLight.brass),
+        brassDeep = Paint()..color = light.on(KitchenLight.brassDeep);
     canvas
-      ..drawOval(Rect.fromCenter(center: Offset(r.center.dx + 3, r.bottom + 4), width: r.width * 1.06, height: 11), Paint()..color = const Color(0x38120D24))
+      ..drawOval(
+        Rect.fromCenter(
+          center: Offset(r.center.dx + 3, r.bottom + 4),
+          width: r.width * 1.06,
+          height: 11,
+        ),
+        Paint()..color = const Color(0x38120D24),
+      )
       ..save()
       ..translate(r.left, r.bottom + 3)
       ..scale(u);
@@ -201,28 +279,36 @@ class TillPainter extends CustomPainter {
     final out = drawer.value;
     canvas
       ..drawPath(
-          Path()
-            ..moveTo(12, -30)
-            ..lineTo(26, -84)
-            ..lineTo(104, -84)
-            ..lineTo(118, -30)
-            ..close(),
-          body)
+        Path()
+          ..moveTo(12, -30)
+          ..lineTo(26, -84)
+          ..lineTo(104, -84)
+          ..lineTo(118, -30)
+          ..close(),
+        body,
+      )
       ..drawPath(
-          Path()
-            ..moveTo(104, -84)
-            ..lineTo(118, -30)
-            ..lineTo(100, -30)
-            ..lineTo(92, -84)
-            ..close(),
-          deep);
+        Path()
+          ..moveTo(104, -84)
+          ..lineTo(118, -30)
+          ..lineTo(100, -30)
+          ..lineTo(92, -84)
+          ..close(),
+        deep,
+      );
     // Keys, three rows.
     for (var row = 0; row < 3; row++) {
       for (var k = 0; k < 5; k++) {
         final c = Offset(33 + k * 12.6 - row * 1.8 + row * k * .9, -70 + row * 14.0);
         canvas
           ..drawCircle(c + const Offset(0, 1.6), 4.7, deep)
-          ..drawCircle(c, 4.4, row == 2 && k == 4 ? (Paint()..color = light.on(const Color(0xFFD8301F))) : (Paint()..color = light.on(KitchenLight.cream)));
+          ..drawCircle(
+            c,
+            4.4,
+            row == 2 && k == 4
+                ? (Paint()..color = light.on(const Color(0xFFD8301F)))
+                : (Paint()..color = light.on(KitchenLight.cream)),
+          );
       }
     }
     // The window on top.
@@ -230,7 +316,10 @@ class TillPainter extends CustomPainter {
     canvas
       ..drawRRect(head, brass)
       ..drawRRect(RRect.fromLTRBR(6, -92, 124, -84, const Radius.circular(5)), brassDeep)
-      ..drawRRect(RRect.fromLTRBR(13, -114, 117, -91, const Radius.circular(5)), Paint()..color = const Color(0xFF241C30));
+      ..drawRRect(
+        RRect.fromLTRBR(13, -114, 117, -91, const Radius.circular(5)),
+        Paint()..color = const Color(0xFF241C30),
+      );
     final words = ink.of(takings, T.figure.size(22).tint(const Color(0xFFFFE08A)));
     final fit = math.min(1.0, 96 / words.width);
     canvas
@@ -244,26 +333,62 @@ class TillPainter extends CustomPainter {
       ..drawRRect(RRect.fromLTRBR(2, -32, 128, 0, const Radius.circular(5)), deep)
       ..drawRRect(RRect.fromLTRBR(2, -32, 128, -27, const Radius.circular(3)), brass);
     if (out > .01) {
-      canvas.drawRect(Rect.fromLTRB(8, -25, 122, -25 + 10 * out), Paint()..color = const Color(0xFF1A1420));
-      const coins = [Color(0xFFF2B93B), Color(0xFFDDE3EA), Color(0xFFC98A4B), Color(0xFFF2B93B), Color(0xFFDDE3EA)];
+      canvas.drawRect(
+        Rect.fromLTRB(8, -25, 122, -25 + 10 * out),
+        Paint()..color = const Color(0xFF1A1420),
+      );
+      const coins = [
+        Color(0xFFF2B93B),
+        Color(0xFFDDE3EA),
+        Color(0xFFC98A4B),
+        Color(0xFFF2B93B),
+        Color(0xFFDDE3EA),
+      ];
       for (var i = 0; i < 10; i++) {
-        canvas.drawOval(Rect.fromCenter(center: Offset(17 + i * 10.6, -24 + 9 * out - (i % 3) * 1.2), width: 11, height: 5.5 * out), Paint()..color = light.on(coins[i % 5]));
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(17 + i * 10.6, -24 + 9 * out - (i % 3) * 1.2),
+            width: 11,
+            height: 5.5 * out,
+          ),
+          Paint()..color = light.on(coins[i % 5]),
+        );
       }
     }
     final front = Rect.fromLTRB(8 - out * 4, -25 + 9 * out, 122 + out * 4, -4 + 13 * out);
     canvas
       ..drawRRect(RRect.fromRectAndRadius(front, const Radius.circular(3)), body)
-      ..drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: front.center, width: 30, height: 6), const Radius.circular(3)), brass);
+      ..drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: front.center, width: 30, height: 6),
+          const Radius.circular(3),
+        ),
+        brass,
+      );
     // The crank.
     canvas
-      ..drawLine(const Offset(120, -50), Offset(134, -58 + out * 12), Paint()
-        ..strokeWidth = 4
-        ..strokeCap = StrokeCap.round
-        ..color = brassDeep.color)
-      ..drawCircle(Offset(134, -60 + out * 12), 5.4, Paint()..color = light.on(const Color(0xFFD8301F)))
+      ..drawLine(
+        const Offset(120, -50),
+        Offset(134, -58 + out * 12),
+        Paint()
+          ..strokeWidth = 4
+          ..strokeCap = StrokeCap.round
+          ..color = brassDeep.color,
+      )
+      ..drawCircle(
+        Offset(134, -60 + out * 12),
+        5.4,
+        Paint()..color = light.on(const Color(0xFFD8301F)),
+      )
       ..restore();
   }
 
   @override
-  bool shouldRepaint(TillPainter old) => old.picked != picked || old.takings != takings || old.light != light || old.sold.toString() != sold.toString() || old.layout.size != layout.size || old.layout.clear != layout.clear;
+  bool shouldRepaint(TillPainter old) =>
+      old.picked != picked ||
+      old.takings != takings ||
+      old.light != light ||
+      old.sold.toString() != sold.toString() ||
+      old.layout.size != layout.size ||
+      old.layout.clear != layout.clear;
 }

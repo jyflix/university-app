@@ -28,23 +28,34 @@ class _FindBookState extends State<FindBook> {
     final library = context.watch<LibraryStore>();
     final asked = _query.trim().isNotEmpty;
     final found = library.search(_query);
-    return GlideColumn(children: [
-      SearchField(hint: 'Title, author or shelf', onChanged: (q) => setState(() => _query = q)),
-      const SizedBox(height: 12),
-      if (!asked)
-        CampusButton('Scan the spine', icon: Icons.barcode_reader, tone: Tone.quiet, onTap: () => unawaited(_scan()))
-      else if (found.isEmpty)
-        Text('No book like that on the shelves.', style: T.body.tint(context.hues.inkSoft))
-      else
-        for (final b in found.take(5))
-          CampusRow(
-            key: ValueKey(b.id),
-            leading: BookThumb(b, height: 54),
-            title: b.title,
-            sub: '${b.shelf}, ${switch (library.available(b.id)) { 0 => 'every copy is out', final n => '$n of ${b.copies} in' }}',
-            rule: b != found.take(5).last,
-            onTap: () => widget.onPick(b),
-          ),
-    ]);
+    return GlideColumn(
+      children: [
+        SearchField(hint: 'Title, author or shelf', onChanged: (q) => setState(() => _query = q)),
+        const SizedBox(height: 12),
+        if (!asked)
+          CampusButton(
+            'Scan the spine',
+            icon: Icons.barcode_reader,
+            tone: Tone.quiet,
+            onTap: () => unawaited(_scan()),
+          )
+        else if (found.isEmpty)
+          Text('No book like that on the shelves.', style: T.body.tint(context.hues.inkSoft))
+        else
+          for (final b in found.take(5))
+            CampusRow(
+              key: ValueKey(b.id),
+              leading: BookThumb(b, height: 54),
+              title: b.title,
+              sub:
+                  '${b.shelf}, ${switch (library.available(b.id)) {
+                    0 => 'every copy is out',
+                    final n => '$n of ${b.copies} in',
+                  }}',
+              rule: b != found.take(5).last,
+              onTap: () => widget.onPick(b),
+            ),
+      ],
+    );
   }
 }

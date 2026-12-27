@@ -19,10 +19,17 @@ class RoleBadge extends StatelessWidget {
     final look = RoleLook.of(role), tones = Hues.of(role, Theme.brightnessOf(context));
     return SizedBox.square(
       dimension: size,
-      child: Stack(alignment: Alignment.center, children: [
-        Sway(turn: turn, also: also, child: CustomPaint(size: Size.square(size), painter: _Petals(look.flower, tones.bloom))),
-        Icon(look.icon, size: size * .44, color: tones.onBloom),
-      ]),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Sway(
+            turn: turn,
+            also: also,
+            child: CustomPaint(size: Size.square(size), painter: _Petals(look.flower, tones.bloom)),
+          ),
+          Icon(look.icon, size: size * .44, color: tones.onBloom),
+        ],
+      ),
     );
   }
 }

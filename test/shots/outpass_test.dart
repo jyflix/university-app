@@ -22,14 +22,35 @@ void main() {
   Outpass ask(Campus c) {
     final old = c.outpass.activeOf(Cast.student);
     if (old != null) c.outpass.cancel(old.id);
-    return c.outpass.request(studentId: Cast.student, kind: PassKind.outing, reason: 'Dentist', destination: 'Civil Lines', leaveAt: day.add(const Duration(minutes: 10)), backBy: day.add(const Duration(hours: 8, minutes: 40)));
+    return c.outpass.request(
+      studentId: Cast.student,
+      kind: PassKind.outing,
+      reason: 'Dentist',
+      destination: 'Civil Lines',
+      leaveAt: day.add(const Duration(minutes: 10)),
+      backBy: day.add(const Duration(hours: 8, minutes: 40)),
+    );
   }
 
-  Future<Campus> open(WidgetTester tester, Look look, Widget Function(Campus) page, {bool calm = false}) async {
+  Future<Campus> open(
+    WidgetTester tester,
+    Look look,
+    Widget Function(Campus) page, {
+    bool calm = false,
+  }) async {
     usePhone(tester, size: look.$3);
     final t = testCampus(role: Role.student, at: day);
     final child = page(t.campus);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: look.$2, textScale: look.$4, calm: calm, child: child));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        brightness: look.$2,
+        textScale: look.$4,
+        calm: calm,
+        child: child,
+      ),
+    );
     return t.campus;
   }
 
@@ -50,7 +71,8 @@ void main() {
           ..approve(id)
           ..punchOut(id)
           ..punchIn(id),
-        '5_no_guardian': (s, id) => s.decline(id, by: Role.guardian, reason: 'Your exam is on Monday. Go next week.'),
+        '5_no_guardian': (s, id) =>
+            s.decline(id, by: Role.guardian, reason: 'Your exam is on Monday. Go next week.'),
         '6_no_warden': (s, id) => s
           ..consent(id)
           ..decline(id, by: Role.warden, reason: 'The lake road is closed today.'),
@@ -68,7 +90,20 @@ void main() {
       }
       // Late, and a pass for another day.
       await open(tester, look, (c) {
-        final late = Outpass(id: 'op-late', studentId: Cast.student, kind: PassKind.outing, reason: 'Dentist', destination: 'Civil Lines', leaveAt: day.subtract(const Duration(hours: 5)), backBy: day.subtract(const Duration(minutes: 35)), requestedAt: day.subtract(const Duration(hours: 9)), consentAt: day.subtract(const Duration(hours: 8)), approvedAt: day.subtract(const Duration(hours: 7)), outAt: day.subtract(const Duration(hours: 5)), status: PassStatus.out);
+        final late = Outpass(
+          id: 'op-late',
+          studentId: Cast.student,
+          kind: PassKind.outing,
+          reason: 'Dentist',
+          destination: 'Civil Lines',
+          leaveAt: day.subtract(const Duration(hours: 5)),
+          backBy: day.subtract(const Duration(minutes: 35)),
+          requestedAt: day.subtract(const Duration(hours: 9)),
+          consentAt: day.subtract(const Duration(hours: 8)),
+          approvedAt: day.subtract(const Duration(hours: 7)),
+          outAt: day.subtract(const Duration(hours: 5)),
+          status: PassStatus.out,
+        );
         c.outpass.all.insert(0, late);
         return const OutpassPage('op-late');
       });
@@ -87,13 +122,24 @@ void main() {
     });
 
     testWidgets('form ${look.$1}', (tester) async {
-      for (final (kind, place, reason) in const [('Going home', 'Old Town, Vanagiri', 'A family function'), ('Urgent', 'Railway station', 'I need a doctor')]) {
+      for (final (kind, place, reason) in const [
+        ('Going home', 'Old Town, Vanagiri', 'A family function'),
+        ('Urgent', 'Railway station', 'I need a doctor'),
+      ]) {
         final n = '${look.$1}_${kind.split(' ').first.toLowerCase()}';
         await open(tester, look, (_) => const OutpassForm());
         await settle(tester);
         await shoot(tester, 'form_${n}_0', dpr: 1.4);
         var step = 1;
-        for (final (tap, wait) in [(kind, 1400), (place, 600), ('Next', 1200), ('Next', 1200), ('Next', 1200), (reason, 600), ('Done', 1200)]) {
+        for (final (tap, wait) in [
+          (kind, 1400),
+          (place, 600),
+          ('Next', 1200),
+          ('Next', 1200),
+          ('Next', 1200),
+          (reason, 600),
+          ('Done', 1200),
+        ]) {
           await tester.ensureVisible(find.text(tap).last);
           await tester.pump(const Duration(milliseconds: 50));
           await tester.tap(find.text(tap).last);

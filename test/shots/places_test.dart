@@ -29,26 +29,33 @@ Future<_On> _show(
   void Function(_On)? before,
 }) async {
   await loadFonts();
-  usePhone(tester, size: size ?? (small ? _small : const Size(390, 844)), inset: small ? const EdgeInsets.only(top: 24) : const EdgeInsets.only(top: 47, bottom: 34));
+  usePhone(
+    tester,
+    size: size ?? (small ? _small : const Size(390, 844)),
+    inset: small ? const EdgeInsets.only(top: 24) : const EdgeInsets.only(top: 47, bottom: 34),
+  );
   final t = testCampus(role: role, at: at);
   before?.call(t);
-  await tester.pumpWidget(stage(
-    campus: t.campus,
-    session: t.session,
-    brightness: dark ? Brightness.dark : Brightness.light,
-    calm: calm,
-    textScale: small ? 1.3 : 1,
-    onLink: (context, link) {
-      final page = placesPage(context, link);
-      if (page != null) context.push(page);
-    },
-    child: child,
-  ));
+  await tester.pumpWidget(
+    stage(
+      campus: t.campus,
+      session: t.session,
+      brightness: dark ? Brightness.dark : Brightness.light,
+      calm: calm,
+      textScale: small ? 1.3 : 1,
+      onLink: (context, link) {
+        final page = placesPage(context, link);
+        if (page != null) context.push(page);
+      },
+      child: child,
+    ),
+  );
   await settle(tester);
   return t;
 }
 
-Widget _page(String kind, [String? id]) => Builder(builder: (context) => placesPage(context, AppLink(kind, id))!);
+Widget _page(String kind, [String? id]) =>
+    Builder(builder: (context) => placesPage(context, AppLink(kind, id))!);
 
 DateTime _at(int hour, [int minute = 0]) => DateTime(2026, 7, 14, hour, minute);
 
@@ -94,7 +101,16 @@ void main() {
 
     testWidgets('campus_tap', (tester) async {
       await _show(tester, const CampusTab(), calm: true);
-      for (final id in ['banyan', 'kaveri', 'library', 'gate', 'canteen', 'admin', 'hall', 'ground']) {
+      for (final id in [
+        'banyan',
+        'kaveri',
+        'library',
+        'gate',
+        'canteen',
+        'admin',
+        'hall',
+        'ground',
+      ]) {
         await tester.tapAt(const Offset(380, 225));
         await tester.tapAt(_building(tester, id));
         await settle(tester, const Duration(milliseconds: 400));
@@ -150,7 +166,13 @@ void main() {
       await shoot(tester, 'map_walk_end');
     });
     testWidgets('map_night', (tester) async {
-      await _show(tester, const MapPage(open: 'kaveri'), role: Role.guardian, at: _at(21, 30), dark: true);
+      await _show(
+        tester,
+        const MapPage(open: 'kaveri'),
+        role: Role.guardian,
+        at: _at(21, 30),
+        dark: true,
+      );
       await shoot(tester, 'map_night');
     });
     testWidgets('map_small', (tester) async {
@@ -183,7 +205,11 @@ void main() {
       await shoot(tester, 'events_small_dark_low');
     });
     testWidgets('events_none', (tester) async {
-      await _show(tester, _page(LinkKind.event), before: (t) => t.campus.clock.shift = const Duration(days: 30));
+      await _show(
+        tester,
+        _page(LinkKind.event),
+        before: (t) => t.campus.clock.shift = const Duration(days: 30),
+      );
       await shoot(tester, 'events_none');
     });
     testWidgets('event_ticket', (tester) async {
@@ -236,7 +262,13 @@ void main() {
       await shoot(tester, 'notice');
     });
     testWidgets('notice_small', (tester) async {
-      await _show(tester, _page(LinkKind.notice, 'nt-4'), role: Role.guardian, small: true, dark: true);
+      await _show(
+        tester,
+        _page(LinkKind.notice, 'nt-4'),
+        role: Role.guardian,
+        small: true,
+        dark: true,
+      );
       await shoot(tester, 'notice_small');
     });
     testWidgets('notice_unfolding', (tester) async {
@@ -262,12 +294,25 @@ void main() {
       await shoot(tester, 'shelf');
     });
     testWidgets('shelf_dark', (tester) async {
-      await _show(tester, _page(LinkKind.found), dark: true, before: (t) {
-        final b = t.campus.board;
-        for (final what in ['Phone in a red case', 'Wallet', 'Notebook', 'Glasses', 'ID card', 'Green jacket', 'Cricket ball']) {
-          b.reportFound(what: what, place: 'Clock Tower', byId: Cast.student);
-        }
-      });
+      await _show(
+        tester,
+        _page(LinkKind.found),
+        dark: true,
+        before: (t) {
+          final b = t.campus.board;
+          for (final what in [
+            'Phone in a red case',
+            'Wallet',
+            'Notebook',
+            'Glasses',
+            'ID card',
+            'Green jacket',
+            'Cricket ball',
+          ]) {
+            b.reportFound(what: what, place: 'Clock Tower', byId: Cast.student);
+          }
+        },
+      );
       await shoot(tester, 'shelf_dark');
       await _scroll(tester, 420);
       await shoot(tester, 'shelf_dark_low');
@@ -277,13 +322,17 @@ void main() {
       await shoot(tester, 'shelf_small');
     });
     testWidgets('shelf_empty', (tester) async {
-      await _show(tester, _page(LinkKind.found), before: (t) {
-        for (final f in [...t.campus.board.found]) {
-          t.campus.board
-            ..claim(f.id, Cast.student)
-            ..handBack(f.id);
-        }
-      });
+      await _show(
+        tester,
+        _page(LinkKind.found),
+        before: (t) {
+          for (final f in [...t.campus.board.found]) {
+            t.campus.board
+              ..claim(f.id, Cast.student)
+              ..handBack(f.id);
+          }
+        },
+      );
       await shoot(tester, 'shelf_empty');
     });
     testWidgets('found', (tester) async {
@@ -317,7 +366,13 @@ void main() {
       await shoot(tester, 'found_fresh');
     });
     testWidgets('found_small', (tester) async {
-      await _show(tester, _page(LinkKind.found, 'fd-4'), small: true, dark: true, role: Role.guardian);
+      await _show(
+        tester,
+        _page(LinkKind.found, 'fd-4'),
+        small: true,
+        dark: true,
+        role: Role.guardian,
+      );
       await shoot(tester, 'found_small');
     });
   });
@@ -329,13 +384,19 @@ void main() {
     });
     testWidgets('person', (tester) async {
       final t = await _show(tester, const PeoplePage());
-      showPersonSheet(tester.element(find.byType(PeoplePage)), t.campus.people.persona(Role.teacher)).ignore();
+      showPersonSheet(
+        tester.element(find.byType(PeoplePage)),
+        t.campus.people.persona(Role.teacher),
+      ).ignore();
       await settle(tester);
       await shoot(tester, 'person');
     });
     testWidgets('person_small', (tester) async {
       final t = await _show(tester, const PeoplePage(), small: true, dark: true);
-      showPersonSheet(tester.element(find.byType(PeoplePage)), t.campus.people.byId('s-22')).ignore();
+      showPersonSheet(
+        tester.element(find.byType(PeoplePage)),
+        t.campus.people.byId('s-22'),
+      ).ignore();
       await settle(tester);
       await shoot(tester, 'person_small');
     });

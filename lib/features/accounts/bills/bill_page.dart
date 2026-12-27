@@ -45,11 +45,15 @@ class _BillPageState extends State<BillPage> {
     // On a small phone the face may be scrolled away.
     if (slip == null || face == null) return Buzz.tap(context);
     setState(() => _air = true);
-    Letters.of(slip).send(slip, face, onDone: () {
-      if (!mounted) return;
-      Buzz.tap(context);
-      setState(() => _air = false);
-    });
+    Letters.of(slip).send(
+      slip,
+      face,
+      onDone: () {
+        if (!mounted) return;
+        Buzz.tap(context);
+        setState(() => _air = false);
+      },
+    );
   }
 
   Future<void> _takeCash(Invoice bill) async {
@@ -77,7 +81,14 @@ class _BillPageState extends State<BillPage> {
   @override
   Widget build(BuildContext context) {
     final bill = context.watch<FinanceStore>().all.where((i) => i.id == widget.id).firstOrNull;
-    if (bill == null) return const GonePage(title: 'That bill is gone', line: 'It was taken out of the ledger.', action: 'See all bills', link: AppLink(LinkKind.invoice));
+    if (bill == null) {
+      return const GonePage(
+        title: 'That bill is gone',
+        line: 'It was taken out of the ledger.',
+        action: 'See all bills',
+        link: AppLink(LinkKind.invoice),
+      );
+    }
     final now = context.watchNow();
     final due = bill.status == InvoiceStatus.due;
     final paid = bill.status == InvoiceStatus.paid;
@@ -87,19 +98,50 @@ class _BillPageState extends State<BillPage> {
       child: CampusPage(
         title: due ? sentence(dueLine(bill, now)) : (paid ? 'Paid' : 'Waived'),
         controller: _scroll,
-        footer: due ? CampusButton('Take ${Fmt.rupees(bill.amount)} in cash', icon: Icons.payments_rounded, onTap: () => _takeCash(bill)) : null,
+        footer: due
+            ? CampusButton(
+                'Take ${Fmt.rupees(bill.amount)} in cash',
+                icon: Icons.payments_rounded,
+                onTap: () => _takeCash(bill),
+              )
+            : null,
         children: [
           _Payer(faceKey: _face, bill: bill, payer: payer, told: told && !_air),
           const SizedBox(height: 16),
           SlipHero(key: _slip, id: '${LinkKind.invoice}-${bill.id}', child: InvoiceSlip(bill)),
           if (due) ...[
             const SizedBox(height: 20),
-            Row(children: [
-              Expanded(child: CampusButton(told ? 'Reminded' : 'Remind ${payer.first}', icon: told ? Icons.mark_email_read_rounded : Icons.send_rounded, tone: Tone.quiet, small: true, onTap: told ? null : () => _remind(bill))),
-              const SizedBox(width: 10),
-              Expanded(child: CampusButton('Take some off', icon: Icons.edit_rounded, tone: Tone.quiet, small: true, onTap: () => showConcession(context, bill.id))),
-            ]),
-            if (payer.id == Cast.guardian) ...[const SizedBox(height: 14), Handoff(to: Role.guardian, doing: 'to pay it', link: AppLink(LinkKind.invoice, bill.id))],
+            Row(
+              children: [
+                Expanded(
+                  child: CampusButton(
+                    told ? 'Reminded' : 'Remind ${payer.first}',
+                    icon: told ? Icons.mark_email_read_rounded : Icons.send_rounded,
+                    tone: Tone.quiet,
+                    small: true,
+                    onTap: told ? null : () => _remind(bill),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: CampusButton(
+                    'Take some off',
+                    icon: Icons.edit_rounded,
+                    tone: Tone.quiet,
+                    small: true,
+                    onTap: () => showConcession(context, bill.id),
+                  ),
+                ),
+              ],
+            ),
+            if (payer.id == Cast.guardian) ...[
+              const SizedBox(height: 14),
+              Handoff(
+                to: Role.guardian,
+                doing: 'to pay it',
+                link: AppLink(LinkKind.invoice, bill.id),
+              ),
+            ],
           ],
           if (paid && (!_fresh || _printing)) ...[
             const SizedBox(height: 28),
@@ -109,7 +151,10 @@ class _BillPageState extends State<BillPage> {
               child: PrintOut(
                 duration: Duration(milliseconds: _fresh ? 1700 : 700),
                 onDone: () => setState(() => _printed = true),
-                child: Padding(padding: const EdgeInsets.fromLTRB(26, 0, 26, 14), child: ReceiptSlip(bill)),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(26, 0, 26, 14),
+                  child: ReceiptSlip(bill),
+                ),
               ),
             ),
           ],
@@ -121,7 +166,12 @@ class _BillPageState extends State<BillPage> {
 
 /// Who the money comes from, and whether they know.
 class _Payer extends StatelessWidget {
-  const _Payer({required this.faceKey, required this.bill, required this.payer, required this.told});
+  const _Payer({
+    required this.faceKey,
+    required this.bill,
+    required this.payer,
+    required this.told,
+  });
   final GlobalKey faceKey;
   final Invoice bill;
   final Person payer;

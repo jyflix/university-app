@@ -8,4 +8,5 @@ int waited(Visit v, DateTime now) {
 }
 
 /// `waiting 18 min`, `just came`.
-String waitedLine(Visit v, DateTime now) => waited(v, now) == 0 ? 'just came' : 'waiting ${Fmt.span(Duration(minutes: waited(v, now)))}';
+String waitedLine(Visit v, DateTime now) =>
+    waited(v, now) == 0 ? 'just came' : 'waiting ${Fmt.span(Duration(minutes: waited(v, now)))}';

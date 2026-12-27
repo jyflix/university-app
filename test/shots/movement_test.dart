@@ -14,14 +14,43 @@ typedef _Phone = ({String name, DateTime at, bool dark, Size size, double scale}
 
 const _r = 'r-lake';
 
-_Phone _at(String name, int hour, int minute, {bool dark = false, bool small = false, double? tall}) =>
-    (name: name, at: DateTime(2026, 7, 14, hour, minute), dark: dark, size: small ? Size(360, tall ?? 690) : Size(390, tall ?? 844), scale: small ? 1.3 : 1);
+_Phone _at(
+  String name,
+  int hour,
+  int minute, {
+  bool dark = false,
+  bool small = false,
+  double? tall,
+}) => (
+  name: name,
+  at: DateTime(2026, 7, 14, hour, minute),
+  dark: dark,
+  size: small ? Size(360, tall ?? 690) : Size(390, tall ?? 844),
+  scale: small ? 1.3 : 1,
+);
 
-Future<({Campus campus, Session session})> _show(WidgetTester tester, Role role, Widget child, _Phone p, {bool calm = false, int? steps, void Function(Campus c)? before}) async {
+Future<({Campus campus, Session session})> _show(
+  WidgetTester tester,
+  Role role,
+  Widget child,
+  _Phone p, {
+  bool calm = false,
+  int? steps,
+  void Function(Campus c)? before,
+}) async {
   usePhone(tester, size: p.size);
   final t = testCampus(role: role, at: p.at);
   before?.call(t.campus);
-  await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: p.dark ? Brightness.dark : Brightness.light, textScale: p.scale, calm: calm, child: child));
+  await tester.pumpWidget(
+    stage(
+      campus: t.campus,
+      session: t.session,
+      brightness: p.dark ? Brightness.dark : Brightness.light,
+      textScale: p.scale,
+      calm: calm,
+      child: child,
+    ),
+  );
   await (steps == null ? settle(tester) : _run(tester, steps));
   return t;
 }
@@ -55,7 +84,13 @@ void main() {
   setUpAll(loadFonts);
 
   group('drive', () {
-    for (final p in [_at('noon', 12, 0), _at('dusk', 18, 20), _at('night', 23, 0, dark: true), _at('morning', 7, 0), _at('small', 12, 0, small: true)]) {
+    for (final p in [
+      _at('noon', 12, 0),
+      _at('dusk', 18, 20),
+      _at('night', 23, 0, dark: true),
+      _at('morning', 7, 0),
+      _at('small', 12, 0, small: true),
+    ]) {
       testWidgets('drive ${p.name}', (tester) async {
         await _show(tester, Role.transport, const TripView(_r), p, before: _driving);
         await shoot(tester, 'drive_${p.name}', dpr: 1.5);
@@ -66,7 +101,13 @@ void main() {
       await shoot(tester, 'drive_parked', dpr: 1.5);
     });
     testWidgets('drive ready', (tester) async {
-      final t = await _show(tester, Role.transport, const TripView(_r), _at('p', 16, 20), before: _allChecked);
+      final t = await _show(
+        tester,
+        Role.transport,
+        const TripView(_r),
+        _at('p', 16, 20),
+        before: _allChecked,
+      );
       await shoot(tester, 'drive_ready', dpr: 1.5);
       t.campus.transit.start(_r);
       await _run(tester, 6000);
@@ -82,7 +123,11 @@ void main() {
 
   group('riders', () {
     void some(Campus c) => _driving(c, riders: 3);
-    for (final p in [_at('noon', 12, 0), _at('night', 23, 0, dark: true), _at('small', 7, 0, small: true)]) {
+    for (final p in [
+      _at('noon', 12, 0),
+      _at('night', 23, 0, dark: true),
+      _at('small', 7, 0, small: true),
+    ]) {
       testWidgets('riders ${p.name}', (tester) async {
         final t = await _show(tester, Role.transport, const RidersPage(), p, before: some);
         await shoot(tester, 'riders_${p.name}', dpr: 1.5);
@@ -96,7 +141,11 @@ void main() {
   });
 
   group('bus', () {
-    for (final p in [_at('noon', 12, 0), _at('night', 23, 0, dark: true), _at('small', 7, 0, small: true)]) {
+    for (final p in [
+      _at('noon', 12, 0),
+      _at('night', 23, 0, dark: true),
+      _at('small', 7, 0, small: true),
+    ]) {
       testWidgets('bus ${p.name}', (tester) async {
         await _show(tester, Role.transport, const WalkPage(), p);
         await shoot(tester, 'bus_${p.name}', dpr: 1.5);
@@ -122,22 +171,40 @@ void main() {
       });
     }
     testWidgets('bus done', (tester) async {
-      await _show(tester, Role.transport, const WalkPage(), _at('tall', 16, 20, tall: 1100), before: _allChecked);
+      await _show(
+        tester,
+        Role.transport,
+        const WalkPage(),
+        _at('tall', 16, 20, tall: 1100),
+        before: _allChecked,
+      );
       await shoot(tester, 'bus_done', dpr: 1.5);
     });
   });
 
   group('plan', () {
-    for (final p in [_at('noon', 12, 0), _at('night', 23, 0, dark: true), _at('small', 7, 0, small: true)]) {
+    for (final p in [
+      _at('noon', 12, 0),
+      _at('night', 23, 0, dark: true),
+      _at('small', 7, 0, small: true),
+    ]) {
       testWidgets('plan ${p.name}', (tester) async {
-        final t = await _show(tester, Role.facilities, const JobsPage(), p, steps: p.name == 'noon' ? 1100 : null);
+        final t = await _show(
+          tester,
+          Role.facilities,
+          const JobsPage(),
+          p,
+          steps: p.name == 'noon' ? 1100 : null,
+        );
         if (p.name == 'noon') {
           await shoot(tester, 'plan_drawing', dpr: 1.5);
           await settle(tester);
         }
         await settle(tester);
         await shoot(tester, 'plan_${p.name}', dpr: 1.5);
-        await tester.tap(find.bySemanticsLabel(RegExp('^${t.campus.jobs.byId('jb-1').title}, Kaveri 304')).first);
+        await tester.tap(
+          find.bySemanticsLabel(RegExp('^${t.campus.jobs.byId('jb-1').title}, Kaveri 304')).first,
+        );
         await _run(tester, 1600);
         await shoot(tester, 'plan_${p.name}_near', dpr: 1.5);
       });
@@ -145,7 +212,11 @@ void main() {
   });
 
   group('job', () {
-    for (final p in [_at('noon', 12, 0, tall: 1300), _at('night', 23, 0, dark: true), _at('small', 7, 0, small: true)]) {
+    for (final p in [
+      _at('noon', 12, 0, tall: 1300),
+      _at('night', 23, 0, dark: true),
+      _at('small', 7, 0, small: true),
+    ]) {
       testWidgets('job ${p.name}', (tester) async {
         await _show(tester, Role.facilities, const JobPage('jb-5'), p);
         await shoot(tester, 'job_${p.name}', dpr: 1.5);
@@ -166,7 +237,11 @@ void main() {
   });
 
   group('store', () {
-    for (final p in [_at('noon', 12, 0, tall: 1300), _at('night', 23, 0, dark: true), _at('small', 7, 0, small: true)]) {
+    for (final p in [
+      _at('noon', 12, 0, tall: 1300),
+      _at('night', 23, 0, dark: true),
+      _at('small', 7, 0, small: true),
+    ]) {
       testWidgets('store ${p.name}', (tester) async {
         await _show(tester, Role.facilities, const StorePage(), p);
         await shoot(tester, 'store_${p.name}', dpr: 1.5);
@@ -185,32 +260,51 @@ void main() {
       await shoot(tester, 'more_other', dpr: 1.5);
     });
     testWidgets('more end of the run', (tester) async {
-      await _show(tester, Role.transport, const TripView(_r), _at('dusk', 18, 20, dark: true), before: (c) {
-        _driving(c, leg: 4);
-        c.transit
-          ..reportDelay(_r, 10, 'Traffic')
-          ..arrive(_r);
-      });
+      await _show(
+        tester,
+        Role.transport,
+        const TripView(_r),
+        _at('dusk', 18, 20, dark: true),
+        before: (c) {
+          _driving(c, leg: 4);
+          c.transit
+            ..reportDelay(_r, 10, 'Traffic')
+            ..arrive(_r);
+        },
+      );
       await shoot(tester, 'more_end', dpr: 1.5);
     });
     testWidgets('more late', (tester) async {
-      await _show(tester, Role.transport, const TripView(_r), _at('noon', 12, 0), before: (c) {
-        _driving(c);
-        c.transit.reportDelay(_r, 10, 'Traffic');
-      });
+      await _show(
+        tester,
+        Role.transport,
+        const TripView(_r),
+        _at('noon', 12, 0),
+        before: (c) {
+          _driving(c);
+          c.transit.reportDelay(_r, 10, 'Traffic');
+        },
+      );
       await shoot(tester, 'more_late', dpr: 1.5);
       await tester.tap(find.text('Running late'));
       await settle(tester);
       await shoot(tester, 'more_sheet', dpr: 1.5);
     });
     testWidgets('more calm', (tester) async {
-      await _show(tester, Role.facilities, const JobsPage(), _at('noon', 12, 0), calm: true, before: (c) {
-        for (final j in c.jobs.openJobs) {
-          c.jobs
-            ..take(j.id, Cast.fixer)
-            ..finish(j.id);
-        }
-      });
+      await _show(
+        tester,
+        Role.facilities,
+        const JobsPage(),
+        _at('noon', 12, 0),
+        calm: true,
+        before: (c) {
+          for (final j in c.jobs.openJobs) {
+            c.jobs
+              ..take(j.id, Cast.fixer)
+              ..finish(j.id);
+          }
+        },
+      );
       await shoot(tester, 'more_calm', dpr: 1.5);
     });
     testWidgets('more nobody', (tester) async {

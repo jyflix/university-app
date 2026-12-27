@@ -37,9 +37,27 @@ typedef FileNote = ({String text, DateTime at});
 
 /// The buff file kept for every applicant.
 class Applicant {
-  Applicant({required this.id, required this.name, required this.programmeId, required this.city, required this.phone, required this.score, required this.source, required this.since, required this.face, this.stage = Stage.enquiry, this.withdrawn = false, Map<String, bool>? papers, List<FileNote>? notes, this.interviewAt, this.signedAt, this.sealedAt, this.admissionNo, this.studentId})
-      : papers = papers ?? {for (final p in AdmissionStore.paperNames) p: false},
-        notes = notes ?? [];
+  Applicant({
+    required this.id,
+    required this.name,
+    required this.programmeId,
+    required this.city,
+    required this.phone,
+    required this.score,
+    required this.source,
+    required this.since,
+    required this.face,
+    this.stage = Stage.enquiry,
+    this.withdrawn = false,
+    Map<String, bool>? papers,
+    List<FileNote>? notes,
+    this.interviewAt,
+    this.signedAt,
+    this.sealedAt,
+    this.admissionNo,
+    this.studentId,
+  }) : papers = papers ?? {for (final p in AdmissionStore.paperNames) p: false},
+       notes = notes ?? [];
   final String id;
   final String name;
   final String programmeId;
@@ -88,7 +106,13 @@ class AdmissionStore extends CampusStore {
     Programme('bio', 'B.Sc. Botany', 'Botany', 45, 19),
   ];
 
-  static const paperNames = ['Class 12 marksheet', 'Entrance scorecard', 'Photo ID', 'Transfer certificate', 'Photographs'];
+  static const paperNames = [
+    'Class 12 marksheet',
+    'Entrance scorecard',
+    'Photo ID',
+    'Transfer certificate',
+    'Photographs',
+  ];
 
   final List<Applicant> all = [];
 
@@ -103,31 +127,59 @@ class AdmissionStore extends CampusStore {
 
   Applicant byId(String id) => all.firstWhere((a) => a.id == id);
   Programme programme(String id) => programmes.firstWhere((p) => p.id == id);
-  List<Applicant> at(Stage s) => [for (final a in all) if (a.stage == s && !a.withdrawn) a];
+  List<Applicant> at(Stage s) => [
+    for (final a in all)
+      if (a.stage == s && !a.withdrawn) a,
+  ];
 
   /// Offers that wait for the seal of the registrar, longest wait first.
-  List<Applicant> get toSeal => [for (final a in all) if (a.atRegistrar) a]..sort((a, b) => a.signedAt!.compareTo(b.signedAt!));
+  List<Applicant> get toSeal => [
+    for (final a in all)
+      if (a.atRegistrar) a,
+  ]..sort((a, b) => a.signedAt!.compareTo(b.signedAt!));
   int count(Stage s) => at(s).length;
   int filled(String programmeId) =>
       programme(programmeId).taken +
-      all.where((a) => a.programmeId == programmeId && a.stage == Stage.enrolled && !a.withdrawn).length;
+      all
+          .where((a) => a.programmeId == programmeId && a.stage == Stage.enrolled && !a.withdrawn)
+          .length;
 
   /// Seats nobody has yet. Offers that are out do not count.
   int left(String programmeId) => programme(programmeId).seats - filled(programmeId);
 
   /// What still blocks the next stage, or null when the file may move on.
   String? blocker(Applicant a) => switch (a.stage) {
-        Stage.applied when !a.papersComplete => '${a.papers.length - a.papersIn} papers still missing',
-        Stage.verified when a.interviewAt == null => 'No interview yet',
-        Stage.verified when a.interviewAt!.isAfter(now) => 'The interview is ${Fmt.dayTimeIn(a.interviewAt!, now)}',
-        Stage.verified when a.signedAt != null => 'The offer waits for the registrar’s seal',
-        Stage.offered when left(a.programmeId) <= 0 => 'Every seat in ${programme(a.programmeId).short} is taken',
-        Stage.enrolled => 'Already enrolled',
-        _ => null,
-      };
+    Stage.applied when !a.papersComplete => '${a.papers.length - a.papersIn} papers still missing',
+    Stage.verified when a.interviewAt == null => 'No interview yet',
+    Stage.verified when a.interviewAt!.isAfter(now) =>
+      'The interview is ${Fmt.dayTimeIn(a.interviewAt!, now)}',
+    Stage.verified when a.signedAt != null => 'The offer waits for the registrar’s seal',
+    Stage.offered when left(a.programmeId) <= 0 =>
+      'Every seat in ${programme(a.programmeId).short} is taken',
+    Stage.enrolled => 'Already enrolled',
+    _ => null,
+  };
 
-  Applicant enquire({required String name, required String programmeId, required String city, required String phone, required String source, int score = 0, Face? face}) {
-    final a = Applicant(id: campus.nextId('ap'), name: name, programmeId: programmeId, city: city, phone: phone, source: source, score: score, since: now, face: face ?? Face.seeded(name.length * 131 + city.length));
+  Applicant enquire({
+    required String name,
+    required String programmeId,
+    required String city,
+    required String phone,
+    required String source,
+    int score = 0,
+    Face? face,
+  }) {
+    final a = Applicant(
+      id: campus.nextId('ap'),
+      name: name,
+      programmeId: programmeId,
+      city: city,
+      phone: phone,
+      source: source,
+      score: score,
+      since: now,
+      face: face ?? Face.seeded(name.length * 131 + city.length),
+    );
     all.insert(0, a);
     commit();
     return a;
@@ -138,22 +190,34 @@ class AdmissionStore extends CampusStore {
   bool advance(String id) {
     final a = byId(id);
     final next = a.stage.next;
-    if (next == null || a.withdrawn || a.stage == Stage.verified || blocker(a) != null) return false;
+    if (next == null || a.withdrawn || a.stage == Stage.verified || blocker(a) != null) {
+      return false;
+    }
     a.stage = next;
     if (next == Stage.enrolled) _enrol(a);
     commit();
     return true;
   }
 
-  void _tell(Role role, Applicant a, String title, String body) =>
-      campus.inbox.sendRole(role, glyph: InboxGlyph.admission, title: title, body: body, link: AppLink(LinkKind.applicant, a.id));
+  void _tell(Role role, Applicant a, String title, String body) => campus.inbox.sendRole(
+    role,
+    glyph: InboxGlyph.admission,
+    title: title,
+    body: body,
+    link: AppLink(LinkKind.applicant, a.id),
+  );
 
   /// The desk signs the letter and sends it upstairs.
   void signOffer(String id) {
     final a = byId(id);
     if (a.withdrawn || a.stage != Stage.verified || blocker(a) != null) return;
     a.signedAt = now;
-    _tell(Role.admin, a, 'An offer for ${a.name}', '${programme(a.programmeId).name}, ${a.score} of 100. It needs your seal.');
+    _tell(
+      Role.admin,
+      a,
+      'An offer for ${a.name}',
+      '${programme(a.programmeId).name}, ${a.score} of 100. It needs your seal.',
+    );
     commit();
   }
 
@@ -164,7 +228,12 @@ class AdmissionStore extends CampusStore {
     a
       ..stage = Stage.offered
       ..sealedAt = now;
-    _tell(Role.admissions, a, 'The offer for ${a.name} is out', '${campus.people.persona(Role.admin).first} sealed it. Now it is up to them.');
+    _tell(
+      Role.admissions,
+      a,
+      'The offer for ${a.name} is out',
+      '${campus.people.persona(Role.admin).first} sealed it. Now it is up to them.',
+    );
     commit();
   }
 
@@ -190,7 +259,12 @@ class AdmissionStore extends CampusStore {
   void _enrol(Applicant a) {
     final p = programme(a.programmeId);
     a.admissionNo = 'GU-${now.year}-${1000 + stableHash(a.id) % 9000}';
-    final person = campus.people.enrol(name: a.name, title: '1st year, ${p.short}', face: a.face, phone: a.phone);
+    final person = campus.people.enrol(
+      name: a.name,
+      title: '1st year, ${p.short}',
+      face: a.face,
+      phone: a.phone,
+    );
     a.studentId = person.id;
     final bill = campus.finance.raise(
       studentId: person.id,
@@ -202,7 +276,8 @@ class AdmissionStore extends CampusStore {
       Role.accounts,
       glyph: InboxGlyph.money,
       title: 'Admission fee for ${a.name}',
-      body: '${Fmt.rupees(bill.amount)}, due ${Fmt.onDay(bill.due, now)}. They are new in ${p.short}.',
+      body:
+          '${Fmt.rupees(bill.amount)}, due ${Fmt.onDay(bill.due, now)}. They are new in ${p.short}.',
       link: AppLink(LinkKind.invoice, bill.id),
     );
     _tell(Role.admin, a, '${a.name} joined ${University.short}', '${p.name}. ${_seats(p)}');
@@ -214,7 +289,14 @@ class AdmissionStore extends CampusStore {
     final a = byId(id);
     if (a.stage.index == 0 || a.stage == Stage.enrolled || a.withdrawn) return;
     _takeBack(a);
-    if (a.stage == Stage.offered) _tell(Role.admin, a, 'The offer for ${a.name} was taken back', '${campus.people.persona(Role.admissions).first} has the file again.');
+    if (a.stage == Stage.offered) {
+      _tell(
+        Role.admin,
+        a,
+        'The offer for ${a.name} was taken back',
+        '${campus.people.persona(Role.admissions).first} has the file again.',
+      );
+    }
     a.stage = Stage.values[a.stage.index - 1];
     commit();
   }
@@ -246,7 +328,9 @@ class AdmissionStore extends CampusStore {
     _takeBack(a);
     a.withdrawn = true;
     final p = programme(a.programmeId);
-    if (a.stage == Stage.offered) _tell(Role.admin, a, '${a.name} declined the offer', '${p.name}. ${_seats(p)}');
+    if (a.stage == Stage.offered) {
+      _tell(Role.admin, a, '${a.name} declined the offer', '${p.name}. ${_seats(p)}');
+    }
     commit();
   }
 
@@ -269,14 +353,50 @@ class AdmissionStore extends CampusStore {
     errand = null;
     commit();
   }
+
   @override
   void seed() {
-    const cities = ['Manali', 'Kochi', 'Indore', 'Jaipur', 'Guwahati', 'Nagpur', 'Mysuru', 'Patna', 'Surat', 'Shillong', 'Madurai', 'Ranchi'];
+    const cities = [
+      'Manali',
+      'Kochi',
+      'Indore',
+      'Jaipur',
+      'Guwahati',
+      'Nagpur',
+      'Mysuru',
+      'Patna',
+      'Surat',
+      'Shillong',
+      'Madurai',
+      'Ranchi',
+    ];
     const names = [
-      'Aditi Bhatt', 'Faisal Mir', 'Geeta Soren', 'Harshit Verma', 'Irfan Lone', 'Jaya Subramanian', 'Kunal Baruah', 'Lobsang Dorje',
-      'Mitali Joshi', 'Naveen Kumar', 'Oviya Selvam', 'Parth Trivedi', 'Ritika Chawla', 'Sameer Wani', 'Tanvi Kelkar', 'Utkarsh Singh',
-      'Varun Nambiar', 'Wasim Ansari', 'Yamini Rao', 'Zubin Mistry', 'Bhavesh Solanki', 'Charu Rawat', 'Deepa Oraon', 'Elvin Fernandes',
-      'Gurleen Kaur', 'Hemant Ghosh',
+      'Aditi Bhatt',
+      'Faisal Mir',
+      'Geeta Soren',
+      'Harshit Verma',
+      'Irfan Lone',
+      'Jaya Subramanian',
+      'Kunal Baruah',
+      'Lobsang Dorje',
+      'Mitali Joshi',
+      'Naveen Kumar',
+      'Oviya Selvam',
+      'Parth Trivedi',
+      'Ritika Chawla',
+      'Sameer Wani',
+      'Tanvi Kelkar',
+      'Utkarsh Singh',
+      'Varun Nambiar',
+      'Wasim Ansari',
+      'Yamini Rao',
+      'Zubin Mistry',
+      'Bhavesh Solanki',
+      'Charu Rawat',
+      'Deepa Oraon',
+      'Elvin Fernandes',
+      'Gurleen Kaur',
+      'Hemant Ghosh',
     ];
     const hair = [
       Hair.long, Hair.crop, Hair.braid, Hair.side, Hair.crop, Hair.bun, Hair.side, Hair.crop, //
@@ -286,7 +406,13 @@ class AdmissionStore extends CampusStore {
     ];
     const sources = ['Website', 'School visit', 'Phone call', 'Friend', 'Education fair'];
     final stages = [
-      for (final (s, n) in const [(Stage.enquiry, 9), (Stage.applied, 7), (Stage.verified, 5), (Stage.offered, 3), (Stage.enrolled, 2)])
+      for (final (s, n) in const [
+        (Stage.enquiry, 9),
+        (Stage.applied, 7),
+        (Stage.verified, 5),
+        (Stage.offered, 3),
+        (Stage.enrolled, 2),
+      ])
         for (var i = 0; i < n; i++) s,
     ];
     all.clear();
@@ -295,32 +421,54 @@ class AdmissionStore extends CampusStore {
       final s = stages[i];
       final since = ago(50 + i * 410, from: 8, to: 19);
       final papers = {
-        for (final p in paperNames) p: s.index >= Stage.verified.index || (s == Stage.applied && d.chance(i.isEven ? .95 : .55)),
+        for (final p in paperNames)
+          p:
+              s.index >= Stage.verified.index ||
+              (s == Stage.applied && d.chance(i.isEven ? .95 : .55)),
       };
-      all.add(Applicant(
-        id: 'ap-s$i',
-        name: name,
-        programmeId: programmes[d.next(programmes.length)].id,
-        city: cities[i % cities.length],
-        phone: '97${20 + i}0 555${10 + i * 3 % 90}',
-        score: 58 + d.next(40),
-        source: sources[d.next(sources.length)],
-        since: since,
-        face: Face.seeded(900 + i, hair: hair[i]),
-        stage: s,
-        papers: papers,
-        interviewAt: switch (s) {
-          Stage.offered || Stage.enrolled => _workday(-2 - i % 4, 11),
-          Stage.verified => _interview(i),
-          _ => null,
-        },
-        admissionNo: s == Stage.enrolled ? 'GU-${now.year}-${1000 + i * 37}' : null,
-        notes: d.chance(.4) ? [(text: d.pick(const ['Asked about hostel seats.', 'Parents want to visit on a weekend.', 'Has a district swimming medal.', 'Comparing with one other university.']), at: since)] : null,
-      ));
+      all.add(
+        Applicant(
+          id: 'ap-s$i',
+          name: name,
+          programmeId: programmes[d.next(programmes.length)].id,
+          city: cities[i % cities.length],
+          phone: '13${20 + i}0 555${10 + i * 3 % 90}',
+          score: 58 + d.next(40),
+          source: sources[d.next(sources.length)],
+          since: since,
+          face: Face.seeded(900 + i, hair: hair[i]),
+          stage: s,
+          papers: papers,
+          interviewAt: switch (s) {
+            Stage.offered || Stage.enrolled => _workday(-2 - i % 4, 11),
+            Stage.verified => _interview(i),
+            _ => null,
+          },
+          admissionNo: s == Stage.enrolled ? 'GU-${now.year}-${1000 + i * 37}' : null,
+          notes: d.chance(.4)
+              ? [
+                  (
+                    text: d.pick(const [
+                      'Asked about hostel seats.',
+                      'Parents want to visit on a weekend.',
+                      'Has a district swimming medal.',
+                      'Comparing with one other university.',
+                    ]),
+                    at: since,
+                  ),
+                ]
+              : null,
+        ),
+      );
     }
     counter
       ..clear()
-      ..addAll(const [(24, 'Document check'), (25, 'Fee question'), (26, 'New enquiry'), (27, 'Hostel form')]);
+      ..addAll(const [
+        (24, 'Document check'),
+        (25, 'Fee question'),
+        (26, 'New enquiry'),
+        (27, 'Hostel form'),
+      ]);
     serving = 23;
     errand = 'New enquiry';
     _lastToken = 27;
@@ -347,11 +495,11 @@ class AdmissionStore extends CampusStore {
   /// Two of the five have been to the Clock Tower, two come tomorrow, and one
   /// has no time yet.
   DateTime? _interview(int i) => switch (i) {
-        16 => _workday(-1, 11),
-        17 => null,
-        20 => _workday(-2, 15),
-        _ => _workday(1, 11 + i % 4),
-      };
+    16 => _workday(-1, 11),
+    17 => null,
+    20 => _workday(-2, 15),
+    _ => _workday(1, 11 + i % 4),
+  };
 
   /// Nobody is asked to come on a Sunday.
   DateTime _workday(int days, int hour) {
@@ -361,34 +509,38 @@ class AdmissionStore extends CampusStore {
 
   @override
   Json toJson() => {
-        'serving': serving,
-        'errand': errand,
-        'last': _lastToken,
-        'counter': [for (final c in counter) [c.$1, c.$2]],
-        'all': [
-          for (final a in all)
-            {
-              'id': a.id,
-              'n': a.name,
-              'p': a.programmeId,
-              'c': a.city,
-              'ph': a.phone,
-              'sc': a.score,
-              'src': a.source,
-              'at': toMs(a.since),
-              'f': a.face.toJson(),
-              's': a.stage.name,
-              'w': a.withdrawn,
-              'd': a.papers,
-              'nt': [for (final n in a.notes) [n.text, toMs(n.at)]],
-              'i': toMs(a.interviewAt),
-              'sg': toMs(a.signedAt),
-              'se': toMs(a.sealedAt),
-              'no': a.admissionNo,
-              'st': a.studentId,
-            },
-        ],
-      };
+    'serving': serving,
+    'errand': errand,
+    'last': _lastToken,
+    'counter': [
+      for (final c in counter) [c.$1, c.$2],
+    ],
+    'all': [
+      for (final a in all)
+        {
+          'id': a.id,
+          'n': a.name,
+          'p': a.programmeId,
+          'c': a.city,
+          'ph': a.phone,
+          'sc': a.score,
+          'src': a.source,
+          'at': toMs(a.since),
+          'f': a.face.toJson(),
+          's': a.stage.name,
+          'w': a.withdrawn,
+          'd': a.papers,
+          'nt': [
+            for (final n in a.notes) [n.text, toMs(n.at)],
+          ],
+          'i': toMs(a.interviewAt),
+          'sg': toMs(a.signedAt),
+          'se': toMs(a.sealedAt),
+          'no': a.admissionNo,
+          'st': a.studentId,
+        },
+    ],
+  };
 
   @override
   void fromJson(Json json) {
@@ -400,28 +552,31 @@ class AdmissionStore extends CampusStore {
       ..addAll([for (final c in json['counter'] as List) (c[0] as int, c[1] as String)]);
     all
       ..clear()
-      ..addAll(listOf(
+      ..addAll(
+        listOf(
           json['all'],
           (j) => Applicant(
-                id: j['id'] as String,
-                name: j['n'] as String,
-                programmeId: j['p'] as String,
-                city: j['c'] as String,
-                phone: j['ph'] as String,
-                score: j['sc'] as int,
-                source: j['src'] as String,
-                since: fromMs(j['at'])!,
-                face: Face.fromJson(j['f'] as List),
-                stage: enumOf(Stage.values, j['s'], Stage.enquiry),
-                withdrawn: j['w'] as bool,
-                papers: (j['d'] as Map).cast<String, bool>(),
-                notes: [for (final n in j['nt'] as List) (text: n[0] as String, at: fromMs(n[1])!)],
-                interviewAt: fromMs(j['i']),
-                signedAt: fromMs(j['sg']),
-                sealedAt: fromMs(j['se']),
-                admissionNo: j['no'] as String?,
-                studentId: j['st'] as String?,
-              )));
+            id: j['id'] as String,
+            name: j['n'] as String,
+            programmeId: j['p'] as String,
+            city: j['c'] as String,
+            phone: j['ph'] as String,
+            score: j['sc'] as int,
+            source: j['src'] as String,
+            since: fromMs(j['at'])!,
+            face: Face.fromJson(j['f'] as List),
+            stage: enumOf(Stage.values, j['s'], Stage.enquiry),
+            withdrawn: j['w'] as bool,
+            papers: (j['d'] as Map).cast<String, bool>(),
+            notes: [for (final n in j['nt'] as List) (text: n[0] as String, at: fromMs(n[1])!)],
+            interviewAt: fromMs(j['i']),
+            signedAt: fromMs(j['sg']),
+            sealedAt: fromMs(j['se']),
+            admissionNo: j['no'] as String?,
+            studentId: j['st'] as String?,
+          ),
+        ),
+      );
     notifyListeners();
   }
 }

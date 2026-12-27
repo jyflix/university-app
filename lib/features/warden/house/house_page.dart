@@ -25,10 +25,19 @@ class HousePage extends StatefulWidget {
 class _HousePageState extends State<HousePage> with SingleTickerProviderStateMixin {
   static const _height = 470.0;
 
-  late final _lean = AnimationController(vsync: this, duration: const Duration(milliseconds: 460), reverseDuration: const Duration(milliseconds: 420));
+  late final _lean = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 460),
+    reverseDuration: const Duration(milliseconds: 420),
+  );
 
   /// The list steps aside while the camera goes up to a window.
-  late final _list = _lean.drive(Tween(begin: 1.0, end: 0.0).chain(CurveTween(curve: const Interval(0, .6, curve: Curves.easeOut))));
+  late final _list = _lean.drive(
+    Tween(
+      begin: 1.0,
+      end: 0.0,
+    ).chain(CurveTween(curve: const Interval(0, .6, curve: Curves.easeOut))),
+  );
   final _scroll = PageScroll();
   RoomSight? _peek;
   int _waved = 0;
@@ -47,7 +56,11 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
     final height = SceneHome.heightOf(context, height: _height, headline: headline);
     final ground = height - 38;
     final clear = SceneTitle.clearOf(context, headline);
-    return HouseLayout(Size(MediaQuery.sizeOf(context).width, height), top: math.min(clear + 9 + HouseLayout.roof, ground - 98), ground: ground);
+    return HouseLayout(
+      Size(MediaQuery.sizeOf(context).width, height),
+      top: math.min(clear + 9 + HouseLayout.roof, ground - 98),
+      ground: ground,
+    );
   }
 
   /// The shutters swing open, the camera goes up to them, and we are inside.
@@ -72,7 +85,13 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
 
   Future<void> _round(HouseLayout from) async {
     if (_scroll.hasClients && _scroll.offset != 0) {
-      context.calm ? _scroll.jumpTo(0) : await _scroll.animateTo(0, duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
+      context.calm
+          ? _scroll.jumpTo(0)
+          : await _scroll.animateTo(
+              0,
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOut,
+            );
     }
     if (mounted) unawaited(Navigator.of(context).push(RoundPage.route(from, calm: context.calm)));
   }
@@ -80,7 +99,11 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
   Future<void> _word(BuildContext sheet) async {
     final sent = await openWord(sheet);
     if (sent == true && mounted) {
-      if (_scroll.hasClients && !context.calm) unawaited(_scroll.animateTo(0, duration: const Duration(milliseconds: 420), curve: Curves.easeOut));
+      if (_scroll.hasClients && !context.calm) {
+        unawaited(
+          _scroll.animateTo(0, duration: const Duration(milliseconds: 420), curve: Curves.easeOut),
+        );
+      }
       setState(() => _waved++);
     }
   }
@@ -110,8 +133,22 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
       ink: tone.barInk,
       controller: _scroll,
       // The windows are small. This finds a room by its number or a name.
-      actions: [SceneAction(Icons.person_search_rounded, 'Find a room or a name', () => context.push(const ResidentsPage()))],
-      headline: SceneHeadline(like: headline, child: AnimatedBuilder(animation: _lean, builder: (_, child) => Opacity(opacity: (1 - _lean.value * 2.4).clamp(0, 1), child: child), child: headline)),
+      actions: [
+        SceneAction(
+          Icons.person_search_rounded,
+          'Find a room or a name',
+          () => context.push(const ResidentsPage()),
+        ),
+      ],
+      headline: SceneHeadline(
+        like: headline,
+        child: AnimatedBuilder(
+          animation: _lean,
+          builder: (_, child) =>
+              Opacity(opacity: (1 - _lean.value * 2.4).clamp(0, 1), child: child),
+          child: headline,
+        ),
+      ),
       scene: ClipRect(
         child: AnimatedBuilder(
           animation: _lean,
@@ -129,7 +166,8 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
               hint: _swept ? null : '206',
               onSweep: (_) => _swept = true,
               onTap: _open,
-              label: '${University.hostel}. ${headline.line}. ${headline.below ?? ''} Every room is listed under Residents.',
+              label:
+                  '${University.hostel}. ${headline.line}. ${headline.below ?? ''} Every room is listed under Residents.',
             ),
           ),
         ),
@@ -172,14 +210,21 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
   }
 
   static String _counted(RollCall r) => [
-        '${r.here} in their rooms',
-        if (r.excused.isNotEmpty) '${r.excused.length} out on a pass',
-        if (r.missing.isNotEmpty) '${r.missing.length} not in',
-      ].join(', ');
+    '${r.here} in their rooms',
+    if (r.excused.isNotEmpty) '${r.excused.length} out on a pass',
+    if (r.missing.isNotEmpty) '${r.missing.length} not in',
+  ].join(', ');
 
   static String _waiting(OutpassStore passes, JobStore jobs, int moves) {
-    final late = passes.late.length, stamp = passes.toStamp.length, give = jobs.withStatus(JobStatus.raised).length;
-    final parts = [if (late > 0) '$late late', if (stamp > 0) Fmt.plural(stamp, 'slip'), if (give > 0) Fmt.plural(give, 'repair'), if (moves > 0) Fmt.plural(moves, 'move')];
+    final late = passes.late.length,
+        stamp = passes.toStamp.length,
+        give = jobs.withStatus(JobStatus.raised).length;
+    final parts = [
+      if (late > 0) '$late late',
+      if (stamp > 0) Fmt.plural(stamp, 'slip'),
+      if (give > 0) Fmt.plural(give, 'repair'),
+      if (moves > 0) Fmt.plural(moves, 'move'),
+    ];
     return parts.isEmpty ? 'Nothing waits for you' : '${parts.join(', ')} for you';
   }
 }

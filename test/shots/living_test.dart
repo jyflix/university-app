@@ -25,10 +25,41 @@ void main() {
       usePhone(tester, size: size);
       final t = testCampus(role: Role.student);
       final mate = t.campus.people.inRoom('206').firstWhere((p) => p.id != Cast.student);
-      final look = RoomLook(hour: hour, dark: dark, fanAiling: ailing, fill: .6, order: order, books: const [(0, .95, .95, true), (0, .66, .34, false)], bills: 2, parcels: 1, roommate: mate, roommateIn: true, tags: {
-        RoomThing.gullak: '₹640', RoomThing.books: '1 due', RoomThing.bill: '6 days', RoomThing.fan: 'Grinding', RoomThing.parcel: 'For you', RoomThing.roommate: mate.first, if (order != null) RoomThing.tiffin: order == OrderStatus.ready ? 'Ready' : '4 min',
-      });
-      await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: dark ? Brightness.dark : Brightness.light, child: RoomScene(key: ValueKey(name), look: look, lamp: lamp, onLamp: (_) {}, onOpen: (_) {})));
+      final look = RoomLook(
+        hour: hour,
+        dark: dark,
+        fanAiling: ailing,
+        fill: .6,
+        order: order,
+        books: const [(0, .95, .95, true), (0, .66, .34, false)],
+        bills: 2,
+        parcels: 1,
+        roommate: mate,
+        roommateIn: true,
+        tags: {
+          RoomThing.gullak: '₹640',
+          RoomThing.books: '1 due',
+          RoomThing.bill: '6 days',
+          RoomThing.fan: 'Grinding',
+          RoomThing.parcel: 'For you',
+          RoomThing.roommate: mate.first,
+          if (order != null) RoomThing.tiffin: order == OrderStatus.ready ? 'Ready' : '4 min',
+        },
+      );
+      await tester.pumpWidget(
+        stage(
+          campus: t.campus,
+          session: t.session,
+          brightness: dark ? Brightness.dark : Brightness.light,
+          child: RoomScene(
+            key: ValueKey(name),
+            look: look,
+            lamp: lamp,
+            onLamp: (_) {},
+            onOpen: (_) {},
+          ),
+        ),
+      );
       await settle(tester);
       await shoot(tester, 'scene_$name', dpr: 2);
     }
@@ -77,7 +108,14 @@ void main() {
     usePhone(tester, size: const Size(390, 1560));
     final t = testCampus(role: Role.student);
     for (final b in Brightness.values) {
-      await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: b, child: WalletPage(key: ValueKey(b))));
+      await tester.pumpWidget(
+        stage(
+          campus: t.campus,
+          session: t.session,
+          brightness: b,
+          child: WalletPage(key: ValueKey(b)),
+        ),
+      );
       await _run(tester, 760);
       if (b == Brightness.light) await shoot(tester, 'wallet_drop', dpr: 1);
       await _run(tester, 2500);
@@ -92,10 +130,24 @@ void main() {
         await g.up();
         await _run(tester, 3000);
       }
-      await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: b, child: BillsPage(key: ValueKey(b))));
+      await tester.pumpWidget(
+        stage(
+          campus: t.campus,
+          session: t.session,
+          brightness: b,
+          child: BillsPage(key: ValueKey(b)),
+        ),
+      );
       await settle(tester);
       await shoot(tester, 'bills_${b.name}', dpr: 1);
-      await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: b, child: BillPage(b == Brightness.light ? 'iv-2' : 'iv-1', key: ValueKey('bill$b'))));
+      await tester.pumpWidget(
+        stage(
+          campus: t.campus,
+          session: t.session,
+          brightness: b,
+          child: BillPage(b == Brightness.light ? 'iv-2' : 'iv-1', key: ValueKey('bill$b')),
+        ),
+      );
       await settle(tester);
       await shoot(tester, 'bill_${b.name}', dpr: 1);
     }
@@ -110,7 +162,14 @@ void main() {
       ('night', DateTime(2026, 7, 14, 23, 20), true, true, 1.0, 'ready'),
       ('small', DateTime(2026, 7, 14, 20, 10), true, false, 1.3, 'limit'),
     ]) {
-      usePhone(tester, size: tall ? const Size(390, 1900) : scale > 1 ? const Size(360, 690) : const Size(390, 844));
+      usePhone(
+        tester,
+        size: tall
+            ? const Size(390, 1900)
+            : scale > 1
+            ? const Size(360, 690)
+            : const Size(390, 844),
+      );
       final t = testCampus(role: Role.student, at: at);
       final canteen = t.campus.canteen;
       if (what == 'skip') canteen.rsvp(Meal.lunch, Cast.student, yes: false);
@@ -120,7 +179,15 @@ void main() {
         canteen.advance(o.id);
         if (what == 'ready') canteen.advance(o.id);
       }
-      await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: dark ? Brightness.dark : Brightness.light, textScale: scale, child: LivingTab(key: ValueKey(name))));
+      await tester.pumpWidget(
+        stage(
+          campus: t.campus,
+          session: t.session,
+          brightness: dark ? Brightness.dark : Brightness.light,
+          textScale: scale,
+          child: LivingTab(key: ValueKey(name)),
+        ),
+      );
       await settle(tester, const Duration(seconds: 5));
       await shoot(tester, 'tab_$name', dpr: 1.4);
     }
@@ -130,13 +197,32 @@ void main() {
     await loadFonts();
     usePhone(tester, size: const Size(360, 690));
     final t = testCampus(role: Role.student);
-    Future<void> show(String name, Widget page, {bool calm = false, Brightness brightness = Brightness.dark}) async {
-      await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: brightness, calm: calm, textScale: 1.3, child: KeyedSubtree(key: ValueKey(name), child: page)));
+    Future<void> show(
+      String name,
+      Widget page, {
+      bool calm = false,
+      Brightness brightness = Brightness.dark,
+    }) async {
+      await tester.pumpWidget(
+        stage(
+          campus: t.campus,
+          session: t.session,
+          brightness: brightness,
+          calm: calm,
+          textScale: 1.3,
+          child: KeyedSubtree(key: ValueKey(name), child: page),
+        ),
+      );
       await settle(tester, const Duration(seconds: 3));
       await shoot(tester, 'tight_$name', dpr: 1.3);
     }
 
-    await show('menu', const MenuPage(start: {'biryani': 2, 'dosa': 1, 'samosa': 2, 'chai': 1, 'jamun': 1, 'lassi': 1, 'roll': 1}));
+    await show(
+      'menu',
+      const MenuPage(
+        start: {'biryani': 2, 'dosa': 1, 'samosa': 2, 'chai': 1, 'jamun': 1, 'lassi': 1, 'roll': 1},
+      ),
+    );
     await tester.tap(find.bySemanticsLabel(RegExp('^Your tray')));
     await settle(tester, const Duration(seconds: 1));
     await shoot(tester, 'tight_tray', dpr: 1.3);
@@ -177,7 +263,15 @@ void main() {
     }
     Future<void> show(String name, Widget page, {bool dark = false, double tall = 844}) async {
       usePhone(tester, size: Size(390, tall));
-      await tester.pumpWidget(stage(campus: campus, session: t.session, calm: true, brightness: dark ? Brightness.dark : Brightness.light, child: KeyedSubtree(key: ValueKey(name), child: page)));
+      await tester.pumpWidget(
+        stage(
+          campus: campus,
+          session: t.session,
+          calm: true,
+          brightness: dark ? Brightness.dark : Brightness.light,
+          child: KeyedSubtree(key: ValueKey(name), child: page),
+        ),
+      );
       await settle(tester, const Duration(seconds: 6));
       await shoot(tester, 'nothing_$name', dpr: 1.2);
     }
@@ -186,7 +280,7 @@ void main() {
     await show('wallet', const WalletPage(), tall: 1500);
     await show('bills', const BillsPage(), dark: true);
     campus.wallet.topUp(Cast.student, 900, byId: Cast.student);
-    final o = campus.canteen.place(Cast.student, {'maggi': 1, 'lassi': 1})!;
+    final o = campus.canteen.place(Cast.student, {'noodles': 1, 'lassi': 1})!;
     for (var i = 0; i < 3; i++) {
       campus.canteen.advance(o.id);
     }
@@ -220,11 +314,29 @@ void main() {
     await loadFonts();
     usePhone(tester, size: const Size(750, 600));
     final t = testCampus(role: Role.student);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: ColoredBox(color: const Color(0xFFF4F1F7), child: CustomPaint(painter: _Art(), size: Size.infinite))));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        child: ColoredBox(
+          color: const Color(0xFFF4F1F7),
+          child: CustomPaint(painter: _Art(), size: Size.infinite),
+        ),
+      ),
+    );
     await settle(tester);
     await shoot(tester, 'art', dpr: 2);
     usePhone(tester, size: const Size(1000, 1000));
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: ColoredBox(color: const Color(0xFFCBD4DC), child: CustomPaint(painter: _MessArt(), size: Size.infinite))));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        child: ColoredBox(
+          color: const Color(0xFFCBD4DC),
+          child: CustomPaint(painter: _MessArt(), size: Size.infinite),
+        ),
+      ),
+    );
     await settle(tester);
     await shoot(tester, 'mess_art', dpr: 1.6);
   });
@@ -239,7 +351,27 @@ Future<void> _run(WidgetTester tester, int ms) async {
 class _Art extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    const ids = ['dosa', 'idli', 'poha', 'paratha', 'thali', 'rajma', 'chole', 'biryani', 'roll', 'bhurji', 'samosa', 'vadapav', 'maggi', 'chai', 'coffee', 'lassi', 'soda', 'jamun', 'x'];
+    const ids = [
+      'dosa',
+      'idli',
+      'poha',
+      'paratha',
+      'thali',
+      'rajma',
+      'chole',
+      'biryani',
+      'roll',
+      'bhurji',
+      'samosa',
+      'vadapav',
+      'noodles',
+      'chai',
+      'coffee',
+      'lassi',
+      'soda',
+      'jamun',
+      'x',
+    ];
     for (final (i, id) in ids.indexed) {
       paintDish(canvas, id, Offset(75 + i % 5 * 150, 75 + i ~/ 5 * 150), 65);
     }
@@ -252,11 +384,18 @@ class _Art extends CustomPainter {
 class _MessArt extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final names = {for (final day in CanteenStore.mess.values) for (final meal in day.values) ...meal};
+    final names = {
+      for (final day in CanteenStore.mess.values)
+        for (final meal in day.values) ...meal,
+    };
     for (final (i, name) in names.indexed) {
       final at = Offset(50 + i % 10 * 100, 45 + i ~/ 10 * 118);
       paintMessFood(canvas, name, at, 42);
-      (TextPainter(text: TextSpan(text: name, style: T.small.size(10).tint(Hues.slipInk)), textDirection: TextDirection.ltr, maxLines: 2)..layout(maxWidth: 96)).paint(canvas, at + const Offset(-44, 46));
+      (TextPainter(
+        text: TextSpan(text: name, style: T.small.size(10).tint(Hues.slipInk)),
+        textDirection: TextDirection.ltr,
+        maxLines: 2,
+      )..layout(maxWidth: 96)).paint(canvas, at + const Offset(-44, 46));
     }
   }
 

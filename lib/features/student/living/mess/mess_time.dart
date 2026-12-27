@@ -12,7 +12,8 @@ extension MessTime on Meal {
 
   bool servedAt(double hour) => hour >= from && hour < to;
 
-  static String _clock(double h) => Fmt.time(DateTime(2000, 1, 1, h.floor(), ((h % 1) * 60).round()));
+  static String _clock(double h) =>
+      Fmt.time(DateTime(2000, 1, 1, h.floor(), ((h % 1) * 60).round()));
 }
 
 /// The meal on now or next, and the day it is on.
@@ -20,5 +21,10 @@ extension MessTime on Meal {
   final hour = MessTime.hourOf(now);
   final meal = Meal.around(hour);
   final today = hour < Meal.dinner.to;
-  return (meal: meal, day: DateTime(now.year, now.month, now.day + (today ? 0 : 1)), today: today, now: today && meal.servedAt(hour));
+  return (
+    meal: meal,
+    day: DateTime(now.year, now.month, now.day + (today ? 0 : 1)),
+    today: today,
+    now: today && meal.servedAt(hour),
+  );
 }

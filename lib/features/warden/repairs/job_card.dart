@@ -26,35 +26,71 @@ class JobCard extends StatelessWidget {
 
   /// The height of a card on a pile: room for two lines of title and two of
   /// detail.
-  static double formatOf(BuildContext context) => 34 + 144 * MediaQuery.textScalerOf(context).scale(10) / 10;
+  static double formatOf(BuildContext context) =>
+      34 + 144 * MediaQuery.textScalerOf(context).scale(10) / 10;
 
   @override
   Widget build(BuildContext context) {
     final by = context.campus.people.byId(job.raisedBy);
     final piled = tall != null;
-    final detail = Text(job.detail, maxLines: piled ? 2 : 3, overflow: TextOverflow.ellipsis, style: T.small.size(14).tint(Hues.slipInk));
+    final detail = Text(
+      job.detail,
+      maxLines: piled ? 2 : 3,
+      overflow: TextOverflow.ellipsis,
+      style: T.small.size(14).tint(Hues.slipInk),
+    );
     final card = Slip(
       paper: Paper.buff,
       lift: lift,
       padding: const EdgeInsets.fromLTRB(18, 15, 14, 15),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-          child: Column(mainAxisSize: piled ? MainAxisSize.max : MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(job.place, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.figureSmall.size(16).tint(Hues.stampRed)),
-            const SizedBox(height: 3),
-            Text(job.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.title.size(22).tint(Hues.slipInk)),
-            const SizedBox(height: 5),
-            if (piled) Expanded(child: detail) else if (job.detail.isNotEmpty) detail,
-            const SizedBox(height: 7),
-            Text('${by.first}, ${Fmt.ago(job.raisedAt, context.watchNow())}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.tint(Hues.slipInkSoft)),
-          ]),
-        ),
-        const SizedBox(width: 10),
-        Stack(clipBehavior: Clip.none, alignment: Alignment.bottomCenter, children: [
-          ThingPicture(job, height: 104),
-          if (urgent) const Positioned(top: 4, child: RubberStamp('URGENT', color: Hues.stampRed, size: 15)),
-        ]),
-      ]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisSize: piled ? MainAxisSize.max : MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  job.place,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: T.figureSmall.size(16).tint(Hues.stampRed),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  job.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: T.title.size(22).tint(Hues.slipInk),
+                ),
+                const SizedBox(height: 5),
+                if (piled) Expanded(child: detail) else if (job.detail.isNotEmpty) detail,
+                const SizedBox(height: 7),
+                Text(
+                  '${by.first}, ${Fmt.ago(job.raisedAt, context.watchNow())}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: T.small.tint(Hues.slipInkSoft),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.bottomCenter,
+            children: [
+              ThingPicture(job, height: 104),
+              if (urgent)
+                const Positioned(
+                  top: 4,
+                  child: RubberStamp('URGENT', color: Hues.stampRed, size: 15),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
     return piled ? SizedBox(height: tall, child: card) : card;
   }
@@ -68,15 +104,21 @@ class ThingPicture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-        child: LivePaint(
-          of: (job.kind, job.title, height),
-          size: Size(height * job.kind.wide / 100, height),
-          (canvas, size, time) {
-            canvas
-              ..clipRect(Offset(0, -size.height) & Size(size.width, size.height * 2))
-              ..scale(size.height / 100);
-            paintThing(canvas, job.kind, const IndoorLight(night: false), time, fault: Fault.about(job));
-          },
-        ),
-      );
+    child: LivePaint(
+      of: (job.kind, job.title, height),
+      size: Size(height * job.kind.wide / 100, height),
+      (canvas, size, time) {
+        canvas
+          ..clipRect(Offset(0, -size.height) & Size(size.width, size.height * 2))
+          ..scale(size.height / 100);
+        paintThing(
+          canvas,
+          job.kind,
+          const IndoorLight(night: false),
+          time,
+          fault: Fault.about(job),
+        );
+      },
+    ),
+  );
 }

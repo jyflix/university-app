@@ -7,9 +7,20 @@ import '../../../../core/core.dart';
 void paintSoil(Canvas canvas, Offset c, SkyTone tone, {double hole = 1}) {
   final soil = tone.on(const Color(0xFF7A5442)), deep = tone.on(const Color(0xFF4A3230));
   canvas
-    ..drawOval(Rect.fromCenter(center: c + const Offset(0, 6), width: 118, height: 34), Paint()..color = deep)
-    ..drawOval(Rect.fromCenter(center: c + const Offset(0, 2), width: 112, height: 30), Paint()..color = soil);
-  if (hole > 0) canvas.drawOval(Rect.fromCenter(center: c, width: 46 * hole, height: 14 * hole), Paint()..color = deep);
+    ..drawOval(
+      Rect.fromCenter(center: c + const Offset(0, 6), width: 118, height: 34),
+      Paint()..color = deep,
+    )
+    ..drawOval(
+      Rect.fromCenter(center: c + const Offset(0, 2), width: 112, height: 30),
+      Paint()..color = soil,
+    );
+  if (hole > 0) {
+    canvas.drawOval(
+      Rect.fromCenter(center: c, width: 46 * hole, height: 14 * hole),
+      Paint()..color = deep,
+    );
+  }
 }
 
 /// A seed on a small mound. Keep a finger on it and it goes into the ground.
@@ -27,7 +38,12 @@ class SeedPress extends StatefulWidget {
 }
 
 class _SeedPressState extends State<SeedPress> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 850), reverseDuration: const Duration(milliseconds: 260), animationBehavior: AnimationBehavior.preserve)..addStatusListener(_watch);
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 850),
+    reverseDuration: const Duration(milliseconds: 260),
+    animationBehavior: AnimationBehavior.preserve,
+  )..addStatusListener(_watch);
   bool _done = false;
 
   void _watch(AnimationStatus s) {
@@ -55,24 +71,30 @@ class _SeedPressState extends State<SeedPress> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: 'Plant the seed',
-        onTap: () {
-          if (_done) return;
-          _done = true;
-          widget.onPlanted();
-        },
-        child: Listener(
-          onPointerDown: (_) => _down(),
-          onPointerUp: (_) => _up(),
-          onPointerCancel: (_) => _up(),
-          child: RepaintBoundary(child: CustomPaint(size: SeedPress.box, painter: _SeedPainter(_c, Ambient.of(context), widget.tone, widget.color))),
+    button: true,
+    label: 'Plant the seed',
+    onTap: () {
+      if (_done) return;
+      _done = true;
+      widget.onPlanted();
+    },
+    child: Listener(
+      onPointerDown: (_) => _down(),
+      onPointerUp: (_) => _up(),
+      onPointerCancel: (_) => _up(),
+      child: RepaintBoundary(
+        child: CustomPaint(
+          size: SeedPress.box,
+          painter: _SeedPainter(_c, Ambient.of(context), widget.tone, widget.color),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _SeedPainter extends CustomPainter {
-  _SeedPainter(this.pressed, this.clock, this.tone, this.color) : super(repaint: Listenable.merge([pressed, clock]));
+  _SeedPainter(this.pressed, this.clock, this.tone, this.color)
+    : super(repaint: Listenable.merge([pressed, clock]));
   final Animation<double> pressed;
   final ValueNotifier<double> clock;
   final SkyTone tone;
@@ -98,25 +120,33 @@ class _SeedPainter extends CustomPainter {
     canvas
       ..drawPath(seed, Paint()..color = Color.lerp(color, const Color(0xFF3A1A10), .35)!)
       ..drawPath(
-          Path()
-            ..moveTo(-1, -17)
-            ..cubicTo(-11, -9, -11, 5, -6, 12)
-            ..quadraticBezierTo(-6, -4, -1, -17),
-          Paint()..color = const Color(0xFFFFF4E2).withValues(alpha: .55))
+        Path()
+          ..moveTo(-1, -17)
+          ..cubicTo(-11, -9, -11, 5, -6, 12)
+          ..quadraticBezierTo(-6, -4, -1, -17),
+        Paint()..color = const Color(0xFFFFF4E2).withValues(alpha: .55),
+      )
       ..restore()
       // The near lip of the hole closes over it.
-      ..drawArc(Rect.fromCenter(center: c + const Offset(0, 1), width: 48, height: 15), 0, math.pi, true, Paint()..color = tone.on(const Color(0xFF7A5442)));
+      ..drawArc(
+        Rect.fromCenter(center: c + const Offset(0, 1), width: 48, height: 15),
+        0,
+        math.pi,
+        true,
+        Paint()..color = tone.on(const Color(0xFF7A5442)),
+      );
     if (t > 0) {
       canvas.drawArc(
-          Rect.fromCenter(center: c + const Offset(0, 4), width: 130, height: 44),
-          math.pi * .5 - math.pi * t,
-          2 * math.pi * t,
-          false,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 3.5
-            ..strokeCap = StrokeCap.round
-            ..color = const Color(0xFFFFF4E2));
+        Rect.fromCenter(center: c + const Offset(0, 4), width: 130, height: 44),
+        math.pi * .5 - math.pi * t,
+        2 * math.pi * t,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.5
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xFFFFF4E2),
+      );
     }
   }
 

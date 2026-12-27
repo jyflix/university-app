@@ -39,16 +39,16 @@ class _CampusScopeState extends State<CampusScope> {
   }
 
   InheritedProvider<T> _news<T extends Listenable>(T store) => InheritedProvider.value(
-        value: store,
-        startListening: (scope, store) {
-          void hear() => _seen ? scope.markNeedsNotifyDependents() : _waiting.add(scope);
-          store.addListener(hear);
-          return () {
-            store.removeListener(hear);
-            _waiting.remove(scope);
-          };
-        },
-      );
+    value: store,
+    startListening: (scope, store) {
+      void hear() => _seen ? scope.markNeedsNotifyDependents() : _waiting.add(scope);
+      store.addListener(hear);
+      return () {
+        store.removeListener(hear);
+        _waiting.remove(scope);
+      };
+    },
+  );
 
   @override
   Widget build(BuildContext context) {

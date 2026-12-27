@@ -21,7 +21,14 @@ class _EvenTextState extends State<EvenText> {
     final now = (widget.text, room, scaler);
     if (_for == now) return _width;
     _for = now;
-    final p = TextPainter(text: TextSpan(text: widget.text, style: DefaultTextStyle.of(context).style.merge(widget.style)), textDirection: TextDirection.ltr, textScaler: scaler)..layout(maxWidth: room);
+    final p = TextPainter(
+      text: TextSpan(
+        text: widget.text,
+        style: DefaultTextStyle.of(context).style.merge(widget.style),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout(maxWidth: room);
     final tall = p.height;
     var tight = 0.0, loose = room;
     while (loose - tight > 2) {
@@ -35,11 +42,14 @@ class _EvenTextState extends State<EvenText> {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, box) => Align(
-          alignment: Alignment.topLeft,
-          widthFactor: 1,
-          heightFactor: 1,
-          child: SizedBox(width: _fit(box.maxWidth, MediaQuery.textScalerOf(context)), child: Text(widget.text, textAlign: widget.align, style: widget.style)),
-        ),
-      );
+    builder: (context, box) => Align(
+      alignment: Alignment.topLeft,
+      widthFactor: 1,
+      heightFactor: 1,
+      child: SizedBox(
+        width: _fit(box.maxWidth, MediaQuery.textScalerOf(context)),
+        child: Text(widget.text, textAlign: widget.align, style: widget.style),
+      ),
+    ),
+  );
 }

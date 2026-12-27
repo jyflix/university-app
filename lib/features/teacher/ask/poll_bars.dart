@@ -7,7 +7,13 @@ import '../hall/hall_palette.dart';
 /// A bar drawn in chalk: an outline that is not quite straight, filled with
 /// quick strokes. It grows as votes come in.
 class ChalkBar extends StatelessWidget {
-  const ChalkBar(this.share, {super.key, this.height = 34, this.color = HallPalette.chalk, this.seed = 1});
+  const ChalkBar(
+    this.share, {
+    super.key,
+    this.height = 34,
+    this.color = HallPalette.chalk,
+    this.seed = 1,
+  });
   final double share;
   final double height;
   final Color color;
@@ -15,11 +21,12 @@ class ChalkBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(end: share),
-        duration: context.motion(Moves.settle),
-        curve: Moves.spring,
-        builder: (_, v, _) => CustomPaint(size: Size(double.infinity, height), painter: _BarPainter(v, color, seed)),
-      );
+    tween: Tween(end: share),
+    duration: context.motion(Moves.settle),
+    curve: Moves.spring,
+    builder: (_, v, _) =>
+        CustomPaint(size: Size(double.infinity, height), painter: _BarPainter(v, color, seed)),
+  );
 }
 
 class _BarPainter extends CustomPainter {
@@ -54,7 +61,11 @@ class _BarPainter extends CustomPainter {
     final step = math.max(5.0, h * .26);
     for (var x = -h; x < w + h; x += step) {
       final j = wobble();
-      canvas.drawLine(Offset(x + j, h + 1), Offset(x + h * .62 + j, -1), line..color = color.withValues(alpha: .78));
+      canvas.drawLine(
+        Offset(x + j, h + 1),
+        Offset(x + h * .62 + j, -1),
+        line..color = color.withValues(alpha: .78),
+      );
     }
     canvas
       ..restore()
@@ -84,13 +95,14 @@ class ChalkRing extends CustomPainter {
       i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
     }
     canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.8
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round
-          ..color = color);
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.8
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = color,
+    );
   }
 
   @override
@@ -101,7 +113,9 @@ class ChalkRing extends CustomPainter {
 String whoAnswers(BuildContext context, Poll poll) {
   final ira = poll.section == context.campus.people.persona(Role.student).section;
   if (!poll.open) return 'This phone made up the answers${ira ? ', all\u00A0but\u00A0Ira’s' : ''}.';
-  if (!context.watch<Session>().live) return 'Living campus is off in the settings. ${ira ? 'Only Ira can answer.' : 'Nobody answers.'}';
+  if (!context.watch<Session>().live) {
+    return 'Living campus is off in the settings. ${ira ? 'Only Ira can answer.' : 'Nobody answers.'}';
+  }
   return 'This phone makes up the answers${ira ? ', all\u00A0but\u00A0Ira’s' : ''}.';
 }
 
@@ -115,27 +129,49 @@ class PollCard extends StatelessWidget {
     final look = HallPalette.of(context);
     final total = context.campus.people.section(poll.section).length;
     return Container(
-      decoration: BoxDecoration(color: look.board, borderRadius: BorderRadius.circular(10), border: Border.all(color: look.frameLight, width: 5)),
+      decoration: BoxDecoration(
+        color: look.board,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: look.frameLight, width: 5),
+      ),
       child: ChalkGrain(
         board: look.board,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(15, 12, 15, 14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            ChalkText(poll.question, size: 19, weight: 650, lines: 3),
-            const SizedBox(height: 3),
-            ChalkText('${poll.section}, ${poll.votes.length} of $total answered. ${whoAnswers(context, poll)}', size: 14.5, lines: 3),
-            const SizedBox(height: 10),
-            for (var i = 0; i < poll.options.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Row(children: [
-                  Expanded(flex: 6, child: ChalkText(poll.options[i], size: 15, lines: 2)),
-                  const SizedBox(width: 10),
-                  Expanded(flex: 5, child: ChalkBar(poll.share(i), height: 15, seed: i + 2)),
-                  SizedBox(width: 30, child: Align(alignment: Alignment.centerRight, child: RollingNumber(poll.countFor(i), style: T.figureSmall.tint(HallPalette.chalk)))),
-                ]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ChalkText(poll.question, size: 19, weight: 650, lines: 3),
+              const SizedBox(height: 3),
+              ChalkText(
+                '${poll.section}, ${poll.votes.length} of $total answered. ${whoAnswers(context, poll)}',
+                size: 14.5,
+                lines: 3,
               ),
-          ]),
+              const SizedBox(height: 10),
+              for (var i = 0; i < poll.options.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(
+                    children: [
+                      Expanded(flex: 6, child: ChalkText(poll.options[i], size: 15, lines: 2)),
+                      const SizedBox(width: 10),
+                      Expanded(flex: 5, child: ChalkBar(poll.share(i), height: 15, seed: i + 2)),
+                      SizedBox(
+                        width: 30,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: RollingNumber(
+                            poll.countFor(i),
+                            style: T.figureSmall.tint(HallPalette.chalk),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

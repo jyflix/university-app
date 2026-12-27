@@ -20,7 +20,19 @@ import 'pots_painter.dart';
 /// far as their file has come. Walk along the bench from the seeds to the
 /// flowers, and pull a plant up to move its file on.
 class Greenhouse extends StatefulWidget {
-  const Greenhouse({super.key, required this.clear, required this.light, required this.stages, required this.picked, required this.hint, required this.onPick, required this.onMoveOn, required this.onOpen, required this.onLearned, this.onWalk});
+  const Greenhouse({
+    super.key,
+    required this.clear,
+    required this.light,
+    required this.stages,
+    required this.picked,
+    required this.hint,
+    required this.onPick,
+    required this.onMoveOn,
+    required this.onOpen,
+    required this.onLearned,
+    this.onWalk,
+  });
 
   /// Where the headline ends.
   final double clear;
@@ -67,7 +79,11 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
   void didChangeDependencies() {
     super.didChangeDependencies();
     _signs = {
-      for (final s in Stage.values) s: TextPainter(text: TextSpan(text: s.many, style: T.printed.size(12.5).tint(const Color(0xFF1F4A3C))), textDirection: TextDirection.ltr)..layout(),
+      for (final s in Stage.values)
+        s: TextPainter(
+          text: TextSpan(text: s.many, style: T.printed.size(12.5).tint(const Color(0xFF1F4A3C))),
+          textDirection: TextDirection.ltr,
+        )..layout(),
     };
   }
 
@@ -82,9 +98,19 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
     super.dispose();
   }
 
-  Applicant? _of(String id) => [for (final s in widget.stages.values) ...s].where((a) => a.id == id).firstOrNull;
+  Applicant? _of(String id) =>
+      [for (final s in widget.stages.values) ...s].where((a) => a.id == id).firstOrNull;
 
-  TextPainter _name(Applicant a) => _names.putIfAbsent(a.id, () => TextPainter(text: TextSpan(text: a.first, style: T.style(11, 680, width: 80, height: 1).tint(Hues.slipInk)), textDirection: TextDirection.ltr)..layout());
+  TextPainter _name(Applicant a) => _names.putIfAbsent(
+    a.id,
+    () => TextPainter(
+      text: TextSpan(
+        text: a.first,
+        style: T.style(11, 680, width: 80, height: 1).tint(Hues.slipInk),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout(),
+  );
 
   // Walking.
 
@@ -104,7 +130,11 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
     if (context.calm) return _walk!.jumpTo(to);
     final far = (to - _walk!.offset).abs();
     if (far < 2) return;
-    _walk!.animateTo(to, duration: Duration(milliseconds: (380 + far * .7).round().clamp(380, 1100)), curve: Curves.easeInOutCubic);
+    _walk!.animateTo(
+      to,
+      duration: Duration(milliseconds: (380 + far * .7).round().clamp(380, 1100)),
+      curve: Curves.easeInOutCubic,
+    );
   }
 
   /// The view goes along with the pot, so that it never leaves the picture.
@@ -118,7 +148,9 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
 
   void _walked() {
     final middle = _walk!.offset + _plan!.size.width / 2;
-    final now = _plan!.bays.lastWhere((b) => b.from <= middle, orElse: () => _plan!.bays.first).stage;
+    final now = _plan!.bays
+        .lastWhere((b) => b.from <= middle, orElse: () => _plan!.bays.first)
+        .stage;
     if (now == _here) return;
     _here = now;
     afterFrame(this, () => widget.onWalk?.call(now));
@@ -135,7 +167,11 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
   }
 
   void _grab(Applicant a) {
-    _finger = Pull(a, _plan!.spots[a.id]!.unit * _motion.pots[a.id]!.look.tall, held: a.holds(context.campus.clock.now) != null);
+    _finger = Pull(
+      a,
+      _plan!.spots[a.id]!.unit * _motion.pots[a.id]!.look.tall,
+      held: a.holds(context.campus.clock.now) != null,
+    );
     _motion.grab(a.id);
     Buzz.tick(context);
     widget.onPick(a.id);
@@ -173,7 +209,14 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
     _motion.shakeHead(a.id);
     _hideTag?.cancel();
     _hideTag = Timer(const Duration(seconds: 5), () => setState(() => _tag = null));
-    setState(() => _tag = (a.id, a.holds(context.campus.clock.now) ?? context.campus.admissions.blocker(a) ?? 'In flower already'));
+    setState(
+      () => _tag = (
+        a.id,
+        a.holds(context.campus.clock.now) ??
+            context.campus.admissions.blocker(a) ??
+            'In flower already',
+      ),
+    );
   }
 
   void water(String id) => context.calm ? null : _motion.water(id);
@@ -186,7 +229,11 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
       Buzz.thud(context);
       final box = context.findRenderObject()! as RenderBox;
       final p = _motion.pots[id]!;
-      PetalBurst.fire(context, p.look.species.flower, at: box.localToGlobal(p.at - Offset(_walk!.offset, stemAt(4) * p.unit)));
+      PetalBurst.fire(
+        context,
+        p.look.species.flower,
+        at: box.localToGlobal(p.at - Offset(_walk!.offset, stemAt(4) * p.unit)),
+      );
     } else {
       Buzz.tap(context);
     }
@@ -200,54 +247,103 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
     final now = context.watchNow();
     final time = Ambient.of(context);
     final all = [for (final s in Stage.values) ...?widget.stages[s]];
-    return LayoutBuilder(builder: (context, box) {
-      final before = _plan;
-      final plan = _plan = BenchPlan(box.biggest, widget.clear, {for (final s in Stage.values) s: [for (final a in widget.stages[s] ?? const <Applicant>[]) a.id]});
-      _motion.aim(
-        plan.spots,
-        {for (final a in all) a.id: (look: PlantLook.of(a), growth: a.stage.level, droop: a.remindedToday(now) ? .1 : droopOf(a, a.need, now))},
-        still: context.calm || before == null || before.size != plan.size || before.clear != plan.clear,
-      );
-      final start = plan.spots[widget.picked]?.at.dx ?? 0;
-      final walk = _walk ??= PageScroll(initialScrollOffset: plan.walkTo(start))..addListener(_walked);
-      if (_here == null) _begin(plan, plan.walkTo(start));
-      final light = widget.light;
-      final ready = [for (final a in all) if (a.stage.index > 0 && a.stage != Stage.enrolled && a.holds(now) == null) a.id];
-      return Stack(fit: StackFit.expand, children: [
-        Sky(hour: light.hour, dim: light.dark ? .22 : 0, sun: false, clouds: 2, horizon: .86),
-        RepaintBoundary(child: CustomPaint(painter: OutsidePainter(plan, light, walk))),
-        RepaintBoundary(child: CustomPaint(painter: HousePainter(plan, light, walk, _signs, blooms: widget.stages[Stage.enrolled]?.length ?? 0))),
-        RepaintBoundary(
-          child: CustomPaint(
-            painter: PotsPainter(plan, light, _motion, walk, time, {for (final a in all) a.id: _name(a)}, picked: widget.picked, ready: ready, hint: widget.hint && !context.calm && _of(widget.picked ?? '')?.holds(now) == null),
-          ),
-        ),
-        Listener(
-          onPointerDown: (_) => _ride = null,
-          child: SingleChildScrollView(
-            controller: walk,
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            child: SizedBox(
-              width: plan.width,
-              height: plan.size.height,
-              child: Stack(clipBehavior: Clip.none, children: [
-                for (final back in const [true, false])
-                  for (final a in all)
-                    if (plan.spots[a.id]!.back == back) _target(plan, a, now),
-                if (_tag case (final id, final text)?)
-                  if (plan.spots[id] case final spot?) _tagOver(plan, id, text, spot),
-              ]),
+    return LayoutBuilder(
+      builder: (context, box) {
+        final before = _plan;
+        final plan = _plan = BenchPlan(box.biggest, widget.clear, {
+          for (final s in Stage.values)
+            s: [for (final a in widget.stages[s] ?? const <Applicant>[]) a.id],
+        });
+        _motion.aim(
+          plan.spots,
+          {
+            for (final a in all)
+              a.id: (
+                look: PlantLook.of(a),
+                growth: a.stage.level,
+                droop: a.remindedToday(now) ? .1 : droopOf(a, a.need, now),
+              ),
+          },
+          still:
+              context.calm ||
+              before == null ||
+              before.size != plan.size ||
+              before.clear != plan.clear,
+        );
+        final start = plan.spots[widget.picked]?.at.dx ?? 0;
+        final walk = _walk ??= PageScroll(initialScrollOffset: plan.walkTo(start))
+          ..addListener(_walked);
+        if (_here == null) _begin(plan, plan.walkTo(start));
+        final light = widget.light;
+        final ready = [
+          for (final a in all)
+            if (a.stage.index > 0 && a.stage != Stage.enrolled && a.holds(now) == null) a.id,
+        ];
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Sky(hour: light.hour, dim: light.dark ? .22 : 0, sun: false, clouds: 2, horizon: .86),
+            RepaintBoundary(child: CustomPaint(painter: OutsidePainter(plan, light, walk))),
+            RepaintBoundary(
+              child: CustomPaint(
+                painter: HousePainter(
+                  plan,
+                  light,
+                  walk,
+                  _signs,
+                  blooms: widget.stages[Stage.enrolled]?.length ?? 0,
+                ),
+              ),
             ),
-          ),
-        ),
-      ]);
-    });
+            RepaintBoundary(
+              child: CustomPaint(
+                painter: PotsPainter(
+                  plan,
+                  light,
+                  _motion,
+                  walk,
+                  time,
+                  {for (final a in all) a.id: _name(a)},
+                  picked: widget.picked,
+                  ready: ready,
+                  hint:
+                      widget.hint && !context.calm && _of(widget.picked ?? '')?.holds(now) == null,
+                ),
+              ),
+            ),
+            Listener(
+              onPointerDown: (_) => _ride = null,
+              child: SingleChildScrollView(
+                controller: walk,
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: SizedBox(
+                  width: plan.width,
+                  height: plan.size.height,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      for (final back in const [true, false])
+                        for (final a in all)
+                          if (plan.spots[a.id]!.back == back) _target(plan, a, now),
+                      if (_tag case (final id, final text)?)
+                        if (plan.spots[id] case final spot?) _tagOver(plan, id, text, spot),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   /// The stage in view before anybody has walked.
   void _begin(BenchPlan plan, double offset) {
-    _here = plan.bays.lastWhere((b) => b.from <= offset + plan.size.width / 2, orElse: () => plan.bays.first).stage;
+    _here = plan.bays
+        .lastWhere((b) => b.from <= offset + plan.size.width / 2, orElse: () => plan.bays.first)
+        .stage;
     final here = _here!;
     afterFrame(this, () => widget.onWalk?.call(here));
   }
@@ -268,12 +364,17 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
         label: '${a.name}, ${a.stage.growth.toLowerCase()}. ${a.line(now)}',
         hint: a.id == widget.picked ? 'Opens the file' : 'Picks the plant',
         onTap: () => _pick(a),
-        customSemanticsActions: {if (a.stage.next != null) CustomSemanticsAction(label: a.moveOn): () => moveOn(a.id)},
+        customSemanticsActions: {
+          if (a.stage.next != null) CustomSemanticsAction(label: a.moveOn): () => moveOn(a.id),
+        },
         child: RawGestureDetector(
           behavior: HitTestBehavior.opaque,
           excludeFromSemantics: true,
           gestures: {
-            TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(TapGestureRecognizer.new, (r) => r.onTap = () => _pick(a)),
+            TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+              TapGestureRecognizer.new,
+              (r) => r.onTap = () => _pick(a),
+            ),
             PullUp: GestureRecognizerFactoryWithHandlers<PullUp>(
               PullUp.new,
               (r) => r
@@ -290,7 +391,9 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
   Widget _tagOver(BenchPlan plan, String id, String text, PotSpot spot) {
     const wide = 230.0;
     final view = _walk!.hasClients ? _walk!.offset : 0.0;
-    final left = (spot.at.dx - wide / 2).clamp(view + 8, math.max(view + 8, view + plan.size.width - wide - 8)).toDouble();
+    final left = (spot.at.dx - wide / 2)
+        .clamp(view + 8, math.max(view + 8, view + plan.size.width - wide - 8))
+        .toDouble();
     final top = spot.at.dy - (stemAt(_of(id)?.stage.level ?? 0) + 34) * spot.unit;
     return Positioned(
       left: left,
@@ -309,12 +412,25 @@ class GreenhouseState extends State<Greenhouse> with SingleTickerProviderStateMi
             hint: 'Opens the file there',
             child: Container(
               padding: const EdgeInsets.fromLTRB(11, 8, 7, 8),
-              decoration: BoxDecoration(color: Paper.buff.of(context), borderRadius: BorderRadius.circular(5), boxShadow: [BoxShadow(color: const Color(0xFF1C1030).withValues(alpha: .3), blurRadius: 9, offset: const Offset(0, 4))]),
+              decoration: BoxDecoration(
+                color: Paper.buff.of(context),
+                borderRadius: BorderRadius.circular(5),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF1C1030).withValues(alpha: .3),
+                    blurRadius: 9,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
               child: FittedBox(
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(text, style: T.label.tint(Hues.slipInk)),
-                  const Icon(Icons.chevron_right_rounded, size: 18, color: Hues.slipInk),
-                ]),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(text, style: T.label.tint(Hues.slipInk)),
+                    const Icon(Icons.chevron_right_rounded, size: 18, color: Hues.slipInk),
+                  ],
+                ),
               ),
             ),
           ),

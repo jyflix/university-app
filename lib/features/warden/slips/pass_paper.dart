@@ -22,41 +22,84 @@ class PassPaper extends StatelessWidget {
       paper: Paper.canary,
       padding: EdgeInsets.zero,
       child: ClipRect(
-        child: Stack(children: [
-          Padding(
-            padding: Slip.small,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SlipHead(title: 'Outpass', number: pass.code, issuer: '${University.hostel}, ${University.town}'),
-              const SizedBox(height: 14),
-              SlipField('Name and room', '${who.name}, ${who.room ?? 'day scholar'}', strong: true),
-              const SizedBox(height: 8),
-              SlipField(pass.kind.label, '${pass.destination}. ${pass.reason}'),
-              const SizedBox(height: 8),
-              Row(children: [
-                Expanded(child: SlipField('Leaves', Fmt.dayTime(pass.leaveAt, now))),
-                const SizedBox(width: 18),
-                Expanded(child: SlipField('Back by', Fmt.dayTime(pass.backBy, now))),
-              ]),
-              const SizedBox(height: 10),
-              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    if (pass.ink case final ink? when pass.consentAt != null)
-                      Semantics(label: 'Signed by ${guardian?.name ?? 'a guardian'}', child: InkMark(ink))
-                    else
-                      Signature(guardian?.name ?? 'Guardian', signed: pass.consentAt != null),
-                    const SizedBox(width: 136, child: DottedRule()),
-                    const SizedBox(height: 3),
-                    Text(pass.consentAt == null ? 'Guardian, not signed' : 'Guardian, ${Fmt.dayIn(pass.consentAt!, now)}', style: T.tiny.tint(Hues.slipInkSoft)),
-                  ]),
+        child: Stack(
+          children: [
+            Padding(
+              padding: Slip.small,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SlipHead(
+                    title: 'Outpass',
+                    number: pass.code,
+                    issuer: '${University.hostel}, ${University.town}',
+                  ),
+                  const SizedBox(height: 14),
+                  SlipField(
+                    'Name and room',
+                    '${who.name}, ${who.room ?? 'day scholar'}',
+                    strong: true,
+                  ),
+                  const SizedBox(height: 8),
+                  SlipField(pass.kind.label, '${pass.destination}. ${pass.reason}'),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(child: SlipField('Leaves', Fmt.dayTime(pass.leaveAt, now))),
+                      const SizedBox(width: 18),
+                      Expanded(child: SlipField('Back by', Fmt.dayTime(pass.backBy, now))),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (pass.ink case final ink? when pass.consentAt != null)
+                              Semantics(
+                                label: 'Signed by ${guardian?.name ?? 'a guardian'}',
+                                child: InkMark(ink),
+                              )
+                            else
+                              Signature(
+                                guardian?.name ?? 'Guardian',
+                                signed: pass.consentAt != null,
+                              ),
+                            const SizedBox(width: 136, child: DottedRule()),
+                            const SizedBox(height: 3),
+                            Text(
+                              pass.consentAt == null
+                                  ? 'Guardian, not signed'
+                                  : 'Guardian, ${Fmt.dayIn(pass.consentAt!, now)}',
+                              style: T.tiny.tint(Hues.slipInkSoft),
+                            ),
+                          ],
+                        ),
+                      ),
+                      KeyedSubtree(
+                        key: ring,
+                        child: StampSpot('Warden’s stamp', size: 104, used: stamped),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            // Ink that misses the paper is not seen.
+            if (stamped)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomSingleChildLayout(
+                    delegate: _PrintLayout(pass.stamp),
+                    child: InkPrint(pass, wet: wet),
+                  ),
                 ),
-                KeyedSubtree(key: ring, child: StampSpot('Warden’s stamp', size: 104, used: stamped)),
-              ]),
-            ]),
-          ),
-          // Ink that misses the paper is not seen.
-          if (stamped) Positioned.fill(child: IgnorePointer(child: CustomSingleChildLayout(delegate: _PrintLayout(pass.stamp), child: InkPrint(pass, wet: wet)))),
-        ]),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -72,9 +115,9 @@ class _PrintLayout extends SingleChildLayoutDelegate {
 
   @override
   Offset getPositionForChild(Size size, Size child) => switch (mark) {
-        final m? => Offset(size.width * m.x, size.height * m.y) - child.center(Offset.zero),
-        null => Offset(size.width - child.width - 16, size.height - child.height - 14),
-      };
+    final m? => Offset(size.width * m.x, size.height * m.y) - child.center(Offset.zero),
+    null => Offset(size.width - child.width - 16, size.height - child.height - 14),
+  };
 
   @override
   bool shouldRelayout(_PrintLayout old) => old.mark != mark;
@@ -98,10 +141,22 @@ class InkPrint extends StatelessWidget {
       duration: context.motion(const Duration(milliseconds: 1600)),
       builder: (_, dry, _) => ShaderMask(
         blendMode: BlendMode.dstIn,
-        shaderCallback: (r) => LinearGradient(begin: lean, end: -lean, colors: const [Color(0xFFFFFFFF), Color(0xEEFFFFFF), Color(0xB4FFFFFF)], stops: const [0, .55, 1]).createShader(r),
+        shaderCallback: (r) => LinearGradient(
+          begin: lean,
+          end: -lean,
+          colors: const [Color(0xFFFFFFFF), Color(0xEEFFFFFF), Color(0xB4FFFFFF)],
+          stops: const [0, .55, 1],
+        ).createShader(r),
         child: CustomPaint(
           foregroundPainter: _DrySpots(stableHash(pass.id), Paper.canary.of(context)),
-          child: RubberStamp.round('APPROVED', rim: 'GULMOHAR UNIVERSITY HOSTELS', sub: Fmt.dayMonth(pass.approvedAt!).toUpperCase(), size: 104, angle: turn, color: Color.lerp(const Color(0xFF6B45E8), Hues.stampInk, dry)!),
+          child: RubberStamp.round(
+            'APPROVED',
+            rim: 'GULMOHAR UNIVERSITY HOSTELS',
+            sub: Fmt.dayMonth(pass.approvedAt!).toUpperCase(),
+            size: 104,
+            angle: turn,
+            color: Color.lerp(const Color(0xFF6B45E8), Hues.stampInk, dry)!,
+          ),
         ),
       ),
     );
@@ -117,7 +172,11 @@ class _DrySpots extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final d = Dice(seed), p = Paint()..color = paper.withValues(alpha: .8);
     for (var i = 0; i < 26; i++) {
-      canvas.drawCircle(Offset(d.unit() * size.width, d.unit() * size.height), .5 + d.unit() * 1.1, p);
+      canvas.drawCircle(
+        Offset(d.unit() * size.width, d.unit() * size.height),
+        .5 + d.unit() * 1.1,
+        p,
+      );
     }
   }
 

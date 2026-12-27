@@ -19,8 +19,16 @@ enum SlotKind { lecture, lab, tutorial }
 
 /// A weekly class. [start] and [end] are minutes after midnight.
 class ClassSlot {
-  const ClassSlot(this.id, this.code, this.section, this.weekday, this.start, this.end, this.room,
-      [this.kind = SlotKind.lecture]);
+  const ClassSlot(
+    this.id,
+    this.code,
+    this.section,
+    this.weekday,
+    this.start,
+    this.end,
+    this.room, [
+    this.kind = SlotKind.lecture,
+  ]);
   final String id;
   final String code;
   final String section;
@@ -33,7 +41,13 @@ class ClassSlot {
 
 /// A one-off change to a class on one date.
 class SlotChange {
-  SlotChange({required this.slotId, required this.date, this.cancelled = false, this.substituteId, this.room});
+  SlotChange({
+    required this.slotId,
+    required this.date,
+    this.cancelled = false,
+    this.substituteId,
+    this.room,
+  });
   final String slotId;
   final DateTime date;
   final bool cancelled;
@@ -135,7 +149,8 @@ class TimetableStore extends CampusStore {
   Course course(String code) => courses.firstWhere((c) => c.code == code);
 
   /// Whether [teacherId] teaches [section] at all.
-  bool teaches(String teacherId, String section) => slots.any((s) => s.section == section && course(s.code).teacherId == teacherId);
+  bool teaches(String teacherId, String section) =>
+      slots.any((s) => s.section == section && course(s.code).teacherId == teacherId);
 
   /// The five theory courses Ira's section is marked on.
   static const attended = ['CS201', 'CS203', 'CS205', 'MA202', 'HS204'];
@@ -160,21 +175,29 @@ class TimetableStore extends CampusStore {
 
   /// Classes of one [section] on [date], in time order.
   List<ClassSession> sectionDay(String section, DateTime date) => _sorted([
-        for (final s in slots)
-          if (s.section == section && s.weekday == date.weekday) session(s, date),
-      ]);
+    for (final s in slots)
+      if (s.section == section && s.weekday == date.weekday) session(s, date),
+  ]);
 
   /// Classes taught by [teacherId] on [date], including substitutions.
   List<ClassSession> teacherDay(String teacherId, DateTime date) => _sorted([
-        for (final s in slots)
-          if (s.weekday == date.weekday)
-            if (session(s, date) case final x when x.teacherId == teacherId || x.course.teacherId == teacherId) x,
-      ]);
+    for (final s in slots)
+      if (s.weekday == date.weekday)
+        if (session(s, date) case final x
+            when x.teacherId == teacherId || x.course.teacherId == teacherId)
+          x,
+  ]);
 
   /// What [teacherId] teaches while [s] is on, or null when they are free.
   ClassSession? clash(String teacherId, ClassSession s) {
     for (final other in teacherDay(teacherId, s.date)) {
-      if (other.id != s.id && !other.cancelled && other.teacherId == teacherId && other.start.isBefore(s.end) && s.start.isBefore(other.end)) return other;
+      if (other.id != s.id &&
+          !other.cancelled &&
+          other.teacherId == teacherId &&
+          other.start.isBefore(s.end) &&
+          s.start.isBefore(other.end)) {
+        return other;
+      }
     }
     return null;
   }
@@ -205,7 +228,12 @@ class TimetableStore extends CampusStore {
   ClassSession? teacherLast(String teacherId, String section, DateTime now) {
     for (var d = 0; d < 15; d++) {
       for (final s in teacherDay(teacherId, dayPlus(now, -d)).reversed) {
-        if (s.slot.section == section && !s.cancelled && s.teacherId == teacherId && !s.start.isAfter(now)) return s;
+        if (s.slot.section == section &&
+            !s.cancelled &&
+            s.teacherId == teacherId &&
+            !s.start.isAfter(now)) {
+          return s;
+        }
       }
     }
     return null;
@@ -223,23 +251,45 @@ class TimetableStore extends CampusStore {
   // The students of a class hear about every change to it. So do its teachers,
   // unless they made the change themselves: [by] is whoever did, if not them.
 
-  void cancel(ClassSession s, {String? by}) => _change(s, by, cancelled: true, title: '${s.course.name} is cancelled', body: '${_when(s)}. Nobody has to be in ${s.room}.');
+  void cancel(ClassSession s, {String? by}) => _change(
+    s,
+    by,
+    cancelled: true,
+    title: '${s.course.name} is cancelled',
+    body: '${_when(s)}. Nobody has to be in ${s.room}.',
+  );
 
   /// Somebody else takes the class. If it had moved to another room, it stays
   /// there.
   void substitute(ClassSession s, String teacherId, {String? by}) {
-    final news = _change(s, by, teacherId: teacherId, title: '${campus.people.byId(teacherId).styled} is taking ${s.course.name}', body: '${_when(s)}, in ${s.room}.');
+    final news = _change(
+      s,
+      by,
+      teacherId: teacherId,
+      title: '${campus.people.byId(teacherId).styled} is taking ${s.course.name}',
+      body: '${_when(s)}, in ${s.room}.',
+    );
     if (news && by != teacherId) _tellCover(teacherId, [s]);
   }
 
   void _tellCover(String id, List<ClassSession> taken) {
     final s = taken.first;
-    _send(id, s, 'You stand in for ${campus.people.byId(s.course.teacherId).styled}',
-        '${s.course.name}, ${s.slot.section}, ${Fmt.dayTimeIn(s.start, now)} in ${s.room}${taken.length == 1 ? '.' : ', and ${taken.length - 1} more.'}');
+    _send(
+      id,
+      s,
+      'You stand in for ${campus.people.byId(s.course.teacherId).styled}',
+      '${s.course.name}, ${s.slot.section}, ${Fmt.dayTimeIn(s.start, now)} in ${s.room}${taken.length == 1 ? '.' : ', and ${taken.length - 1} more.'}',
+    );
   }
 
   /// Another room at the same time. If somebody stands in, they still do.
-  void moveRoom(ClassSession s, String room, {String? by}) => _change(s, by, room: room, title: '${s.course.name} moved to $room', body: '${_when(s)}, as planned.');
+  void moveRoom(ClassSession s, String room, {String? by}) => _change(
+    s,
+    by,
+    room: room,
+    title: '${s.course.name} moved to $room',
+    body: '${_when(s)}, as planned.',
+  );
 
   /// The teacher of [classes] is on leave. [coverId] takes them, or they do not
   /// take place. Who has several of them hears of it once for every course.
@@ -247,11 +297,24 @@ class TimetableStore extends CampusStore {
     for (final s in classes) {
       _put(s, cancelled: coverId == null, teacherId: coverId);
     }
-    final mine = [for (final s in classes) if (_ira(s)) s];
+    final mine = [
+      for (final s in classes)
+        if (_ira(s)) s,
+    ];
     for (final course in {for (final s in mine) s.course}) {
-      final its = [for (final s in mine) if (s.course == course) s];
+      final its = [
+        for (final s in mine)
+          if (s.course == course) s,
+      ];
       final when = Fmt.list([for (final s in its) Fmt.dayTimeIn(s.start, now)]);
-      _send(Cast.student, its.first, coverId == null ? '${course.name} is cancelled' : '${campus.people.byId(coverId).styled} is taking ${course.name}', '${when[0].toUpperCase()}${when.substring(1)}.');
+      _send(
+        Cast.student,
+        its.first,
+        coverId == null
+            ? '${course.name} is cancelled'
+            : '${campus.people.byId(coverId).styled} is taking ${course.name}',
+        '${when[0].toUpperCase()}${when.substring(1)}.',
+      );
     }
     if (coverId != null && classes.isNotEmpty) _tellCover(coverId, classes);
     commit();
@@ -263,8 +326,11 @@ class TimetableStore extends CampusStore {
   bool canRestore(ClassSession s) {
     final change = _changes[s.id];
     if (change == null) return false;
-    final away = campus.leave.away(s.course.teacherId, s.date), who = away ? change.substituteId : s.course.teacherId;
-    return who != null && (!away || change.cancelled || change.room != null) && clash(who, s) == null;
+    final away = campus.leave.away(s.course.teacherId, s.date),
+        who = away ? change.substituteId : s.course.teacherId;
+    return who != null &&
+        (!away || change.cancelled || change.room != null) &&
+        clash(who, s) == null;
   }
 
   /// Everything as the timetable has it. Whoever stands in for a teacher on
@@ -283,14 +349,28 @@ class TimetableStore extends CampusStore {
   /// False when it is written down like that already.
   bool _put(ClassSession s, {bool cancelled = false, String? teacherId, String? room}) {
     final before = _changes[s.id];
-    final change = SlotChange(slotId: s.slot.id, date: s.date, cancelled: cancelled, substituteId: teacherId ?? before?.substituteId, room: room ?? before?.room);
+    final change = SlotChange(
+      slotId: s.slot.id,
+      date: s.date,
+      cancelled: cancelled,
+      substituteId: teacherId ?? before?.substituteId,
+      room: room ?? before?.room,
+    );
     if (before != null && change.says == before.says) return false;
     _changes[s.id] = change;
     return true;
   }
 
   /// False when nothing is new about it, and then nobody hears of it either.
-  bool _change(ClassSession s, String? by, {bool cancelled = false, String? teacherId, String? room, required String title, required String body}) {
+  bool _change(
+    ClassSession s,
+    String? by, {
+    bool cancelled = false,
+    String? teacherId,
+    String? room,
+    required String title,
+    required String body,
+  }) {
     if (!_put(s, cancelled: cancelled, teacherId: teacherId, room: room)) return false;
     _tell(s, by, title, body);
     commit();
@@ -300,7 +380,13 @@ class TimetableStore extends CampusStore {
   /// Whether it is a class of the one student who has an inbox.
   bool _ira(ClassSession s) => s.slot.section == campus.people.byId(Cast.student).section;
 
-  void _send(String to, ClassSession s, String title, String body) => campus.inbox.send(to: to, glyph: InboxGlyph.classes, title: title, body: body, link: AppLink(LinkKind.register, s.id));
+  void _send(String to, ClassSession s, String title, String body) => campus.inbox.send(
+    to: to,
+    glyph: InboxGlyph.classes,
+    title: title,
+    body: body,
+    link: AppLink(LinkKind.register, s.id),
+  );
 
   void _tell(ClassSession s, String? by, String title, String body) {
     if (_ira(s)) _send(Cast.student, s, title, body);
@@ -318,29 +404,31 @@ class TimetableStore extends CampusStore {
 
   @override
   Json toJson() => {
-        'changes': [
-          for (final c in _changes.values)
-            {
-              'slot': c.slotId,
-              'date': toMs(c.date),
-              'off': c.cancelled,
-              'sub': c.substituteId,
-              'room': c.room,
-            },
-        ],
-      };
+    'changes': [
+      for (final c in _changes.values)
+        {
+          'slot': c.slotId,
+          'date': toMs(c.date),
+          'off': c.cancelled,
+          'sub': c.substituteId,
+          'room': c.room,
+        },
+    ],
+  };
 
   @override
   void fromJson(Json json) {
     _changes.clear();
     for (final c in listOf(
-        json['changes'],
-        (j) => SlotChange(
-            slotId: j['slot'] as String,
-            date: fromMs(j['date'])!,
-            cancelled: j['off'] as bool,
-            substituteId: j['sub'] as String?,
-            room: j['room'] as String?))) {
+      json['changes'],
+      (j) => SlotChange(
+        slotId: j['slot'] as String,
+        date: fromMs(j['date'])!,
+        cancelled: j['off'] as bool,
+        substituteId: j['sub'] as String?,
+        room: j['room'] as String?,
+      ),
+    )) {
       _changes[c.key] = c;
     }
     notifyListeners();

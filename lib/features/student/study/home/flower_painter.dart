@@ -5,7 +5,15 @@ import '../../../../core/core.dart';
 
 /// Colours of the notebook, by day and by lamplight.
 class NotebookLook {
-  const NotebookLook._(this.paper, this.grid, this.pencil, this.pencilSoft, this.leaf, this.dry, this.heart);
+  const NotebookLook._(
+    this.paper,
+    this.grid,
+    this.pencil,
+    this.pencilSoft,
+    this.leaf,
+    this.dry,
+    this.heart,
+  );
   final Color paper;
   final Color grid;
   final Color pencil;
@@ -16,8 +24,24 @@ class NotebookLook {
   final Color dry;
   final Color heart;
 
-  static const _day = NotebookLook._(Color(0xFFEDF1DF), Color(0xFF7DA58C), Color(0xFF26322D), Color(0xFF526058), Color(0xFF6FA271), Color(0xFFBCAB8C), Color(0xFFFFF4D2));
-  static const _night = NotebookLook._(Color(0xFF1B2B2B), Color(0xFF6C9C93), Color(0xFFF0F4E6), Color(0xFFB4C4B8), Color(0xFF3F7059), Color(0xFF7B705F), Color(0xFFFFEFC2));
+  static const _day = NotebookLook._(
+    Color(0xFFEDF1DF),
+    Color(0xFF7DA58C),
+    Color(0xFF26322D),
+    Color(0xFF526058),
+    Color(0xFF6FA271),
+    Color(0xFFBCAB8C),
+    Color(0xFFFFF4D2),
+  );
+  static const _night = NotebookLook._(
+    Color(0xFF1B2B2B),
+    Color(0xFF6C9C93),
+    Color(0xFFF0F4E6),
+    Color(0xFFB4C4B8),
+    Color(0xFF3F7059),
+    Color(0xFF7B705F),
+    Color(0xFFFFEFC2),
+  );
   static NotebookLook of(BuildContext context) => context.hues.dark ? _night : _day;
 }
 
@@ -29,10 +53,21 @@ class FlowerPlan {
 
   /// [top] is where the headline ends, [foot] the part covered at the bottom.
   /// The flower is as large as its [best] petal allows, wherever it is turned.
-  factory FlowerPlan.fit(Size size, {required double top, required double foot, required double best}) {
+  factory FlowerPlan.fit(
+    Size size, {
+    required double top,
+    required double foot,
+    required double best,
+  }) {
     final room = size.height - top - foot, longest = _share(best);
     final r = math.min(room / _tall, size.width * .335) / longest;
-    return FlowerPlan(size, Offset(size.width * .54, top + room / 2 - r * longest * (_tall / 2 - _above)), r, top: top, foot: foot);
+    return FlowerPlan(
+      size,
+      Offset(size.width * .54, top + room / 2 - r * longest * (_tall / 2 - _above)),
+      r,
+      top: top,
+      foot: foot,
+    );
   }
 
   /// How far a flower reaches above its heart, and its whole height, in petals.
@@ -88,7 +123,13 @@ class FlowerPlan {
 
 /// How one petal looks at this moment.
 class PetalState {
-  const PetalState({required this.rate, required this.before, required this.tone, required this.lift, required this.open});
+  const PetalState({
+    required this.rate,
+    required this.before,
+    required this.tone,
+    required this.lift,
+    required this.open,
+  });
   final double rate;
 
   /// Attendance today, drawn in pencil while a forecast is shown.
@@ -104,7 +145,17 @@ class PetalState {
 
 /// Squared paper, a stem, and a gulmohar with one petal per course.
 class FlowerPainter extends CustomPainter {
-  FlowerPainter({required this.plan, required this.look, required this.read, required this.spin, required this.leaders, required this.time, required Listenable moves, required this.labelBox, required this.words}) : super(repaint: Listenable.merge([time, moves]));
+  FlowerPainter({
+    required this.plan,
+    required this.look,
+    required this.read,
+    required this.spin,
+    required this.leaders,
+    required this.time,
+    required Listenable moves,
+    required this.labelBox,
+    required this.words,
+  }) : super(repaint: Listenable.merge([time, moves]));
   final FlowerPlan plan;
   final NotebookLook look;
 
@@ -129,7 +180,8 @@ class FlowerPainter extends CustomPainter {
     final t = time.value;
     _stem(canvas, size, t);
     _bar(canvas);
-    final order = [for (var i = 0; i < petals.length; i++) i]..sort((a, b) => petals[a].lift.compareTo(petals[b].lift));
+    final order = [for (var i = 0; i < petals.length; i++) i]
+      ..sort((a, b) => petals[a].lift.compareTo(petals[b].lift));
     for (final i in order) {
       _petal(canvas, petals[i], FlowerPlan.angle(i) + turn, i, t);
     }
@@ -151,8 +203,21 @@ class FlowerPainter extends CustomPainter {
       canvas.drawArc(box, i / n * 2 * math.pi, .55 / n * 2 * math.pi, false, p);
     }
     // Between two petals, on the side where the page is empty.
-    final name = TextPainter(text: TextSpan(text: Fmt.percent(University.attendanceBar), style: T.tiny.tint(look.pencilSoft)), textDirection: TextDirection.ltr)..layout();
-    name.paint(canvas, plan.center + Offset(math.sin(FlowerPlan.step) * r + 7, -math.cos(FlowerPlan.step) * r - name.height / 2));
+    final name = TextPainter(
+      text: TextSpan(
+        text: Fmt.percent(University.attendanceBar),
+        style: T.tiny.tint(look.pencilSoft),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    name.paint(
+      canvas,
+      plan.center +
+          Offset(
+            math.sin(FlowerPlan.step) * r + 7,
+            -math.cos(FlowerPlan.step) * r - name.height / 2,
+          ),
+    );
     name.dispose();
   }
 
@@ -165,13 +230,19 @@ class FlowerPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..color = look.leaf;
     canvas.drawPath(
-        Path()
-          ..moveTo(c.dx, c.dy)
-          ..quadraticBezierTo(c.dx + r * .2, c.dy + r * .8, foot.dx, foot.dy),
-        stem);
+      Path()
+        ..moveTo(c.dx, c.dy)
+        ..quadraticBezierTo(c.dx + r * .2, c.dy + r * .8, foot.dx, foot.dy),
+      stem,
+    );
     // Feathered leaves, like the tree's own.
     _frond(canvas, Offset(c.dx + r * .3, c.dy + r * .86), 1.75 + math.sin(t * .5) * .02, r * 1.25);
-    _frond(canvas, Offset(c.dx + r * .2, c.dy + r * .7), -1.95 + math.sin(t * .45 + 1) * .02, r * 1.05);
+    _frond(
+      canvas,
+      Offset(c.dx + r * .2, c.dy + r * .7),
+      -1.95 + math.sin(t * .45 + 1) * .02,
+      r * 1.05,
+    );
   }
 
   void _frond(Canvas canvas, Offset at, double angle, double len) {
@@ -185,10 +256,11 @@ class FlowerPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..color = look.leaf;
     canvas.drawPath(
-        Path()
-          ..moveTo(0, 0)
-          ..quadraticBezierTo(len * .05, -len * .5, 0, -len),
-        rib);
+      Path()
+        ..moveTo(0, 0)
+        ..quadraticBezierTo(len * .05, -len * .5, 0, -len),
+      rib,
+    );
     final leaf = Paint()..color = look.leaf.withValues(alpha: .82);
     const pairs = 9;
     for (var i = 1; i <= pairs; i++) {
@@ -219,11 +291,12 @@ class FlowerPainter extends CustomPainter {
     if ((p.before - p.rate).abs() > .002) {
       final ghost = _Bent(plan.center, plan.length(p.before), angle, FlowerPlan.wilt(p.before), 0);
       canvas.drawPath(
-          ghost.outline(),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.2
-            ..color = look.pencilSoft.withValues(alpha: .6 * (1 - back)));
+        ghost.outline(),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2
+          ..color = look.pencilSoft.withValues(alpha: .6 * (1 - back)),
+      );
     }
 
     final bent = _Bent(from, len, angle, wilt, sway);
@@ -233,20 +306,39 @@ class FlowerPainter extends CustomPainter {
     final shape = bent.outline();
     if (up > 0) {
       canvas.drawPath(
-          shape.shift(Offset(0, 9 * up)),
-          Paint()
-            ..color = const Color(0xFF14201C).withValues(alpha: .24 * up)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7));
+        shape.shift(Offset(0, 9 * up)),
+        Paint()
+          ..color = const Color(0xFF14201C).withValues(alpha: .24 * up)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+      );
     }
-    final fill = Paint()..shader = ui.Gradient.radial(from, math.max(1, len), [base, Color.lerp(base, edge, .8)!, edge], const [.12, .5, .95]);
+    final fill = Paint()
+      ..shader = ui.Gradient.radial(
+        from,
+        math.max(1, len),
+        [base, Color.lerp(base, edge, .8)!, edge],
+        const [.12, .5, .95],
+      );
     canvas
       ..drawPath(shape, fill)
-      ..drawPath(bent.outline(half: true), Paint()..color = Color.lerp(edge, const Color(0xFF1D1030), .4)!.withValues(alpha: .2 * (1 - back * .5)));
+      ..drawPath(
+        bent.outline(half: true),
+        Paint()
+          ..color = Color.lerp(
+            edge,
+            const Color(0xFF1D1030),
+            .4,
+          )!.withValues(alpha: .2 * (1 - back * .5)),
+      );
     final vein = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = math.max(.8, len * .011)
-      ..color = Color.lerp(edge, const Color(0xFF1D1030), .5)!.withValues(alpha: .42 * (1 - back * .6));
+      ..color = Color.lerp(
+        edge,
+        const Color(0xFF1D1030),
+        .5,
+      )!.withValues(alpha: .42 * (1 - back * .6));
     for (final (side, to) in const [(0.0, .86), (.42, .78), (-.42, .78), (.74, .62), (-.74, .62)]) {
       canvas.drawPath(bent.vein(side, to), vein);
     }
@@ -255,7 +347,11 @@ class FlowerPainter extends CustomPainter {
       final d = Dice(17);
       final spot = Paint()..color = look.heart.withValues(alpha: .9 * (1 - back * .5));
       for (var k = 0; k < 18; k++) {
-        canvas.drawCircle(bent.at(.34 + d.unit() * .44, (d.unit() - .5) * 1.1), len * (.008 + d.unit() * .013), spot);
+        canvas.drawCircle(
+          bent.at(.34 + d.unit() * .44, (d.unit() - .5) * 1.1),
+          len * (.008 + d.unit() * .013),
+          spot,
+        );
       }
     }
   }
@@ -275,10 +371,11 @@ class FlowerPainter extends CustomPainter {
       final mid = c + Offset(math.sin(a + .16), -math.cos(a + .16)) * reach * .6;
       canvas
         ..drawPath(
-            Path()
-              ..moveTo(c.dx, c.dy)
-              ..quadraticBezierTo(mid.dx, mid.dy, end.dx, end.dy),
-            thread)
+          Path()
+            ..moveTo(c.dx, c.dy)
+            ..quadraticBezierTo(mid.dx, mid.dy, end.dx, end.dy),
+          thread,
+        )
         ..drawCircle(end, r * .026, tip);
     }
     canvas
@@ -297,7 +394,10 @@ class FlowerPainter extends CustomPainter {
       final bent = _Bent(plan.center, plan.length(p.rate), a, FlowerPlan.wilt(p.rate), 0);
       final box = plan.label(slot, labelBox);
       final left = box.center.dx < plan.center.dx;
-      final start = Offset(left ? box.left + words[i] + 7 : box.right - words[i] - 7, box.center.dy - 10);
+      final start = Offset(
+        left ? box.left + words[i] + 7 : box.right - words[i] - 7,
+        box.center.dy - 10,
+      );
       final end = bent.at(.8, 0);
       final path = Path()
         ..moveTo(start.dx, start.dy)
@@ -309,12 +409,20 @@ class FlowerPainter extends CustomPainter {
         ..strokeWidth = 1.2
         ..color = look.pencil.withValues(alpha: .72 * strength);
       canvas.drawPath(m.extractPath(0, m.length * k), line);
-      if (k > .95) canvas.drawCircle(end, 2.6, Paint()..color = look.pencil.withValues(alpha: strength));
+      if (k > .95) {
+        canvas.drawCircle(end, 2.6, Paint()..color = look.pencil.withValues(alpha: strength));
+      }
     }
   }
 
   @override
-  bool shouldRepaint(FlowerPainter old) => old.plan.size != plan.size || old.plan.radius != plan.radius || old.look != look || old.labelBox != labelBox || old.words != words || old.time != time;
+  bool shouldRepaint(FlowerPainter old) =>
+      old.plan.size != plan.size ||
+      old.plan.radius != plan.radius ||
+      old.look != look ||
+      old.labelBox != labelBox ||
+      old.words != words ||
+      old.time != time;
 }
 
 /// Faint squares, drawn once.
@@ -344,8 +452,8 @@ class SquaredPaper extends CustomPainter {
 /// A petal that hangs from its own weight as it wilts.
 class _Bent {
   _Bent(Offset from, double len, double angle, double wilt, double sway)
-      : _wilt = wilt,
-        _len = len {
+    : _wilt = wilt,
+      _len = len {
     var hang = (math.pi - angle) % (2 * math.pi);
     if (hang > math.pi) hang -= 2 * math.pi;
     // A petal that already hangs down can only curl.
@@ -382,7 +490,9 @@ class _Bent {
     final i = math.min(f.floor(), _n - 1), k = f - i;
     final p = Offset.lerp(_spine[i], _spine[i + 1], k)!;
     final a = _turns[i] + (_turns[i + 1] - _turns[i]) * k;
-    final ruffle = t > .4 && side.abs() > .9 ? (.05 + _wilt * .07) * (t - .4) * (1 - t * .6) * math.sin(t * 31 + side * 1.9) * _len : 0.0;
+    final ruffle = t > .4 && side.abs() > .9
+        ? (.05 + _wilt * .07) * (t - .4) * (1 - t * .6) * math.sin(t * 31 + side * 1.9) * _len
+        : 0.0;
     final w = side * _half(t) + side.sign * ruffle;
     return p + Offset(math.cos(a), math.sin(a)) * w;
   }

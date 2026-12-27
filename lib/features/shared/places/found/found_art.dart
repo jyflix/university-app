@@ -42,7 +42,8 @@ class ThingPicture extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _ThingPainter(Thing.of(what), _tint));
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _ThingPainter(Thing.of(what), _tint));
 
   Color get _tint {
     final w = what.toLowerCase();
@@ -91,7 +92,8 @@ class _ThingPainter extends CustomPainter {
     ..strokeWidth = w
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round;
-  static RRect _r(double l, double t, double r, double b, double c) => RRect.fromLTRBR(l, t, r, b, Radius.circular(c));
+  static RRect _r(double l, double t, double r, double b, double c) =>
+      RRect.fromLTRBR(l, t, r, b, Radius.circular(c));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -138,13 +140,14 @@ class _ThingPainter extends CustomPainter {
     c
       ..drawRRect(_r(32, 26, 70, 100, 9), _fill(tint))
       ..drawPath(
-          Path()
-            ..moveTo(32, 38)
-            ..quadraticBezierTo(33, 20, 41, 18)
-            ..lineTo(61, 18)
-            ..quadraticBezierTo(69, 20, 70, 38)
-            ..close(),
-          _fill(tint))
+        Path()
+          ..moveTo(32, 38)
+          ..quadraticBezierTo(33, 20, 41, 18)
+          ..lineTo(61, 18)
+          ..quadraticBezierTo(69, 20, 70, 38)
+          ..close(),
+        _fill(tint),
+      )
       ..drawRRect(_r(56, 24, 70, 99, 8), _fill(_dark))
       ..drawRRect(_r(37, 32, 42, 88, 2.5), _fill(_light))
       ..drawRRect(_r(39, 3, 63, 19, 4), _fill(_ink))
@@ -153,8 +156,14 @@ class _ThingPainter extends CustomPainter {
     // The cat sticker.
     c
       ..drawCircle(const Offset(51, 56), 12, _fill(const Color(0xFFFFC42E)))
-      ..drawPath(Path()..addPolygon(const [Offset(44, 53), Offset(44.5, 45), Offset(50, 49.5)], true), _fill(_ink))
-      ..drawPath(Path()..addPolygon(const [Offset(58, 53), Offset(57.5, 45), Offset(52, 49.5)], true), _fill(_ink))
+      ..drawPath(
+        Path()..addPolygon(const [Offset(44, 53), Offset(44.5, 45), Offset(50, 49.5)], true),
+        _fill(_ink),
+      )
+      ..drawPath(
+        Path()..addPolygon(const [Offset(58, 53), Offset(57.5, 45), Offset(52, 49.5)], true),
+        _fill(_ink),
+      )
       ..drawOval(const Rect.fromLTRB(43.5, 48.5, 58.5, 62), _fill(_ink))
       ..drawCircle(const Offset(48, 55), 1.4, _fill(_cream))
       ..drawCircle(const Offset(54, 55), 1.4, _fill(_cream));
@@ -171,12 +180,18 @@ class _ThingPainter extends CustomPainter {
       ..drawRRect(_r(-23, -56, 20, -53, 1.5), _fill(tint));
     final digits = _line(const Color(0xFF33402A), 2);
     c
-      ..drawPath(Path()..addPolygon(const [Offset(4, -75), Offset(10, -75), Offset(4, -65)], false), digits)
+      ..drawPath(
+        Path()..addPolygon(const [Offset(4, -75), Offset(10, -75), Offset(4, -65)], false),
+        digits,
+      )
       ..drawLine(const Offset(14, -75), const Offset(14, -65), digits);
     for (var y = 0; y < 5; y++) {
       for (var x = 0; x < 4; x++) {
         final color = x == 3 ? tint : (y == 0 ? const Color(0xFF7A7190) : _cream);
-        c.drawRRect(_r(-23 + x * 11.2, -48 + y * 9, -23 + x * 11.2 + 8.6, -48 + y * 9 + 6.2, 2), _fill(color));
+        c.drawRRect(
+          _r(-23 + x * 11.2, -48 + y * 9, -23 + x * 11.2 + 8.6, -48 + y * 9 + 6.2, 2),
+          _fill(color),
+        );
       }
     }
     c.restore();
@@ -190,35 +205,39 @@ class _ThingPainter extends CustomPainter {
       ..rotate(.3)
       ..drawLine(const Offset(0, 0), const Offset(0, -9), _line(const Color(0xFFB9B2C6), 3))
       ..drawPath(
-          Path()
-            ..moveTo(0, -8)
-            ..lineTo(13, -74)
-            ..quadraticBezierTo(0, -82, -13, -74)
-            ..close(),
-          _fill(tint))
+        Path()
+          ..moveTo(0, -8)
+          ..lineTo(13, -74)
+          ..quadraticBezierTo(0, -82, -13, -74)
+          ..close(),
+        _fill(tint),
+      )
       ..drawPath(
-          Path()
-            ..moveTo(0, -8)
-            ..lineTo(13, -74)
-            ..quadraticBezierTo(8, -79, 2, -79)
-            ..close(),
-          _fill(_dark))
+        Path()
+          ..moveTo(0, -8)
+          ..lineTo(13, -74)
+          ..quadraticBezierTo(8, -79, 2, -79)
+          ..close(),
+        _fill(_dark),
+      )
       ..drawPath(
-          Path()
-            ..moveTo(0, -8)
-            ..lineTo(-13, -74)
-            ..quadraticBezierTo(-10, -78, -7, -78.4)
-            ..close(),
-          _fill(_light))
+        Path()
+          ..moveTo(0, -8)
+          ..lineTo(-13, -74)
+          ..quadraticBezierTo(-10, -78, -7, -78.4)
+          ..close(),
+        _fill(_light),
+      )
       ..drawRRect(_r(-10.5, -52, 11, -46, 3), _fill(_cream))
       ..drawLine(const Offset(0, -77), const Offset(0, -92), _line(const Color(0xFFB9B2C6), 3.4))
       ..drawPath(
-          Path()
-            ..moveTo(0, -90)
-            ..lineTo(0, -96)
-            ..arcToPoint(const Offset(16, -96), radius: const Radius.circular(8))
-            ..lineTo(16, -91),
-          _line(const Color(0xFF8A4A2E), 5.6))
+        Path()
+          ..moveTo(0, -90)
+          ..lineTo(0, -96)
+          ..arcToPoint(const Offset(16, -96), radius: const Radius.circular(8))
+          ..lineTo(16, -91),
+        _line(const Color(0xFF8A4A2E), 5.6),
+      )
       ..restore();
   }
 
@@ -230,14 +249,25 @@ class _ThingPainter extends CustomPainter {
         ..translate(50, 30)
         ..rotate(turn);
       final bow = old
-          ? Path.combine(PathOperation.difference, Path()..addOval(const Rect.fromLTRB(-13, 6, 13, 32)), Path()..addOval(const Rect.fromLTRB(-7, 12, 7, 26)))
-          : Path.combine(PathOperation.difference, Path()..addRRect(_r(-11, 8, 11, 30, 7)), Path()..addOval(const Rect.fromLTRB(-4, 11, 4, 19)));
+          ? Path.combine(
+              PathOperation.difference,
+              Path()..addOval(const Rect.fromLTRB(-13, 6, 13, 32)),
+              Path()..addOval(const Rect.fromLTRB(-7, 12, 7, 26)),
+            )
+          : Path.combine(
+              PathOperation.difference,
+              Path()..addRRect(_r(-11, 8, 11, 30, 7)),
+              Path()..addOval(const Rect.fromLTRB(-4, 11, 4, 19)),
+            );
       c
         ..drawRect(Rect.fromLTRB(-3.4, 28, 3.4, 30 + long), _fill(metal))
         ..drawRect(Rect.fromLTRB(.6, 28, 3.4, 30 + long), _fill(shade))
         ..drawPath(bow, _fill(metal));
       for (var i = 0; i < (old ? 2 : 3); i++) {
-        c.drawRect(Rect.fromLTWH(3, 24 + long - i * (old ? 9 : 6), old ? 8 : 4.6, old ? 5.4 : 3.6), _fill(metal));
+        c.drawRect(
+          Rect.fromLTWH(3, 24 + long - i * (old ? 9 : 6), old ? 8 : 4.6, old ? 5.4 : 3.6),
+          _fill(metal),
+        );
       }
       c.restore();
     }
@@ -258,19 +288,21 @@ class _ThingPainter extends CustomPainter {
     // Set on a folded cloth, so it does not roll away.
     c
       ..drawPath(
-          Path()
-            ..moveTo(10, 100)
-            ..quadraticBezierTo(16, 84, 34, 86)
-            ..quadraticBezierTo(52, 80, 68, 86)
-            ..quadraticBezierTo(86, 84, 92, 100)
-            ..close(),
-          _fill(tint))
+        Path()
+          ..moveTo(10, 100)
+          ..quadraticBezierTo(16, 84, 34, 86)
+          ..quadraticBezierTo(52, 80, 68, 86)
+          ..quadraticBezierTo(86, 84, 92, 100)
+          ..close(),
+        _fill(tint),
+      )
       ..drawPath(
-          Path()
-            ..moveTo(30, 100)
-            ..quadraticBezierTo(48, 88, 92, 100)
-            ..close(),
-          _fill(_dark))
+        Path()
+          ..moveTo(30, 100)
+          ..quadraticBezierTo(48, 88, 92, 100)
+          ..close(),
+        _fill(_dark),
+      )
       ..save()
       ..translate(52, 58)
       ..rotate(.42);
@@ -294,7 +326,15 @@ class _ThingPainter extends CustomPainter {
     ..drawRRect(_r(-22, -86, 25, 0, 8), _fill(_dark))
     ..drawRRect(_r(-25, -86, 22, 0, 8), _fill(_ink))
     ..drawRRect(_r(-21.5, -82, 18.5, -4, 5), _fill(tint))
-    ..drawPath(Path()..addPolygon(const [Offset(-21.5, -50), Offset(18.5, -74), Offset(18.5, -56), Offset(-21.5, -32)], true), _fill(_light))
+    ..drawPath(
+      Path()..addPolygon(const [
+        Offset(-21.5, -50),
+        Offset(18.5, -74),
+        Offset(18.5, -56),
+        Offset(-21.5, -32),
+      ], true),
+      _fill(_light),
+    )
     ..drawRRect(_r(-7, -79, 4, -76, 1.5), _fill(_ink))
     ..restore();
 
@@ -319,7 +359,11 @@ class _ThingPainter extends CustomPainter {
       ..drawLine(const Offset(-6, -63), const Offset(14, -63), _line(_ink, 1.8))
       ..drawLine(const Offset(-6, -57), const Offset(6, -57), _line(_ink, 1.8));
     for (var i = 0; i < 7; i++) {
-      c.drawLine(Offset(-36, -78 + i * 12), Offset(-27, -78 + i * 12), _line(const Color(0xFFB9C2CE), 3));
+      c.drawLine(
+        Offset(-36, -78 + i * 12),
+        Offset(-27, -78 + i * 12),
+        _line(const Color(0xFFB9C2CE), 3),
+      );
     }
     c.restore();
   }
@@ -327,17 +371,19 @@ class _ThingPainter extends CustomPainter {
   void _glasses(Canvas c) {
     c
       ..drawPath(
-          Path()
-            ..moveTo(12, 66)
-            ..lineTo(26, 44)
-            ..lineTo(34, 46),
-          _line(_dark, 4))
+        Path()
+          ..moveTo(12, 66)
+          ..lineTo(26, 44)
+          ..lineTo(34, 46),
+        _line(_dark, 4),
+      )
       ..drawPath(
-          Path()
-            ..moveTo(88, 66)
-            ..lineTo(76, 44)
-            ..lineTo(68, 46),
-          _line(_dark, 4));
+        Path()
+          ..moveTo(88, 66)
+          ..lineTo(76, 44)
+          ..lineTo(68, 46),
+        _line(_dark, 4),
+      );
     for (final x in const [29.0, 71.0]) {
       c
         ..drawCircle(Offset(x, 81), 17, _fill(const Color(0x66CDEBF5)))
@@ -345,19 +391,21 @@ class _ThingPainter extends CustomPainter {
         ..drawCircle(Offset(x, 81), 17, _line(tint, 5));
     }
     c.drawPath(
-        Path()
-          ..moveTo(45, 78)
-          ..quadraticBezierTo(50, 72, 55, 78),
-        _line(tint, 5));
+      Path()
+        ..moveTo(45, 78)
+        ..quadraticBezierTo(50, 72, 55, 78),
+      _line(tint, 5),
+    );
   }
 
   void _card(Canvas c) => c
     ..drawPath(
-        Path()
-          ..moveTo(36, 46)
-          ..quadraticBezierTo(20, 2, 52, 6)
-          ..quadraticBezierTo(82, 4, 62, 46),
-        _line(tint, 6))
+      Path()
+        ..moveTo(36, 46)
+        ..quadraticBezierTo(20, 2, 52, 6)
+        ..quadraticBezierTo(82, 4, 62, 46),
+      _line(tint, 6),
+    )
     ..drawRRect(_r(42, 38, 58, 50, 3), _fill(const Color(0xFFB9C2CE)))
     ..drawRRect(_r(20, 46, 80, 100, 6), _fill(_cream))
     ..drawRRect(_r(20, 46, 80, 60, 6), _fill(tint))
@@ -374,8 +422,20 @@ class _ThingPainter extends CustomPainter {
       c.drawRRect(_r(10, 82.0 - i * 15, 90, 100.0 - i * 15, 9), _fill(i.isEven ? tint : _dark));
     }
     c
-      ..drawPath(Path()..addPolygon(const [Offset(34, 52), Offset(50, 70), Offset(66, 52), Offset(58, 48), Offset(42, 48)], true), _fill(_dark))
-      ..drawPath(Path()..addPolygon(const [Offset(40, 50), Offset(50, 62), Offset(60, 50)], true), _fill(_cream))
+      ..drawPath(
+        Path()..addPolygon(const [
+          Offset(34, 52),
+          Offset(50, 70),
+          Offset(66, 52),
+          Offset(58, 48),
+          Offset(42, 48),
+        ], true),
+        _fill(_dark),
+      )
+      ..drawPath(
+        Path()..addPolygon(const [Offset(40, 50), Offset(50, 62), Offset(60, 50)], true),
+        _fill(_cream),
+      )
       ..drawCircle(const Offset(50, 76), 1.8, _fill(_brass));
   }
 
@@ -383,12 +443,20 @@ class _ThingPainter extends CustomPainter {
     ..drawArc(const Rect.fromLTRB(38, 12, 60, 40), math.pi, math.pi, false, _line(_dark, 5))
     ..drawRRect(_r(12, 58, 24, 94, 5), _fill(_dark))
     ..drawRRect(_r(19, 24, 81, 100, 19), _fill(tint))
-    ..drawPath(Path.combine(PathOperation.intersect, Path()..addRRect(_r(19, 24, 81, 100, 19)), Path()..addRect(const Rect.fromLTRB(65, 20, 90, 100))), _fill(_dark))
     ..drawPath(
-        Path()
-          ..moveTo(27, 54)
-          ..quadraticBezierTo(48, 34, 72, 54),
-        _line(_light, 2.6))
+      Path.combine(
+        PathOperation.intersect,
+        Path()..addRRect(_r(19, 24, 81, 100, 19)),
+        Path()..addRect(const Rect.fromLTRB(65, 20, 90, 100)),
+      ),
+      _fill(_dark),
+    )
+    ..drawPath(
+      Path()
+        ..moveTo(27, 54)
+        ..quadraticBezierTo(48, 34, 72, 54),
+      _line(_light, 2.6),
+    )
     ..drawRRect(_r(27, 62, 71, 94, 8), _fill(_dark))
     ..drawRRect(_r(27, 62, 71, 77, 7), _fill(_light))
     ..drawRRect(_r(45, 72, 54, 83, 2), _fill(_brass));
@@ -444,8 +512,16 @@ class _ThingPainter extends CustomPainter {
   void _parcel(Canvas c) => c
     ..drawRRect(_r(16, 40, 86, 100, 3), _fill(const Color(0xFFD9A56A)))
     ..drawRect(const Rect.fromLTRB(70, 40, 86, 100), _fill(const Color(0xFFB98349)))
-    ..drawPath(Path()..addPolygon(const [Offset(16, 40), Offset(4, 28), Offset(44, 26), Offset(51, 40)], true), _fill(const Color(0xFFEBC08A)))
-    ..drawPath(Path()..addPolygon(const [Offset(86, 40), Offset(97, 26), Offset(60, 27), Offset(51, 40)], true), _fill(const Color(0xFFCB955A)))
+    ..drawPath(
+      Path()
+        ..addPolygon(const [Offset(16, 40), Offset(4, 28), Offset(44, 26), Offset(51, 40)], true),
+      _fill(const Color(0xFFEBC08A)),
+    )
+    ..drawPath(
+      Path()
+        ..addPolygon(const [Offset(86, 40), Offset(97, 26), Offset(60, 27), Offset(51, 40)], true),
+      _fill(const Color(0xFFCB955A)),
+    )
     ..drawRRect(_r(26, 62, 52, 82, 2), _fill(_cream))
     ..drawLine(const Offset(31, 69), const Offset(47, 69), _line(_ink, 2.2))
     ..drawLine(const Offset(31, 75), const Offset(41, 75), _line(_ink, 2.2));

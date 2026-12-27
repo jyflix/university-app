@@ -14,7 +14,8 @@ class RolesPage extends StatefulWidget {
 
 class RolesPageState extends State<RolesPage> with SingleTickerProviderStateMixin {
   final _list = GlobalKey<RoleListState>();
-  late final _time = AnimationController(vsync: this, duration: Bouquet.length)..addStatusListener(_done);
+  late final _time = AnimationController(vsync: this, duration: Bouquet.length)
+    ..addStatusListener(_done);
   late final _rows = CurvedAnimation(parent: _time, curve: Bouquet.rows);
 
   /// Whether the flowers bring the list, and whether they are still at it.
@@ -53,7 +54,9 @@ class RolesPageState extends State<RolesPage> with SingleTickerProviderStateMixi
 
   /// Nobody has to wait for the flowers.
   void _hurry() {
-    if (_busy) _time.animateTo(1, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+    if (_busy) {
+      _time.animateTo(1, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+    }
   }
 
   /// Where the badge of [role] is on the screen.
@@ -61,7 +64,9 @@ class RolesPageState extends State<RolesPage> with SingleTickerProviderStateMixi
 
   Offset? _rowOf(Role role) {
     final list = _list.currentState;
-    return list == null ? null : (context.findRenderObject()! as RenderBox).globalToLocal(list.spotOf(role).center);
+    return list == null
+        ? null
+        : (context.findRenderObject()! as RenderBox).globalToLocal(list.spotOf(role).center);
   }
 
   @override
@@ -75,11 +80,27 @@ class RolesPageState extends State<RolesPage> with SingleTickerProviderStateMixi
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (_) => _hurry(),
-      child: Stack(children: [
-        // A row can be tapped as soon as it is to be seen.
-        if (_ready) Positioned.fill(key: const ValueKey('list'), child: AnimatedBuilder(animation: _rows, child: page, builder: (_, page) => IgnorePointer(ignoring: _rows.value == 0, child: page))),
-        if (_busy) Positioned.fill(key: const ValueKey('flowers'), child: IgnorePointer(child: Bouquet(time: _time, rowOf: _rowOf))),
-      ]),
+      child: Stack(
+        children: [
+          // A row can be tapped as soon as it is to be seen.
+          if (_ready)
+            Positioned.fill(
+              key: const ValueKey('list'),
+              child: AnimatedBuilder(
+                animation: _rows,
+                child: page,
+                builder: (_, page) => IgnorePointer(ignoring: _rows.value == 0, child: page),
+              ),
+            ),
+          if (_busy)
+            Positioned.fill(
+              key: const ValueKey('flowers'),
+              child: IgnorePointer(
+                child: Bouquet(time: _time, rowOf: _rowOf),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

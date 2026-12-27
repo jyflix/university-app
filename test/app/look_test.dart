@@ -65,7 +65,10 @@ void main() {
     await open(tester);
     bool calm() => tester.element(find.byType(RoleShell)).calm;
     expect(calm(), isFalse);
-    for (final asks in const [FakeAccessibilityFeatures(disableAnimations: true), FakeAccessibilityFeatures(reduceMotion: true)]) {
+    for (final asks in const [
+      FakeAccessibilityFeatures(disableAnimations: true),
+      FakeAccessibilityFeatures(reduceMotion: true),
+    ]) {
       tester.platformDispatcher.accessibilityFeaturesTestValue = asks;
       await tester.pump();
       expect(calm(), isTrue);

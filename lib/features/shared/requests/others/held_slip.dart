@@ -5,7 +5,13 @@ import '../../../../core/core.dart';
 /// Somebody holding up a slip for you to read. It stays in their hands. Tap
 /// them and they hide behind it for a moment.
 class HeldSlip extends StatefulWidget {
-  const HeldSlip({super.key, required this.face, required this.name, required this.wall, required this.child});
+  const HeldSlip({
+    super.key,
+    required this.face,
+    required this.name,
+    required this.wall,
+    required this.child,
+  });
 
   /// Null when nobody holds it, only the wall is there.
   final Face? face;
@@ -20,7 +26,10 @@ class HeldSlip extends StatefulWidget {
 }
 
 class _HeldSlipState extends State<HeldSlip> with SingleTickerProviderStateMixin {
-  late final AnimationController _duck = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300));
+  late final AnimationController _duck = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1300),
+  );
 
   /// Smaller on a short screen, so that more of the slip is in sight.
   double get _bust => MediaQuery.sizeOf(context).height < 700 ? 108 : 148;
@@ -39,72 +48,84 @@ class _HeldSlipState extends State<HeldSlip> with SingleTickerProviderStateMixin
 
   /// Down fast, a wait, and up again a little too far.
   double get _down => switch (_duck.value) {
-        0 => 0,
-        final t when t < .16 => Curves.easeIn.transform(t / .16),
-        final t when t < .6 => 1,
-        final t => 1 - Curves.easeOutBack.transform((t - .6) / .4),
-      };
+    0 => 0,
+    final t when t < .16 => Curves.easeIn.transform(t / .16),
+    final t when t < .6 => 1,
+    final t => 1 - Curves.easeOutBack.transform((t - .6) / .4),
+  };
 
   @override
   Widget build(BuildContext context) {
     final light = IndoorLight.of(context);
     final face = widget.face;
-    return Stack(clipBehavior: Clip.none, children: [
-      Positioned(
-        left: 0,
-        right: 0,
-        top: 0,
-        height: _shown + 92,
-        child: DecoratedBox(decoration: ShapeDecoration(color: light.wall(widget.wall), shape: Corners.soft())),
-      ),
-      if (face != null)
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
         Positioned(
           left: 0,
           right: 0,
-          top: 14,
-          height: _shown,
-          child: ClipRect(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: Semantics(
-                image: true,
-                label: widget.name,
-                child: GestureDetector(
-                  onTap: _hide,
-                  child: AnimatedBuilder(
-                    animation: _duck,
-                    builder: (context, _) => LivePaint(
-                      of: (face, _duck.value),
-                      size: Size(_bust, _shown),
-                      (canvas, size, time) {
-                        final blink = (time % 4.3) < .14 ? 1.0 : 0.0;
-                        canvas
-                          ..translate(0, _down * _shown * .72 + math.sin(time * 1.1) * 1.2)
-                          ..scale(_bust / 100);
-                        paintFace(canvas, face, lids: blink);
-                      },
+          top: 0,
+          height: _shown + 92,
+          child: DecoratedBox(
+            decoration: ShapeDecoration(color: light.wall(widget.wall), shape: Corners.soft()),
+          ),
+        ),
+        if (face != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 14,
+            height: _shown,
+            child: ClipRect(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Semantics(
+                  image: true,
+                  label: widget.name,
+                  child: GestureDetector(
+                    onTap: _hide,
+                    child: AnimatedBuilder(
+                      animation: _duck,
+                      builder: (context, _) => LivePaint(
+                        of: (face, _duck.value),
+                        size: Size(_bust, _shown),
+                        (canvas, size, time) {
+                          final blink = (time % 4.3) < .14 ? 1.0 : 0.0;
+                          canvas
+                            ..translate(0, _down * _shown * .72 + math.sin(time * 1.1) * 1.2)
+                            ..scale(_bust / 100);
+                          paintFace(canvas, face, lids: blink);
+                        },
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
           ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(14, 14 + (face == null ? 60 : _shown), 14, 0),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              widget.child,
+              if (face != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: -13,
+                  height: 30,
+                  child: IgnorePointer(
+                    child: ExcludeSemantics(
+                      child: CustomPaint(painter: _FingersPainter(skinOf(face))),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
-      Padding(
-        padding: EdgeInsets.fromLTRB(14, 14 + (face == null ? 60 : _shown), 14, 0),
-        child: Stack(clipBehavior: Clip.none, children: [
-          widget.child,
-          if (face != null)
-            Positioned(
-              left: 0,
-              right: 0,
-              top: -13,
-              height: 30,
-              child: IgnorePointer(child: ExcludeSemantics(child: CustomPaint(painter: _FingersPainter(skinOf(face))))),
-            ),
-        ]),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
@@ -125,10 +146,14 @@ class _FingersPainter extends CustomPainter {
         canvas
           ..drawRRect(finger.shift(const Offset(0, 1.6)), Paint()..color = const Color(0x2A120C20))
           ..drawRRect(finger, Paint()..color = skin)
-          ..drawLine(Offset(x - 2, 9), Offset(x + 2, 9), Paint()
-            ..color = dark
-            ..strokeWidth = 1.1
-            ..strokeCap = StrokeCap.round);
+          ..drawLine(
+            Offset(x - 2, 9),
+            Offset(x + 2, 9),
+            Paint()
+              ..color = dark
+              ..strokeWidth = 1.1
+              ..strokeCap = StrokeCap.round,
+          );
       }
     }
   }

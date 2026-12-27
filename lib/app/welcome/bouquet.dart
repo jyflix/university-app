@@ -27,27 +27,45 @@ class Bouquet extends StatelessWidget {
   static const _go = 380.0, _way = 480.0, _step = 26.0;
 
   /// Every row begins to come in just before its flower lands.
-  static final rows = Interval((_go + _way - 160) / length.inMilliseconds, (_go + _way - 160 + _step / RoleList.step) / length.inMilliseconds);
+  static final rows = Interval(
+    (_go + _way - 160) / length.inMilliseconds,
+    (_go + _way - 160 + _step / RoleList.step) / length.inMilliseconds,
+  );
 
   @override
   Widget build(BuildContext context) {
     final h = context.hues;
-    return Stack(children: [
-      Positioned.fill(
-        child: FadeTransition(
-          opacity: time.drive(Tween<double>(begin: 1, end: 0).chain(CurveTween(curve: const Interval(.3, .62)))),
-          child: ColoredBox(color: h.dark ? h.ground : RoleLook.of(Role.student).field),
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: FadeTransition(
+            opacity: time.drive(
+              Tween<double>(begin: 1, end: 0).chain(CurveTween(curve: const Interval(.3, .62))),
+            ),
+            child: ColoredBox(color: h.dark ? h.ground : RoleLook.of(Role.student).field),
+          ),
         ),
-      ),
-      Positioned.fill(child: AnimatedBuilder(animation: time, builder: (context, _) => _name(context, time.value * length.inMilliseconds))),
-      Positioned.fill(
-        child: Flow.unwrapped(
-          clipBehavior: Clip.none,
-          delegate: _Flight(time, rowOf),
-          children: [for (final role in RoleList.order) Blossom(RoleLook.of(role).flower, size: role == RoleList.order.first ? flower : _Flight.bud)],
+        Positioned.fill(
+          child: AnimatedBuilder(
+            animation: time,
+            builder: (context, _) => _name(context, time.value * length.inMilliseconds),
+          ),
         ),
-      ),
-    ]);
+        Positioned.fill(
+          child: Flow.unwrapped(
+            clipBehavior: Clip.none,
+            delegate: _Flight(time, rowOf),
+            children: [
+              for (final role in RoleList.order)
+                Blossom(
+                  RoleLook.of(role).flower,
+                  size: role == RoleList.order.first ? flower : _Flight.bud,
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _name(BuildContext context, double ms) {
@@ -59,7 +77,13 @@ class Bouquet extends StatelessWidget {
         offset: Offset(0, flower * .5 + _Flight.bud + 46 - 26 * left),
         child: Opacity(
           opacity: math.min(1, came * 2) * (1 - left),
-          child: Text(University.short, textScaler: TextScaler.noScaling, style: T.style(46, 300 + 480 * came, width: 75 + 40 * came, height: 1, track: -1.2).tint(context.hues.ink)),
+          child: Text(
+            University.short,
+            textScaler: TextScaler.noScaling,
+            style: T
+                .style(46, 300 + 480 * came, width: 75 + 40 * came, height: 1, track: -1.2)
+                .tint(context.hues.ink),
+          ),
         ),
       ),
     );
@@ -67,7 +91,8 @@ class Bouquet extends StatelessWidget {
 }
 
 /// How far [ms] is between [from] and [to].
-double _span(double ms, double from, double to, [Curve curve = Curves.linear]) => curve.transform(((ms - from) / (to - from)).clamp(0.0, 1.0));
+double _span(double ms, double from, double to, [Curve curve = Curves.linear]) =>
+    curve.transform(((ms - from) / (to - from)).clamp(0.0, 1.0));
 
 class _Flight extends FlowDelegate {
   _Flight(this.time, this.rowOf) : super(repaint: time);
@@ -81,7 +106,8 @@ class _Flight extends FlowDelegate {
   static double _size(int i) => i == 0 ? Bouquet.flower : bud;
 
   @override
-  BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) => BoxConstraints.tight(Size.square(_size(i)));
+  BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) =>
+      BoxConstraints.tight(Size.square(_size(i)));
 
   @override
   void paintChildren(FlowPaintingContext context) {
@@ -92,15 +118,22 @@ class _Flight extends FlowDelegate {
   }
 
   void _paint(FlowPaintingContext context, int i, double ms) {
-    final came = i == 0 ? 1.0 : _span(ms, 30 + _place(i).abs() * 60, 270 + _place(i).abs() * 60, Moves.spring);
+    final came = i == 0
+        ? 1.0
+        : _span(ms, 30 + _place(i).abs() * 60, 270 + _place(i).abs() * 60, Moves.spring);
     if (came <= 0) return;
-    final lands = Bouquet._go + math.min(i, 9) * Bouquet._step + Bouquet._way, way = _span(ms, lands - Bouquet._way, lands, Curves.easeInOutCubic);
+    final lands = Bouquet._go + math.min(i, 9) * Bouquet._step + Bouquet._way,
+        way = _span(ms, lands - Bouquet._way, lands, Curves.easeInOutCubic);
     // Then it turns into the badge that has been waiting below it.
     final fade = 1 - _span(ms, lands - 60, lands + 120);
     if (fade <= 0) return;
     // The ring goes on turning while they leave it.
     final angle = _place(i) + way * .9;
-    var at = context.size.center(i == 0 ? Offset.zero : Offset(math.sin(angle), -math.cos(angle)) * _ring * lerpDouble(.35, 1, came)!);
+    var at = context.size.center(
+      i == 0
+          ? Offset.zero
+          : Offset(math.sin(angle), -math.cos(angle)) * _ring * lerpDouble(.35, 1, came)!,
+    );
     if (way > 0) at = Offset.lerp(at, rowOf(RoleList.order[i]) ?? at, way)!;
     final size = lerpDouble(_size(i) * lerpDouble(.2, 1, came)!, RoleList.badge, way)!;
     // The large one takes a breath before it goes.

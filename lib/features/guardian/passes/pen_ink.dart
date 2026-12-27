@@ -29,7 +29,9 @@ class PenInk extends ChangeNotifier {
     final step = (at - Offset(stroke.last.$1, stroke.last.$2)).distance;
     if (step < 1.2) return;
     final then = _then;
-    final ms = when == null || then == null ? 16.0 : math.max(1, (when - then).inMicroseconds / 1000);
+    final ms = when == null || then == null
+        ? 16.0
+        : math.max(1, (when - then).inMicroseconds / 1000);
     _then = when;
     final goal = _thick + (_thin - _thick) * (step / ms / 1.5).clamp(0, 1);
     _wide += (goal - _wide) * .28;
@@ -47,7 +49,15 @@ class PenInk extends ChangeNotifier {
 
 /// The guardian's line on a slip: write on it with a finger.
 class SignLine extends StatelessWidget {
-  const SignLine({super.key, required this.ink, required this.dry, required this.name, required this.auto, required this.onAuto, this.enabled = true});
+  const SignLine({
+    super.key,
+    required this.ink,
+    required this.dry,
+    required this.name,
+    required this.auto,
+    required this.onAuto,
+    this.enabled = true,
+  });
   final PenInk ink;
 
   /// 0 is wet, 1 is dry.
@@ -63,40 +73,66 @@ class SignLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: auto || ink.signed ? 'Signed by $name' : 'Line for your signature. Use the button Sign for me to have it written.',
-        child: EagerDrag(
-          catches: (_) => enabled && !auto,
-          onStart: (at) {
-            Buzz.tick(context);
-            ink.begin(at);
-          },
-          onMove: (d) => ink.move(d.localPosition, d.sourceTimeStamp),
-          child: SizedBox(
-            height: height,
-            child: DecoratedBox(
-              decoration: BoxDecoration(color: const Color(0x80FFFFFF), borderRadius: BorderRadius.circular(5)),
-              child: Stack(clipBehavior: Clip.hardEdge, children: [
-                const Positioned(left: 12, right: 12, bottom: 28, child: DottedRule()),
-                Positioned(left: 11, bottom: 31, child: Icon(Icons.close_rounded, size: 17, color: Hues.slipInk.withValues(alpha: .5))),
-                Positioned.fill(
-                  child: AnimatedBuilder(
-                    animation: ink,
-                    builder: (context, _) => AnimatedOpacity(
-                      opacity: ink.blank && !auto ? 1 : 0,
-                      duration: context.motion(Moves.quick),
-                      child: Center(child: Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('Sign here with your finger', style: T.body.weight(560).tint(Hues.slipInkSoft)))),
+    label: auto || ink.signed
+        ? 'Signed by $name'
+        : 'Line for your signature. Use the button Sign for me to have it written.',
+    child: EagerDrag(
+      catches: (_) => enabled && !auto,
+      onStart: (at) {
+        Buzz.tick(context);
+        ink.begin(at);
+      },
+      onMove: (d) => ink.move(d.localPosition, d.sourceTimeStamp),
+      child: SizedBox(
+        height: height,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: const Color(0x80FFFFFF),
+            borderRadius: BorderRadius.circular(5),
+          ),
+          child: Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
+              const Positioned(left: 12, right: 12, bottom: 28, child: DottedRule()),
+              Positioned(
+                left: 11,
+                bottom: 31,
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 17,
+                  color: Hues.slipInk.withValues(alpha: .5),
+                ),
+              ),
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: ink,
+                  builder: (context, _) => AnimatedOpacity(
+                    opacity: ink.blank && !auto ? 1 : 0,
+                    duration: context.motion(Moves.quick),
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          'Sign here with your finger',
+                          style: T.body.weight(560).tint(Hues.slipInkSoft),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-                if (auto)
-                  Positioned(left: 38, bottom: 6, child: _Auto(name, onDone: onAuto))
-                else
-                  Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _InkPainter(ink, dry)))),
-              ]),
-            ),
+              ),
+              if (auto)
+                Positioned(left: 38, bottom: 6, child: _Auto(name, onDone: onAuto))
+              else
+                Positioned.fill(
+                  child: RepaintBoundary(child: CustomPaint(painter: _InkPainter(ink, dry))),
+                ),
+            ],
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Starts writing as soon as it is there.
@@ -121,7 +157,8 @@ class _AutoState extends State<_Auto> {
   }
 
   @override
-  Widget build(BuildContext context) => Signature(widget.name, signed: _go, size: const Size(232, 90), onDone: widget.onDone);
+  Widget build(BuildContext context) =>
+      Signature(widget.name, signed: _go, size: const Size(232, 90), onDone: widget.onDone);
 }
 
 class _InkPainter extends CustomPainter {
@@ -130,7 +167,8 @@ class _InkPainter extends CustomPainter {
   final Animation<double> dry;
 
   @override
-  void paint(Canvas canvas, Size size) => paintInk(canvas, ink.strokes, Color.lerp(wetInk, dryInk, dry.value)!);
+  void paint(Canvas canvas, Size size) =>
+      paintInk(canvas, ink.strokes, Color.lerp(wetInk, dryInk, dry.value)!);
 
   @override
   bool shouldRepaint(_InkPainter old) => old.ink != ink;

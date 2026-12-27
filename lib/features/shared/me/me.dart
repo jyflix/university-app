@@ -11,13 +11,16 @@ import 'settings/settings_page.dart';
 /// Pages that belong to whoever holds the phone: card, inbox, messages,
 /// settings, requests and help.
 Widget? mePage(BuildContext context, AppLink link) => switch (link.kind) {
-      LinkKind.call => link.id == null ? null : CallPage(context.campus.people.byId(link.id!)),
-      LinkKind.write => link.id == null ? const ThreadsPage() : ThreadPage(withId: link.id),
-      LinkKind.card => const CardPage(),
-      LinkKind.inbox => const InboxPage(),
-      LinkKind.thread => link.id == null ? const ThreadsPage() : ThreadPage(id: link.id),
-      LinkKind.settings => const SettingsPage(),
-      LinkKind.sos => const SosPage(),
-      LinkKind.alert => switch (link.id) { final id? => AlertPage(id: id), _ => const SosPage() },
-      _ => null,
-    };
+  LinkKind.call => link.id == null ? null : CallPage(context.campus.people.byId(link.id!)),
+  LinkKind.write => link.id == null ? const ThreadsPage() : ThreadPage(withId: link.id),
+  LinkKind.card => const CardPage(),
+  LinkKind.inbox => const InboxPage(),
+  LinkKind.thread => link.id == null ? const ThreadsPage() : ThreadPage(id: link.id),
+  LinkKind.settings => const SettingsPage(),
+  LinkKind.sos => const SosPage(),
+  LinkKind.alert => switch (link.id) {
+    final id? => AlertPage(id: id),
+    _ => const SosPage(),
+  },
+  _ => null,
+};

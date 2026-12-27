@@ -103,20 +103,31 @@ class PosterArt extends CustomPainter {
       ..scale(.87);
     // Neck, frets, pegs.
     c
-      ..drawRRect(RRect.fromLTRBR(-13, -286, 13, 0, const Radius.circular(8)), _fill(const Color(0xFF8A3B1E)))
-      ..drawRRect(RRect.fromLTRBR(-8, -280, 8, 0, const Radius.circular(5)), _fill(const Color(0xFFE98B45)));
+      ..drawRRect(
+        RRect.fromLTRBR(-13, -286, 13, 0, const Radius.circular(8)),
+        _fill(const Color(0xFF8A3B1E)),
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(-8, -280, 8, 0, const Radius.circular(5)),
+        _fill(const Color(0xFFE98B45)),
+      );
     for (var i = 0; i < 13; i++) {
       final y = -252.0 + i * 17;
       c.drawPath(
-          Path()
-            ..moveTo(-15, y)
-            ..quadraticBezierTo(0, y - 6, 15, y),
-          _line(motif.accent, 2.6));
+        Path()
+          ..moveTo(-15, y)
+          ..quadraticBezierTo(0, y - 6, 15, y),
+        _line(motif.accent, 2.6),
+      );
     }
     for (var i = 0; i < 5; i++) {
       final left = i.isEven;
       c
-        ..drawLine(Offset(left ? -13 : 13, -272.0 + i * 17), Offset(left ? -29 : 29, -276.0 + i * 17), _line(_cream, 4))
+        ..drawLine(
+          Offset(left ? -13 : 13, -272.0 + i * 17),
+          Offset(left ? -29 : 29, -276.0 + i * 17),
+          _line(_cream, 4),
+        )
         ..drawCircle(Offset(left ? -31 : 31, -276.5 + i * 17), 4.6, _fill(motif.accent));
     }
     // The gourd.
@@ -134,15 +145,20 @@ class PosterArt extends CustomPainter {
       ..drawRRect(RRect.fromLTRBR(-25, 60, 25, 70, const Radius.circular(3)), _fill(_cream));
     for (var i = 0; i < 9; i++) {
       final a = math.pi * 2 * i / 9;
-      c.drawCircle(Offset(math.cos(a) * 45, 55 + math.sin(a) * 42), 2.4, _fill(const Color(0xFF8A3B1E)));
+      c.drawCircle(
+        Offset(math.cos(a) * 45, 55 + math.sin(a) * 42),
+        2.4,
+        _fill(const Color(0xFF8A3B1E)),
+      );
     }
     for (var i = -2; i <= 2; i++) {
       final hum = math.sin(t * 9 + i * 1.8) * .8;
       c.drawPath(
-          Path()
-            ..moveTo(i * 2.6, -276)
-            ..quadraticBezierTo(i * 3.2 + hum, -100, i * 6, 65),
-          _line(_cream, 1.1));
+        Path()
+          ..moveTo(i * 2.6, -276)
+          ..quadraticBezierTo(i * 3.2 + hum, -100, i * 6, 65),
+        _line(_cream, 1.1),
+      );
     }
     c.restore();
   }
@@ -151,14 +167,35 @@ class PosterArt extends CustomPainter {
     c
       ..drawCircle(Offset(262 + shift * 8, 56), 36, _fill(const Color(0xFFFFE08A)))
       ..drawPath(_cloudBand(166 + shift * 6, 26), _fill(const Color(0xFFFFD968)));
-    _kite(c, Offset(76 + shift * 24, 72), 32, -.4 + math.sin(t * 1.1) * .08, const Color(0xFF1E9E86), const Color(0xFF127A67), t + 2);
-    _kite(c, Offset(184 - shift * 18, 104 + math.sin(t * .9) * 4), 84, .28 + math.sin(t * .8) * .05, const Color(0xFFDB3515), const Color(0xFFA91F6B), t);
+    _kite(
+      c,
+      Offset(76 + shift * 24, 72),
+      32,
+      -.4 + math.sin(t * 1.1) * .08,
+      const Color(0xFF1E9E86),
+      const Color(0xFF127A67),
+      t + 2,
+    );
+    _kite(
+      c,
+      Offset(184 - shift * 18, 104 + math.sin(t * .9) * 4),
+      84,
+      .28 + math.sin(t * .8) * .05,
+      const Color(0xFFDB3515),
+      const Color(0xFFA91F6B),
+      t,
+    );
   }
 
   Path _cloudBand(double y, double r) {
     final p = Path()..moveTo(-30, y + 200);
     for (var i = -1; i < 7; i++) {
-      p.addOval(Rect.fromCircle(center: Offset(i * 56.0, y + (i.isEven ? 0 : 12)), radius: r + (i % 3) * 10));
+      p.addOval(
+        Rect.fromCircle(
+          center: Offset(i * 56.0, y + (i.isEven ? 0 : 12)),
+          radius: r + (i % 3) * 10,
+        ),
+      );
     }
     return p..addRect(Rect.fromLTRB(-30, y + 6, 340, 420));
   }
@@ -168,13 +205,17 @@ class PosterArt extends CustomPainter {
       ..save()
       ..translate(at.dx, at.dy)
       ..rotate(turn);
-    final top = Offset(0, -r), right = Offset(r * .86, 0), low = Offset(0, r), left = Offset(-r * .86, 0);
+    final top = Offset(0, -r),
+        right = Offset(r * .86, 0),
+        low = Offset(0, r),
+        left = Offset(-r * .86, 0);
     // The line runs off the poster, the tail follows the wind.
     c.drawPath(
-        Path()
-          ..moveTo(0, 0)
-          ..quadraticBezierTo(r * .7, r * 1.3, r * 2.3, r * 1.6),
-        _line(motif.ink, 1.4));
+      Path()
+        ..moveTo(0, 0)
+        ..quadraticBezierTo(r * .7, r * 1.3, r * 2.3, r * 1.6),
+      _line(motif.ink, 1.4),
+    );
     c
       ..drawPath(Path()..addPolygon([top, right, Offset.zero], true), _fill(b))
       ..drawPath(Path()..addPolygon([right, low, Offset.zero], true), _fill(a))
@@ -183,18 +224,37 @@ class PosterArt extends CustomPainter {
       ..drawCircle(Offset(0, -r * .34), r * .16, _fill(_cream))
       ..drawLine(top, low, _line(motif.ink, r * .028))
       ..drawPath(
-          Path()
-            ..moveTo(left.dx, left.dy)
-            ..quadraticBezierTo(0, -r * .46, right.dx, right.dy),
-          _line(motif.ink, r * .028))
-      ..drawPath(Path()..addPolygon([low, low + Offset(-r * .2, r * .24), low + Offset(r * .2, r * .24)], true), _fill(_cream));
+        Path()
+          ..moveTo(left.dx, left.dy)
+          ..quadraticBezierTo(0, -r * .46, right.dx, right.dy),
+        _line(motif.ink, r * .028),
+      )
+      ..drawPath(
+        Path()
+          ..addPolygon([low, low + Offset(-r * .2, r * .24), low + Offset(r * .2, r * .24)], true),
+        _fill(_cream),
+      );
     var o = low + Offset(0, r * .2);
     for (var i = 0; i < 4; i++) {
       final next = o + Offset(math.sin(t * 2 + i * .9) * r * .1, r * .14);
       c
         ..drawLine(o, next, _line(motif.ink, 1.3))
-        ..drawPath(Path()..addPolygon([next, next + Offset(-r * .1, -r * .06), next + Offset(-r * .1, r * .06)], true), _fill(i.isEven ? a : _cream))
-        ..drawPath(Path()..addPolygon([next, next + Offset(r * .1, -r * .06), next + Offset(r * .1, r * .06)], true), _fill(i.isEven ? a : _cream));
+        ..drawPath(
+          Path()..addPolygon([
+            next,
+            next + Offset(-r * .1, -r * .06),
+            next + Offset(-r * .1, r * .06),
+          ], true),
+          _fill(i.isEven ? a : _cream),
+        )
+        ..drawPath(
+          Path()..addPolygon([
+            next,
+            next + Offset(r * .1, -r * .06),
+            next + Offset(r * .1, r * .06),
+          ], true),
+          _fill(i.isEven ? a : _cream),
+        );
       o = next;
     }
     c.restore();
@@ -213,11 +273,12 @@ class PosterArt extends CustomPainter {
     final bracket = _line(motif.accent, 17);
     for (final s in const [-1.0, 1.0]) {
       c.drawPath(
-          Path()
-            ..moveTo(o.dx + s * 72, 48)
-            ..lineTo(o.dx + s * 116, 104)
-            ..lineTo(o.dx + s * 72, 160),
-          bracket);
+        Path()
+          ..moveTo(o.dx + s * 72, 48)
+          ..lineTo(o.dx + s * 116, 104)
+          ..lineTo(o.dx + s * 72, 160),
+        bracket,
+      );
     }
     c
       ..save()
@@ -226,16 +287,30 @@ class PosterArt extends CustomPainter {
     final jaw = Path.combine(
       PathOperation.difference,
       Path()..addOval(Rect.fromCircle(center: const Offset(0, -56), radius: 32)),
-      Path()..addPolygon(const [Offset(-13, -100), Offset(13, -100), Offset(13, -58), Offset(0, -48), Offset(-13, -58)], true),
+      Path()..addPolygon(const [
+        Offset(-13, -100),
+        Offset(13, -100),
+        Offset(13, -58),
+        Offset(0, -48),
+        Offset(-13, -58),
+      ], true),
     );
     final ring = Path.combine(
       PathOperation.difference,
       Path()..addOval(Rect.fromCircle(center: const Offset(0, 62), radius: 25)),
-      Path()..addPolygon([for (var i = 0; i < 6; i++) const Offset(0, 62) + Offset.fromDirection(i * math.pi / 3, 12)], true),
+      Path()..addPolygon([
+        for (var i = 0; i < 6; i++) const Offset(0, 62) + Offset.fromDirection(i * math.pi / 3, 12),
+      ], true),
     );
     c
-      ..drawRRect(RRect.fromLTRBR(-13, -40, 13, 50, const Radius.circular(4)), _fill(const Color(0xFFFFC42E)))
-      ..drawRRect(RRect.fromLTRBR(1, -28, 6, 38, const Radius.circular(3)), _fill(const Color(0xFFE29A12)))
+      ..drawRRect(
+        RRect.fromLTRBR(-13, -40, 13, 50, const Radius.circular(4)),
+        _fill(const Color(0xFFFFC42E)),
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(1, -28, 6, 38, const Radius.circular(3)),
+        _fill(const Color(0xFFE29A12)),
+      )
       ..drawPath(jaw, _fill(const Color(0xFFFFC42E)))
       ..drawPath(ring, _fill(const Color(0xFFFFC42E)))
       ..restore();
@@ -245,7 +320,15 @@ class PosterArt extends CustomPainter {
   void _cricket(Canvas c, double t) {
     final band = _fill(const Color(0xFFF2602F));
     for (final (x, w) in const [(-60.0, 60.0), (70.0, 60.0), (200.0, 60.0)]) {
-      c.drawPath(Path()..addPolygon([Offset(x + shift * 10, 400), Offset(x + w + shift * 10, 400), Offset(x + w + 190, 0), Offset(x + 190, 0)], true), band);
+      c.drawPath(
+        Path()..addPolygon([
+          Offset(x + shift * 10, 400),
+          Offset(x + w + shift * 10, 400),
+          Offset(x + w + 190, 0),
+          Offset(x + 190, 0),
+        ], true),
+        band,
+      );
     }
     c.drawRect(const Rect.fromLTRB(0, 356, 300, 400), _fill(const Color(0xFF1F7A4C)));
     void stump(double x, double lean, double lift) {
@@ -254,7 +337,10 @@ class PosterArt extends CustomPainter {
         ..translate(x - shift * 12, 360 - lift)
         ..rotate(lean)
         ..drawRRect(RRect.fromLTRBR(-7, -146, 7, 0, const Radius.circular(6)), _fill(_cream))
-        ..drawRRect(RRect.fromLTRBR(1.5, -142, 7, 0, const Radius.circular(4)), _fill(const Color(0xFFE8CFA6)))
+        ..drawRRect(
+          RRect.fromLTRBR(1.5, -142, 7, 0, const Radius.circular(4)),
+          _fill(const Color(0xFFE8CFA6)),
+        )
         ..drawRect(const Rect.fromLTRB(-7, -118, 7, -110), _fill(const Color(0xFF2448C8)))
         ..restore();
     }
@@ -267,12 +353,22 @@ class PosterArt extends CustomPainter {
         ..save()
         ..translate(o.dx - shift * 20, o.dy + math.sin(t * 1.4 + a) * 4)
         ..rotate(a + math.sin(t * .8) * .1)
-        ..drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: 38, height: 8), const Radius.circular(4)), _fill(motif.accent))
+        ..drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset.zero, width: 38, height: 8),
+            const Radius.circular(4),
+          ),
+          _fill(motif.accent),
+        )
         ..restore();
     }
     final ball = Offset(222 + shift * 26, 262);
     for (var i = 1; i < 5; i++) {
-      c.drawLine(ball + Offset(34.0 + i * 5, -26.0 + i * 11), ball + Offset(72.0 + i * 9, -18.0 + i * 13), _line(_cream.withValues(alpha: .7), 4));
+      c.drawLine(
+        ball + Offset(34.0 + i * 5, -26.0 + i * 11),
+        ball + Offset(72.0 + i * 9, -18.0 + i * 13),
+        _line(_cream.withValues(alpha: .7), 4),
+      );
     }
     c
       ..drawCircle(ball, 46, _fill(const Color(0xFF8E1410)))
@@ -291,7 +387,15 @@ class PosterArt extends CustomPainter {
 
   /// A sentence taken apart into a tree.
   void _lecture(Canvas c, double t) {
-    const nodes = [(Offset(150, 206), 25.0, 0), (Offset(82, 268), 20.0, 1), (Offset(214, 268), 20.0, 2), (Offset(40, 330), 15.0, 3), (Offset(118, 330), 15.0, 0), (Offset(188, 330), 15.0, 1), (Offset(256, 330), 15.0, 3)];
+    const nodes = [
+      (Offset(150, 206), 25.0, 0),
+      (Offset(82, 268), 20.0, 1),
+      (Offset(214, 268), 20.0, 2),
+      (Offset(40, 330), 15.0, 3),
+      (Offset(118, 330), 15.0, 0),
+      (Offset(188, 330), 15.0, 1),
+      (Offset(256, 330), 15.0, 3),
+    ];
     const tints = [Color(0xFF2F6FE0), Color(0xFFDB3515), Color(0xFF1E9E86), Color(0xFFF2B21E)];
     Offset at(int i) => nodes[i].$1 + Offset(shift * (8 + i * 2.0), math.sin(t * .8 + i) * 2.4);
     for (final (a, b) in const [(0, 1), (0, 2), (1, 3), (1, 4), (2, 5), (2, 6)]) {
@@ -306,9 +410,23 @@ class PosterArt extends CustomPainter {
         case 0:
           c.drawCircle(o, r, tint);
         case 1:
-          c.drawRRect(RRect.fromRectAndRadius(Rect.fromCircle(center: o, radius: r * .92), Radius.circular(r * .3)), tint);
+          c.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromCircle(center: o, radius: r * .92),
+              Radius.circular(r * .3),
+            ),
+            tint,
+          );
         default:
-          c.drawPath(Path()..addPolygon([o + Offset(0, -r * 1.14), o + Offset(r * 1.14, 0), o + Offset(0, r * 1.14), o + Offset(-r * 1.14, 0)], true), tint);
+          c.drawPath(
+            Path()..addPolygon([
+              o + Offset(0, -r * 1.14),
+              o + Offset(r * 1.14, 0),
+              o + Offset(0, r * 1.14),
+              o + Offset(-r * 1.14, 0),
+            ], true),
+            tint,
+          );
       }
       if ((step - i).abs() < .5) c.drawCircle(o, r + 7, _line(motif.ink, 3));
       c.drawCircle(o, r * .26, _fill(_cream));
@@ -319,9 +437,28 @@ class PosterArt extends CustomPainter {
   void _stage(Canvas c, double t) {
     final sway = math.sin(t * .6) * 14 + shift * 26;
     c
-      ..drawPath(Path()..addPolygon([const Offset(258, -20), const Offset(292, -20), Offset(306 + sway, 384), Offset(116 + sway, 384)], true), _fill(const Color(0xFF7D1F5F)))
-      ..drawPath(Path()..addPolygon([const Offset(264, -20), const Offset(286, -20), Offset(276 + sway * .7, 384), Offset(158 + sway * .7, 384)], true), _fill(const Color(0xFFA32F72)))
-      ..drawOval(Rect.fromCenter(center: Offset(212 + sway * .8, 382), width: 190, height: 34), _fill(const Color(0xFFD9578F)));
+      ..drawPath(
+        Path()..addPolygon([
+          const Offset(258, -20),
+          const Offset(292, -20),
+          Offset(306 + sway, 384),
+          Offset(116 + sway, 384),
+        ], true),
+        _fill(const Color(0xFF7D1F5F)),
+      )
+      ..drawPath(
+        Path()..addPolygon([
+          const Offset(264, -20),
+          const Offset(286, -20),
+          Offset(276 + sway * .7, 384),
+          Offset(158 + sway * .7, 384),
+        ], true),
+        _fill(const Color(0xFFA32F72)),
+      )
+      ..drawOval(
+        Rect.fromCenter(center: Offset(212 + sway * .8, 382), width: 190, height: 34),
+        _fill(const Color(0xFFD9578F)),
+      );
     c
       ..drawLine(const Offset(222, 380), const Offset(222, 236), _line(const Color(0xFF1C0B1B), 9))
       ..drawLine(const Offset(186, 382), const Offset(258, 382), _line(const Color(0xFF1C0B1B), 10))
@@ -329,7 +466,15 @@ class PosterArt extends CustomPainter {
       ..translate(208 - shift * 12, 176)
       ..rotate(-.42);
     c
-      ..drawPath(Path()..addPolygon(const [Offset(-21, 24), Offset(21, 24), Offset(12, 104), Offset(-12, 104)], true), _fill(const Color(0xFF1C0B1B)))
+      ..drawPath(
+        Path()..addPolygon(const [
+          Offset(-21, 24),
+          Offset(21, 24),
+          Offset(12, 104),
+          Offset(-12, 104),
+        ], true),
+        _fill(const Color(0xFF1C0B1B)),
+      )
       ..drawRRect(RRect.fromLTRBR(-5, 44, 5, 62, const Radius.circular(5)), _fill(motif.accent));
     final head = Path()..addRRect(RRect.fromLTRBR(-46, -74, 46, 30, const Radius.circular(46)));
     c
@@ -339,8 +484,16 @@ class PosterArt extends CustomPainter {
       ..drawOval(const Rect.fromLTRB(4, -80, 80, 40), _fill(const Color(0xFFF2A3C3)));
     for (var i = -7; i < 8; i++) {
       c
-        ..drawLine(Offset(i * 13.0 - 60, -80), Offset(i * 13.0 + 60, 36), _line(const Color(0xFFB4517F), 2))
-        ..drawLine(Offset(i * 13.0 + 60, -80), Offset(i * 13.0 - 60, 36), _line(const Color(0xFFB4517F), 2));
+        ..drawLine(
+          Offset(i * 13.0 - 60, -80),
+          Offset(i * 13.0 + 60, 36),
+          _line(const Color(0xFFB4517F), 2),
+        )
+        ..drawLine(
+          Offset(i * 13.0 + 60, -80),
+          Offset(i * 13.0 - 60, 36),
+          _line(const Color(0xFFB4517F), 2),
+        );
     }
     c
       ..restore()

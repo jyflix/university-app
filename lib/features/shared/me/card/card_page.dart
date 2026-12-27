@@ -48,7 +48,11 @@ class _Hang {
 class _CardPageState extends State<CardPage> with TickerProviderStateMixin {
   final _body = Lanyard();
   late final Ticker _ticker = createTicker(_tick);
-  late final _gate = AnimationController(vsync: this, duration: const Duration(milliseconds: 620), reverseDuration: const Duration(milliseconds: 460));
+  late final _gate = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 620),
+    reverseDuration: const Duration(milliseconds: 460),
+  );
   Duration _last = Duration.zero;
   _Hang? _hang;
   bool _off = false;
@@ -141,7 +145,16 @@ class _CardPageState extends State<CardPage> with TickerProviderStateMixin {
     if (_off) return;
     final h = _hang!;
     Buzz.thud(context);
-    _leftFrom = (Rect.fromLTWH(_body.clip.dx - h.card.width / 2, _body.clip.dy - h.slot, h.card.width, h.card.height), _body.lean, _body.showsBack);
+    _leftFrom = (
+      Rect.fromLTWH(
+        _body.clip.dx - h.card.width / 2,
+        _body.clip.dy - h.slot,
+        h.card.width,
+        h.card.height,
+      ),
+      _body.lean,
+      _body.showsBack,
+    );
     _body.release();
     setState(() => _off = true);
     context.calm ? _gate.value = 1 : _gate.forward(from: 0);
@@ -173,29 +186,52 @@ class _CardPageState extends State<CardPage> with TickerProviderStateMixin {
         value: overlayFor(onDark: !_off && ink == Colors.white),
         child: Scaffold(
           backgroundColor: wall,
-          body: Stack(children: [
-            Positioned.fill(child: CustomPaint(painter: _WallPainter(look.flower, Color.lerp(wall, ink == Colors.white ? Colors.black : Colors.white, h.dark ? .16 : .1)!))),
-            Positioned.fill(
-              child: RepaintBoundary(
+          body: Stack(
+            children: [
+              Positioned.fill(
                 child: CustomPaint(
-                  painter: StrapPainter(
-                    _body,
-                    card: hang.card,
-                    slot: hang.slot,
-                    ribbon: h.dark ? look.bloomNight : (ink == Colors.white ? const Color(0xFFFFF4E2) : const Color(0xFF2B2236)),
-                    print: h.dark ? wall : (ink == Colors.white ? look.bloomText : look.onField),
-                    shade: Color.lerp(wall, const Color(0xFF120A1E), h.dark ? .5 : .24)!,
-                    flower: look.flower,
-                    showCard: !_off,
+                  painter: _WallPainter(
+                    look.flower,
+                    Color.lerp(
+                      wall,
+                      ink == Colors.white ? Colors.black : Colors.white,
+                      h.dark ? .16 : .1,
+                    )!,
                   ),
                 ),
               ),
-            ),
-            if (!_off) Positioned.fill(child: _hanging(me, wall)),
-            Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: ClipPainter(_body, onCard: !_off))))),
-            _controls(ink, wall),
-            if (_off) _sheet(me),
-          ]),
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: StrapPainter(
+                      _body,
+                      card: hang.card,
+                      slot: hang.slot,
+                      ribbon: h.dark
+                          ? look.bloomNight
+                          : (ink == Colors.white
+                                ? const Color(0xFFFFF4E2)
+                                : const Color(0xFF2B2236)),
+                      print: h.dark ? wall : (ink == Colors.white ? look.bloomText : look.onField),
+                      shade: Color.lerp(wall, const Color(0xFF120A1E), h.dark ? .5 : .24)!,
+                      flower: look.flower,
+                      showCard: !_off,
+                    ),
+                  ),
+                ),
+              ),
+              if (!_off) Positioned.fill(child: _hanging(me, wall)),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: RepaintBoundary(
+                    child: CustomPaint(painter: ClipPainter(_body, onCard: !_off)),
+                  ),
+                ),
+              ),
+              _controls(ink, wall),
+              if (_off) _sheet(me),
+            ],
+          ),
         ),
       ),
     );
@@ -210,7 +246,9 @@ class _CardPageState extends State<CardPage> with TickerProviderStateMixin {
       builder: (context, _) {
         final yaw = _body.yaw;
         final behind = _body.showsBack;
-        final facing = behind ? yaw - math.pi * (yaw / math.pi).round() : yaw - math.pi * 2 * (yaw / math.pi / 2).round();
+        final facing = behind
+            ? yaw - math.pi * (yaw / math.pi).round()
+            : yaw - math.pi * 2 * (yaw / math.pi / 2).round();
         final m = Matrix4.translationValues(_body.clip.dx, _body.clip.dy, 0)
           ..multiply(Matrix4.identity()..setEntry(3, 2, .0009))
           ..rotateZ(_body.lean)
@@ -223,7 +261,9 @@ class _CardPageState extends State<CardPage> with TickerProviderStateMixin {
             transform: m,
             child: Semantics(
               button: true,
-              label: behind ? 'Back of your card. ${me.cardNo}' : 'Your campus card. ${me.styled}, ${me.title}, ${me.cardNo}',
+              label: behind
+                  ? 'Back of your card. ${me.cardNo}'
+                  : 'Your campus card. ${me.styled}, ${me.title}, ${me.cardNo}',
               hint: 'Turns it over',
               onTap: _turn,
               child: SizedBox.fromSize(
@@ -247,60 +287,100 @@ class _CardPageState extends State<CardPage> with TickerProviderStateMixin {
     return Positioned.fill(
       child: IgnorePointer(
         ignoring: hidden,
-        child: Stack(children: [
-          // The whole wall takes the drag, so a finger never loses the card.
-          Positioned.fill(
-            child: ExcludeSemantics(
-              child: _CardTouch(card: _cardPath, onTap: _turn, onStart: _grab, onUpdate: _drag, onEnd: _release, onCancel: _body.release),
+        child: Stack(
+          children: [
+            // The whole wall takes the drag, so a finger never loses the card.
+            Positioned.fill(
+              child: ExcludeSemantics(
+                child: _CardTouch(
+                  card: _cardPath,
+                  onTap: _turn,
+                  onStart: _grab,
+                  onUpdate: _drag,
+                  onEnd: _release,
+                  onCancel: _body.release,
+                ),
+              ),
             ),
-          ),
-          Positioned(
-            left: 14,
-            top: media.padding.top + 6,
-            child: RoundButton(Icons.arrow_back_rounded, label: 'Back', onTap: () => Navigator.of(context).maybePop(), fill: ink.withValues(alpha: .14), ink: ink),
-          ),
-          Positioned(
-            right: 14,
-            top: media.padding.top + 6,
-            child: RoundButton(Icons.tune_rounded, label: 'Settings', onTap: () => context.openLink(const AppLink(LinkKind.settings)), fill: ink.withValues(alpha: .14), ink: ink),
-          ),
-          Positioned(
-            left: Gap.page,
-            right: Gap.page,
-            bottom: math.max(16, media.padding.bottom),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              // Out of the way while the card is pulled down over it.
-              AnimatedBuilder(
-                animation: _body,
-                builder: (context, hint) => Opacity(opacity: (1 - _body.strain * 5).clamp(0, 1), child: hint),
-                child: Swap(
-                  alignment: Alignment.center,
-                  child: Text(
-                    _learned ? 'Pull it off the clip to show it at the gate' : 'Push it, or tap to turn it over',
-                    key: ValueKey(_learned),
-                    textAlign: TextAlign.center,
-                    style: T.body.weight(520).tint(ink),
+            Positioned(
+              left: 14,
+              top: media.padding.top + 6,
+              child: RoundButton(
+                Icons.arrow_back_rounded,
+                label: 'Back',
+                onTap: () => Navigator.of(context).maybePop(),
+                fill: ink.withValues(alpha: .14),
+                ink: ink,
+              ),
+            ),
+            Positioned(
+              right: 14,
+              top: media.padding.top + 6,
+              child: RoundButton(
+                Icons.tune_rounded,
+                label: 'Settings',
+                onTap: () => context.openLink(const AppLink(LinkKind.settings)),
+                fill: ink.withValues(alpha: .14),
+                ink: ink,
+              ),
+            ),
+            Positioned(
+              left: Gap.page,
+              right: Gap.page,
+              bottom: math.max(16, media.padding.bottom),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Out of the way while the card is pulled down over it.
+                  AnimatedBuilder(
+                    animation: _body,
+                    builder: (context, hint) =>
+                        Opacity(opacity: (1 - _body.strain * 5).clamp(0, 1), child: hint),
+                    child: Swap(
+                      alignment: Alignment.center,
+                      child: Text(
+                        _learned
+                            ? 'Pull it off the clip to show it at the gate'
+                            : 'Push it, or tap to turn it over',
+                        key: ValueKey(_learned),
+                        textAlign: TextAlign.center,
+                        style: T.body.weight(520).tint(ink),
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 13),
+                  SolidButton(
+                    'Show at the gate',
+                    icon: Icons.qr_code_rounded,
+                    onTap: _unclip,
+                    fill: h.dark ? h.bloom : const Color(0xFFFFF4E2),
+                    ink: h.dark ? h.onBloom : Hues.slipInk,
+                  ),
+                  const SizedBox(height: 4),
+                  Press(
+                    onTap: () => context.push(const SwitchPage()),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.switch_account_rounded, size: 20, color: ink),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Switch role',
+                              style: T.style(16.5, 660, width: 102, height: 1.2).tint(ink),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 13),
-              SolidButton('Show at the gate',
-                  icon: Icons.qr_code_rounded, onTap: _unclip, fill: h.dark ? h.bloom : const Color(0xFFFFF4E2), ink: h.dark ? h.onBloom : Hues.slipInk),
-              const SizedBox(height: 4),
-              Press(
-                onTap: () => context.push(const SwitchPage()),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.switch_account_rounded, size: 20, color: ink),
-                    const SizedBox(width: 8),
-                    Flexible(child: Text('Switch role', style: T.style(16.5, 660, width: 102, height: 1.2).tint(ink))),
-                  ]),
-                ),
-              ),
-            ]),
-          ),
-        ]),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -309,7 +389,15 @@ class _CardPageState extends State<CardPage> with TickerProviderStateMixin {
   Path _cardPath() {
     final hang = _hang!;
     final m = Matrix4.translationValues(_body.clip.dx, _body.clip.dy, 0)..rotateZ(_body.lean);
-    return (Path()..addRect(Rect.fromLTWH(-hang.card.width / 2, -hang.slot - 34, hang.card.width, hang.card.height + 34))).transform(m.storage);
+    return (Path()..addRect(
+          Rect.fromLTWH(
+            -hang.card.width / 2,
+            -hang.slot - 34,
+            hang.card.width,
+            hang.card.height + 34,
+          ),
+        ))
+        .transform(m.storage);
   }
 
   /// The loose card growing into the page for the gate.
@@ -321,7 +409,9 @@ class _CardPageState extends State<CardPage> with TickerProviderStateMixin {
       animation: _gate,
       builder: (context, _) {
         final (from, lean, _) = _leftFrom;
-        final t = _gate.status == AnimationStatus.reverse ? Curves.easeInOutCubic.transform(_gate.value) : Moves.calm.transform(_gate.value);
+        final t = _gate.status == AnimationStatus.reverse
+            ? Curves.easeInOutCubic.transform(_gate.value)
+            : Moves.calm.transform(_gate.value);
         final r = Rect.lerp(from, Offset.zero & size, t)!;
         final gone = (_gate.value / .26).clamp(0.0, 1.0);
         final show = ((_gate.value - .2) / .36).clamp(0.0, 1.0);
@@ -333,14 +423,28 @@ class _CardPageState extends State<CardPage> with TickerProviderStateMixin {
               borderRadius: BorderRadius.circular(lerpDouble(26, 0, t)!),
               child: ColoredBox(
                 color: Colors.white,
-                child: Stack(fit: StackFit.expand, children: [
-                  if (gone < 1) Opacity(opacity: 1 - gone, child: FittedBox(fit: BoxFit.fitWidth, alignment: Alignment.topCenter, child: face)),
-                  if (show > 0)
-                    Opacity(
-                      opacity: show,
-                      child: FittedBox(fit: BoxFit.cover, child: SizedBox.fromSize(size: size, child: gate)),
-                    ),
-                ]),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (gone < 1)
+                      Opacity(
+                        opacity: 1 - gone,
+                        child: FittedBox(
+                          fit: BoxFit.fitWidth,
+                          alignment: Alignment.topCenter,
+                          child: face,
+                        ),
+                      ),
+                    if (show > 0)
+                      Opacity(
+                        opacity: show,
+                        child: FittedBox(
+                          fit: BoxFit.cover,
+                          child: SizedBox.fromSize(size: size, child: gate),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -352,7 +456,14 @@ class _CardPageState extends State<CardPage> with TickerProviderStateMixin {
 
 /// Takes touches that begin on the card and lets everything else through.
 class _CardTouch extends StatelessWidget {
-  const _CardTouch({required this.card, required this.onTap, required this.onStart, required this.onUpdate, required this.onEnd, required this.onCancel});
+  const _CardTouch({
+    required this.card,
+    required this.onTap,
+    required this.onStart,
+    required this.onUpdate,
+    required this.onEnd,
+    required this.onCancel,
+  });
   final Path Function() card;
   final VoidCallback onTap;
   final GestureDragStartCallback onStart;
@@ -362,15 +473,15 @@ class _CardTouch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.deferToChild,
-        dragStartBehavior: DragStartBehavior.down,
-        onTap: onTap,
-        onPanStart: onStart,
-        onPanUpdate: onUpdate,
-        onPanEnd: onEnd,
-        onPanCancel: onCancel,
-        child: CustomPaint(size: Size.infinite, painter: _HitPainter(card)),
-      );
+    behavior: HitTestBehavior.deferToChild,
+    dragStartBehavior: DragStartBehavior.down,
+    onTap: onTap,
+    onPanStart: onStart,
+    onPanUpdate: onUpdate,
+    onPanEnd: onEnd,
+    onPanCancel: onCancel,
+    child: CustomPaint(size: Size.infinite, painter: _HitPainter(card)),
+  );
 }
 
 class _HitPainter extends CustomPainter {
@@ -395,9 +506,13 @@ class _WallPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) => canvas.drawPath(
-        blossomOutline(flower, size.width * .78, spin: .04).shift(Offset(size.width * .08, size.height * .86)),
-        Paint()..color = color,
-      );
+    blossomOutline(
+      flower,
+      size.width * .78,
+      spin: .04,
+    ).shift(Offset(size.width * .08, size.height * .86)),
+    Paint()..color = color,
+  );
 
   @override
   bool shouldRepaint(_WallPainter old) => old.flower != flower || old.color != color;

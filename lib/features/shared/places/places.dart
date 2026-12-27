@@ -13,16 +13,24 @@ export 'campus_tab.dart';
 
 /// Pages about places, buses, events, notices and lost things.
 Widget? placesPage(BuildContext context, AppLink link) => switch (link) {
-      AppLink(kind: LinkKind.map, :final id) => MapPage(open: id),
-      AppLink(kind: LinkKind.trip, :final id) => BusPage(routeId: TransitStore.routes.any((r) => r.id == id) ? id : null),
-      AppLink(kind: LinkKind.event, id: null) => const EventsPage(),
-      AppLink(kind: LinkKind.event, :final id?) => EventPage(id),
-      AppLink(kind: LinkKind.notice, id: null) => const BoardPage(),
-      AppLink(kind: LinkKind.notice, :final id?) => NoticePage(id),
-      AppLink(kind: LinkKind.found, id: null) => const ShelfPage(),
-      AppLink(kind: LinkKind.found, :final id?) => FoundPage(id),
-      AppLink(kind: LinkKind.person, id: null) => const PeoplePage(),
-      AppLink(kind: LinkKind.person || LinkKind.call || LinkKind.write, id: _?) when !context.campus.has(link) =>
-        const GonePage(title: 'People', line: 'Nobody by that name is here any more', action: 'See everyone', link: AppLink(LinkKind.person)),
-      _ => null,
-    };
+  AppLink(kind: LinkKind.map, :final id) => MapPage(open: id),
+  AppLink(kind: LinkKind.trip, :final id) => BusPage(
+    routeId: TransitStore.routes.any((r) => r.id == id) ? id : null,
+  ),
+  AppLink(kind: LinkKind.event, id: null) => const EventsPage(),
+  AppLink(kind: LinkKind.event, :final id?) => EventPage(id),
+  AppLink(kind: LinkKind.notice, id: null) => const BoardPage(),
+  AppLink(kind: LinkKind.notice, :final id?) => NoticePage(id),
+  AppLink(kind: LinkKind.found, id: null) => const ShelfPage(),
+  AppLink(kind: LinkKind.found, :final id?) => FoundPage(id),
+  AppLink(kind: LinkKind.person, id: null) => const PeoplePage(),
+  AppLink(kind: LinkKind.person || LinkKind.call || LinkKind.write, id: _?)
+      when !context.campus.has(link) =>
+    const GonePage(
+      title: 'People',
+      line: 'Nobody by that name is here any more',
+      action: 'See everyone',
+      link: AppLink(LinkKind.person),
+    ),
+  _ => null,
+};

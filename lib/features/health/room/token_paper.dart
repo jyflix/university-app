@@ -3,7 +3,11 @@ import '../../../core/core.dart';
 /// The mint paper from the token box, as it is held on the lap. It is painted
 /// in the hand of a figure.
 class _TokenPaper {
-  _TokenPaper(int number, {required this.next}) : _text = TextPainter(text: TextSpan(text: '$number', style: T.figure.size(25).tint(Hues.slipInk)), textDirection: TextDirection.ltr)..layout();
+  _TokenPaper(int number, {required this.next})
+    : _text = TextPainter(
+        text: TextSpan(text: '$number', style: T.figure.size(25).tint(Hues.slipInk)),
+        textDirection: TextDirection.ltr,
+      )..layout();
 
   /// The next one in has a paper that stands out.
   final bool next;
@@ -26,7 +30,8 @@ class TokenBox {
 
   /// Paints the paper with this number. Whoever has got this may go on painting
   /// with it for as long as the box is there.
-  void Function(Canvas canvas) of(int number, {required bool next}) => (_out[(number, next)] ??= _TokenPaper(number, next: next)).paint;
+  void Function(Canvas canvas) of(int number, {required bool next}) =>
+      (_out[(number, next)] ??= _TokenPaper(number, next: next)).paint;
 
   void dispose() {
     for (final paper in _out.values) {

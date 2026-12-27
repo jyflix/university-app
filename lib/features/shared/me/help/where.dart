@@ -5,12 +5,16 @@ import '../../../../core/core.dart';
   final now = campus.clock.now;
   if (me.section case final section?) {
     for (final s in campus.timetable.sectionDay(section, now)) {
-      if (s.phase(now) == SessionPhase.live) return (place: University.place('banyan'), why: 'You have class there now');
+      if (s.phase(now) == SessionPhase.live) {
+        return (place: University.place('banyan'), why: 'You have class there now');
+      }
     }
   }
   if (me.role == Role.teacher) {
     for (final s in campus.timetable.teacherDay(me.id, now)) {
-      if (s.phase(now) == SessionPhase.live) return (place: University.place('banyan'), why: 'You teach there now');
+      if (s.phase(now) == SessionPhase.live) {
+        return (place: University.place('banyan'), why: 'You teach there now');
+      }
     }
   }
   final post = switch (me.role) {

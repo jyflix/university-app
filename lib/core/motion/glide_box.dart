@@ -9,7 +9,14 @@ import 'motion.dart';
 /// Finds out by itself, whenever it is painted, that its place is another one
 /// than before. So it costs nothing as long as nothing changes. Used by `Glide`.
 class GlideBox extends SingleChildRenderObjectWidget {
-  const GlideBox({super.key, required this.calm, required this.fresh, required this.letters, required this.scroll, super.child});
+  const GlideBox({
+    super.key,
+    required this.calm,
+    required this.fresh,
+    required this.letters,
+    required this.scroll,
+    super.child,
+  });
   final bool calm;
   final bool fresh;
   final TextScaler letters;
@@ -93,15 +100,23 @@ class _Gone {
 
   void paint(PaintingContext context, Offset offset) {
     final ahead = way.ahead;
-    context.pushClipRect(true, offset + Offset.lerp(to, from, ahead)!, _open(size, 0, ahead), (context, at) {
-      context.pushOpacity(at, (255 * (1 - way.t / _seen)).round(), (context, at) => context.addLayer(_picture.layer!..offset = at));
+    context.pushClipRect(true, offset + Offset.lerp(to, from, ahead)!, _open(size, 0, ahead), (
+      context,
+      at,
+    ) {
+      context.pushOpacity(
+        at,
+        (255 * (1 - way.t / _seen)).round(),
+        (context, at) => context.addLayer(_picture.layer!..offset = at),
+      );
     });
   }
 }
 
 /// What is seen of something with this [size] while its room opens [from] a
 /// smaller height. The shadow of a slip reaches out of it a little.
-Rect _open(Size size, double from, double open) => Rect.fromLTRB(-24, -24, size.width + 24, from + (size.height + 12 - from) * open);
+Rect _open(Size size, double from, double open) =>
+    Rect.fromLTRB(-24, -24, size.width + 24, from + (size.height + 12 - from) * open);
 
 /// Something that things lie on which come and go.
 mixin GlideGround on RenderObject {
@@ -162,7 +177,9 @@ mixin GlideGround on RenderObject {
     final all = <(RenderGlide, double)>[];
     void look(RenderObject node) {
       if (node is! RenderGlide) return node.visitChildren(look);
-      if (node._place case final place? when node._ground == this) all.add((node, node._on(this, place).dy));
+      if (node._place case final place? when node._ground == this) {
+        all.add((node, node._on(this, place).dy));
+      }
     }
 
     visitChildren(look);
@@ -173,7 +190,9 @@ mixin GlideGround on RenderObject {
       (RenderGlide, double)? last;
       for (final (one, now) in all) {
         final was = now + one._off.dy;
-        if (!one._comes && !one._late && was < y && (last == null || was > last.$2)) last = (one, was);
+        if (!one._comes && !one._late && was < y && (last == null || was > last.$2)) {
+          last = (one, was);
+        }
       }
       return last?.$1;
     }
@@ -186,7 +205,8 @@ mixin GlideGround on RenderObject {
     /// How far things are from their place at this height of the page.
     var off = 0.0;
     void close(RenderGlide? above) {
-      for (final one in (gaps[above] ?? <_Gone>[])..sort((a, b) => a.from.dy.compareTo(b.from.dy))) {
+      for (final one
+          in (gaps[above] ?? <_Gone>[])..sort((a, b) => a.from.dy.compareTo(b.from.dy))) {
         one.to = one.from - Offset(0, off);
         off += one.size.height;
       }
@@ -218,15 +238,23 @@ mixin GlideGround on RenderObject {
 class RenderGlideFloor extends RenderProxySliver with GlideGround {
   /// Whether something from [top] on, [height] tall, is on the screen. Most of
   /// what goes has been scrolled away.
-  bool sees(double top, double height) => top + height > constraints.scrollOffset && top < constraints.scrollOffset + constraints.remainingPaintExtent;
+  bool sees(double top, double height) =>
+      top + height > constraints.scrollOffset &&
+      top < constraints.scrollOffset + constraints.remainingPaintExtent;
 
   /// How often it has been painted. What is off the screen misses it.
   int paints = 0;
 
   /// A field with the keyboard is brought into view where it will be.
   @override
-  void showOnScreen({RenderObject? descendant, Rect? rect, Duration duration = Duration.zero, Curve curve = Curves.ease}) =>
-      RenderGlide.atRest(() => super.showOnScreen(descendant: descendant, rect: rect, duration: duration, curve: curve));
+  void showOnScreen({
+    RenderObject? descendant,
+    Rect? rect,
+    Duration duration = Duration.zero,
+    Curve curve = Curves.ease,
+  }) => RenderGlide.atRest(
+    () => super.showOnScreen(descendant: descendant, rect: rect, duration: duration, curve: curve),
+  );
 
   @override
   void paint(PaintingContext context, Offset offset) {
@@ -298,7 +326,8 @@ class RenderGlide extends RenderProxyBox with GlideGround {
 
   /// With this very frame it has come into view, though it was on the page
   /// before, or the page has been scrolled. Where it was cannot be told then.
-  bool get _late => (_unseen || _scrolled) && _painted == SchedulerBinding.instance.currentFrameTimeStamp;
+  bool get _late =>
+      (_unseen || _scrolled) && _painted == SchedulerBinding.instance.currentFrameTimeStamp;
   bool _unseen = false, _scrolled = false;
 
   void _setOut(Offset behind) {
@@ -313,7 +342,9 @@ class RenderGlide extends RenderProxyBox with GlideGround {
     RenderObject node = this;
     while (true) {
       final data = node.parentData, up = node.parent;
-      if (data is SliverMultiBoxAdaptorParentData) return (at + Offset(0, data.layoutOffset ?? 0), up);
+      if (data is SliverMultiBoxAdaptorParentData) {
+        return (at + Offset(0, data.layoutOffset ?? 0), up);
+      }
       if (data is BoxParentData) at += data.offset;
       if (up is! RenderBox || up.isRepaintBoundary) return (at, up);
       node = up;
@@ -323,19 +354,28 @@ class RenderGlide extends RenderProxyBox with GlideGround {
   /// What it lies on, if it can be seen there.
   GlideGround? get _ground {
     var node = _in;
-    if (node is RenderSliver) return node.parent is RenderGlideFloor ? node.parent! as RenderGlideFloor : null;
+    if (node is RenderSliver) {
+      return node.parent is RenderGlideFloor ? node.parent! as RenderGlideFloor : null;
+    }
     while (node is RenderBox && node is! RenderGlide) {
-      if (node is RenderOpacity && node.opacity < 1 || node is RenderAnimatedOpacity && node.opacity.value < 1) return null;
+      if (node is RenderOpacity && node.opacity < 1 ||
+          node is RenderAnimatedOpacity && node.opacity.value < 1) {
+        return null;
+      }
       node = node.parent;
     }
     return node is RenderGlide ? node : null;
   }
 
   /// Where a [place] in [_in] lies on the [ground].
-  Offset _on(GlideGround ground, Offset place) => ground is RenderGlide && _in != ground.child ? MatrixUtils.transformPoint(_in!.getTransformTo(ground.child), place) : place;
+  Offset _on(GlideGround ground, Offset place) => ground is RenderGlide && _in != ground.child
+      ? MatrixUtils.transformPoint(_in!.getTransformTo(ground.child), place)
+      : place;
 
   /// What it did a frame ago, it goes on with by itself.
-  bool _justNow(Duration? before) => before != null && SchedulerBinding.instance.currentFrameTimeStamp - before < const Duration(milliseconds: 40);
+  bool _justNow(Duration? before) =>
+      before != null &&
+      SchedulerBinding.instance.currentFrameTimeStamp - before < const Duration(milliseconds: 40);
 
   void _look() {
     _opening?.go();
@@ -348,8 +388,14 @@ class RenderGlide extends RenderProxyBox with GlideGround {
       }
     }
     final (place, around) = _find();
-    final now = SchedulerBinding.instance.currentFrameTimeStamp, was = _place, pixels = scroll?.pixels, shape = (size.width, letters), turned = shape != _shape;
-    final paints = around is RenderSliver && around.parent is RenderGlideFloor ? (around.parent! as RenderGlideFloor).paints : null;
+    final now = SchedulerBinding.instance.currentFrameTimeStamp,
+        was = _place,
+        pixels = scroll?.pixels,
+        shape = (size.width, letters),
+        turned = shape != _shape;
+    final paints = around is RenderSliver && around.parent is RenderGlideFloor
+        ? (around.parent! as RenderGlideFloor).paints
+        : null;
     _unseen = was == null || paints != null && paints - 1 != _paints;
     _scrolled = pixels != _pixels;
     _painted = now;
@@ -397,7 +443,16 @@ class RenderGlide extends RenderProxyBox with GlideGround {
       _again();
       // The others are ahead of a newcomer.
       final seen = _had > 0 ? 1.0 : ((opening.t - .1) / .5).clamp(0.0, 1.0);
-      if (seen > 0) context.pushClipRect(true, to, _open(size, _had, 1 - opening.ahead), (context, at) => _had > 0 ? _paint(context, at) : context.pushOpacity(at, (seen * 255).round(), _paint));
+      if (seen > 0) {
+        context.pushClipRect(
+          true,
+          to,
+          _open(size, _had, 1 - opening.ahead),
+          (context, at) => _had > 0
+              ? _paint(context, at)
+              : context.pushOpacity(at, (seen * 255).round(), _paint),
+        );
+      }
     } else {
       _opening = null;
       _paint(context, to);
@@ -412,7 +467,11 @@ class RenderGlide extends RenderProxyBox with GlideGround {
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      result.addWithPaintOffset(offset: _off, position: position, hitTest: (result, position) => super.hitTestChildren(result, position: position));
+      result.addWithPaintOffset(
+        offset: _off,
+        position: position,
+        hitTest: (result, position) => super.hitTestChildren(result, position: position),
+      );
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
@@ -437,7 +496,9 @@ class RenderGlide extends RenderProxyBox with GlideGround {
       final ground = _ground, picture = (child as RenderGlideSheet?)?.picture;
       if (ground != null && picture != null) {
         final at = _on(ground, place + _off);
-        if (ground is! RenderGlideFloor || ground.sees(at.dy, size.height)) _left = ground._keep(picture, at, size);
+        if (ground is! RenderGlideFloor || ground.sees(at.dy, size.height)) {
+          _left = ground._keep(picture, at, size);
+        }
       }
     }
     super.detach();

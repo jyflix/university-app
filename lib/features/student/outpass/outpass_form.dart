@@ -24,7 +24,9 @@ class _OutpassFormState extends State<OutpassForm> {
   late DateTime _day = _likely.day;
   late int _leave = _likely.leave;
   late int _back = _likely.back;
-  late int _nights = widget.like == null ? 0 : daysBetween(widget.like!.leaveAt, widget.like!.backBy);
+  late int _nights = widget.like == null
+      ? 0
+      : daysBetween(widget.like!.leaveAt, widget.like!.backBy);
 
   /// A pass that never got to be used is copied with its times.
   late bool _leaveSet = widget.like?.leaveAt.isAfter(context.campus.clock.now) ?? false;
@@ -48,7 +50,9 @@ class _OutpassFormState extends State<OutpassForm> {
     if (like == null) return _likelyTimes(now);
     int minutes(DateTime d) => d.hour * 60 + d.minute;
     final leave = minutes(like.leaveAt);
-    final day = like.leaveAt.isAfter(now) ? like.leaveAt : DateTime(now.year, now.month, now.day + (leave > minutes(now) ? 0 : 1));
+    final day = like.leaveAt.isAfter(now)
+        ? like.leaveAt
+        : DateTime(now.year, now.month, now.day + (leave > minutes(now) ? 0 : 1));
     return (day: dateOnly(day), leave: leave, back: minutes(like.backBy));
   }
 
@@ -57,7 +61,9 @@ class _OutpassFormState extends State<OutpassForm> {
   /// time, so a pass that is signed and stamped quickly works right away.
   static ({DateTime day, int leave, int back}) _likelyTimes(DateTime now) {
     final soon = ((now.hour * 60 + now.minute + 5) / 15).ceil() * 15;
-    if (soon > 19 * 60) return (day: DateTime(now.year, now.month, now.day + 1), leave: 9 * 60, back: 19 * 60);
+    if (soon > 19 * 60) {
+      return (day: DateTime(now.year, now.month, now.day + 1), leave: 9 * 60, back: 19 * 60);
+    }
     final leave = math.max(soon, 6 * 60);
     return (day: dateOnly(now), leave: leave, back: math.max(leave + 120, 19 * 60));
   }
@@ -74,30 +80,57 @@ class _OutpassFormState extends State<OutpassForm> {
   String? _text(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
 
   void _pick(PassKind k) => setState(() {
-        _kind = k;
-        _nights = k == PassKind.home ? 2 : 0;
-      });
+    _kind = k;
+    _nights = k == PassKind.home ? 2 : 0;
+  });
 
   /// The usual answers for this kind of trip. What the student wrote on
   /// earlier slips comes first.
-  List<String> _usual(Map<PassKind, List<String>> usual, String Function(Outpass) wrote, {PassKind? like}) {
+  List<String> _usual(
+    Map<PassKind, List<String>> usual,
+    String Function(Outpass) wrote, {
+    PassKind? like,
+  }) {
     final kind = _kind ?? PassKind.outing;
-    final earlier = context.campus.outpass.of(context.me.id).where((p) => p.kind == (like ?? kind)).map(wrote);
+    final earlier = context.campus.outpass
+        .of(context.me.id)
+        .where((p) => p.kind == (like ?? kind))
+        .map(wrote);
     return {...earlier, ...usual[kind]!}.take(6).toList();
   }
 
   /// One of the usual answers, or your own words.
-  Widget _words(TextEditingController c, List<String> usual, {required String label, required String hint, required int most}) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (usual.isNotEmpty) ...[
-          ChoiceWrap(
-            options: {for (final u in usual) u: u},
-            isOn: (u) => c.text == u,
-            onTap: (u) => setState(() => c.value = TextEditingValue(text: u, selection: TextSelection.collapsed(offset: u.length))),
+  Widget _words(
+    TextEditingController c,
+    List<String> usual, {
+    required String label,
+    required String hint,
+    required int most,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (usual.isNotEmpty) ...[
+        ChoiceWrap(
+          options: {for (final u in usual) u: u},
+          isOn: (u) => c.text == u,
+          onTap: (u) => setState(
+            () => c.value = TextEditingValue(
+              text: u,
+              selection: TextSelection.collapsed(offset: u.length),
+            ),
           ),
-          const SizedBox(height: 16),
-        ],
-        CampusField(label: label, controller: c, hint: hint, formatters: [LengthLimitingTextInputFormatter(most)], onChanged: (_) => setState(() {})),
-      ]);
+        ),
+        const SizedBox(height: 16),
+      ],
+      CampusField(
+        label: label,
+        controller: c,
+        hint: hint,
+        formatters: [LengthLimitingTextInputFormatter(most)],
+        onChanged: (_) => setState(() {}),
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -117,21 +150,34 @@ class _OutpassFormState extends State<OutpassForm> {
       toDoes: 'signs it first',
       send: 'Tear off and send',
       onSend: (context) {
-        final pass = campus.outpass.request(studentId: me.id, kind: _kind!, reason: _why.text.trim(), destination: _where.text.trim(), leaveAt: _leaveAt, backBy: _backBy);
+        final pass = campus.outpass.request(
+          studentId: me.id,
+          kind: _kind!,
+          reason: _why.text.trim(),
+          destination: _where.text.trim(),
+          leaveAt: _leaveAt,
+          backBy: _backBy,
+        );
         Navigator.of(context).pushReplacement(CopyRoute(pass, pad: CopyRoute.padOn(context)));
       },
-      ready: (context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Three more people after you', style: T.title.size(23)),
-        const SizedBox(height: 5),
-        EvenText('${guardian.first} signs, ${campus.people.persona(Role.warden).first} stamps, and ${campus.people.persona(Role.security).first} opens the gate.', style: T.body.tint(context.hues.inkSoft)),
-        const SizedBox(height: 18),
-        Hands([
-          Hand(me, 'Asks', now),
-          Hand(guardian, 'Signs', null),
-          Hand(campus.people.persona(Role.warden), 'Stamps', null),
-          Hand(campus.people.persona(Role.security), 'Opens the gate', null),
-        ]),
-      ]),
+      ready: (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Three more people after you', style: T.title.size(23)),
+          const SizedBox(height: 5),
+          EvenText(
+            '${guardian.first} signs, ${campus.people.persona(Role.warden).first} stamps, and ${campus.people.persona(Role.security).first} opens the gate.',
+            style: T.body.tint(context.hues.inkSoft),
+          ),
+          const SizedBox(height: 18),
+          Hands([
+            Hand(me, 'Asks', now),
+            Hand(guardian, 'Signs', null),
+            Hand(campus.people.persona(Role.warden), 'Stamps', null),
+            Hand(campus.people.persona(Role.security), 'Opens the gate', null),
+          ]),
+        ],
+      ),
       steps: [
         SlipStep(
           label: 'Kind of trip',
@@ -141,7 +187,11 @@ class _OutpassFormState extends State<OutpassForm> {
           auto: true,
           ask: (_) => ChoiceWrap(
             options: {for (final k in PassKind.values) k: k.label},
-            icons: const {PassKind.outing: Icons.directions_walk_rounded, PassKind.home: Icons.home_rounded, PassKind.urgent: Icons.priority_high_rounded},
+            icons: const {
+              PassKind.outing: Icons.directions_walk_rounded,
+              PassKind.home: Icons.home_rounded,
+              PassKind.urgent: Icons.priority_high_rounded,
+            },
             isOn: (k) => k == _kind,
             onTap: _pick,
           ),
@@ -152,7 +202,11 @@ class _OutpassFormState extends State<OutpassForm> {
           value: _text(_where),
           ask: (_) => _words(
             _where,
-            _usual(_places, (p) => p.destination, like: _kind == PassKind.urgent ? PassKind.home : null),
+            _usual(
+              _places,
+              (p) => p.destination,
+              like: _kind == PassKind.urgent ? PassKind.home : null,
+            ),
             label: 'Or somewhere else',
             hint: _kind == PassKind.outing ? 'Market, clinic, a friend’s place' : 'Town or address',
             most: 60,
@@ -164,11 +218,23 @@ class _OutpassFormState extends State<OutpassForm> {
           question: 'When do you leave?',
           value: _leaveSet ? Fmt.dayTime(_leaveAt, now) : null,
           onTurn: () => setState(() => _leaveSet = true),
-          ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            DayStrip(first: dateOnly(now), value: _day, count: 10, onChanged: (d) => setState(() => (_day = d, _leaveSet = true))),
-            const SizedBox(height: 14),
-            TimeWheel(minutes: _leave, label: 'Leaving time', onChanged: (m) => setState(() => (_leave = m, _leaveSet = true))),
-          ]),
+          ask: (_) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DayStrip(
+                first: dateOnly(now),
+                value: _day,
+                count: 10,
+                onChanged: (d) => setState(() => (_day = d, _leaveSet = true)),
+              ),
+              const SizedBox(height: 14),
+              TimeWheel(
+                minutes: _leave,
+                label: 'Leaving time',
+                onChanged: (m) => setState(() => (_leave = m, _leaveSet = true)),
+              ),
+            ],
+          ),
         ),
         SlipStep(
           label: 'Back by',
@@ -176,27 +242,52 @@ class _OutpassFormState extends State<OutpassForm> {
           hint: backwards
               ? 'That is before you leave.'
               : curfew
-                  ? 'The hostel closes at ${University.curfewHour - 12} pm. The warden may ask why.'
-                  : 'The gate counts you as late after this.',
+              ? 'The hostel closes at ${University.curfewHour - 12} pm. The warden may ask why.'
+              : 'The gate counts you as late after this.',
           value: _backSet && !backwards ? Fmt.dayTime(_backBy, now) : null,
           onTurn: () => setState(() {
             if (backwards) _back = math.min(_leave + 120, 24 * 60 - 15);
             _backSet = true;
           }),
-          ask: (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Expanded(child: Text(_nights == 0 ? 'Same day' : 'After ${Fmt.plural(_nights, 'night')}', style: T.lead)),
-              Counter(value: _nights, max: 10, what: 'night', onChanged: (n) => setState(() => (_nights = n, _backSet = true))),
-            ]),
-            const SizedBox(height: 14),
-            TimeWheel(minutes: _back, label: 'Time you are back', onChanged: (m) => setState(() => (_back = m, _backSet = true))),
-          ]),
+          ask: (context) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _nights == 0 ? 'Same day' : 'After ${Fmt.plural(_nights, 'night')}',
+                      style: T.lead,
+                    ),
+                  ),
+                  Counter(
+                    value: _nights,
+                    max: 10,
+                    what: 'night',
+                    onChanged: (n) => setState(() => (_nights = n, _backSet = true)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              TimeWheel(
+                minutes: _back,
+                label: 'Time you are back',
+                onChanged: (m) => setState(() => (_back = m, _backSet = true)),
+              ),
+            ],
+          ),
         ),
         SlipStep(
           label: 'Reason',
           question: 'What for?',
           value: _text(_why),
-          ask: (_) => _words(_why, _usual(_reasons, (p) => p.reason), label: 'Or in your own words', hint: 'A few words are enough', most: 80),
+          ask: (_) => _words(
+            _why,
+            _usual(_reasons, (p) => p.reason),
+            label: 'Or in your own words',
+            hint: 'A few words are enough',
+            most: 80,
+          ),
         ),
       ],
     );

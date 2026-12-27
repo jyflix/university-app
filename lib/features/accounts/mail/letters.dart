@@ -23,7 +23,12 @@ class LettersState extends State<Letters> {
 
   /// Sends a sheet from the widget of [from] to the middle of the widget of
   /// [to]. Without motion it is there at once.
-  void send(BuildContext from, BuildContext to, {Color tone = const Color(0xFF93640E), required VoidCallback onDone}) {
+  void send(
+    BuildContext from,
+    BuildContext to, {
+    Color tone = const Color(0xFF93640E),
+    required VoidCallback onDone,
+  }) {
     if (context.calm) {
       onDone();
       return;
@@ -32,14 +37,24 @@ class LettersState extends State<Letters> {
     late final Widget flight;
     flight = Positioned.fill(
       key: UniqueKey(),
-      child: PlaneFlight(from: _boxOf(from, here), to: _boxOf(to, here).center, tone: tone, onDone: () => _land(flight, onDone)),
+      child: PlaneFlight(
+        from: _boxOf(from, here),
+        to: _boxOf(to, here).center,
+        tone: tone,
+        onDone: () => _land(flight, onDone),
+      ),
     );
     setState(() => _air.add(flight));
   }
 
   /// One letter for many people: small planes leave [from] together.
   /// [onLand] gets the place in [to] of each one that arrives.
-  void sendAll(BuildContext from, List<BuildContext> to, {required ValueChanged<int> onLand, required VoidCallback onDone}) {
+  void sendAll(
+    BuildContext from,
+    List<BuildContext> to, {
+    required ValueChanged<int> onLand,
+    required VoidCallback onDone,
+  }) {
     if (context.calm || to.isEmpty) {
       onDone();
       return;
@@ -48,7 +63,11 @@ class LettersState extends State<Letters> {
     late final Widget flight;
     flight = Positioned.fill(
       key: UniqueKey(),
-      child: Darts(from: _boxOf(from, here).center, to: [for (final c in to) _boxOf(c, here).center], onLand: (i) => i == null ? _land(flight, onDone) : onLand(i)),
+      child: Darts(
+        from: _boxOf(from, here).center,
+        to: [for (final c in to) _boxOf(c, here).center],
+        onLand: (i) => i == null ? _land(flight, onDone) : onLand(i),
+      ),
     );
     setState(() => _air.add(flight));
   }
@@ -60,5 +79,6 @@ class LettersState extends State<Letters> {
   }
 
   @override
-  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [widget.child, ..._air]);
+  Widget build(BuildContext context) =>
+      Stack(fit: StackFit.expand, children: [widget.child, ..._air]);
 }

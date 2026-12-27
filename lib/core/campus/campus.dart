@@ -88,13 +88,37 @@ class Campus {
   /// before the registers, for they know who has to rest. The inbox comes last,
   /// for it writes about the others.
   late final List<CampusStore> stores = [
-    people, timetable, leave, health, attendance, work, exams, polls, blackboards, outpass, hostel, jobs, gate, //
-    safety, canteen, wallet, finance, library, transit, admissions, board, outages, chat, papers, grove, inbox,
+    people,
+    timetable,
+    leave,
+    health,
+    attendance,
+    work,
+    exams,
+    polls,
+    blackboards,
+    outpass,
+    hostel,
+    jobs,
+    gate, //
+    safety,
+    canteen,
+    wallet,
+    finance,
+    library,
+    transit,
+    admissions,
+    board,
+    outages,
+    chat,
+    papers,
+    grove,
+    inbox,
   ];
 
   /// The number goes up whenever the example day changes so much that a day
   /// saved by an older app would not fit any more.
-  static const _saveKey = 'campus.v1';
+  static const _saveKey = 'campus.v2';
   int _ids = 0;
 
   /// The day this campus was made for. Null before the first.
@@ -126,7 +150,10 @@ class Campus {
       LinkKind.job => jobs.all.any((j) => j.id == id),
       LinkKind.applicant => admissions.all.any((a) => a.id == id),
       // A reservation that is over leads to the desk.
-      LinkKind.loan => id.startsWith(Hold.mark) || id.startsWith(BookWish.mark) || library.loans.any((l) => l.id == id),
+      LinkKind.loan =>
+        id.startsWith(Hold.mark) ||
+            id.startsWith(BookWish.mark) ||
+            library.loans.any((l) => l.id == id),
       LinkKind.trip => TransitStore.routes.any((r) => r.id == id),
       LinkKind.visit => health.visits.any((v) => v.id == id),
       LinkKind.notice => board.notices.any((n) => n.id == id),
@@ -191,11 +218,11 @@ class Campus {
   }
 
   String encode() => jsonEncode({
-        'day': toMs(_day),
-        'shift': clock.shift.inMilliseconds,
-        'ids': _ids,
-        for (final s in stores) s.key: s.toJson(),
-      });
+    'day': toMs(_day),
+    'shift': clock.shift.inMilliseconds,
+    'ids': _ids,
+    for (final s in stores) s.key: s.toJson(),
+  });
 
   /// Restores a campus written by [encode]. Returns false if it cannot.
   @visibleForTesting

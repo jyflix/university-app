@@ -42,7 +42,10 @@ class Hues extends ThemeExtension<Hues> {
         bloom: look.bloomNight,
         onBloom: const Color(0xFF17101F),
         bloomText: look.bloomNight,
-        bloomWash: Color.alphaBlend(look.bloomNight.withValues(alpha: .16), const Color(0xFF211B2B)),
+        bloomWash: Color.alphaBlend(
+          look.bloomNight.withValues(alpha: .16),
+          const Color(0xFF211B2B),
+        ),
         pollen: look.pollen,
         good: const Color(0xFF66D39A),
         goodWash: const Color(0xFF1B3A2C),

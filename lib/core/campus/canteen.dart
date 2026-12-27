@@ -19,7 +19,17 @@ enum MenuSection {
 }
 
 class Dish {
-  Dish(this.id, this.name, this.section, this.price, this.minutes, this.diet, {this.note = '', this.allergens = const [], required this.stock});
+  Dish(
+    this.id,
+    this.name,
+    this.section,
+    this.price,
+    this.minutes,
+    this.diet, {
+    this.note = '',
+    this.allergens = const [],
+    required this.stock,
+  });
   final String id;
   final String name;
   final MenuSection section;
@@ -39,7 +49,22 @@ enum OrderStatus { placed, cooking, ready, collected, cancelled }
 
 /// The pink token.
 class Order {
-  Order({required this.id, required this.token, required this.personId, required this.lines, required this.total, required this.placedAt, this.status = OrderStatus.placed, this.note = '', this.cash = false, this.startedAt, this.readyAt, this.collectedAt, this.rating, this.why});
+  Order({
+    required this.id,
+    required this.token,
+    required this.personId,
+    required this.lines,
+    required this.total,
+    required this.placedAt,
+    this.status = OrderStatus.placed,
+    this.note = '',
+    this.cash = false,
+    this.startedAt,
+    this.readyAt,
+    this.collectedAt,
+    this.rating,
+    this.why,
+  });
   final String id;
   final int token;
   final String personId;
@@ -62,7 +87,8 @@ class Order {
   String? why;
 
   int get items => lines.values.fold(0, (a, b) => a + b);
-  bool get live => status == OrderStatus.placed || status == OrderStatus.cooking || status == OrderStatus.ready;
+  bool get live =>
+      status == OrderStatus.placed || status == OrderStatus.cooking || status == OrderStatus.ready;
 }
 
 enum Meal {
@@ -106,12 +132,23 @@ class CanteenStore extends CampusStore {
   final List<double> waste = [];
 
   Dish dish(String id) => menu.firstWhere((d) => d.id == id);
-  List<Dish> inSection(MenuSection s) => [for (final d in menu) if (d.section == s) d];
+  List<Dish> inSection(MenuSection s) => [
+    for (final d in menu)
+      if (d.section == s) d,
+  ];
   Order order(String id) => orders.firstWhere((o) => o.id == id);
-  List<Order> of(String personId) => [for (final o in orders) if (o.personId == personId) o];
-  List<Order> withStatus(OrderStatus s) =>
-      [for (final o in orders) if (o.status == s) o]..sort((a, b) => a.placedAt.compareTo(b.placedAt));
-  List<Order> get rail => [for (final o in orders) if (o.live) o]..sort((a, b) => a.placedAt.compareTo(b.placedAt));
+  List<Order> of(String personId) => [
+    for (final o in orders)
+      if (o.personId == personId) o,
+  ];
+  List<Order> withStatus(OrderStatus s) => [
+    for (final o in orders)
+      if (o.status == s) o,
+  ]..sort((a, b) => a.placedAt.compareTo(b.placedAt));
+  List<Order> get rail => [
+    for (final o in orders)
+      if (o.live) o,
+  ]..sort((a, b) => a.placedAt.compareTo(b.placedAt));
   Order? liveOrderOf(String personId) {
     for (final o in orders) {
       if (o.personId == personId && o.live) return o;
@@ -119,9 +156,11 @@ class CanteenStore extends CampusStore {
     return null;
   }
 
-  int get takingsToday =>
-      orders.where((o) => o.status != OrderStatus.cancelled && sameDay(o.placedAt, now)).fold(0, (s, o) => s + o.total);
-  int get servedToday => orders.where((o) => o.status == OrderStatus.collected && sameDay(o.placedAt, now)).length;
+  int get takingsToday => orders
+      .where((o) => o.status != OrderStatus.cancelled && sameDay(o.placedAt, now))
+      .fold(0, (s, o) => s + o.total);
+  int get servedToday =>
+      orders.where((o) => o.status == OrderStatus.collected && sameDay(o.placedAt, now)).length;
 
   /// Portions sold today per dish, best seller first.
   List<(Dish, int)> get bestSellers {
@@ -130,7 +169,8 @@ class CanteenStore extends CampusStore {
       if (o.status == OrderStatus.cancelled || !sameDay(o.placedAt, now)) continue;
       o.lines.forEach((id, n) => sold[id] = (sold[id] ?? 0) + n);
     }
-    return [for (final e in sold.entries) (dish(e.key), e.value)]..sort((a, b) => b.$2.compareTo(a.$2));
+    return [for (final e in sold.entries) (dish(e.key), e.value)]
+      ..sort((a, b) => b.$2.compareTo(a.$2));
   }
 
   /// Until then nobody orders from a phone, so that the kitchen can catch up.
@@ -149,30 +189,52 @@ class CanteenStore extends CampusStore {
     pausedUntil = null;
     for (final e in trays.entries) {
       if (e.value.isEmpty) continue;
-      campus.inbox.send(to: e.key, glyph: InboxGlyph.food, title: 'The kitchen takes orders again', body: 'Your tray is as you left it.', link: const AppLink(LinkKind.order));
+      campus.inbox.send(
+        to: e.key,
+        glyph: InboxGlyph.food,
+        title: 'The kitchen takes orders again',
+        body: 'Your tray is as you left it.',
+        link: const AppLink(LinkKind.order),
+      );
     }
     commit();
   }
 
   /// Minutes until a new order would be ready.
-  int get waitMinutes => 4 + withStatus(OrderStatus.placed).length * 2 + withStatus(OrderStatus.cooking).length;
+  int get waitMinutes =>
+      4 + withStatus(OrderStatus.placed).length * 2 + withStatus(OrderStatus.cooking).length;
 
-  int priceOf(Map<String, int> lines) => lines.entries.fold(0, (s, e) => s + dish(e.key).price * e.value);
+  int priceOf(Map<String, int> lines) =>
+      lines.entries.fold(0, (s, e) => s + dish(e.key).price * e.value);
 
   /// Places an order and pays from the wallet. Returns null while orders are
   /// paused, when a dish has run out, or when the wallet refuses: too little
   /// money, or over the daily limit.
   Order? place(String personId, Map<String, int> lines, {String note = ''}) {
-    if (paused || lines.isEmpty || lines.entries.any((e) => e.value > dish(e.key).stock)) return null;
-    return campus.wallet.pay(personId, priceOf(lines), 'Annapurna Canteen') ? _add(personId, lines, note, cash: false) : null;
+    if (paused || lines.isEmpty || lines.entries.any((e) => e.value > dish(e.key).stock)) {
+      return null;
+    }
+    return campus.wallet.pay(personId, priceOf(lines), 'Annapurna Canteen')
+        ? _add(personId, lines, note, cash: false)
+        : null;
   }
 
   /// Adds an order paid at the counter, without touching a wallet.
-  Order walkIn(String personId, Map<String, int> lines, {String note = ''}) => _add(personId, lines, note, cash: true);
+  Order walkIn(String personId, Map<String, int> lines, {String note = ''}) =>
+      _add(personId, lines, note, cash: true);
 
   Order _add(String personId, Map<String, int> lines, String note, {required bool cash}) {
     lines.forEach((id, n) => dish(id).stock = (dish(id).stock - n).clamp(0, 999));
-    final o = Order(id: campus.nextId('or'), token: ++_token, personId: personId, lines: Map.of(lines), total: priceOf(lines), placedAt: now, note: note, cash: cash);
+    final o = Order(
+      id: campus.nextId('or'),
+      token: ++_token,
+      personId: personId,
+      lines: Map.of(lines),
+      total: priceOf(lines),
+      placedAt: now,
+      note: note,
+      cash: cash,
+    );
     orders.insert(0, o);
     commit();
     return o;
@@ -203,11 +265,12 @@ class CanteenStore extends CampusStore {
           ..status = OrderStatus.ready
           ..readyAt = now;
         campus.inbox.send(
-            to: o.personId,
-            glyph: InboxGlyph.food,
-            title: 'Token ${o.token} is ready',
-            body: 'Pick it up at counter 2.',
-            link: AppLink(LinkKind.order, o.id));
+          to: o.personId,
+          glyph: InboxGlyph.food,
+          title: 'Token ${o.token} is ready',
+          body: 'Pick it up at counter 2.',
+          link: AppLink(LinkKind.order, o.id),
+        );
       case OrderStatus.ready:
         o
           ..status = OrderStatus.collected
@@ -230,11 +293,13 @@ class CanteenStore extends CampusStore {
     if (!o.cash) campus.wallet.refund(o.personId, o.total, 'Cancelled token ${o.token}');
     if (why != null && campus.people.find(o.personId) != null) {
       campus.inbox.send(
-          to: o.personId,
-          glyph: InboxGlyph.food,
-          title: 'Token ${o.token} is cancelled',
-          body: '$why. ${o.cash ? 'The counter has ${Fmt.rupees(o.total)} for you.' : '${Fmt.rupees(o.total)} is back in your wallet.'}',
-          link: AppLink(LinkKind.order, o.id));
+        to: o.personId,
+        glyph: InboxGlyph.food,
+        title: 'Token ${o.token} is cancelled',
+        body:
+            '$why. ${o.cash ? 'The counter has ${Fmt.rupees(o.total)} for you.' : '${Fmt.rupees(o.total)} is back in your wallet.'}',
+        link: AppLink(LinkKind.order, o.id),
+      );
     }
     commit();
   }
@@ -311,25 +376,189 @@ class CanteenStore extends CampusStore {
   };
 
   static List<Dish> _menu() => [
-        Dish('dosa', 'Masala dosa', MenuSection.breakfast, 55, 8, Diet.veg, note: 'Crisp, with sambar and two chutneys', stock: 34),
-        Dish('idli', 'Idli vada', MenuSection.breakfast, 40, 4, Diet.veg, note: 'Two idlis, one vada', stock: 28),
-        Dish('poha', 'Indori poha', MenuSection.breakfast, 30, 4, Diet.veg, note: 'Peanuts, sev and lime', allergens: const ['Peanuts'], stock: 40),
-        Dish('paratha', 'Aloo paratha', MenuSection.breakfast, 45, 7, Diet.veg, note: 'With white butter and pickle', stock: 22),
-        Dish('thali', 'Annapurna thali', MenuSection.meals, 85, 6, Diet.veg, note: 'Dal, two sabzis, rice, three phulkas, sweet', stock: 46),
-        Dish('rajma', 'Rajma chawal', MenuSection.meals, 60, 5, Diet.veg, note: 'Slow-cooked since six in the morning', stock: 31),
-        Dish('chole', 'Chole bhature', MenuSection.meals, 70, 9, Diet.veg, note: 'Two bhature, pickled onion', stock: 18),
-        Dish('biryani', 'Chicken biryani', MenuSection.meals, 120, 8, Diet.meat, note: 'Dum-cooked, with salan', stock: 12),
-        Dish('roll', 'Paneer roll', MenuSection.snacks, 65, 6, Diet.veg, note: 'Mint chutney, extra onion', stock: 26),
-        Dish('bhurji', 'Egg bhurji pav', MenuSection.snacks, 50, 6, Diet.egg, note: 'Three eggs, two pavs', stock: 20),
-        Dish('samosa', 'Samosa', MenuSection.snacks, 24, 2, Diet.veg, note: 'Two pieces with tamarind chutney', stock: 58),
-        Dish('vadapav', 'Vada pav', MenuSection.snacks, 25, 3, Diet.veg, note: 'Dry garlic chutney', allergens: const ['Peanuts'], stock: 0),
-        Dish('maggi', 'Masala Maggi', MenuSection.snacks, 35, 5, Diet.veg, note: 'Peas, onion, a lot of pepper', stock: 60),
-        Dish('chai', 'Cutting chai', MenuSection.drinks, 12, 2, Diet.veg, note: 'Ginger and cardamom', stock: 140),
-        Dish('coffee', 'Filter coffee', MenuSection.drinks, 20, 3, Diet.veg, note: 'Pulled, in a steel tumbler', stock: 90),
-        Dish('lassi', 'Mango lassi', MenuSection.drinks, 45, 3, Diet.veg, note: 'Alphonso pulp, thick curd', stock: 24),
-        Dish('soda', 'Nimbu soda', MenuSection.drinks, 25, 2, Diet.veg, note: 'Sweet, salt or both', stock: 52),
-        Dish('jamun', 'Gulab jamun', MenuSection.drinks, 30, 1, Diet.veg, note: 'Two pieces, warm', stock: 36),
-      ];
+    Dish(
+      'dosa',
+      'Masala dosa',
+      MenuSection.breakfast,
+      55,
+      8,
+      Diet.veg,
+      note: 'Crisp, with sambar and two chutneys',
+      stock: 34,
+    ),
+    Dish(
+      'idli',
+      'Idli vada',
+      MenuSection.breakfast,
+      40,
+      4,
+      Diet.veg,
+      note: 'Two idlis, one vada',
+      stock: 28,
+    ),
+    Dish(
+      'poha',
+      'Indori poha',
+      MenuSection.breakfast,
+      30,
+      4,
+      Diet.veg,
+      note: 'Peanuts, sev and lime',
+      allergens: const ['Peanuts'],
+      stock: 40,
+    ),
+    Dish(
+      'paratha',
+      'Aloo paratha',
+      MenuSection.breakfast,
+      45,
+      7,
+      Diet.veg,
+      note: 'With white butter and pickle',
+      stock: 22,
+    ),
+    Dish(
+      'thali',
+      'Annapurna thali',
+      MenuSection.meals,
+      85,
+      6,
+      Diet.veg,
+      note: 'Dal, two sabzis, rice, three phulkas, sweet',
+      stock: 46,
+    ),
+    Dish(
+      'rajma',
+      'Rajma chawal',
+      MenuSection.meals,
+      60,
+      5,
+      Diet.veg,
+      note: 'Slow-cooked since six in the morning',
+      stock: 31,
+    ),
+    Dish(
+      'chole',
+      'Chole bhature',
+      MenuSection.meals,
+      70,
+      9,
+      Diet.veg,
+      note: 'Two bhature, pickled onion',
+      stock: 18,
+    ),
+    Dish(
+      'biryani',
+      'Chicken biryani',
+      MenuSection.meals,
+      120,
+      8,
+      Diet.meat,
+      note: 'Dum-cooked, with salan',
+      stock: 12,
+    ),
+    Dish(
+      'roll',
+      'Paneer roll',
+      MenuSection.snacks,
+      65,
+      6,
+      Diet.veg,
+      note: 'Mint chutney, extra onion',
+      stock: 26,
+    ),
+    Dish(
+      'bhurji',
+      'Egg bhurji pav',
+      MenuSection.snacks,
+      50,
+      6,
+      Diet.egg,
+      note: 'Three eggs, two pavs',
+      stock: 20,
+    ),
+    Dish(
+      'samosa',
+      'Samosa',
+      MenuSection.snacks,
+      24,
+      2,
+      Diet.veg,
+      note: 'Two pieces with tamarind chutney',
+      stock: 58,
+    ),
+    Dish(
+      'vadapav',
+      'Vada pav',
+      MenuSection.snacks,
+      25,
+      3,
+      Diet.veg,
+      note: 'Dry garlic chutney',
+      allergens: const ['Peanuts'],
+      stock: 0,
+    ),
+    Dish(
+      'noodles',
+      'Masala noodles',
+      MenuSection.snacks,
+      35,
+      5,
+      Diet.veg,
+      note: 'Peas, onion, a lot of pepper',
+      stock: 60,
+    ),
+    Dish(
+      'chai',
+      'Cutting chai',
+      MenuSection.drinks,
+      12,
+      2,
+      Diet.veg,
+      note: 'Ginger and cardamom',
+      stock: 140,
+    ),
+    Dish(
+      'coffee',
+      'Filter coffee',
+      MenuSection.drinks,
+      20,
+      3,
+      Diet.veg,
+      note: 'Pulled, in a steel tumbler',
+      stock: 90,
+    ),
+    Dish(
+      'lassi',
+      'Mango lassi',
+      MenuSection.drinks,
+      45,
+      3,
+      Diet.veg,
+      note: 'Alphonso pulp, thick curd',
+      stock: 24,
+    ),
+    Dish(
+      'soda',
+      'Nimbu soda',
+      MenuSection.drinks,
+      25,
+      2,
+      Diet.veg,
+      note: 'Sweet, salt or both',
+      stock: 52,
+    ),
+    Dish(
+      'jamun',
+      'Gulab jamun',
+      MenuSection.drinks,
+      30,
+      1,
+      Diet.veg,
+      note: 'Two pieces, warm',
+      stock: 36,
+    ),
+  ];
 
   @override
   void seed() {
@@ -351,18 +580,45 @@ class CanteenStore extends CampusStore {
       final lines = {a.id: 1 + (d.chance(.2) ? 1 : 0), if (d.chance(.5)) b.id: 1};
       final at = now.subtract(Duration(minutes: (since - i * (since - 20) / 41).round()));
       orders.insert(
-          0,
-          Order(id: 'or-s$i', token: ++_token, personId: people[d.next(people.length)].id, lines: lines, total: priceOf(lines), placedAt: at, status: OrderStatus.collected, startedAt: at.add(const Duration(minutes: 1)), readyAt: at.add(const Duration(minutes: 6)), collectedAt: at.add(const Duration(minutes: 8)), rating: d.chance(.4) ? 3 + d.next(3) : null));
+        0,
+        Order(
+          id: 'or-s$i',
+          token: ++_token,
+          personId: people[d.next(people.length)].id,
+          lines: lines,
+          total: priceOf(lines),
+          placedAt: at,
+          status: OrderStatus.collected,
+          startedAt: at.add(const Duration(minutes: 1)),
+          readyAt: at.add(const Duration(minutes: 6)),
+          collectedAt: at.add(const Duration(minutes: 8)),
+          rating: d.chance(.4) ? 3 + d.next(3) : null,
+        ),
+      );
     }
     void live(int ago, String who, Map<String, int> lines, OrderStatus st, [String note = '']) {
       final at = now.subtract(Duration(minutes: ago));
-      orders.insert(0, Order(id: 'or-l$_token', token: ++_token, personId: who, lines: lines, total: priceOf(lines), placedAt: at, status: st, note: note, startedAt: st == OrderStatus.placed ? null : at.add(const Duration(minutes: 1)), readyAt: st == OrderStatus.ready ? at.add(const Duration(minutes: 7)) : null));
+      orders.insert(
+        0,
+        Order(
+          id: 'or-l$_token',
+          token: ++_token,
+          personId: who,
+          lines: lines,
+          total: priceOf(lines),
+          placedAt: at,
+          status: st,
+          note: note,
+          startedAt: st == OrderStatus.placed ? null : at.add(const Duration(minutes: 1)),
+          readyAt: st == OrderStatus.ready ? at.add(const Duration(minutes: 7)) : null,
+        ),
+      );
     }
 
     live(11, people[4].id, {'thali': 1, 'lassi': 1}, OrderStatus.ready);
     live(8, people[27].id, {'dosa': 2}, OrderStatus.cooking, 'One without onion');
     live(6, people[11].id, {'biryani': 1, 'soda': 1}, OrderStatus.cooking);
-    live(4, people[52].id, {'maggi': 1, 'chai': 2}, OrderStatus.placed);
+    live(4, people[52].id, {'noodles': 1, 'chai': 2}, OrderStatus.placed);
     live(2, people[33].id, {'roll': 1}, OrderStatus.placed, 'Extra chutney');
     live(1, people[60].id, {'samosa': 2, 'chai': 1}, OrderStatus.placed);
 
@@ -380,32 +636,34 @@ class CanteenStore extends CampusStore {
 
   @override
   Json toJson() => {
-        'token': _token,
-        'rests': toMs(pausedUntil),
-        'menu': {for (final d in menu) d.id: [d.price, d.stock]},
-        'coming': {for (final e in _coming.entries) e.key.name: e.value},
-        'base': {for (final e in _baseCount.entries) e.key.name: e.value},
-        'waste': waste,
-        'orders': [
-          for (final o in orders)
-            {
-              'id': o.id,
-              't': o.token,
-              'who': o.personId,
-              'l': o.lines,
-              'sum': o.total,
-              'at': toMs(o.placedAt),
-              'n': o.note,
-              'cash': o.cash,
-              's': o.status.name,
-              'st': toMs(o.startedAt),
-              'rd': toMs(o.readyAt),
-              'cl': toMs(o.collectedAt),
-              'r': o.rating,
-              'why': o.why,
-            },
-        ],
-      };
+    'token': _token,
+    'rests': toMs(pausedUntil),
+    'menu': {
+      for (final d in menu) d.id: [d.price, d.stock],
+    },
+    'coming': {for (final e in _coming.entries) e.key.name: e.value},
+    'base': {for (final e in _baseCount.entries) e.key.name: e.value},
+    'waste': waste,
+    'orders': [
+      for (final o in orders)
+        {
+          'id': o.id,
+          't': o.token,
+          'who': o.personId,
+          'l': o.lines,
+          'sum': o.total,
+          'at': toMs(o.placedAt),
+          'n': o.note,
+          'cash': o.cash,
+          's': o.status.name,
+          'st': toMs(o.startedAt),
+          'rd': toMs(o.readyAt),
+          'cl': toMs(o.collectedAt),
+          'r': o.rating,
+          'why': o.why,
+        },
+    ],
+  };
 
   @override
   void fromJson(Json json) {
@@ -433,31 +691,36 @@ class CanteenStore extends CampusStore {
       ..addAll((json['waste'] as List).map((v) => (v as num).toDouble()));
     orders
       ..clear()
-      ..addAll(listOf(
+      ..addAll(
+        listOf(
           json['orders'],
           (j) => Order(
-                id: j['id'] as String,
-                token: j['t'] as int,
-                personId: j['who'] as String,
-                lines: (j['l'] as Map).cast<String, int>(),
-                total: j['sum'] as int,
-                placedAt: fromMs(j['at'])!,
-                note: j['n'] as String,
-                cash: j['cash'] as bool,
-                status: enumOf(OrderStatus.values, j['s'], OrderStatus.placed),
-                startedAt: fromMs(j['st']),
-                readyAt: fromMs(j['rd']),
-                collectedAt: fromMs(j['cl']),
-                rating: j['r'] as int?,
-                why: j['why'] as String?,
-              )));
+            id: j['id'] as String,
+            token: j['t'] as int,
+            personId: j['who'] as String,
+            lines: (j['l'] as Map).cast<String, int>(),
+            total: j['sum'] as int,
+            placedAt: fromMs(j['at'])!,
+            note: j['n'] as String,
+            cash: j['cash'] as bool,
+            status: enumOf(OrderStatus.values, j['s'], OrderStatus.placed),
+            startedAt: fromMs(j['st']),
+            readyAt: fromMs(j['rd']),
+            collectedAt: fromMs(j['cl']),
+            rating: j['r'] as int?,
+            why: j['why'] as String?,
+          ),
+        ),
+      );
     notifyListeners();
   }
 }
 
 /// `Idli, sambar and coconut chutney`. The first one starts small as well when
 /// the list stands [inside] a sentence.
-String listFood(List<String> items, {bool inside = false}) =>
-    Fmt.list([for (final (i, dish) in items.indexed) (i == 0 && !inside) || _names.hasMatch(dish) ? dish : dish.toLowerCase()]);
+String listFood(List<String> items, {bool inside = false}) => Fmt.list([
+  for (final (i, dish) in items.indexed)
+    (i == 0 && !inside) || _names.hasMatch(dish) ? dish : dish.toLowerCase(),
+]);
 
 final _names = RegExp('^(Hakka|Manchurian)');

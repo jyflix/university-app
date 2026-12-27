@@ -16,7 +16,21 @@ import 'works.dart';
 /// of the university, turn in front of the dial. Whatever waits for a decision
 /// is caught in their teeth.
 class ClockRoom extends StatefulWidget {
-  const ClockRoom({super.key, required this.top, required this.clear, required this.hour, required this.readings, required this.waiting, required this.front, required this.onFront, required this.onOpen, required this.onPull, required this.onTurned, this.help, this.onHelp});
+  const ClockRoom({
+    super.key,
+    required this.top,
+    required this.clear,
+    required this.hour,
+    required this.readings,
+    required this.waiting,
+    required this.front,
+    required this.onFront,
+    required this.onOpen,
+    required this.onPull,
+    required this.onTurned,
+    this.help,
+    this.onHelp,
+  });
 
   /// Where the headline ends when nothing special is going on, and where it
   /// ends now.
@@ -80,7 +94,9 @@ class _ClockRoomState extends State<ClockRoom> with SingleTickerProviderStateMix
   /// Free at last: the train leaps ahead before it finds its beat. It waits
   /// until the registrar is back from the desk or the page that decided it.
   void _celebrate() {
-    if (!(ModalRoute.of(context)?.isCurrent ?? true) || !TickerMode.valuesOf(context).enabled) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true) || !TickerMode.valuesOf(context).enabled) {
+      return;
+    }
     _freed = false;
     if (widget.waiting.isNotEmpty) return;
     _works.push(26);
@@ -164,7 +180,8 @@ class _ClockRoomState extends State<ClockRoom> with SingleTickerProviderStateMix
   Wheel? _wheelAt(Offset at) {
     final plan = _plan;
     if (plan == null) return null;
-    final order = [...plan.wheels]..sort((a, b) => _works.fronts[b.part.index].compareTo(_works.fronts[a.part.index]));
+    final order = [...plan.wheels]
+      ..sort((a, b) => _works.fronts[b.part.index].compareTo(_works.fronts[a.part.index]));
     for (final w in order) {
       final (hub, scale) = _place(w);
       if ((at - hub).distance <= w.reach * scale) return w;
@@ -241,34 +258,66 @@ class _ClockRoomState extends State<ClockRoom> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     final light = RoomLight(widget.hour, dark: context.hues.dark);
-    return LayoutBuilder(builder: (context, box) {
-      // The page stretches the scene when it is pulled down. The works stay.
-      var plan = _plan;
-      if (plan == null || plan.top != widget.top || plan.clear != widget.clear || plan.size.width != box.maxWidth || (plan.size.height - box.maxHeight).abs() > .5) {
-        plan = _plan = TrainPlan(box.biggest, widget.top, widget.clear);
-      }
-      final caught = _caught();
-      final look = TrainLook(plan: plan, light: light, readings: widget.readings, ink: _ink, works: _works, flips: _flips, shown: _shown, help: widget.help, caught: caught.keys.toList());
-      final moves = Listenable.merge([_time, _moved]);
-      Widget train(TrainLayer layer) => IgnorePointer(child: RepaintBoundary(child: CustomPaint(size: Size.infinite, painter: TrainPainter(look, layer, _time, moves))));
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onTap: () => widget.onFront(null),
-        child: Stack(fit: StackFit.expand, children: [
-          RepaintBoundary(child: CustomPaint(painter: RoomPainter(plan, light))),
-          RepaintBoundary(child: CustomPaint(painter: GlassPainter(plan, light, _time))),
-          RepaintBoundary(child: CustomPaint(painter: DialPainter(plan, light))),
-          EagerDrag(catches: (at) => _wheelAt(at) != null, onStart: _grab, onMove: _turn, onEnd: _letGo, child: train(TrainLayer.wheels)),
-          for (final MapEntry(key: mesh, value: d) in caught.entries) _slip(plan, mesh, d),
-          train(TrainLayer.grip),
-          train(TrainLayer.front),
-          if (widget.help != null) _helpTarget(plan),
-          for (final w in plan.wheels) _spoken(plan, w),
-          if (widget.front case final part?) _open(plan, part),
-        ]),
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, box) {
+        // The page stretches the scene when it is pulled down. The works stay.
+        var plan = _plan;
+        if (plan == null ||
+            plan.top != widget.top ||
+            plan.clear != widget.clear ||
+            plan.size.width != box.maxWidth ||
+            (plan.size.height - box.maxHeight).abs() > .5) {
+          plan = _plan = TrainPlan(box.biggest, widget.top, widget.clear);
+        }
+        final caught = _caught();
+        final look = TrainLook(
+          plan: plan,
+          light: light,
+          readings: widget.readings,
+          ink: _ink,
+          works: _works,
+          flips: _flips,
+          shown: _shown,
+          help: widget.help,
+          caught: caught.keys.toList(),
+        );
+        final moves = Listenable.merge([_time, _moved]);
+        Widget train(TrainLayer layer) => IgnorePointer(
+          child: RepaintBoundary(
+            child: CustomPaint(
+              size: Size.infinite,
+              painter: TrainPainter(look, layer, _time, moves),
+            ),
+          ),
+        );
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: () => widget.onFront(null),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              RepaintBoundary(child: CustomPaint(painter: RoomPainter(plan, light))),
+              RepaintBoundary(child: CustomPaint(painter: GlassPainter(plan, light, _time))),
+              RepaintBoundary(child: CustomPaint(painter: DialPainter(plan, light))),
+              EagerDrag(
+                catches: (at) => _wheelAt(at) != null,
+                onStart: _grab,
+                onMove: _turn,
+                onEnd: _letGo,
+                child: train(TrainLayer.wheels),
+              ),
+              for (final MapEntry(key: mesh, value: d) in caught.entries) _slip(plan, mesh, d),
+              train(TrainLayer.grip),
+              train(TrainLayer.front),
+              if (widget.help != null) _helpTarget(plan),
+              for (final w in plan.wheels) _spoken(plan, w),
+              if (widget.front case final part?) _open(plan, part),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   /// Which teeth get caught first. The ones in the middle are easiest to
@@ -299,20 +348,40 @@ class _ClockRoomState extends State<ClockRoom> with SingleTickerProviderStateMix
   Widget _slip(TrainPlan plan, int mesh, Decision d) {
     const s = CaughtSlip.size;
     // Clear of the plates, so that every face can be seen.
-    final at = plan.mesh(mesh) + switch (mesh) { 0 => const Offset(10, 7), 3 => Offset(s.width * .62, s.height * .5), _ => Offset.zero };
+    final at =
+        plan.mesh(mesh) +
+        switch (mesh) {
+          0 => const Offset(10, 7),
+          3 => Offset(s.width * .62, s.height * .5),
+          _ => Offset.zero,
+        };
     return Positioned(
       left: at.dx - s.width / 2,
       top: at.dy - s.height * .84,
       width: s.width,
       height: s.height,
-      child: IgnorePointer(ignoring: widget.front != null, child: CaughtSlip(d, key: ValueKey(d.link), works: _works, lean: _leans[mesh], onFree: _jerk, onPull: (sheet) => widget.onPull(sheet, d))),
+      child: IgnorePointer(
+        ignoring: widget.front != null,
+        child: CaughtSlip(
+          d,
+          key: ValueKey(d.link),
+          works: _works,
+          lean: _leans[mesh],
+          onFree: _jerk,
+          onPull: (sheet) => widget.onPull(sheet, d),
+        ),
+      ),
     );
   }
 
   Widget _helpTarget(TrainPlan plan) => Positioned.fromRect(
-        rect: Rect.fromCircle(center: plan.alarm, radius: plan.alarmRadius + 6),
-        child: Press(onTap: widget.onHelp, label: 'Someone needs help. Open the alarm', child: const SizedBox.expand()),
-      );
+    rect: Rect.fromCircle(center: plan.alarm, radius: plan.alarmRadius + 6),
+    child: Press(
+      onTap: widget.onHelp,
+      label: 'Someone needs help. Open the alarm',
+      child: const SizedBox.expand(),
+    ),
+  );
 
   /// What a screen reader finds where the wheel is. Fingers go through it.
   Widget _spoken(TrainPlan plan, Wheel w) {
@@ -335,34 +404,46 @@ class _ClockRoomState extends State<ClockRoom> with SingleTickerProviderStateMix
   }
 
   Widget _open(TrainPlan plan, Part part) => AnimatedBuilder(
-        animation: _moved,
-        builder: (context, button) {
-          final t = ((_works.fronts[part.index] - .6) / .4).clamp(0.0, 1.0);
-          return Positioned(
-            left: 0,
-            right: 0,
-            top: plan.front.dy + plan.frontRadius * .34,
-            child: Center(child: Opacity(opacity: t, child: Transform.scale(scale: .8 + .2 * t, child: button))),
-          );
-        },
-        child: Press(
-          onTap: () => widget.onOpen(part),
-          child: SizedBox(
-            height: 48,
-            child: Center(
-              child: DecoratedBox(
-                decoration: ShapeDecoration(color: Hues.slipInk, shape: Corners.soft(16)),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text(widget.readings[part]!.open, textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15), style: T.label.tint(const Color(0xFFFFF4E2))),
-                    const SizedBox(width: 4),
-                    const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFFFFF4E2)),
-                  ]),
-                ),
+    animation: _moved,
+    builder: (context, button) {
+      final t = ((_works.fronts[part.index] - .6) / .4).clamp(0.0, 1.0);
+      return Positioned(
+        left: 0,
+        right: 0,
+        top: plan.front.dy + plan.frontRadius * .34,
+        child: Center(
+          child: Opacity(
+            opacity: t,
+            child: Transform.scale(scale: .8 + .2 * t, child: button),
+          ),
+        ),
+      );
+    },
+    child: Press(
+      onTap: () => widget.onOpen(part),
+      child: SizedBox(
+        height: 48,
+        child: Center(
+          child: DecoratedBox(
+            decoration: ShapeDecoration(color: Hues.slipInk, shape: Corners.soft(16)),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    widget.readings[part]!.open,
+                    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
+                    style: T.label.tint(const Color(0xFFFFF4E2)),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFFFFF4E2)),
+                ],
               ),
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }

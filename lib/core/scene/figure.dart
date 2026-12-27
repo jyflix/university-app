@@ -37,7 +37,12 @@ void paintFigure(
   final shade = tone?.shade(.6);
   final dim = shade != null && shade.a > .02;
   if (dim) {
-    final box = Rect.fromLTRB(at.dx - height * .5, at.dy - height * 1.1, at.dx + height * .5, at.dy + height * .34);
+    final box = Rect.fromLTRB(
+      at.dx - height * .5,
+      at.dy - height * 1.1,
+      at.dx + height * .5,
+      at.dy + height * .34,
+    );
     canvas.saveLayer(box, Paint()..colorFilter = ColorFilter.mode(shade, BlendMode.srcATop));
   }
   canvas
@@ -59,8 +64,23 @@ void paintFigure(
   void leg(double hip, double lean, double lift, Color color) {
     final foot = Offset(hip + lean * 15, _feet - 4 - lift);
     canvas
-      ..drawLine(Offset(hip, 112), foot, limb..strokeWidth = 13..color = color)
-      ..drawRRect(RRect.fromLTRBR(foot.dx - 8.5, foot.dy - 1.5, foot.dx + 8.5, foot.dy + 5, const Radius.circular(4)), fill..color = _shoe);
+      ..drawLine(
+        Offset(hip, 112),
+        foot,
+        limb
+          ..strokeWidth = 13
+          ..color = color,
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(
+          foot.dx - 8.5,
+          foot.dy - 1.5,
+          foot.dx + 8.5,
+          foot.dy + 5,
+          const Radius.circular(4),
+        ),
+        fill..color = _shoe,
+      );
   }
 
   final behind = Color.lerp(cloth, const Color(0xFF1C1726), .22)!;
@@ -68,8 +88,23 @@ void paintFigure(
     for (final (x, s) in [(41.0, swing), (59.0, -swing)]) {
       final foot = Offset(x + s * 4, 151 - s.abs() * 3);
       canvas
-        ..drawLine(Offset(x, 118), foot, limb..strokeWidth = 12.5..color = behind)
-        ..drawRRect(RRect.fromLTRBR(foot.dx - 8.5, foot.dy - 1, foot.dx + 8.5, foot.dy + 5.5, const Radius.circular(4)), fill..color = _shoe);
+        ..drawLine(
+          Offset(x, 118),
+          foot,
+          limb
+            ..strokeWidth = 12.5
+            ..color = behind,
+        )
+        ..drawRRect(
+          RRect.fromLTRBR(
+            foot.dx - 8.5,
+            foot.dy - 1,
+            foot.dx + 8.5,
+            foot.dy + 5.5,
+            const Radius.circular(4),
+          ),
+          fill..color = _shoe,
+        );
     }
   } else {
     leg(57, -swing, swing > 0 ? 0 : -swing * 5, behind);
@@ -79,40 +114,72 @@ void paintFigure(
   // The arm on the left hangs behind the body, the other one in front.
   final far = Offset(27 - swing * 9, sitting ? 110 : 114);
   canvas
-    ..drawLine(const Offset(33, 86), far, limb..strokeWidth = 10.5..color = dark)
+    ..drawLine(
+      const Offset(33, 86),
+      far,
+      limb
+        ..strokeWidth = 10.5
+        ..color = dark,
+    )
     ..drawCircle(far + const Offset(0, 3), 5, fill..color = skin);
 
-  paintFace(canvas, face, lids: lids, fine: height > 74, body: (canvas) {
-    final hem = sitting ? 119.0 : (kurta ? 131.0 : 116.0), wide = sitting || !kurta ? 21.5 : 25.0;
-    final torso = Path()
-      ..moveTo(42, 75)
-      ..cubicTo(33, 77, 27.5, 79, 27, 88)
-      ..lineTo(50 - wide, hem - 4)
-      ..quadraticBezierTo(50 - wide, hem, 54 - wide, hem)
-      ..lineTo(46 + wide, hem)
-      ..quadraticBezierTo(50 + wide, hem, 50 + wide, hem - 4)
-      ..lineTo(73, 88)
-      ..cubicTo(72.5, 79, 67, 77, 58, 75)
-      ..close();
-    canvas
-      ..drawPath(torso, fill..color = wear)
-      ..save()
-      ..clipPath(torso)
-      ..drawRect(const Rect.fromLTRB(50, 70, 80, 134), fill..color = dark)
-      ..restore();
-    if (sitting) canvas.drawRRect(RRect.fromLTRBR(32, 109, 68, 124, const Radius.circular(7)), fill..color = cloth);
-    if (bag != null) {
+  paintFace(
+    canvas,
+    face,
+    lids: lids,
+    fine: height > 74,
+    body: (canvas) {
+      final hem = sitting ? 119.0 : (kurta ? 131.0 : 116.0), wide = sitting || !kurta ? 21.5 : 25.0;
+      final torso = Path()
+        ..moveTo(42, 75)
+        ..cubicTo(33, 77, 27.5, 79, 27, 88)
+        ..lineTo(50 - wide, hem - 4)
+        ..quadraticBezierTo(50 - wide, hem, 54 - wide, hem)
+        ..lineTo(46 + wide, hem)
+        ..quadraticBezierTo(50 + wide, hem, 50 + wide, hem - 4)
+        ..lineTo(73, 88)
+        ..cubicTo(72.5, 79, 67, 77, 58, 75)
+        ..close();
       canvas
-        ..drawLine(const Offset(37, 78), const Offset(69, 112), limb..strokeWidth = 3.4..color = Color.lerp(bag, const Color(0xFF1C1726), .3)!)
-        ..drawRRect(RRect.fromLTRBR(58, 106, 80, 128, const Radius.circular(5)), fill..color = bag);
-    }
-  });
+        ..drawPath(torso, fill..color = wear)
+        ..save()
+        ..clipPath(torso)
+        ..drawRect(const Rect.fromLTRB(50, 70, 80, 134), fill..color = dark)
+        ..restore();
+      if (sitting) {
+        canvas.drawRRect(
+          RRect.fromLTRBR(32, 109, 68, 124, const Radius.circular(7)),
+          fill..color = cloth,
+        );
+      }
+      if (bag != null) {
+        canvas
+          ..drawLine(
+            const Offset(37, 78),
+            const Offset(69, 112),
+            limb
+              ..strokeWidth = 3.4
+              ..color = Color.lerp(bag, const Color(0xFF1C1726), .3)!,
+          )
+          ..drawRRect(
+            RRect.fromLTRBR(58, 106, 80, 128, const Radius.circular(5)),
+            fill..color = bag,
+          );
+      }
+    },
+  );
 
   final a = .12 + raise * 2.6 - (raise > 0 ? 0 : swing * .3);
   const shoulder = Offset(67, 86);
   final hand = shoulder + Offset(math.sin(a), math.cos(a)) * 31;
   canvas
-    ..drawLine(shoulder, hand, limb..strokeWidth = 10.5..color = Color.lerp(wear, const Color(0xFF1C1726), .1)!)
+    ..drawLine(
+      shoulder,
+      hand,
+      limb
+        ..strokeWidth = 10.5
+        ..color = Color.lerp(wear, const Color(0xFF1C1726), .1)!,
+    )
     ..save()
     ..translate(hand.dx, hand.dy);
   held?.call(canvas);
@@ -236,16 +303,34 @@ class _SceneFigureState extends State<SceneFigure> with SingleTickerProviderStat
       tween: Tween(end: w.raise),
       duration: context.motion(const Duration(milliseconds: 420)),
       curve: Moves.ease,
-      builder: (context, raise, _) => RepaintBoundary(child: CustomPaint(size: Size(wide, over + h + under), painter: _FigurePainter(w, raise, _walk, () => _eased * _steps, over, Ambient.of(context)))),
+      builder: (context, raise, _) => RepaintBoundary(
+        child: CustomPaint(
+          size: Size(wide, over + h + under),
+          painter: _FigurePainter(
+            w,
+            raise,
+            _walk,
+            () => _eased * _steps,
+            over,
+            Ambient.of(context),
+          ),
+        ),
+      ),
     );
     final body = w.onTap == null
-        ? Semantics(label: w.label, excludeSemantics: true, child: IgnorePointer(child: picture))
+        ? Semantics(
+            label: w.label,
+            excludeSemantics: true,
+            child: IgnorePointer(child: picture),
+          )
         : Press(onTap: w.onTap, label: w.label, child: picture);
     return AnimatedBuilder(
       animation: _walk,
       builder: (context, child) {
         final at = Offset.lerp(_from, w.at, _eased)!;
-        final gone = w.leaves ? 1 - Curves.easeIn.transform(((_walk.value - .72) / .28).clamp(0, 1)) : 1.0;
+        final gone = w.leaves
+            ? 1 - Curves.easeIn.transform(((_walk.value - .72) / .28).clamp(0, 1))
+            : 1.0;
         return Positioned(
           left: at.dx - wide / 2,
           top: at.dy - over - (w.sitting ? h * (_seat - _feet + _tall) / _tall : h),
@@ -258,7 +343,8 @@ class _SceneFigureState extends State<SceneFigure> with SingleTickerProviderStat
 }
 
 class _FigurePainter extends CustomPainter {
-  _FigurePainter(this.of, this.raise, this.walk, this.step, this.over, this.time) : super(repaint: Listenable.merge([walk, time]));
+  _FigurePainter(this.of, this.raise, this.walk, this.step, this.over, this.time)
+    : super(repaint: Listenable.merge([walk, time]));
   final SceneFigure of;
   final double raise;
   final Animation<double> walk;
@@ -276,7 +362,10 @@ class _FigurePainter extends CustomPainter {
     final sway = math.sin(t * .9) * .035;
     paintFigure(
       canvas,
-      Offset(size.width / 2, over + (of.sitting && still ? of.height * (_seat - _feet + _tall) / _tall : of.height)),
+      Offset(
+        size.width / 2,
+        over + (of.sitting && still ? of.height * (_seat - _feet + _tall) / _tall : of.height),
+      ),
       of.height,
       of.face,
       tone: of.tone,
@@ -290,5 +379,13 @@ class _FigurePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FigurePainter old) => old.of.face != of.face || old.of.height != of.height || old.of.tone != of.tone || old.of.sitting != of.sitting || old.of.asleep != of.asleep || old.raise != raise || old.of.bag != of.bag || old.of.held != of.held;
+  bool shouldRepaint(_FigurePainter old) =>
+      old.of.face != of.face ||
+      old.of.height != of.height ||
+      old.of.tone != of.tone ||
+      old.of.sitting != of.sitting ||
+      old.of.asleep != of.asleep ||
+      old.raise != raise ||
+      old.of.bag != of.bag ||
+      old.of.held != of.held;
 }

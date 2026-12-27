@@ -23,31 +23,53 @@ class AssignmentSlip extends StatelessWidget {
     return Slip(
       paper: Paper.white,
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SlipHead(title: 'Assignment', number: '${work.points} marks', issuer: 'Set ${Fmt.date(work.postedAt)}'),
-        const SizedBox(height: 14),
-        Text(work.brief, style: T.body.size(17).tint(Hues.slipInk)),
-        if (handed case final s? when s.fileName.isNotEmpty) ...[
-          const SizedBox(height: 18),
-          const DottedRule(),
-          const SizedBox(height: 10),
-          Row(children: [
-            const Icon(Icons.attach_file_rounded, size: 20, color: Hues.slipInkSoft),
-            const SizedBox(width: 6),
-            Expanded(child: Text(s.fileName, style: T.body.weight(600).tint(Hues.slipInk))),
-            if (late != null) ...[const SizedBox(width: 10), RubberStamp(late.toUpperCase(), color: Hues.stampRed, size: 14, angle: -.06)],
-          ]),
-          if (s.note.isNotEmpty) Padding(padding: const EdgeInsets.only(left: 26, top: 2), child: Text(s.note, style: T.small.tint(Hues.slipInkSoft))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SlipHead(
+            title: 'Assignment',
+            number: '${work.points} marks',
+            issuer: 'Set ${Fmt.date(work.postedAt)}',
+          ),
+          const SizedBox(height: 14),
+          Text(work.brief, style: T.body.size(17).tint(Hues.slipInk)),
+          if (handed case final s? when s.fileName.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            const DottedRule(),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(Icons.attach_file_rounded, size: 20, color: Hues.slipInkSoft),
+                const SizedBox(width: 6),
+                Expanded(child: Text(s.fileName, style: T.body.weight(600).tint(Hues.slipInk))),
+                if (late != null) ...[
+                  const SizedBox(width: 10),
+                  RubberStamp(late.toUpperCase(), color: Hues.stampRed, size: 14, angle: -.06),
+                ],
+              ],
+            ),
+            if (s.note.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: 26, top: 2),
+                child: Text(s.note, style: T.small.tint(Hues.slipInkSoft)),
+              ),
+          ],
+          if (handed?.score case final score?) ...[
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: (handed!.feedback ?? '').isEmpty
+                      ? const SizedBox()
+                      : PenLine(handed!.feedback!),
+                ),
+                const SizedBox(width: 12),
+                RedMark(key: ValueKey(score), score: score, of: work.points),
+              ],
+            ),
+          ],
         ],
-        if (handed?.score case final score?) ...[
-          const SizedBox(height: 16),
-          Row(children: [
-            Expanded(child: (handed!.feedback ?? '').isEmpty ? const SizedBox() : PenLine(handed!.feedback!)),
-            const SizedBox(width: 12),
-            RedMark(key: ValueKey(score), score: score, of: work.points),
-          ]),
-        ],
-      ]),
+      ),
     );
   }
 }
@@ -60,30 +82,38 @@ class RedMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: context.motion(const Duration(milliseconds: 1300)),
-        curve: const Interval(.25, 1, curve: Curves.easeInOutCubic),
-        builder: (context, t, child) => CustomPaint(foregroundPainter: _RingPainter(t), child: Opacity(opacity: (t * 5).clamp(0, 1), child: child)),
-        child: Semantics(
-          label: '$score out of $of',
-          child: ExcludeSemantics(
-            child: SizedBox(
-              width: 108,
-              height: 84,
-              child: Center(
-                child: Transform.rotate(
-                  angle: -.05,
-                  child: Text.rich(
-                    TextSpan(children: [TextSpan(text: '$score', style: T.figureLarge.size(36)), TextSpan(text: ' / $of', style: T.figure.size(19))]),
-                    textScaler: TextScaler.noScaling,
-                    style: const TextStyle(color: Hues.stampRed),
-                  ),
+    tween: Tween(begin: 0, end: 1),
+    duration: context.motion(const Duration(milliseconds: 1300)),
+    curve: const Interval(.25, 1, curve: Curves.easeInOutCubic),
+    builder: (context, t, child) => CustomPaint(
+      foregroundPainter: _RingPainter(t),
+      child: Opacity(opacity: (t * 5).clamp(0, 1), child: child),
+    ),
+    child: Semantics(
+      label: '$score out of $of',
+      child: ExcludeSemantics(
+        child: SizedBox(
+          width: 108,
+          height: 84,
+          child: Center(
+            child: Transform.rotate(
+              angle: -.05,
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: '$score', style: T.figureLarge.size(36)),
+                    TextSpan(text: ' / $of', style: T.figure.size(19)),
+                  ],
                 ),
+                textScaler: TextScaler.noScaling,
+                style: const TextStyle(color: Hues.stampRed),
               ),
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _RingPainter extends CustomPainter {
@@ -99,17 +129,24 @@ class _RingPainter extends CustomPainter {
     for (var i = 0; i <= n * t; i++) {
       final k = i / n;
       final a = -2.3 + k * 2 * math.pi * 1.14;
-      final o = c + Offset(math.cos(a) * size.width * (.45 + .035 * k), math.sin(a) * size.height * (.42 + .06 * k)) + Offset(math.sin(k * 9) * 1.2, 0);
+      final o =
+          c +
+          Offset(
+            math.cos(a) * size.width * (.45 + .035 * k),
+            math.sin(a) * size.height * (.42 + .06 * k),
+          ) +
+          Offset(math.sin(k * 9) * 1.2, 0);
       i == 0 ? p.moveTo(o.dx, o.dy) : p.lineTo(o.dx, o.dy);
     }
     canvas.drawPath(
-        p,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.8
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round
-          ..color = Hues.stampRed);
+      p,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.8
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = Hues.stampRed,
+    );
   }
 
   @override
@@ -126,24 +163,29 @@ class PenLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: words,
-        child: ExcludeSemantics(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: context.motion(Duration(milliseconds: 900 + text.length * 22)),
-            curve: Interval(900 / (900 + text.length * 22), 1),
-            builder: (context, t, _) {
-              final n = (text.length * t).round();
-              return Text.rich(
-                TextSpan(children: [
-                  TextSpan(text: text.substring(0, n)),
-                  // Keeps its place, so the lines do not jump.
-                  TextSpan(text: text.substring(n), style: const TextStyle(color: Colors.transparent)),
-                ]),
-                style: T.lead.size(17.5).weight(560).width(92).tint(Hues.stampRed),
-              );
-            },
-          ),
-        ),
-      );
+    label: words,
+    child: ExcludeSemantics(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: context.motion(Duration(milliseconds: 900 + text.length * 22)),
+        curve: Interval(900 / (900 + text.length * 22), 1),
+        builder: (context, t, _) {
+          final n = (text.length * t).round();
+          return Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: text.substring(0, n)),
+                // Keeps its place, so the lines do not jump.
+                TextSpan(
+                  text: text.substring(n),
+                  style: const TextStyle(color: Colors.transparent),
+                ),
+              ],
+            ),
+            style: T.lead.size(17.5).weight(560).width(92).tint(Hues.stampRed),
+          );
+        },
+      ),
+    ),
+  );
 }

@@ -29,22 +29,32 @@ import '../support/stage.dart';
 void main() {
   setUpAll(loadFonts);
 
-  Future<Campus> open(WidgetTester tester, Role role, Widget page, {bool calm = false, Size size = const Size(390, 844), double scale = 1, void Function(Campus c)? set}) async {
+  Future<Campus> open(
+    WidgetTester tester,
+    Role role,
+    Widget page, {
+    bool calm = false,
+    Size size = const Size(390, 844),
+    double scale = 1,
+    void Function(Campus c)? set,
+  }) async {
     usePhone(tester, size: size);
     final t = testCampus(role: role);
     set?.call(t.campus);
     final module = role == Role.accounts ? accountsModule : healthModule;
-    await tester.pumpWidget(stage(
-      campus: t.campus,
-      session: t.session,
-      calm: calm,
-      textScale: scale,
-      onLink: (context, link) {
-        final to = module.pageFor!(context, link);
-        if (to != null) context.push<void>(to);
-      },
-      child: page,
-    ));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        calm: calm,
+        textScale: scale,
+        onLink: (context, link) {
+          final to = module.pageFor!(context, link);
+          if (to != null) context.push<void>(to);
+        },
+        child: page,
+      ),
+    );
     await settle(tester);
     return t.campus;
   }
@@ -59,13 +69,16 @@ void main() {
     await settle(tester, Duration(milliseconds: ms));
   }
 
-  Future<void> say(WidgetTester tester, String text, {int ms = 1000}) => tap(tester, find.text(text).hitTestable().last, ms: ms);
+  Future<void> say(WidgetTester tester, String text, {int ms = 1000}) =>
+      tap(tester, find.text(text).hitTestable().last, ms: ms);
 
   group('accounts', () {
     testWidgets('the jar takes in a payment while it is being pushed', (tester) async {
       final c = await open(tester, Role.accounts, const AccountsToday());
       expect(find.text('Nothing in yet'), findsWidgets);
-      final finger = await tester.startGesture(tester.getTopLeft(find.byType(JarScene)) + const Offset(220, 330));
+      final finger = await tester.startGesture(
+        tester.getTopLeft(find.byType(JarScene)) + const Offset(220, 330),
+      );
       for (var i = 0; i < 12; i++) {
         await finger.moveBy(Offset(i < 6 ? 14 : -14, 0));
         await tester.pump(const Duration(milliseconds: 16));
@@ -80,7 +93,11 @@ void main() {
     testWidgets('one reminder flies, then all the others', (tester) async {
       final c = await open(tester, Role.accounts, const AccountsToday());
       final late = c.finance.overdue;
-      await tester.scrollUntilVisible(find.text('Remind all ${late.length}'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+        find.text('Remind all ${late.length}'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tap(tester, find.text('Remind').hitTestable().first, ms: 3200);
       expect(late.where((i) => i.remindedAt != null), hasLength(1));
       expect(find.text('Sent'), findsOneWidget);
@@ -100,7 +117,8 @@ void main() {
 
       await say(tester, 'Take ₹4,900 in cash');
       final piles = tester.getRect(find.byType(CashPiles));
-      Offset pile(int i) => Offset(piles.left + piles.width * (i + .5) / CashCount.values.length, piles.bottom - 60);
+      Offset pile(int i) =>
+          Offset(piles.left + piles.width * (i + .5) / CashCount.values.length, piles.bottom - 60);
       for (var i = 0; i < 10; i++) {
         await tester.tapAt(pile(0));
         await tester.pump(const Duration(milliseconds: 50));
@@ -151,18 +169,31 @@ void main() {
     });
 
     testWidgets('the day roll is printed and signed', (tester) async {
-      await open(tester, Role.accounts, const DayClosePage(), set: (c) => c.finance.pay('iv-3', method: 'UPI'));
+      await open(
+        tester,
+        Role.accounts,
+        const DayClosePage(),
+        set: (c) => c.finance.pay('iv-3', method: 'UPI'),
+      );
       await settle(tester, const Duration(seconds: 3));
       await say(tester, 'Sign the roll', ms: 3000);
       expect(find.text('The day is closed'), findsWidgets);
     });
 
     testWidgets('a closed day stays closed until more money comes in', (tester) async {
-      final c = await open(tester, Role.accounts, const AccountsToday(), set: (c) => c.finance.pay('iv-3', method: 'UPI'));
+      final c = await open(
+        tester,
+        Role.accounts,
+        const AccountsToday(),
+        set: (c) => c.finance.pay('iv-3', method: 'UPI'),
+      );
       await tester.tap(find.bySemanticsLabel('Till. Close the day'));
       await settle(tester, const Duration(seconds: 4));
       await say(tester, 'Sign the roll', ms: 3000);
-      expect(c.inbox.of(Cast.admin).first.body, '₹2,500 from 1 payment. Priya Bansal signed the roll.');
+      expect(
+        c.inbox.of(Cast.admin).first.body,
+        '₹2,500 from 1 payment. Priya Bansal signed the roll.',
+      );
       await say(tester, 'Put it on the spike');
       expect(find.text('Closed at 10:20\u00A0am'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Till. See the day roll'));
@@ -182,7 +213,10 @@ void main() {
     testWidgets('a thumb on the jar scrolls the page', (tester) async {
       await open(tester, Role.accounts, const AccountsToday());
       final before = tester.getTopLeft(find.byType(JarScene)).dy;
-      await tester.dragFrom(tester.getTopLeft(find.byType(JarScene)) + const Offset(220, 330), const Offset(0, -200));
+      await tester.dragFrom(
+        tester.getTopLeft(find.byType(JarScene)) + const Offset(220, 330),
+        const Offset(0, -200),
+      );
       await settle(tester);
       expect(tester.getTopLeft(find.byType(JarScene)).dy, lessThan(before - 50));
     });
@@ -214,7 +248,9 @@ void main() {
 
     testWidgets('somebody on the bench can be asked about', (tester) async {
       await open(tester, Role.health, const QueuePage());
-      await tester.tap(find.descendant(of: find.byType(RoomScene), matching: find.byType(SceneFigure)).at(1));
+      await tester.tap(
+        find.descendant(of: find.byType(RoomScene), matching: find.byType(SceneFigure)).at(1),
+      );
       await settle(tester);
       expect(find.text('Token 8'), findsOneWidget);
       await say(tester, 'Call Neel in', ms: 6000);
@@ -262,10 +298,15 @@ void main() {
     });
 
     testWidgets('an allergy has to be overruled', (tester) async {
-      final c = await open(tester, Role.health, const QueuePage(), set: (c) {
-        // Neel is waiting, and the shelf has what they must not take.
-        c.health.callNext('vt-2');
-      });
+      final c = await open(
+        tester,
+        Role.health,
+        const QueuePage(),
+        set: (c) {
+          // Neel is waiting, and the shelf has what they must not take.
+          c.health.callNext('vt-2');
+        },
+      );
       await say(tester, 'Write the note');
       await say(tester, 'Next');
       await say(tester, 'Throat is red');
@@ -295,15 +336,24 @@ void main() {
       await say(tester, 'Done');
       await say(tester, 'Sign and tear off', ms: 3500);
       final v = c.health.visit('vt-1');
-      expect(v.medicines, {'Cetirizine 10': 'at night', 'Eye drops': 'morning, noon and night, from the chemist'});
+      expect(v.medicines, {
+        'Cetirizine 10': 'at night',
+        'Eye drops': 'morning, noon and night, from the chemist',
+      });
       expect(v.note, 'Throat is red.');
       expect(c.health.shelf['Cetirizine 10'], 8);
-      expect(c.health.shelf.containsKey('Eye drops'), isFalse, reason: 'the chemist gives it out, not the shelf');
+      expect(
+        c.health.shelf.containsKey('Eye drops'),
+        isFalse,
+        reason: 'the chemist gives it out, not the shelf',
+      );
     });
 
     testWidgets('a long pull opens the door by itself', (tester) async {
       final c = await open(tester, Role.health, const QueuePage());
-      final finger = await tester.startGesture(tester.getTopLeft(find.byType(RoomScene)) + const Offset(280, 300));
+      final finger = await tester.startGesture(
+        tester.getTopLeft(find.byType(RoomScene)) + const Offset(280, 300),
+      );
       for (var i = 0; i < 16 && c.health.inRoom == null; i++) {
         await finger.moveBy(const Offset(9, 0));
         await tester.pump(const Duration(milliseconds: 16));
@@ -318,21 +368,34 @@ void main() {
       final c = await open(tester, Role.health, const MedicinesPage());
       expect(find.text('Cetirizine 10 and Antiseptic are running low.'), findsOneWidget);
       await tap(tester, find.text('Cetirizine 10'));
-      final finger = await tester.startGesture(tester.getTopLeft(find.byType(RestockPage)) + const Offset(200, 330));
+      final finger = await tester.startGesture(
+        tester.getTopLeft(find.byType(RestockPage)) + const Offset(200, 330),
+      );
       for (var i = 0; i < 60; i++) {
         await tester.pump(const Duration(milliseconds: 30));
       }
       await finger.up();
       await say(tester, 'Add ten');
-      final button = tester.widget<CampusButton>(find.byWidgetPredicate((w) => w is CampusButton && w.label.startsWith('Put ')));
+      final button = tester.widget<CampusButton>(
+        find.byWidgetPredicate((w) => w is CampusButton && w.label.startsWith('Put ')),
+      );
       await say(tester, button.label);
       expect(c.health.shelf['Cetirizine 10'], greaterThan(30));
       expect(find.text('Antiseptic is running low.'), findsOneWidget);
     });
 
     for (final calm in [false, true]) {
-      testWidgets('a quick hand still counts right${calm ? ' without motion' : ''}', (tester) async {
-        final c = await open(tester, Role.health, const MedicinesPage(), calm: calm, size: const Size(360, 640), scale: 1.3);
+      testWidgets('a quick hand still counts right${calm ? ' without motion' : ''}', (
+        tester,
+      ) async {
+        final c = await open(
+          tester,
+          Role.health,
+          const MedicinesPage(),
+          calm: calm,
+          size: const Size(360, 640),
+          scale: 1.3,
+        );
         final had = c.health.shelf['Cetirizine 10']!;
         await tap(tester, find.text('Cetirizine 10'));
         num shown() => tester.widget<RollingNumber>(find.byType(RollingNumber).last).value;
@@ -351,7 +414,9 @@ void main() {
         // Whoever does not wait for the last one to fall has all ten as well.
         await tester.tap(find.text('Add ten'));
         await tester.pump(const Duration(milliseconds: 400));
-        await tester.tap(find.byWidgetPredicate((w) => w is CampusButton && w.label.startsWith('Put ')));
+        await tester.tap(
+          find.byWidgetPredicate((w) => w is CampusButton && w.label.startsWith('Put ')),
+        );
         await settle(tester, const Duration(seconds: 3));
         expect(c.health.shelf['Cetirizine 10'], had + 10);
         expect(find.bySemanticsLabel(RegExp('^Cetirizine 10, ${had + 10} left')), findsOneWidget);
@@ -367,11 +432,25 @@ void main() {
     });
   });
 
-  for (final (role, tabs) in [(Role.accounts, accountsModule.tabs), (Role.health, healthModule.tabs)]) {
+  for (final (role, tabs) in [
+    (Role.accounts, accountsModule.tabs),
+    (Role.health, healthModule.tabs),
+  ]) {
     testWidgets('$role works on a small phone, with large text, without motion', (tester) async {
       for (final tab in tabs) {
-        await open(tester, role, Builder(builder: tab.builder), calm: true, size: const Size(360, 690), scale: 1.3);
-        await tester.drag(find.byType(Scrollable).first, const Offset(0, -900), warnIfMissed: false);
+        await open(
+          tester,
+          role,
+          Builder(builder: tab.builder),
+          calm: true,
+          size: const Size(360, 690),
+          scale: 1.3,
+        );
+        await tester.drag(
+          find.byType(Scrollable).first,
+          const Offset(0, -900),
+          warnIfMissed: false,
+        );
         await settle(tester);
       }
     });

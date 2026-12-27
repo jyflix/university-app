@@ -33,10 +33,16 @@ class TrayState extends State<Tray> {
 
   /// The middle of the plate at [i] when there are [n] of them. Many of them
   /// overlap a little.
-  Offset _spot(int i, int n) => Offset(8 + Tray.plate / 2 + i * math.min(Tray.plate + 8, (_wide - 20 - Tray.plate) / math.max(1, n - 1)), _tall / 2);
+  Offset _spot(int i, int n) => Offset(
+    8 +
+        Tray.plate / 2 +
+        i * math.min(Tray.plate + 8, (_wide - 20 - Tray.plate) / math.max(1, n - 1)),
+    _tall / 2,
+  );
 
   /// The same on the screen.
-  Offset spot(int i, int n) => (context.findRenderObject()! as RenderBox).localToGlobal(_spot(i, n));
+  Offset spot(int i, int n) =>
+      (context.findRenderObject()! as RenderBox).localToGlobal(_spot(i, n));
 
   @override
   void didUpdateWidget(Tray oldWidget) {
@@ -44,7 +50,9 @@ class TrayState extends State<Tray> {
     final before = oldWidget.lines.keys.toList();
     for (final (i, id) in before.indexed) {
       final lay = oldWidget.lines[id]! > (oldWidget.flying[id] ?? 0);
-      if (lay && !widget.lines.containsKey(id) && !context.calm) _gone[id] = _spot(i, before.length).dx;
+      if (lay && !widget.lines.containsKey(id) && !context.calm) {
+        _gone[id] = _spot(i, before.length).dx;
+      }
     }
     widget.lines.keys.forEach(_gone.remove);
   }
@@ -54,8 +62,16 @@ class TrayState extends State<Tray> {
     final canteen = context.watch<CanteenStore>();
     final light = KitchenLight(12, dark: context.hues.dark);
     final ids = widget.lines.keys.toList();
-    Widget at(double x, {required Key key, required Widget child}) =>
-        AnimatedPositioned(key: key, duration: context.motion(Moves.brisk), curve: Moves.ease, left: x - Tray.plate / 2 - 3, width: Tray.plate + 6, top: 0, height: _tall, child: child);
+    Widget at(double x, {required Key key, required Widget child}) => AnimatedPositioned(
+      key: key,
+      duration: context.motion(Moves.brisk),
+      curve: Moves.ease,
+      left: x - Tray.plate / 2 - 3,
+      width: Tray.plate + 6,
+      top: 0,
+      height: _tall,
+      child: child,
+    );
     return Semantics(
       container: true,
       label: ids.isEmpty ? 'The tray is empty' : 'On the tray',
@@ -63,15 +79,32 @@ class TrayState extends State<Tray> {
         height: _tall,
         child: CustomPaint(
           painter: _TrayPainter(light),
-          child: LayoutBuilder(builder: (context, box) {
-            _wide = box.maxWidth;
-            return Stack(clipBehavior: Clip.none, children: [
-              for (final (i, id) in ids.indexed)
-                at(_spot(i, ids.length).dx, key: ValueKey(id), child: _Plate(canteen.dish(id), widget.lines[id]! - (widget.flying[id] ?? 0), onTap: () => widget.onLess(canteen.dish(id)))),
-              for (final MapEntry(key: id, value: x) in _gone.entries)
-                at(x, key: ValueKey('$id gone'), child: _Leaving(id, onGone: () => setState(() => _gone.remove(id)))),
-            ]);
-          }),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              _wide = box.maxWidth;
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (final (i, id) in ids.indexed)
+                    at(
+                      _spot(i, ids.length).dx,
+                      key: ValueKey(id),
+                      child: _Plate(
+                        canteen.dish(id),
+                        widget.lines[id]! - (widget.flying[id] ?? 0),
+                        onTap: () => widget.onLess(canteen.dish(id)),
+                      ),
+                    ),
+                  for (final MapEntry(key: id, value: x) in _gone.entries)
+                    at(
+                      x,
+                      key: ValueKey('$id gone'),
+                      child: _Leaving(id, onGone: () => setState(() => _gone.remove(id))),
+                    ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -100,22 +133,31 @@ class _Plate extends StatelessWidget {
         duration: context.motion(Moves.settle),
         curve: Moves.bouncy,
         builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
-        child: Stack(alignment: Alignment.center, children: [
-          DishPicture(dish.id, size: Tray.plate),
-          // On the left, where the next plate does not cover it.
-          if (n > 1)
-            Positioned(
-              left: 0,
-              bottom: 4,
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 21, minHeight: 21),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                decoration: ShapeDecoration(color: h.bloom, shape: const StadiumBorder()),
-                alignment: Alignment.center,
-                child: ExcludeSemantics(child: Text('$n', textScaler: TextScaler.noScaling, style: T.figureSmall.size(13).tint(h.onBloom))),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            DishPicture(dish.id, size: Tray.plate),
+            // On the left, where the next plate does not cover it.
+            if (n > 1)
+              Positioned(
+                left: 0,
+                bottom: 4,
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 21, minHeight: 21),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: ShapeDecoration(color: h.bloom, shape: const StadiumBorder()),
+                  alignment: Alignment.center,
+                  child: ExcludeSemantics(
+                    child: Text(
+                      '$n',
+                      textScaler: TextScaler.noScaling,
+                      style: T.figureSmall.size(13).tint(h.onBloom),
+                    ),
+                  ),
+                ),
               ),
-            ),
-        ]),
+          ],
+        ),
       ),
     );
   }
@@ -129,16 +171,19 @@ class _Leaving extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-        child: IgnorePointer(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: Moves.brisk,
-            onEnd: onGone,
-            builder: (context, t, child) => Transform.translate(offset: Offset(0, -46 * Curves.easeOutCubic.transform(t)), child: Opacity(opacity: 1 - t * t, child: child)),
-            child: Center(child: DishPicture(id, size: Tray.plate)),
-          ),
+    child: IgnorePointer(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Moves.brisk,
+        onEnd: onGone,
+        builder: (context, t, child) => Transform.translate(
+          offset: Offset(0, -46 * Curves.easeOutCubic.transform(t)),
+          child: Opacity(opacity: 1 - t * t, child: child),
         ),
-      );
+        child: Center(child: DishPicture(id, size: Tray.plate)),
+      ),
+    ),
+  );
 }
 
 class _TrayPainter extends CustomPainter {
@@ -160,7 +205,15 @@ class _TrayPainter extends CustomPainter {
       ..clipRRect(well);
     fill.color = light.on(KitchenLight.steelShine).withValues(alpha: .7);
     for (final (x, wide) in const [(.5, .13), (.67, .03), (.9, .05)]) {
-      canvas.drawPath(Path()..addPolygon([Offset(size.width * x + 16, 0), Offset(size.width * (x + wide) + 16, 0), Offset(size.width * (x + wide) - 16, size.height), Offset(size.width * x - 16, size.height)], true), fill);
+      canvas.drawPath(
+        Path()..addPolygon([
+          Offset(size.width * x + 16, 0),
+          Offset(size.width * (x + wide) + 16, 0),
+          Offset(size.width * (x + wide) - 16, size.height),
+          Offset(size.width * x - 16, size.height),
+        ], true),
+        fill,
+      );
     }
     canvas.restore();
   }
@@ -184,40 +237,57 @@ class PlatesInTheAirState extends State<PlatesInTheAir> {
   /// Throws a plate from one spot on the screen to another.
   void toss(String id, {required Offset from, required Offset to, required VoidCallback onLand}) {
     final box = context.findRenderObject()! as RenderBox;
-    setState(() => _plates.add((n: _count++, id: id, from: box.globalToLocal(from), to: box.globalToLocal(to), onLand: onLand)));
+    setState(
+      () => _plates.add((
+        n: _count++,
+        id: id,
+        from: box.globalToLocal(from),
+        to: box.globalToLocal(to),
+        onLand: onLand,
+      )),
+    );
   }
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-        child: ExcludeSemantics(
-          child: Stack(fit: StackFit.expand, children: [
-            for (final p in _plates)
-              TweenAnimationBuilder<double>(
-                key: ValueKey(p.n),
-                tween: Tween(begin: 0, end: 1),
-                duration: Duration(milliseconds: 340 + ((p.to - p.from).distance * .32).round()),
-                onEnd: () {
-                  setState(() => _plates.remove(p));
-                  p.onLand();
-                },
-                builder: (context, t, child) {
-                  // A throw: up a little, then down faster and faster.
-                  final top = Offset(p.from.dx + (p.to.dx - p.from.dx) * .5, math.min(p.from.dy, p.to.dy) - 90);
-                  final at = p.from * ((1 - t) * (1 - t)) + top * (2 * t * (1 - t)) + p.to * (t * t);
-                  final high = math.sin(math.pi * t);
-                  return CustomSingleChildLayout(
-                    delegate: _At(at),
-                    child: Transform.rotate(
-                      angle: high * .5 * (p.to.dx < p.from.dx ? -1 : 1),
-                      child: Transform.scale(scale: 1 + (Tray.plate / _big - 1) * t + .12 * high, child: child),
+    child: ExcludeSemantics(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          for (final p in _plates)
+            TweenAnimationBuilder<double>(
+              key: ValueKey(p.n),
+              tween: Tween(begin: 0, end: 1),
+              duration: Duration(milliseconds: 340 + ((p.to - p.from).distance * .32).round()),
+              onEnd: () {
+                setState(() => _plates.remove(p));
+                p.onLand();
+              },
+              builder: (context, t, child) {
+                // A throw: up a little, then down faster and faster.
+                final top = Offset(
+                  p.from.dx + (p.to.dx - p.from.dx) * .5,
+                  math.min(p.from.dy, p.to.dy) - 90,
+                );
+                final at = p.from * ((1 - t) * (1 - t)) + top * (2 * t * (1 - t)) + p.to * (t * t);
+                final high = math.sin(math.pi * t);
+                return CustomSingleChildLayout(
+                  delegate: _At(at),
+                  child: Transform.rotate(
+                    angle: high * .5 * (p.to.dx < p.from.dx ? -1 : 1),
+                    child: Transform.scale(
+                      scale: 1 + (Tray.plate / _big - 1) * t + .12 * high,
+                      child: child,
                     ),
-                  );
-                },
-                child: DishPicture(p.id, size: _big),
-              ),
-          ]),
-        ),
-      );
+                  ),
+                );
+              },
+              child: DishPicture(p.id, size: _big),
+            ),
+        ],
+      ),
+    ),
+  );
 
   static const _big = 72.0;
 }

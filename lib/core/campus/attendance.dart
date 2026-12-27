@@ -44,9 +44,15 @@ class MarkQuery {
 
 /// The register for one class on one day.
 class Register {
-  Register({required this.sessionId, required this.section, required this.code, Map<String, Mark>? marks, this.submittedAt, Map<String, MarkQuery>? queries})
-      : marks = marks ?? {},
-        queries = queries ?? {};
+  Register({
+    required this.sessionId,
+    required this.section,
+    required this.code,
+    Map<String, Mark>? marks,
+    this.submittedAt,
+    Map<String, MarkQuery>? queries,
+  }) : marks = marks ?? {},
+       queries = queries ?? {};
   final String sessionId;
   final String section;
   final String code;
@@ -76,7 +82,8 @@ class AttendanceStore extends CampusStore {
       _tallies.putIfAbsent(studentId, () => {}).putIfAbsent(code, () => Tally(0, 0));
 
   /// Whether somebody came to a course often enough to sit its exam.
-  bool maySit(String studentId, String code) => tally(studentId, code).rate >= University.attendanceBar;
+  bool maySit(String studentId, String code) =>
+      tally(studentId, code).rate >= University.attendanceBar;
 
   double overall(String studentId) {
     final t = tallies(studentId).values;
@@ -104,33 +111,65 @@ class AttendanceStore extends CampusStore {
   }
 
   /// The register of a class. On an earlier day it was closed after the class.
-  Register registerFor(ClassSession s) => _registers.putIfAbsent(s.id, () => s.date.isBefore(campus.clock.today) ? _closed(s) : _open(s));
+  Register registerFor(ClassSession s) => _registers.putIfAbsent(
+    s.id,
+    () => s.date.isBefore(campus.clock.today) ? _closed(s) : _open(s),
+  );
 
   /// Whoever has a note from the doctor is excused in it from the start.
-  Register _open(ClassSession s) => Register(sessionId: s.id, section: s.slot.section, code: s.slot.code, marks: {
-        for (final p in campus.people.section(s.slot.section)) if (campus.health.restNote(p.id, s.date) != null) p.id: Mark.excused,
-      });
+  Register _open(ClassSession s) => Register(
+    sessionId: s.id,
+    section: s.slot.section,
+    code: s.slot.code,
+    marks: {
+      for (final p in campus.people.section(s.slot.section))
+        if (campus.health.restNote(p.id, s.date) != null) p.id: Mark.excused,
+    },
+  );
 
-  Register _closed(ClassSession s) => Register(sessionId: s.id, section: s.slot.section, code: s.slot.code, submittedAt: s.end, marks: {
-        for (final p in campus.people.section(s.slot.section)) p.id: _cameTo(p, s),
-      });
+  Register _closed(ClassSession s) => Register(
+    sessionId: s.id,
+    section: s.slot.section,
+    code: s.slot.code,
+    submittedAt: s.end,
+    marks: {for (final p in campus.people.section(s.slot.section)) p.id: _cameTo(p, s)},
+  );
 
   /// Whether somebody came to a class that nobody took the register for on
   /// this phone. The answer is the same every time.
   Mark _cameTo(Person p, ClassSession s) {
     if (campus.health.restNote(p.id, s.date) != null) return Mark.excused;
-    final out = !_seeding && campus.outpass.all.any((o) => o.studentId == p.id && o.outAt != null && o.outAt!.isBefore(s.end) && (o.inAt ?? now).isAfter(s.start));
+    final out =
+        !_seeding &&
+        campus.outpass.all.any(
+          (o) =>
+              o.studentId == p.id &&
+              o.outAt != null &&
+              o.outAt!.isBefore(s.end) &&
+              (o.inAt ?? now).isAfter(s.start),
+        );
     if (out) return Mark.absent;
     // Ira missed the last class of the course that is wilting, and no other.
-    if (p.id == Cast.student) return s.slot.code == 'HS204' && s.date.isBefore(campus.clock.today) && !_held(s.slot, after: s.date) ? Mark.absent : Mark.present;
-    final roll = Dice(stableHash('${p.id} ${s.id}')).unit(), away = 1 - tally(p.id, s.slot.code).rate;
+    if (p.id == Cast.student) {
+      return s.slot.code == 'HS204' &&
+              s.date.isBefore(campus.clock.today) &&
+              !_held(s.slot, after: s.date)
+          ? Mark.absent
+          : Mark.present;
+    }
+    final roll = Dice(stableHash('${p.id} ${s.id}')).unit(),
+        away = 1 - tally(p.id, s.slot.code).rate;
     return roll < away ? Mark.absent : (roll > .96 ? Mark.late : Mark.present);
   }
 
   /// Whether the section had the course again since [after], before today.
   bool _held(ClassSlot slot, {required DateTime after}) {
     for (var d = dayPlus(after, 1); d.isBefore(campus.clock.today); d = dayPlus(d, 1)) {
-      if (campus.timetable.sectionDay(slot.section, d).any((s) => s.slot.code == slot.code && !s.cancelled)) return true;
+      if (campus.timetable
+          .sectionDay(slot.section, d)
+          .any((s) => s.slot.code == slot.code && !s.cancelled)) {
+        return true;
+      }
     }
     return false;
   }
@@ -150,8 +189,12 @@ class AttendanceStore extends CampusStore {
   void excuse(String studentId) {
     final section = campus.people.byId(studentId).section;
     for (final r in _registers.values) {
-      final s = r.section == section && !r.submitted ? campus.timetable.sessionById(r.sessionId) : null;
-      if (s != null && campus.health.restNote(studentId, s.date) != null) r.marks.putIfAbsent(studentId, () => Mark.excused);
+      final s = r.section == section && !r.submitted
+          ? campus.timetable.sessionById(r.sessionId)
+          : null;
+      if (s != null && campus.health.restNote(studentId, s.date) != null) {
+        r.marks.putIfAbsent(studentId, () => Mark.excused);
+      }
     }
     commit();
   }
@@ -176,7 +219,9 @@ class AttendanceStore extends CampusStore {
   }
 
   Mark? markOf(String studentId, ClassSession s) {
-    final r = s.date.isBefore(campus.clock.today) && !s.cancelled ? registerFor(s) : _registers[s.id];
+    final r = s.date.isBefore(campus.clock.today) && !s.cancelled
+        ? registerFor(s)
+        : _registers[s.id];
     return r == null || !r.submitted ? null : r.marks[studentId];
   }
 
@@ -245,7 +290,8 @@ class AttendanceStore extends CampusStore {
     campus.inbox.send(
       to: s.teacherId,
       glyph: InboxGlyph.classes,
-      title: '${campus.people.byId(studentId).first} says they were ${r.marks[studentId] == Mark.late ? 'on time' : 'there'}',
+      title:
+          '${campus.people.byId(studentId).first} says they were ${r.marks[studentId] == Mark.late ? 'on time' : 'there'}',
       body: '${s.slot.section}, ${Fmt.dayTimeIn(s.start, now)}. “$why”',
       link: AppLink(LinkKind.register, s.id),
     );
@@ -254,12 +300,12 @@ class AttendanceStore extends CampusStore {
 
   /// The marks [teacherId] was asked to look at again, oldest first.
   List<(ClassSession, String)> questioned(String teacherId) => [
-        for (final r in _registers.values)
-          if (r.queries.values.any((q) => q.open))
-            if (campus.timetable.sessionById(r.sessionId) case final s? when s.teacherId == teacherId)
-              for (final q in r.queries.entries)
-                if (q.value.open) (s, q.key),
-      ]..sort((a, b) => _query(a).at.compareTo(_query(b).at));
+    for (final r in _registers.values)
+      if (r.queries.values.any((q) => q.open))
+        if (campus.timetable.sessionById(r.sessionId) case final s? when s.teacherId == teacherId)
+          for (final q in r.queries.entries)
+            if (q.value.open) (s, q.key),
+  ]..sort((a, b) => _query(a).at.compareTo(_query(b).at));
 
   MarkQuery _query((ClassSession, String) of) => _registers[of.$1.id]!.queries[of.$2]!;
 
@@ -279,9 +325,23 @@ class AttendanceStore extends CampusStore {
     r.marks[studentId] = to;
     if (r.queries[studentId] case final q? when q.open) q.changed = true;
     final rate = Fmt.percent(t.rate), link = AppLink(LinkKind.register, s.id);
-    campus.inbox.send(to: studentId, glyph: InboxGlyph.classes, title: 'Marked ${to.name} after all', body: '${s.course.name}, ${Fmt.dayTimeIn(s.start, now)}. You are at $rate in this course.', link: link);
+    campus.inbox.send(
+      to: studentId,
+      glyph: InboxGlyph.classes,
+      title: 'Marked ${to.name} after all',
+      body: '${s.course.name}, ${Fmt.dayTimeIn(s.start, now)}. You are at $rate in this course.',
+      link: link,
+    );
     if (p.guardianId != null && (was == Mark.absent || to == Mark.absent)) {
-      campus.inbox.send(to: p.guardianId!, glyph: InboxGlyph.classes, title: to == Mark.absent ? '${p.first} missed ${s.course.name}' : '${p.first} was in ${s.course.name} after all', body: 'Attendance in this course is now $rate.', link: link);
+      campus.inbox.send(
+        to: p.guardianId!,
+        glyph: InboxGlyph.classes,
+        title: to == Mark.absent
+            ? '${p.first} missed ${s.course.name}'
+            : '${p.first} was in ${s.course.name} after all',
+        body: 'Attendance in this course is now $rate.',
+        link: link,
+      );
     }
     commit();
   }
@@ -293,7 +353,13 @@ class AttendanceStore extends CampusStore {
     q
       ..changed = false
       ..answer = reason;
-    campus.inbox.send(to: studentId, glyph: InboxGlyph.classes, title: 'Your mark in ${s.course.name} stays', body: reason, link: AppLink(LinkKind.register, s.id));
+    campus.inbox.send(
+      to: studentId,
+      glyph: InboxGlyph.classes,
+      title: 'Your mark in ${s.course.name} stays',
+      body: reason,
+      link: AppLink(LinkKind.register, s.id),
+    );
     commit();
   }
 
@@ -331,16 +397,22 @@ class AttendanceStore extends CampusStore {
     // finds every class of today still open.
     for (final p in campus.people.ofRole(Role.teacher)) {
       for (final s in campus.timetable.teacherDay(p.id, now)) {
-        if (!s.start.isAfter(now)) _registers[s.id] = p.id == Cast.teacher || s.end.isAfter(now) ? _open(s) : _closed(s);
+        if (!s.start.isAfter(now)) {
+          _registers[s.id] = p.id == Cast.teacher || s.end.isAfter(now) ? _open(s) : _closed(s);
+        }
       }
     }
     // So is the last one of their previous teaching day, and in one before it a
     // mark is in question.
-    final before = [for (var d = 1; d < 7; d++) ...campus.timetable.teacherDay(Cast.teacher, dayPlus(now, -d)).reversed].where((s) => !s.cancelled && s.teacherId == Cast.teacher).toList();
+    final before = [
+      for (var d = 1; d < 7; d++)
+        ...campus.timetable.teacherDay(Cast.teacher, dayPlus(now, -d)).reversed,
+    ].where((s) => !s.cancelled && s.teacherId == Cast.teacher).toList();
     if (before.isNotEmpty) _registers[before.first.id] = _open(before.first);
     for (final s in before.skip(1)) {
       if (s.slot.section == 'CS-2A') continue;
-      final r = registerFor(s), who = r.marks.entries.where((m) => m.value == Mark.absent).firstOrNull?.key;
+      final r = registerFor(s),
+          who = r.marks.entries.where((m) => m.value == Mark.absent).firstOrNull?.key;
       if (who == null) continue;
       r.queries[who] = MarkQuery(why: 'I sat at the back, behind the pillar.', at: ago(38));
       break;
@@ -351,22 +423,33 @@ class AttendanceStore extends CampusStore {
 
   @override
   Json toJson() => {
-        'tallies': {
-          for (final e in _tallies.entries)
-            e.key: {for (final t in e.value.entries) t.key: [t.value.held, t.value.present]},
+    'tallies': {
+      for (final e in _tallies.entries)
+        e.key: {
+          for (final t in e.value.entries) t.key: [t.value.held, t.value.present],
         },
-        'registers': [
-          for (final r in _registers.values)
-            {
-              'id': r.sessionId,
-              'sec': r.section,
-              'code': r.code,
-              'marks': {for (final m in r.marks.entries) m.key: m.value.name},
-              'at': toMs(r.submittedAt),
-              if (r.queries.isNotEmpty) 'asked': {for (final q in r.queries.entries) q.key: {'why': q.value.why, 'at': toMs(q.value.at), 'yes': q.value.changed, 'answer': q.value.answer}},
+    },
+    'registers': [
+      for (final r in _registers.values)
+        {
+          'id': r.sessionId,
+          'sec': r.section,
+          'code': r.code,
+          'marks': {for (final m in r.marks.entries) m.key: m.value.name},
+          'at': toMs(r.submittedAt),
+          if (r.queries.isNotEmpty)
+            'asked': {
+              for (final q in r.queries.entries)
+                q.key: {
+                  'why': q.value.why,
+                  'at': toMs(q.value.at),
+                  'yes': q.value.changed,
+                  'answer': q.value.answer,
+                },
             },
-        ],
-      };
+        },
+    ],
+  };
 
   @override
   void fromJson(Json json) {
@@ -379,21 +462,27 @@ class AttendanceStore extends CampusStore {
       };
     });
     for (final r in listOf(
-        json['registers'],
-        (j) => Register(
-              sessionId: j['id'] as String,
-              section: j['sec'] as String,
-              code: j['code'] as String,
-              marks: {
-                for (final e in (j['marks'] as Map).entries)
-                  e.key as String: enumOf(Mark.values, e.value, Mark.present),
-              },
-              submittedAt: fromMs(j['at']),
-              queries: {
-                for (final e in (j['asked'] as Map? ?? const {}).entries)
-                  e.key as String: MarkQuery(why: e.value['why'] as String, at: fromMs(e.value['at'])!, changed: e.value['yes'] as bool?, answer: e.value['answer'] as String?),
-              },
-            ))) {
+      json['registers'],
+      (j) => Register(
+        sessionId: j['id'] as String,
+        section: j['sec'] as String,
+        code: j['code'] as String,
+        marks: {
+          for (final e in (j['marks'] as Map).entries)
+            e.key as String: enumOf(Mark.values, e.value, Mark.present),
+        },
+        submittedAt: fromMs(j['at']),
+        queries: {
+          for (final e in (j['asked'] as Map? ?? const {}).entries)
+            e.key as String: MarkQuery(
+              why: e.value['why'] as String,
+              at: fromMs(e.value['at'])!,
+              changed: e.value['yes'] as bool?,
+              answer: e.value['answer'] as String?,
+            ),
+        },
+      ),
+    )) {
       _registers[r.sessionId] = r;
     }
     notifyListeners();

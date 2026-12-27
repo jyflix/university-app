@@ -19,10 +19,24 @@ const _second = Duration(seconds: 1);
 void main() {
   setUpAll(loadFonts);
 
-  Future<Campus> open(WidgetTester tester, Widget page, {bool calm = false, DateTime? at, List<AppLink>? links}) async {
+  Future<Campus> open(
+    WidgetTester tester,
+    Widget page, {
+    bool calm = false,
+    DateTime? at,
+    List<AppLink>? links,
+  }) async {
     usePhone(tester);
     final t = at == null ? testCampus(role: Role.student) : testCampus(role: Role.student, at: at);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, calm: calm, onLink: (_, link) => links?.add(link), child: page));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        calm: calm,
+        onLink: (_, link) => links?.add(link),
+        child: page,
+      ),
+    );
     await settle(tester, _second);
     return t.campus;
   }
@@ -39,8 +53,17 @@ void main() {
       ('Canteen food', const AppLink(LinkKind.order)),
       ('Bill on the wall', AppLink(LinkKind.invoice, campus.finance.dueFor(Cast.student).first.id)),
       ('Library books', const AppLink(LinkKind.loan, 'ln-1')),
-      ('Parcel by the door', AppLink(LinkKind.parcel, campus.gate.parcelsFor(Cast.student).firstWhere((p) => p.waiting).id)),
-      ('Ceiling fan', AppLink(LinkKind.job, campus.jobs.raisedBy(Cast.student).lastWhere((j) => j.open).id)),
+      (
+        'Parcel by the door',
+        AppLink(
+          LinkKind.parcel,
+          campus.gate.parcelsFor(Cast.student).firstWhere((p) => p.waiting).id,
+        ),
+      ),
+      (
+        'Ceiling fan',
+        AppLink(LinkKind.job, campus.jobs.raisedBy(Cast.student).lastWhere((j) => j.open).id),
+      ),
     ]) {
       links.clear();
       await tester.tap(label(thing).first);
@@ -50,7 +73,9 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the fan runs smoothly once the repair is done, and then opens the form', (tester) async {
+  testWidgets('the fan runs smoothly once the repair is done, and then opens the form', (
+    tester,
+  ) async {
     final links = <AppLink>[];
     final campus = await open(tester, const LivingTab(), links: links);
     RoomLook look() => tester.widget<RoomScene>(find.byType(RoomScene)).look;
@@ -129,7 +154,10 @@ void main() {
       expect(o.status, OrderStatus.collected);
 
       // The fifth petal is the one at the upper left.
-      await tester.tapAt(tester.getTopLeft(find.byType(DishRating)) + Offset(tester.getSize(find.byType(DishRating)).width / 2 - 50, 88));
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(DishRating)) +
+            Offset(tester.getSize(find.byType(DishRating)).width / 2 - 50, 88),
+      );
       await settle(tester, const Duration(seconds: 3));
       expect(o.rating, 5);
       await tester.pumpWidget(const SizedBox());
@@ -141,7 +169,7 @@ void main() {
     usePhone(tester);
     final t = testCampus(role: Role.student);
     final before = t.campus.wallet.balance(Cast.student);
-    final o = t.campus.canteen.place(Cast.student, {'maggi': 1})!;
+    final o = t.campus.canteen.place(Cast.student, {'noodles': 1})!;
     await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: OrderPage(o.id)));
     await settle(tester, _second);
     await tester.ensureVisible(find.textContaining('Cancel and get'));
@@ -198,17 +226,31 @@ void main() {
     expect(find.text('Pay and send it in'), findsOneWidget);
   });
 
-  for (final (how, calm, scrolled) in [('flies to the wallet page and home again', false, false), ('stays there without motion', true, false), ('stays there once the room is scrolled away', false, true)]) {
+  for (final (how, calm, scrolled) in [
+    ('flies to the wallet page and home again', false, false),
+    ('stays there without motion', true, false),
+    ('stays there once the room is scrolled away', false, true),
+  ]) {
     testWidgets('the pot on the desk $how', (tester) async {
       usePhone(tester);
       final t = testCampus(role: Role.student);
-      await tester.pumpWidget(stage(campus: t.campus, session: t.session, calm: calm, onLink: (context, link) => context.push(livingPage(context, link)!), child: const LivingTab()));
+      await tester.pumpWidget(
+        stage(
+          campus: t.campus,
+          session: t.session,
+          calm: calm,
+          onLink: (context, link) => context.push(livingPage(context, link)!),
+          child: const LivingTab(),
+        ),
+      );
       await settle(tester, _second);
       if (scrolled) {
         await tester.dragFrom(const Offset(200, 700), const Offset(0, -420));
         await settle(tester, _second);
       }
-      final pot = find.byWidgetPredicate((w) => w is CustomPaint && '${w.painter.runtimeType}' == '_FlyingGullak');
+      final pot = find.byWidgetPredicate(
+        (w) => w is CustomPaint && '${w.painter.runtimeType}' == '_FlyingGullak',
+      );
       Future<void> midway() async {
         for (var i = 0; i < 4; i++) {
           await tester.pump(const Duration(milliseconds: 50));
@@ -268,18 +310,32 @@ void main() {
     await tester.fling(find.textContaining('Kadhi pakora').first, const Offset(-160, 0), 900);
     await settle(tester, const Duration(seconds: 2));
     expect(find.text('Tomorrow'), findsWidgets);
-    expect(find.textContaining('Beans poriyal', findRichText: true).evaluate().isNotEmpty || find.textContaining('beans poriyal').evaluate().isNotEmpty, isTrue);
+    expect(
+      find.textContaining('Beans poriyal', findRichText: true).evaluate().isNotEmpty ||
+          find.textContaining('beans poriyal').evaluate().isNotEmpty,
+      isTrue,
+    );
   });
 
   testWidgets('every link opens a page', (tester) async {
     usePhone(tester);
     final t = testCampus(role: Role.student);
-    final o = t.campus.canteen.of(Cast.student).firstOrNull ?? t.campus.canteen.place(Cast.student, {'chai': 1})!;
+    final o =
+        t.campus.canteen.of(Cast.student).firstOrNull ??
+        t.campus.canteen.place(Cast.student, {'chai': 1})!;
     late BuildContext context;
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: Builder(builder: (c) {
-      context = c;
-      return const SizedBox();
-    })));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        child: Builder(
+          builder: (c) {
+            context = c;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
     expect(livingPage(context, const AppLink(LinkKind.order)), isA<MenuPage>());
     expect(livingPage(context, AppLink(LinkKind.order, o.id)), isA<OrderPage>());
     expect(livingPage(context, const AppLink(LinkKind.order, 'gone')), isA<MenuPage>());

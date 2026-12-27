@@ -6,7 +6,16 @@ import 'motion.dart';
 /// A number whose digits roll like an odometer when it changes: up when it
 /// grows, down when it shrinks.
 class RollingNumber extends StatelessWidget {
-  const RollingNumber(this.value, {super.key, required this.style, this.decimals = 0, this.prefix = '', this.suffix = '', this.fromZero = false, this.duration = const Duration(milliseconds: 700)});
+  const RollingNumber(
+    this.value, {
+    super.key,
+    required this.style,
+    this.decimals = 0,
+    this.prefix = '',
+    this.suffix = '',
+    this.fromZero = false,
+    this.duration = const Duration(milliseconds: 700),
+  });
 
   final num value;
 
@@ -39,7 +48,16 @@ class RollingNumber extends StatelessWidget {
           for (final (i, ch) in chars.indexed)
             if (int.tryParse(ch) case final digit?)
               // Keyed from the right so units stay units when a digit is added.
-              _Digit(key: ValueKey(chars.length - i), digit: digit, of: value, style: full, fromZero: fromZero, duration: context.motion(duration + Duration(milliseconds: 60 * (chars.length - i))))
+              _Digit(
+                key: ValueKey(chars.length - i),
+                digit: digit,
+                of: value,
+                style: full,
+                fromZero: fromZero,
+                duration: context.motion(
+                  duration + Duration(milliseconds: 60 * (chars.length - i)),
+                ),
+              )
             else
               Text(ch, style: full),
         ],
@@ -49,7 +67,14 @@ class RollingNumber extends StatelessWidget {
 }
 
 class _Digit extends StatefulWidget {
-  const _Digit({super.key, required this.digit, required this.of, required this.style, required this.fromZero, required this.duration});
+  const _Digit({
+    super.key,
+    required this.digit,
+    required this.of,
+    required this.style,
+    required this.fromZero,
+    required this.duration,
+  });
   final int digit;
 
   /// The whole number, which says which way to roll.
@@ -75,27 +100,33 @@ class _DigitState extends State<_Digit> {
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: widget.fromZero ? 0 : widget.digit.toDouble(), end: _turned.toDouble()),
-        duration: widget.duration,
-        curve: Moves.inOut,
-        builder: (_, v, _) {
-          final low = v.floor();
-          final part = v - low;
-          final style = widget.style;
-          if (part < .001) return Text('${low % 10}', style: style);
-          return ClipRect(
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                FractionalTranslation(translation: Offset(0, -part), child: Text('${low % 10}', style: style)),
-                Positioned.fill(
-                  child: Center(
-                    child: FractionalTranslation(translation: Offset(0, 1 - part), child: Text('${(low + 1) % 10}', style: style)),
-                  ),
-                ),
-              ],
+    tween: Tween(begin: widget.fromZero ? 0 : widget.digit.toDouble(), end: _turned.toDouble()),
+    duration: widget.duration,
+    curve: Moves.inOut,
+    builder: (_, v, _) {
+      final low = v.floor();
+      final part = v - low;
+      final style = widget.style;
+      if (part < .001) return Text('${low % 10}', style: style);
+      return ClipRect(
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            FractionalTranslation(
+              translation: Offset(0, -part),
+              child: Text('${low % 10}', style: style),
             ),
-          );
-        },
+            Positioned.fill(
+              child: Center(
+                child: FractionalTranslation(
+                  translation: Offset(0, 1 - part),
+                  child: Text('${(low + 1) % 10}', style: style),
+                ),
+              ),
+            ),
+          ],
+        ),
       );
+    },
+  );
 }

@@ -10,7 +10,15 @@ import 'plan_painter.dart';
 /// The campus as a technical drawing with a pin for every open job. It draws
 /// itself when it opens. The camera flies to the building of [picked].
 class Blueprint extends StatefulWidget {
-  const Blueprint({super.key, required this.clear, required this.jobs, required this.next, required this.here, required this.picked, required this.onPick});
+  const Blueprint({
+    super.key,
+    required this.clear,
+    required this.jobs,
+    required this.next,
+    required this.here,
+    required this.picked,
+    required this.onPick,
+  });
 
   /// Where the headline ends.
   final double clear;
@@ -61,14 +69,21 @@ class _BlueprintState extends State<Blueprint> with TickerProviderStateMixin {
     // By number: a new day has the same cards afresh.
     bool here(Job j) => widget.jobs.any((other) => other.id == j.id);
     _leaving.removeWhere(here);
-    if (!context.calm) _leaving.addAll([for (final j in old.jobs) if (!j.open && !here(j) && !_leaving.contains(j)) j]);
+    if (!context.calm) {
+      _leaving.addAll([
+        for (final j in old.jobs)
+          if (!j.open && !here(j) && !_leaving.contains(j)) j,
+      ]);
+    }
     if (old.picked?.id == widget.picked?.id) return;
     final art = _art;
     if (art == null) return;
     _from = _camera;
     final to = widget.picked;
     if (to != null) _focus = to;
-    _to = to == null ? art.sheet.whole : art.sheet.close(art.buildings[to.placeId] ?? art.buildings['admin']!);
+    _to = to == null
+        ? art.sheet.whole
+        : art.sheet.close(art.buildings[to.placeId] ?? art.buildings['admin']!);
     if (context.calm) {
       _fly.value = 1;
     } else {
@@ -108,7 +123,12 @@ class _BlueprintState extends State<Blueprint> with TickerProviderStateMixin {
   }
 
   /// The part of the scene kept for the drawing.
-  Rect _area(Size size) => Rect.fromLTRB(9, widget.clear + (size.height - widget.clear < 220 ? 20 : 10), size.width - 9, size.height - 27);
+  Rect _area(Size size) => Rect.fromLTRB(
+    9,
+    widget.clear + (size.height - widget.clear < 220 ? 20 : 10),
+    size.width - 9,
+    size.height - 27,
+  );
 
   /// How much lower the drawing starts for pins at its upper edge. They stand
   /// on the roofs and would reach into the headline.
@@ -120,7 +140,10 @@ class _BlueprintState extends State<Blueprint> with TickerProviderStateMixin {
       if (n == null) continue;
       final foot = sheet.roof(Building.of(p), n - 1, n, sheet.whole).dy;
       // The further down a building stands, the less it moves along.
-      most = math.max(most, (widget.clear + 47 - foot) / (1 - ((foot - area.top) / area.height).clamp(0, .6)));
+      most = math.max(
+        most,
+        (widget.clear + 47 - foot) / (1 - ((foot - area.top) / area.height).clamp(0, .6)),
+      );
     }
     return math.min(most, area.height * .3);
   }
@@ -134,7 +157,9 @@ class _BlueprintState extends State<Blueprint> with TickerProviderStateMixin {
       // The sheet may have moved while the camera was close.
       if (_to case final to?) {
         final focus = _focus;
-        _to = to.zoom > 1.2 && focus != null ? _art!.sheet.close(_art!.buildings[focus.placeId] ?? _art!.buildings['admin']!) : _art!.sheet.whole;
+        _to = to.zoom > 1.2 && focus != null
+            ? _art!.sheet.close(_art!.buildings[focus.placeId] ?? _art!.buildings['admin']!)
+            : _art!.sheet.whole;
       }
     }
     return _art!;
@@ -144,21 +169,34 @@ class _BlueprintState extends State<Blueprint> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final ink = PlanInk.of(context);
     final date = Fmt.date(context.watchNow()), count = '${widget.jobs.length} open';
-    return LayoutBuilder(builder: (context, box) {
-      final area = _area(box.biggest), pins = _pins;
-      return TweenAnimationBuilder<double>(
-        tween: Tween(end: _lower(area, pins)),
-        duration: context.motion(Moves.settle),
-        curve: Moves.ease,
-        builder: (context, lower, _) => _plan(_prepare(Rect.fromLTRB(area.left, area.top + lower, area.right, area.bottom), pins, ink, date, count), ink),
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, box) {
+        final area = _area(box.biggest), pins = _pins;
+        return TweenAnimationBuilder<double>(
+          tween: Tween(end: _lower(area, pins)),
+          duration: context.motion(Moves.settle),
+          curve: Moves.ease,
+          builder: (context, lower, _) => _plan(
+            _prepare(
+              Rect.fromLTRB(area.left, area.top + lower, area.right, area.bottom),
+              pins,
+              ink,
+              date,
+              count,
+            ),
+            ink,
+          ),
+        );
+      },
+    );
   }
 
   Widget _plan(PlanArt art, PlanInk ink) {
     final time = Ambient.of(context);
     final next = widget.next;
-    final route = next == null || next.placeId == widget.here.id ? null : art.sheet.walks.between(widget.here, University.place(next.placeId));
+    final route = next == null || next.placeId == widget.here.id
+        ? null
+        : art.sheet.walks.between(widget.here, University.place(next.placeId));
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       excludeFromSemantics: true,
@@ -170,14 +208,47 @@ class _BlueprintState extends State<Blueprint> with TickerProviderStateMixin {
           final focus = _focus;
           final home = art.buildings[widget.here.id]!.size;
           // Beside the building, clear of its pins.
-          final me = art.sheet.toScreen(art.sheet.walks.at(widget.here) + Offset(home.width / 2 + 8, 1), camera);
+          final me = art.sheet.toScreen(
+            art.sheet.walks.at(widget.here) + Offset(home.width / 2 + 8, 1),
+            camera,
+          );
           final arrived = Curves.easeOut.transform(((_draw.value - .8) / .2).clamp(0, 1));
-          return Stack(fit: StackFit.expand, children: [
-            RepaintBoundary(child: CustomPaint(painter: _PlanPainter(art, camera, _draw.value, focus?.placeId, focus == null ? null : art.buildings[focus.placeId]?.room(focus.place), _near))),
-            if (route != null) RepaintBoundary(child: CustomPaint(painter: _RoutePainter(route, art, camera, arrived, context.calm ? null : time))),
-            if (route != null) Positioned(left: me.dx - 14, top: me.dy - 14, child: IgnorePointer(child: Transform.scale(scale: arrived, child: FaceAvatar.of(context.me, size: 28, ring: ink.mark)))),
-            for (final (i, j) in [...widget.jobs, ..._leaving].indexed) _pin(art, camera, ink, j, i),
-          ]);
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              RepaintBoundary(
+                child: CustomPaint(
+                  painter: _PlanPainter(
+                    art,
+                    camera,
+                    _draw.value,
+                    focus?.placeId,
+                    focus == null ? null : art.buildings[focus.placeId]?.room(focus.place),
+                    _near,
+                  ),
+                ),
+              ),
+              if (route != null)
+                RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _RoutePainter(route, art, camera, arrived, context.calm ? null : time),
+                  ),
+                ),
+              if (route != null)
+                Positioned(
+                  left: me.dx - 14,
+                  top: me.dy - 14,
+                  child: IgnorePointer(
+                    child: Transform.scale(
+                      scale: arrived,
+                      child: FaceAvatar.of(context.me, size: 28, ring: ink.mark),
+                    ),
+                  ),
+                ),
+              for (final (i, j) in [...widget.jobs, ..._leaving].indexed)
+                _pin(art, camera, ink, j, i),
+            ],
+          );
         },
       ),
     );
@@ -187,10 +258,17 @@ class _BlueprintState extends State<Blueprint> with TickerProviderStateMixin {
     final b = art.buildings[job.placeId] ?? art.buildings['admin']!;
     // Side by side on the roof from afar, in an order that taking one does not
     // change. Each at its own door from close by.
-    final same = [for (final j in [...widget.jobs, ..._leaving]) if (j.placeId == job.placeId) j]..sort((a, b) => a.raisedAt.compareTo(b.raisedAt));
-    final middle = art.sheet.roof(b, 0, 1, camera), top = art.sheet.roof(b, same.indexOf(job), same.length, camera);
+    final same = [
+      for (final j in [...widget.jobs, ..._leaving])
+        if (j.placeId == job.placeId) j,
+    ]..sort((a, b) => a.raisedAt.compareTo(b.raisedAt));
+    final middle = art.sheet.roof(b, 0, 1, camera),
+        top = art.sheet.roof(b, same.indexOf(job), same.length, camera);
     final room = b.room(job.place);
-    final door = room == null ? null : art.sheet.toScreen(art.sheet.walks.at(b.place) + room.center, camera) + const Offset(0, 12);
+    final door = room == null
+        ? null
+        : art.sheet.toScreen(art.sheet.walks.at(b.place) + room.center, camera) +
+              const Offset(0, 12);
     final picked = widget.picked?.id == job.id;
     final gone = widget.picked != null && widget.picked!.placeId != job.placeId ? _near : 0.0;
     final snug = ui.lerpDouble((art.sheet.k * 1.25).clamp(.8, 1), 1, _near)!;
@@ -240,12 +318,21 @@ class _PlanPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     art.paint(canvas, size, camera, drawn: drawn, focus: focus, room: room, near: near);
-    final cup = art.sheet.toScreen(Offset(art.sheet.size.width * .93, art.sheet.size.height * .7), camera);
+    final cup = art.sheet.toScreen(
+      Offset(art.sheet.size.width * .93, art.sheet.size.height * .7),
+      camera,
+    );
     paintCoffeeRing(canvas, cup, 31 * camera.zoom, art.ink);
   }
 
   @override
-  bool shouldRepaint(_PlanPainter old) => old.art != art || old.camera.zoom != camera.zoom || old.camera.middle != camera.middle || old.drawn != drawn || old.focus != focus || old.near != near;
+  bool shouldRepaint(_PlanPainter old) =>
+      old.art != art ||
+      old.camera.zoom != camera.zoom ||
+      old.camera.middle != camera.middle ||
+      old.drawn != drawn ||
+      old.focus != focus ||
+      old.near != near;
 }
 
 /// The dotted way to the next job. The dots walk there.
@@ -273,5 +360,10 @@ class _RoutePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RoutePainter old) => old.route != route || old.camera.zoom != camera.zoom || old.camera.middle != camera.middle || old.shown != shown || old.art != art;
+  bool shouldRepaint(_RoutePainter old) =>
+      old.route != route ||
+      old.camera.zoom != camera.zoom ||
+      old.camera.middle != camera.middle ||
+      old.shown != shown ||
+      old.art != art;
 }

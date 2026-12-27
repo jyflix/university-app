@@ -28,10 +28,20 @@ class Pill extends StatelessWidget {
       duration: context.motion(Moves.brisk),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
       decoration: ShapeDecoration(color: fill, shape: const StadiumBorder()),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[Icon(icon, size: 14, color: ink), const SizedBox(width: 5)],
-        Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.style(13, 640, width: 96, height: 1.15).tint(ink))),
-      ]),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 14, color: ink), const SizedBox(width: 5)],
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: T.style(13, 640, width: 96, height: 1.15).tint(ink),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -39,7 +49,13 @@ class Pill extends StatelessWidget {
 /// Two to four choices side by side. The highlight stretches like a drop as it
 /// moves from one to the next.
 class ChoiceBar<V> extends StatefulWidget {
-  const ChoiceBar({super.key, required this.options, required this.value, required this.onChanged, this.counts});
+  const ChoiceBar({
+    super.key,
+    required this.options,
+    required this.value,
+    required this.onChanged,
+    this.counts,
+  });
   final Map<V, String> options;
   final V value;
   final ValueChanged<V> onChanged;
@@ -52,7 +68,11 @@ class ChoiceBar<V> extends StatefulWidget {
 }
 
 class _ChoiceBarState<V> extends State<ChoiceBar<V>> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 460), value: 1);
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 460),
+    value: 1,
+  );
   late double _from = _index.toDouble();
 
   int get _index => widget.options.keys.toList().indexOf(widget.value);
@@ -98,35 +118,57 @@ class _ChoiceBarState<V> extends State<ChoiceBar<V>> with SingleTickerProviderSt
               final r = _from + (to - _from) * (right ? lead : trail) + 1;
               return CustomPaint(painter: _DropPainter(l / n, r / n, n, h.raised), child: child);
             },
-            child: Row(children: [
-              for (final (i, e) in widget.options.entries.indexed)
-                Expanded(
-                  child: Press(
-                    onTap: () => widget.onChanged(e.key),
-                    give: .94,
-                    selected: i == _index,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 40),
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                          child: AnimatedDefaultTextStyle(
-                            duration: context.motion(Moves.brisk),
-                            style: T.style(14.5, i == _index ? 680 : 540, width: i == _index ? 102 : 96, height: 1.1).tint(i == _index ? h.ink : h.inkSoft),
-                            child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(e.value, maxLines: 1))),
-                              if ((widget.counts?[e.key] ?? 0) > 0) ...[
-                                const SizedBox(width: 5),
-                                Text('${widget.counts![e.key]}', style: T.style(13, 700, width: 88, height: 1.1).tint(h.bloomText)),
-                              ],
-                            ]),
+            child: Row(
+              children: [
+                for (final (i, e) in widget.options.entries.indexed)
+                  Expanded(
+                    child: Press(
+                      onTap: () => widget.onChanged(e.key),
+                      give: .94,
+                      selected: i == _index,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 40),
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                            child: AnimatedDefaultTextStyle(
+                              duration: context.motion(Moves.brisk),
+                              style: T
+                                  .style(
+                                    14.5,
+                                    i == _index ? 680 : 540,
+                                    width: i == _index ? 102 : 96,
+                                    height: 1.1,
+                                  )
+                                  .tint(i == _index ? h.ink : h.inkSoft),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(e.value, maxLines: 1),
+                                    ),
+                                  ),
+                                  if ((widget.counts?[e.key] ?? 0) > 0) ...[
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      '${widget.counts![e.key]}',
+                                      style: T
+                                          .style(13, 700, width: 88, height: 1.1)
+                                          .tint(h.bloomText),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ]),
+              ],
+            ),
           ),
         ),
       ),
@@ -149,20 +191,29 @@ class _DropPainter extends CustomPainter {
     final shape = RSuperellipse.fromRectAndRadius(r, const Radius.circular(13.5));
     canvas
       ..drawRSuperellipse(
-          shape.shift(const Offset(0, 1.5)),
-          Paint()
-            ..color = const Color(0xFF1C1030).withValues(alpha: .12)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3))
+        shape.shift(const Offset(0, 1.5)),
+        Paint()
+          ..color = const Color(0xFF1C1030).withValues(alpha: .12)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+      )
       ..drawRSuperellipse(shape, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(_DropPainter old) => old.left != left || old.right != right || old.color != color;
+  bool shouldRepaint(_DropPainter old) =>
+      old.left != left || old.right != right || old.color != color;
 }
 
 /// Loose choices that wrap, for forms and filters. One or many can be on.
 class ChoiceWrap<V> extends StatelessWidget {
-  const ChoiceWrap({super.key, required this.options, required this.isOn, required this.onTap, this.icons, this.scroll = false});
+  const ChoiceWrap({
+    super.key,
+    required this.options,
+    required this.isOn,
+    required this.onTap,
+    this.icons,
+    this.scroll = false,
+  });
   final Map<V, String> options;
   final bool Function(V) isOn;
   final ValueChanged<V> onTap;
@@ -181,9 +232,15 @@ class ChoiceWrap<V> extends StatelessWidget {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       clipBehavior: Clip.none,
-      child: Row(children: [
-        for (final (i, c) in chips.indexed) Padding(padding: EdgeInsets.only(left: i == 0 ? 0 : 8), child: c),
-      ]),
+      child: Row(
+        children: [
+          for (final (i, c) in chips.indexed)
+            Padding(
+              padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
+              child: c,
+            ),
+        ],
+      ),
     );
   }
 }
@@ -208,11 +265,19 @@ class ChoicePill extends StatelessWidget {
         curve: Moves.ease,
         constraints: const BoxConstraints(minHeight: 44),
         padding: EdgeInsets.symmetric(horizontal: on ? 18 : 15, vertical: 8),
-        decoration: ShapeDecoration(color: on ? h.bloom : h.well, shape: Corners.soft(on ? 22 : 14)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (icon != null) ...[Icon(icon, size: 18, color: ink), const SizedBox(width: 7)],
-          Flexible(child: Text(label, style: T.style(14.5, on ? 680 : 560, height: 1.15).tint(ink))),
-        ]),
+        decoration: ShapeDecoration(
+          color: on ? h.bloom : h.well,
+          shape: Corners.soft(on ? 22 : 14),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[Icon(icon, size: 18, color: ink), const SizedBox(width: 7)],
+            Flexible(
+              child: Text(label, style: T.style(14.5, on ? 680 : 560, height: 1.15).tint(ink)),
+            ),
+          ],
+        ),
       ),
     );
   }

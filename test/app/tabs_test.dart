@@ -31,10 +31,24 @@ void main() {
   /// The tabs on the screen, the one on top last.
   List<String> shown(WidgetTester tester) {
     const names = {'Today': 0, 'Study': 1, 'Living': 2, 'Campus': 3};
-    final stages = tester.widgetList(find.descendant(of: find.byType(RoleShell), matching: find.byWidgetPredicate((w) => w.key is ValueKey<int> && '${w.runtimeType}' == '_TabStage'))).toList();
+    final stages = tester
+        .widgetList(
+          find.descendant(
+            of: find.byType(RoleShell),
+            matching: find.byWidgetPredicate(
+              (w) => w.key is ValueKey<int> && '${w.runtimeType}' == '_TabStage',
+            ),
+          ),
+        )
+        .toList();
     return [
       for (final w in stages)
-        if (!tester.widget<Offstage>(find.descendant(of: find.byWidget(w), matching: find.byType(Offstage)).first).offstage) names.entries.firstWhere((e) => w.key == ValueKey(e.value)).key,
+        if (!tester
+            .widget<Offstage>(
+              find.descendant(of: find.byWidget(w), matching: find.byType(Offstage)).first,
+            )
+            .offstage)
+          names.entries.firstWhere((e) => w.key == ValueKey(e.value)).key,
     ];
   }
 

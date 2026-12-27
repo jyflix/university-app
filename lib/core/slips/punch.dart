@@ -9,7 +9,14 @@ import 'fresh.dart';
 
 /// A conductor's punch: a hole through the slip, with the time beside it.
 class Punch extends StatefulWidget {
-  const Punch({super.key, required this.label, required this.time, required this.through, this.newest = true, this.size = 26});
+  const Punch({
+    super.key,
+    required this.label,
+    required this.time,
+    required this.through,
+    this.newest = true,
+    this.size = 26,
+  });
   final String label;
 
   /// Null while the hole has not been made.
@@ -32,7 +39,11 @@ class _PunchState extends State<Punch> with SingleTickerProviderStateMixin, Fres
   @override
   bool get newest => widget.time != null && widget.newest;
 
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 520), value: widget.time == null ? 0 : 1);
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 520),
+    value: widget.time == null ? 0 : 1,
+  );
 
   @override
   void didUpdateWidget(Punch old) {
@@ -56,19 +67,35 @@ class _PunchState extends State<Punch> with SingleTickerProviderStateMixin, Fres
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: widget.time == null ? '${widget.label}: not yet' : '${widget.label}: ${widget.time}',
-        excludeSemantics: true,
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          AnimatedBuilder(animation: _c, builder: (_, _) => CustomPaint(size: Size.square(widget.size), painter: _PunchPainter(_c.value, widget.through))),
-          const SizedBox(width: 9),
-          Flexible(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(widget.label, style: T.tiny.tint(Hues.slipInkSoft)),
-              Text(widget.time ?? 'Not yet', style: T.figureSmall.tint(widget.time == null ? Hues.slipInkSoft : Hues.slipInk)),
-            ]),
+    label: widget.time == null ? '${widget.label}: not yet' : '${widget.label}: ${widget.time}',
+    excludeSemantics: true,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AnimatedBuilder(
+          animation: _c,
+          builder: (_, _) => CustomPaint(
+            size: Size.square(widget.size),
+            painter: _PunchPainter(_c.value, widget.through),
           ),
-        ]),
-      );
+        ),
+        const SizedBox(width: 9),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(widget.label, style: T.tiny.tint(Hues.slipInkSoft)),
+              Text(
+                widget.time ?? 'Not yet',
+                style: T.figureSmall.tint(widget.time == null ? Hues.slipInkSoft : Hues.slipInk),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _PunchPainter extends CustomPainter {
@@ -86,7 +113,13 @@ class _PunchPainter extends CustomPainter {
         ..strokeWidth = 1.4
         ..color = Hues.slipInk.withValues(alpha: .45 * (1 - t));
       for (var i = 0; i < 14; i++) {
-        canvas.drawArc(Rect.fromCircle(center: c, radius: r), i / 14 * 2 * math.pi, .25, false, dash);
+        canvas.drawArc(
+          Rect.fromCircle(center: c, radius: r),
+          i / 14 * 2 * math.pi,
+          .25,
+          false,
+          dash,
+        );
       }
     }
     if (t == 0) return;
@@ -97,13 +130,14 @@ class _PunchPainter extends CustomPainter {
       ..clipPath(Path()..addOval(Rect.fromCircle(center: c, radius: r * cut)))
       // The paper's own thickness, seen from above.
       ..drawCircle(
-          c + const Offset(0, 2),
-          r * cut,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 3
-            ..color = const Color(0xFF1C1030).withValues(alpha: .28)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.6))
+        c + const Offset(0, 2),
+        r * cut,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = const Color(0xFF1C1030).withValues(alpha: .28)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.6),
+      )
       ..restore();
     if (t < 1) {
       final f = Curves.easeIn.transform(t);
@@ -112,7 +146,11 @@ class _PunchPainter extends CustomPainter {
         ..translate(c.dx + 9 * t, c.dy + 44 * f)
         ..rotate(t * 4)
         ..scale(1, math.cos(t * 7).abs().clamp(.2, 1))
-        ..drawCircle(Offset.zero, r * .92, Paint()..color = const Color(0xFFFFE79A).withValues(alpha: 1 - f))
+        ..drawCircle(
+          Offset.zero,
+          r * .92,
+          Paint()..color = const Color(0xFFFFE79A).withValues(alpha: 1 - f),
+        )
         ..restore();
     }
   }

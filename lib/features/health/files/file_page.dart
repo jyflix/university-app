@@ -18,8 +18,19 @@ class FilePage extends StatelessWidget {
     );
     if (reason == null || !context.mounted) return;
     final health = context.campus.health;
-    final v = health.book(personId: who.id, reason: reason, at: context.campus.clock.now, here: true, by: context.me.id);
-    say(context, '${who.first} is on the bench with token ${v.token}', icon: Icons.event_seat_rounded, paper: Paper.mint);
+    final v = health.book(
+      personId: who.id,
+      reason: reason,
+      at: context.campus.clock.now,
+      here: true,
+      by: context.me.id,
+    );
+    say(
+      context,
+      '${who.first} is on the bench with token ${v.token}',
+      icon: Icons.event_seat_rounded,
+      paper: Paper.mint,
+    );
     Navigator.of(context).popUntil((r) => r.isFirst);
   }
 
@@ -34,7 +45,11 @@ class FilePage extends StatelessWidget {
       title: '${who.first}’s file',
       lead: rest == null ? null : 'Resting until ${Fmt.dayIn(rest.restUntil, now)}.',
       footer: open == null
-          ? CampusButton('Take ${who.first} in', icon: Icons.event_seat_rounded, onTap: () => unawaited(_takeIn(context, who)))
+          ? CampusButton(
+              'Take ${who.first} in',
+              icon: Icons.event_seat_rounded,
+              onTap: () => unawaited(_takeIn(context, who)),
+            )
           : CampusButton(
               switch (open.status) {
                 VisitStatus.booked => 'Booked for ${Fmt.dayTimeIn(open.at, now)}',
@@ -48,18 +63,32 @@ class FilePage extends StatelessWidget {
         const SizedBox(height: 6),
         // Once somebody is taken in, the way leads to the bench and not back
         // into the drawer.
-        HeroMode(enabled: open == null, child: SlipHero(id: 'file-$personId', child: PatientFile.whole(personId))),
+        HeroMode(
+          enabled: open == null,
+          child: SlipHero(id: 'file-$personId', child: PatientFile.whole(personId)),
+        ),
         if (home != null) ...[
           const SectionHead('If something happens'),
           CampusRow(
             leading: FaceAvatar.of(home),
             title: home.name,
             sub: '${home.title}\n${home.phone}',
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              RoundButton(Icons.call_rounded, label: 'Call ${home.first}', onTap: () => context.call(home)),
-              const SizedBox(width: 8),
-              RoundButton(Icons.chat_bubble_rounded, label: 'Write to ${home.first}', onTap: () => context.writeTo(home)),
-            ]),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RoundButton(
+                  Icons.call_rounded,
+                  label: 'Call ${home.first}',
+                  onTap: () => context.call(home),
+                ),
+                const SizedBox(width: 8),
+                RoundButton(
+                  Icons.chat_bubble_rounded,
+                  label: 'Write to ${home.first}',
+                  onTap: () => context.writeTo(home),
+                ),
+              ],
+            ),
             rule: false,
           ),
         ],
@@ -77,7 +106,14 @@ class _ReasonSheet extends StatefulWidget {
 
 class _ReasonSheetState extends State<_ReasonSheet> {
   final _why = TextEditingController();
-  static const _usual = ['Fever', 'Headache', 'Stomach ache', 'A cut or a fall', 'Feels dizzy', 'Cough and cold'];
+  static const _usual = [
+    'Fever',
+    'Headache',
+    'Stomach ache',
+    'A cut or a fall',
+    'Feels dizzy',
+    'Cough and cold',
+  ];
 
   @override
   void dispose() {
@@ -86,11 +122,28 @@ class _ReasonSheetState extends State<_ReasonSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        ChoiceWrap(options: {for (final w in _usual) w: w}, isOn: (w) => w == _why.text, onTap: (w) => setState(() => _why.text = w)),
-        const SizedBox(height: 14),
-        CampusField(label: 'Or in your own words', controller: _why, hint: 'What they say, or what you see', maxLength: 70, onChanged: (_) => setState(() {})),
-        const SizedBox(height: 6),
-        CampusButton('Give them a token', icon: Icons.event_seat_rounded, onTap: _why.text.trim().isEmpty ? null : () => Navigator.pop(context, _why.text.trim())),
-      ]);
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ChoiceWrap(
+        options: {for (final w in _usual) w: w},
+        isOn: (w) => w == _why.text,
+        onTap: (w) => setState(() => _why.text = w),
+      ),
+      const SizedBox(height: 14),
+      CampusField(
+        label: 'Or in your own words',
+        controller: _why,
+        hint: 'What they say, or what you see',
+        maxLength: 70,
+        onChanged: (_) => setState(() {}),
+      ),
+      const SizedBox(height: 6),
+      CampusButton(
+        'Give them a token',
+        icon: Icons.event_seat_rounded,
+        onTap: _why.text.trim().isEmpty ? null : () => Navigator.pop(context, _why.text.trim()),
+      ),
+    ],
+  );
 }

@@ -40,8 +40,10 @@ class FocusPlan {
 /// looks and ends as [Sky] draws them.
 class DialFlight {
   DialFlight(this.plan, this.tone, double hour)
-      : _night = tone.night >= .5,
-        _home = tone.night >= .5 ? moonAt(plan.size, hour, horizon: FocusPlan.horizon, peak: FocusPlan.peak) : sunAt(plan.size, hour, horizon: FocusPlan.horizon, peak: FocusPlan.peak);
+    : _night = tone.night >= .5,
+      _home = tone.night >= .5
+          ? moonAt(plan.size, hour, horizon: FocusPlan.horizon, peak: FocusPlan.peak)
+          : sunAt(plan.size, hour, horizon: FocusPlan.horizon, peak: FocusPlan.peak);
   final FocusPlan plan;
   final SkyTone tone;
   final bool _night;
@@ -54,19 +56,43 @@ class DialFlight {
   (Offset, double) face(double e) {
     final dial = plan.dial;
     final way = Offset.lerp(dial.center, _home, e)!;
-    return (way - Offset(0, math.sin(e * math.pi) * 34), ui.lerpDouble(dial.width / 2 - 5, _night ? 20 : 25, e)!);
+    return (
+      way - Offset(0, math.sin(e * math.pi) * 34),
+      ui.lerpDouble(dial.width / 2 - 5, _night ? 20 : 25, e)!,
+    );
   }
 
   void paint(Canvas canvas, double e) {
     final (c, r) = face(e);
     if (_night) {
-      final fade = ((tone.night - .5) * 2).clamp(0.0, 1.0), halo = math.max(62.0, r * 1.2), k = r / 20;
+      final fade = ((tone.night - .5) * 2).clamp(0.0, 1.0),
+          halo = math.max(62.0, r * 1.2),
+          k = r / 20;
       // The shadow of the earth comes over the full moon last.
       final bite = Curves.easeInOut.transform(((e - .62) / .38).clamp(0, 1));
       final full = Path()..addOval(Rect.fromCircle(center: c, radius: r));
-      final shape = bite == 0 ? full : Path.combine(PathOperation.difference, full, Path()..addOval(Rect.fromCircle(center: c + Offset.lerp(const Offset(36, -22), const Offset(10, -6), bite)! * k, radius: 17 * k)));
+      final shape = bite == 0
+          ? full
+          : Path.combine(
+              PathOperation.difference,
+              full,
+              Path()..addOval(
+                Rect.fromCircle(
+                  center: c + Offset.lerp(const Offset(36, -22), const Offset(10, -6), bite)! * k,
+                  radius: 17 * k,
+                ),
+              ),
+            );
       canvas
-        ..drawCircle(c, halo, Paint()..shader = ui.Gradient.radial(c, halo, [_pale.withValues(alpha: .3 * fade * e), _pale.withValues(alpha: 0)]))
+        ..drawCircle(
+          c,
+          halo,
+          Paint()
+            ..shader = ui.Gradient.radial(c, halo, [
+              _pale.withValues(alpha: .3 * fade * e),
+              _pale.withValues(alpha: 0),
+            ]),
+        )
         ..drawPath(shape, Paint()..color = Color.lerp(_paper, _pale.withValues(alpha: fade), e)!);
       return;
     }
@@ -74,7 +100,15 @@ class DialFlight {
     final core = Color.lerp(const Color(0xFFFFF3C4), const Color(0xFFFFB05C), tone.glow)!;
     final middle = Color.lerp(const Color(0xFFFFFFFF), const Color(0xFFFFD27E), tone.glow)!;
     canvas
-      ..drawCircle(c, halo, Paint()..shader = ui.Gradient.radial(c, halo, [core.withValues(alpha: .55 * e), core.withValues(alpha: 0)]))
+      ..drawCircle(
+        c,
+        halo,
+        Paint()
+          ..shader = ui.Gradient.radial(c, halo, [
+            core.withValues(alpha: .55 * e),
+            core.withValues(alpha: 0),
+          ]),
+      )
       ..drawCircle(c, r, Paint()..color = Color.lerp(_paper, core, e)!)
       ..drawCircle(c, r * .82, Paint()..color = middle.withValues(alpha: .85 * e));
   }
@@ -95,7 +129,15 @@ class DialFlightPainter extends CustomPainter {
 
 /// Hills, grass, and the one tree that matters.
 class FocusField extends CustomPainter {
-  FocusField(this.plan, this.tone, {required this.time, required this.sown, required this.growth, required this.minutes, required this.color}) : super(repaint: Listenable.merge([time, sown, growth]));
+  FocusField(
+    this.plan,
+    this.tone, {
+    required this.time,
+    required this.sown,
+    required this.growth,
+    required this.minutes,
+    required this.color,
+  }) : super(repaint: Listenable.merge([time, sown, growth]));
   final FocusPlan plan;
   final SkyTone tone;
   final ValueNotifier<double> time;
@@ -120,18 +162,36 @@ class FocusField extends CustomPainter {
     final wave = Curves.easeOut.transform((t / .5).clamp(0, 1));
     if (wave < 1) {
       canvas.drawOval(
-          Rect.fromCenter(center: base + const Offset(0, 4), width: 130 * (1 + wave * .7), height: 44 * (1 + wave * .7)),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 3.5 * (1 - wave * .6)
-            ..color = const Color(0xFFFFF4E2).withValues(alpha: 1 - wave));
+        Rect.fromCenter(
+          center: base + const Offset(0, 4),
+          width: 130 * (1 + wave * .7),
+          height: 44 * (1 + wave * .7),
+        ),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.5 * (1 - wave * .6)
+          ..color = const Color(0xFFFFF4E2).withValues(alpha: 1 - wave),
+      );
     }
     paintSoil(canvas, base, tone, hole: 1 - Curves.easeOut.transform((t / .26).clamp(0, 1)));
     // Something shows above the ground from the first second.
     final leaves = Moves.bouncy.transform(((t - .3) / .7).clamp(0, 1));
-    paintGroveTree(canvas, base, plan.tall(minutes), tone, growth: .05 * leaves + .95 * growth.value, flower: color, time: time.value, seed: 4);
+    paintGroveTree(
+      canvas,
+      base,
+      plan.tall(minutes),
+      tone,
+      growth: .05 * leaves + .95 * growth.value,
+      flower: color,
+      time: time.value,
+      seed: 4,
+    );
   }
 
   @override
-  bool shouldRepaint(FocusField old) => old.tone != tone || old.plan.size != plan.size || old.minutes != minutes || old.color != color;
+  bool shouldRepaint(FocusField old) =>
+      old.tone != tone ||
+      old.plan.size != plan.size ||
+      old.minutes != minutes ||
+      old.color != color;
 }

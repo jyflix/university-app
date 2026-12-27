@@ -6,7 +6,12 @@ class GuestLook {
 
   factory GuestLook.of(Visitor v) {
     final f = v.face;
-    return GuestLook._(wearOf(f), skinOf(f), hairOf(f), stableHash(v.id) % 3 == 0 ? const Color(0xFF8D5A3A) : null);
+    return GuestLook._(
+      wearOf(f),
+      skinOf(f),
+      hairOf(f),
+      stableHash(v.id) % 3 == 0 ? const Color(0xFF8D5A3A) : null,
+    );
   }
 
   final Color wear;

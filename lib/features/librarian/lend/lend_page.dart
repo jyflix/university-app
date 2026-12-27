@@ -40,7 +40,11 @@ class _LendPageState extends State<LendPage> {
     Buzz.tap(context);
     FocusScope.of(context).unfocus();
     setState(set);
-    if (_who != null && _book != null && _scroll.hasClients) context.calm ? _scroll.jumpTo(0) : unawaited(_scroll.animateTo(0, duration: Moves.brisk, curve: Moves.ease));
+    if (_who != null && _book != null && _scroll.hasClients) {
+      context.calm
+          ? _scroll.jumpTo(0)
+          : unawaited(_scroll.animateTo(0, duration: Moves.brisk, curve: Moves.ease));
+    }
   }
 
   void _lend(LendJob job) {
@@ -60,16 +64,27 @@ class _LendPageState extends State<LendPage> {
       ..watch<PeopleStore>();
     final now = context.watchNow();
     final who = _who, book = _book, done = _done;
-    final why = book == null && (who?.active ?? true) ? null : whyNot(campus, who, book ?? campus.library.books.first);
+    final why = book == null && (who?.active ?? true)
+        ? null
+        : whyNot(campus, who, book ?? campus.library.books.first);
     final due = Fmt.dayMonth(dayPlus(now, LibraryStore.loanDays));
     final (line, below) = switch ((done, who, book)) {
-      (final Loan l, _, _) => ('Due back ${Fmt.dayMonth(l.dueAt)}', '${campus.people.byId(l.personId).first} has ${shortTitle(campus.library.book(l.bookId).title, 28)}'),
+      (final Loan l, _, _) => (
+        'Due back ${Fmt.dayMonth(l.dueAt)}',
+        '${campus.people.byId(l.personId).first} has ${shortTitle(campus.library.book(l.bookId).title, 28)}',
+      ),
       (_, null, null) => ('Lend a book', 'Find the reader and the book'),
       (_, final Person p, null) => ('For ${p.first}', 'Now find the book'),
       (_, null, final Book b) => ('Who takes it', shortTitle(b.title)),
       (_, final Person p, final Book b) => ('For ${p.first}', shortTitle(b.title)),
     };
-    final title = SceneTitle(line, above: University.library, below: below, ink: Colors.white, oneLine: true);
+    final title = SceneTitle(
+      line,
+      above: University.library,
+      below: below,
+      ink: Colors.white,
+      oneLine: true,
+    );
     return ScenePage(
       title: 'Lend a book',
       height: 470,
@@ -86,35 +101,92 @@ class _LendPageState extends State<LendPage> {
         onDone: (_) => setState(() => _clear = true),
       ),
       footer: done == null
-          ? CampusButton('Stamp $due', icon: Icons.approval_rounded, onTap: who != null && book != null && why == null ? () => unawaited(_desk.currentState?.act()) : null)
-          : CampusButton('Lend another', icon: Icons.menu_book_rounded, onTap: _clear ? () => setState(() => _done = null) : null),
+          ? CampusButton(
+              'Stamp $due',
+              icon: Icons.approval_rounded,
+              onTap: who != null && book != null && why == null
+                  ? () => unawaited(_desk.currentState?.act())
+                  : null,
+            )
+          : CampusButton(
+              'Lend another',
+              icon: Icons.menu_book_rounded,
+              onTap: _clear ? () => setState(() => _done = null) : null,
+            ),
       children: done != null
           ? [
               const SizedBox(height: 20),
-              Appear(child: SlipHero(id: '${LinkKind.loan}-${done.id}', child: LoanSlip(done, showName: true))),
+              Appear(
+                child: SlipHero(
+                  id: '${LinkKind.loan}-${done.id}',
+                  child: LoanSlip(done, showName: true),
+                ),
+              ),
               const SizedBox(height: 14),
-              CampusButton('Open the slip', tone: Tone.quiet, onTap: () => context.openLink(AppLink(LinkKind.loan, done.id))),
+              CampusButton(
+                'Open the slip',
+                tone: Tone.quiet,
+                onTap: () => context.openLink(AppLink(LinkKind.loan, done.id)),
+              ),
             ]
           : [
-              if (why != null) Padding(padding: const EdgeInsets.only(top: 18), child: _Why(why, waits: _canWait(campus, who, book), onWait: _keep)),
-              SectionHead('Reader', top: 22, action: who == null ? null : 'Change', onAction: () => setState(() => _who = null)),
-              if (who == null) FindReader(onPick: (p) => _pick(() => _who = p)) else CampusRow(leading: FaceAvatar.of(who), title: who.name, sub: readerLine(campus, who), rule: false, onTap: () => context.showPerson(who)),
-              SectionHead('Book', action: book == null ? null : 'Change', onAction: () => setState(() => _book = null)),
+              if (why != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 18),
+                  child: _Why(why, waits: _canWait(campus, who, book), onWait: _keep),
+                ),
+              SectionHead(
+                'Reader',
+                top: 22,
+                action: who == null ? null : 'Change',
+                onAction: () => setState(() => _who = null),
+              ),
+              if (who == null)
+                FindReader(onPick: (p) => _pick(() => _who = p))
+              else
+                CampusRow(
+                  leading: FaceAvatar.of(who),
+                  title: who.name,
+                  sub: readerLine(campus, who),
+                  rule: false,
+                  onTap: () => context.showPerson(who),
+                ),
+              SectionHead(
+                'Book',
+                action: book == null ? null : 'Change',
+                onAction: () => setState(() => _book = null),
+              ),
               if (book == null)
                 FindBook(onPick: (b) => _pick(() => _book = b))
               else
-                CampusRow(leading: BookThumb(book, height: 58), title: book.title, sub: '${book.author}. ${book.shelf}, ${campus.library.available(book.id)} of ${book.copies} in', rule: false),
+                CampusRow(
+                  leading: BookThumb(book, height: 58),
+                  title: book.title,
+                  sub:
+                      '${book.author}. ${book.shelf}, ${campus.library.available(book.id)} of ${book.copies} in',
+                  rule: false,
+                ),
             ],
     );
   }
 
   /// All copies are out or spoken for, and they are not in the queue yet.
-  bool _canWait(Campus campus, Person? who, Book? book) => who != null && who.active && book != null && !campus.library.held(book.id, who.id) && !campus.library.openLoansOf(who.id).any((l) => l.bookId == book.id);
+  bool _canWait(Campus campus, Person? who, Book? book) =>
+      who != null &&
+      who.active &&
+      book != null &&
+      !campus.library.held(book.id, who.id) &&
+      !campus.library.openLoansOf(who.id).any((l) => l.bookId == book.id);
 
   void _keep() {
     final who = _who!, book = _book!;
     context.campus.library.reserve(book.id, who.id, atDesk: true);
-    say(context, '${who.first} is in the queue', icon: Icons.hourglass_top_rounded, paper: Paper.mint);
+    say(
+      context,
+      '${who.first} is in the queue',
+      icon: Icons.hourglass_top_rounded,
+      paper: Paper.mint,
+    );
     setState(() => _book = null);
   }
 }
@@ -131,13 +203,27 @@ class _Why extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = context.hues;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(Icons.pan_tool_outlined, size: 21, color: h.bad),
-        const SizedBox(width: 11),
-        Expanded(child: Text(why, style: T.lead)),
-      ]),
-      if (waits) ...[const SizedBox(height: 14), CampusButton('Put them in the queue', tone: Tone.quiet, icon: Icons.hourglass_top_rounded, onTap: onWait)],
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.pan_tool_outlined, size: 21, color: h.bad),
+            const SizedBox(width: 11),
+            Expanded(child: Text(why, style: T.lead)),
+          ],
+        ),
+        if (waits) ...[
+          const SizedBox(height: 14),
+          CampusButton(
+            'Put them in the queue',
+            tone: Tone.quiet,
+            icon: Icons.hourglass_top_rounded,
+            onTap: onWait,
+          ),
+        ],
+      ],
+    );
   }
 }

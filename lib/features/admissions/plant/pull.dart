@@ -9,7 +9,9 @@ import '../../shared/applicants/words.dart';
 /// A finger that pulls a plant up. The tip of the plant follows it until the
 /// next stage is reached. A file that cannot move on only stretches a little.
 class Pull {
-  Pull(this.a, this.scale, {required bool held}) : growth = a.stage.level, free = !held && a.stage.next != null;
+  Pull(this.a, this.scale, {required bool held})
+    : growth = a.stage.level,
+      free = !held && a.stage.next != null;
   final Applicant a;
 
   /// Pixels on the screen for one unit of the plant.
@@ -41,5 +43,8 @@ class Pull {
 /// sideways still walks along the bench.
 class PullUp extends VerticalDragGestureRecognizer {
   @override
-  bool hasSufficientGlobalDistanceToAccept(PointerDeviceKind pointerDeviceKind, double? deviceTouchSlop) => globalDistanceMoved < -computeHitSlop(pointerDeviceKind, gestureSettings) * .8;
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) => globalDistanceMoved < -computeHitSlop(pointerDeviceKind, gestureSettings) * .8;
 }

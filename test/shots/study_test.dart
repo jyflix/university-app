@@ -25,10 +25,20 @@ void main() {
       await loadFonts();
       usePhone(tester, size: size);
       final t = testCampus(role: Role.student);
-      await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: b, textScale: scale, child: const StudyTab()));
+      await tester.pumpWidget(
+        stage(
+          campus: t.campus,
+          session: t.session,
+          brightness: b,
+          textScale: scale,
+          child: const StudyTab(),
+        ),
+      );
       await settle(tester, const Duration(seconds: 3));
       await shoot(tester, 'scene_${name}_0');
-      final slider = find.byWidgetPredicate((w) => w is Semantics && w.properties.slider == true).first;
+      final slider = find
+          .byWidgetPredicate((w) => w is Semantics && w.properties.slider == true)
+          .first;
       final g = await tester.startGesture(tester.getTopLeft(slider) + const Offset(44, 30));
       for (var i = 0; i < 20; i++) {
         await g.moveBy(const Offset(8.6, 0));
@@ -44,12 +54,30 @@ void main() {
   }
 
   /// Opens [page] on a phone and lets it settle.
-  Future<({Campus campus, Session session})> open(WidgetTester tester, Widget page, {Brightness b = Brightness.light, Size size = const Size(390, 844), double scale = 1, bool calm = false, DateTime? at, void Function(Campus)? before}) async {
+  Future<({Campus campus, Session session})> open(
+    WidgetTester tester,
+    Widget page, {
+    Brightness b = Brightness.light,
+    Size size = const Size(390, 844),
+    double scale = 1,
+    bool calm = false,
+    DateTime? at,
+    void Function(Campus)? before,
+  }) async {
     await loadFonts();
     usePhone(tester, size: size);
     final t = testCampus(role: Role.student, at: at);
     before?.call(t.campus);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: b, textScale: scale, calm: calm, child: page));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        brightness: b,
+        textScale: scale,
+        calm: calm,
+        child: page,
+      ),
+    );
     await settle(tester, const Duration(seconds: 3));
     return t;
   }
@@ -80,7 +108,22 @@ void main() {
     await shoot(tester, 'work_choose');
     await tester.tap(find.text('Fold it and send'));
     await settle(tester, const Duration(milliseconds: 300));
-    await frames(tester, 'plane', [100, 260, 360, 460, 640, 760, 860, 1000, 1200, 1400, 1600, 1800, 2000, 2200]);
+    await frames(tester, 'plane', [
+      100,
+      260,
+      360,
+      460,
+      640,
+      760,
+      860,
+      1000,
+      1200,
+      1400,
+      1600,
+      1800,
+      2000,
+      2200,
+    ]);
     await settle(tester);
     await shoot(tester, 'work_sent');
   });
@@ -103,7 +146,9 @@ void main() {
       for (var i = 0; i < 24; i++) {
         await g.moveBy(const Offset(0, -10));
         await tester.pump(const Duration(milliseconds: 20));
-        if (i == 6 || i == 11 || i == 16 || i == 23) await shoot(tester, 'result_${b.name}_pull$i', dpr: 1.2);
+        if (i == 6 || i == 11 || i == 16 || i == 23) {
+          await shoot(tester, 'result_${b.name}_pull$i', dpr: 1.2);
+        }
       }
       await g.up();
       await frames(tester, 'result_${b.name}', [200, 600, 900, 1200, 1600, 2400, 3200, 4600]);
@@ -115,7 +160,13 @@ void main() {
   testWidgets('grades', (tester) async {
     await open(tester, const GradesPage(), size: const Size(390, 1500));
     await shoot(tester, 'grades');
-    await open(tester, const GradesPage(), size: const Size(360, 1500), scale: 1.3, b: Brightness.dark);
+    await open(
+      tester,
+      const GradesPage(),
+      size: const Size(360, 1500),
+      scale: 1.3,
+      b: Brightness.dark,
+    );
     await shoot(tester, 'grades_small');
   });
 
@@ -125,45 +176,90 @@ void main() {
     await tester.tap(find.text('An underflow error'));
     await frames(tester, 'poll_vote', [120, 320]);
     await settle(tester);
-    final rest = t.campus.people.section('CS-2A').where((p) => !t.campus.polls.byId('pl-1').votes.containsKey(p.id)).take(6);
+    final rest = t.campus.people
+        .section('CS-2A')
+        .where((p) => !t.campus.polls.byId('pl-1').votes.containsKey(p.id))
+        .take(6);
     for (final (i, p) in rest.indexed) {
       t.campus.polls.vote('pl-1', p.id, i % 3);
     }
     await settle(tester);
     await shoot(tester, 'poll_after');
-    await open(tester, const PollPage(null), b: Brightness.dark, size: const Size(360, 690), scale: 1.3, before: (c) => c.polls.vote('pl-1', Cast.student, 2));
+    await open(
+      tester,
+      const PollPage(null),
+      b: Brightness.dark,
+      size: const Size(360, 690),
+      scale: 1.3,
+      before: (c) => c.polls.vote('pl-1', Cast.student, 2),
+    );
     await shoot(tester, 'poll_small');
   });
 
   testWidgets('week', (tester) async {
-    await open(tester, const StudentWeek(), at: DateTime(2026, 7, 14, 13, 20), before: (c) {
-      final day = c.timetable.sectionDay('CS-2A', DateTime(2026, 7, 16));
-      c.timetable.cancel(day[0]);
-      c.timetable.moveRoom(day[1], 'Seminar 1');
-    });
+    await open(
+      tester,
+      const StudentWeek(),
+      at: DateTime(2026, 7, 14, 13, 20),
+      before: (c) {
+        final day = c.timetable.sectionDay('CS-2A', DateTime(2026, 7, 16));
+        c.timetable.cancel(day[0]);
+        c.timetable.moveRoom(day[1], 'Seminar 1');
+      },
+    );
     await shoot(tester, 'week');
-    await open(tester, const StudentWeek(), size: const Size(360, 780), scale: 1.3, b: Brightness.dark);
+    await open(
+      tester,
+      const StudentWeek(),
+      size: const Size(360, 780),
+      scale: 1.3,
+      b: Brightness.dark,
+    );
     await shoot(tester, 'week_small');
     await tester.tap(find.text('Next week'));
     await frames(tester, 'week_change', [300, 600]);
   });
 
   testWidgets('class', (tester) async {
-    await open(tester, const ClassPage('a6@2026-7-14'), size: const Size(390, 1250), before: (c) => c.attendance.submit(c.timetable.sessionById('a6@2026-7-14')!));
+    await open(
+      tester,
+      const ClassPage('a6@2026-7-14'),
+      size: const Size(390, 1250),
+      before: (c) => c.attendance.submit(c.timetable.sessionById('a6@2026-7-14')!),
+    );
     await shoot(tester, 'class_marked');
-    await open(tester, const ClassPage('a7@2026-7-14'), size: const Size(390, 1250), b: Brightness.dark, before: (c) => c.timetable.cancel(c.timetable.sessionById('a7@2026-7-14')!));
+    await open(
+      tester,
+      const ClassPage('a7@2026-7-14'),
+      size: const Size(390, 1250),
+      b: Brightness.dark,
+      before: (c) => c.timetable.cancel(c.timetable.sessionById('a7@2026-7-14')!),
+    );
     await shoot(tester, 'class_cancelled');
-    await open(tester, const ClassPage('a8@2026-7-14'), size: const Size(360, 1250), scale: 1.3, before: (c) {
-      final s = c.timetable.sessionById('a8@2026-7-14')!;
-      c.timetable.moveRoom(s, 'Banyan 402');
-    });
+    await open(
+      tester,
+      const ClassPage('a8@2026-7-14'),
+      size: const Size(360, 1250),
+      scale: 1.3,
+      before: (c) {
+        final s = c.timetable.sessionById('a8@2026-7-14')!;
+        c.timetable.moveRoom(s, 'Banyan 402');
+      },
+    );
     await shoot(tester, 'class_moved');
   });
 
   testWidgets('whole tab', (tester) async {
     await open(tester, const StudyTab(), size: const Size(390, 2300));
     await shoot(tester, 'tab_light', dpr: 1.4);
-    await open(tester, const StudyTab(), size: const Size(390, 2300), b: Brightness.dark, at: DateTime(2026, 7, 14, 18, 20), before: (c) => c.exams.open('t3'));
+    await open(
+      tester,
+      const StudyTab(),
+      size: const Size(390, 2300),
+      b: Brightness.dark,
+      at: DateTime(2026, 7, 14, 18, 20),
+      before: (c) => c.exams.open('t3'),
+    );
     await shoot(tester, 'tab_dark', dpr: 1.4);
     await open(tester, const StudyTab(), size: const Size(360, 2500), scale: 1.3, calm: true);
     await shoot(tester, 'tab_small', dpr: 1.4);
@@ -193,7 +289,14 @@ void main() {
   });
 
   testWidgets('focus small', (tester) async {
-    await open(tester, const FocusPage(), size: const Size(360, 690), scale: 1.3, b: Brightness.dark, at: DateTime(2026, 7, 14, 21, 20));
+    await open(
+      tester,
+      const FocusPage(),
+      size: const Size(360, 690),
+      scale: 1.3,
+      b: Brightness.dark,
+      at: DateTime(2026, 7, 14, 21, 20),
+    );
     await shoot(tester, 'focus_small');
   });
 
@@ -203,11 +306,19 @@ void main() {
     await tester.tapAt(const Offset(200, 480));
     await settle(tester);
     await shoot(tester, 'grove_tap');
-    await open(tester, const GrovePage(), size: const Size(360, 690), scale: 1.3, b: Brightness.dark, at: DateTime(2026, 7, 14, 18, 30), before: (c) {
-      for (var i = 0; i < 14; i++) {
-        c.grove.trees.add((15 + i * 5, c.clock.now, TimetableStore.attended[i % 5]));
-      }
-    });
+    await open(
+      tester,
+      const GrovePage(),
+      size: const Size(360, 690),
+      scale: 1.3,
+      b: Brightness.dark,
+      at: DateTime(2026, 7, 14, 18, 30),
+      before: (c) {
+        for (var i = 0; i < 14; i++) {
+          c.grove.trees.add((15 + i * 5, c.clock.now, TimetableStore.attended[i % 5]));
+        }
+      },
+    );
     await shoot(tester, 'grove_many');
   });
 }

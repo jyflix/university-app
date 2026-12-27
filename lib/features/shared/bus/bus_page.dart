@@ -63,39 +63,66 @@ class _BusPageState extends State<BusPage> {
       child: Scaffold(
         backgroundColor: context.hues.ground,
         body: LayoutBuilder(
-          builder: (context, box) => Stack(children: [
-            Positioned.fill(
-              child: RoadView(
-                route: route,
-                progress: transit.progress(_route),
-                hour: hour,
-                stop: stop,
-                onStop: _pickStop,
-                rider: transit.trip(_route).onBoard.contains(rider.id) ? rider : null,
-                inset: EdgeInsets.only(top: SceneTitle.topOf(context) + 118, bottom: box.maxHeight * share - 24),
+          builder: (context, box) => Stack(
+            children: [
+              Positioned.fill(
+                child: RoadView(
+                  route: route,
+                  progress: transit.progress(_route),
+                  hour: hour,
+                  stop: stop,
+                  onStop: _pickStop,
+                  rider: transit.trip(_route).onBoard.contains(rider.id) ? rider : null,
+                  inset: EdgeInsets.only(
+                    top: SceneTitle.topOf(context) + 118,
+                    bottom: box.maxHeight * share - 24,
+                  ),
+                ),
               ),
-            ),
-            Positioned(
-              left: Gap.page,
-              right: Gap.page,
-              top: SceneTitle.topOf(context) - 2,
-              child: IgnorePointer(child: SceneTitle(line, below: below, ink: tone.ink, size: 26)),
-            ),
-            Positioned(
-              left: 14,
-              top: MediaQuery.paddingOf(context).top + 8,
-              child: RoundButton(Icons.arrow_back_rounded, label: 'Back', onTap: () => Navigator.of(context).maybePop(), fill: tone.barInk.withValues(alpha: .14), ink: tone.barInk),
-            ),
-            BusSheet(route: route, stop: stop, share: share, onStop: _pickStop, onRoute: _pickRoute),
-          ]),
+              Positioned(
+                left: Gap.page,
+                right: Gap.page,
+                top: SceneTitle.topOf(context) - 2,
+                child: IgnorePointer(
+                  child: SceneTitle(line, below: below, ink: tone.ink, size: 26),
+                ),
+              ),
+              Positioned(
+                left: 14,
+                top: MediaQuery.paddingOf(context).top + 8,
+                child: RoundButton(
+                  Icons.arrow_back_rounded,
+                  label: 'Back',
+                  onTap: () => Navigator.of(context).maybePop(),
+                  fill: tone.barInk.withValues(alpha: .14),
+                  ink: tone.barInk,
+                ),
+              ),
+              BusSheet(
+                route: route,
+                stop: stop,
+                share: share,
+                onStop: _pickStop,
+                onRoute: _pickRoute,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  static (String, String?) _say(BuildContext context, TransitStore transit, BusRoute route, int stop, DateTime now) {
+  static (String, String?) _say(
+    BuildContext context,
+    TransitStore transit,
+    BusRoute route,
+    int stop,
+    DateTime now,
+  ) {
     final rider = riderOf(context), own = rider.id == context.me.id;
-    final bus = transit.routeOf(rider.id)?.id == route.id ? (own ? 'Your bus' : '${rider.first}’s bus') : route.bus;
+    final bus = transit.routeOf(rider.id)?.id == route.id
+        ? (own ? 'Your bus' : '${rider.first}’s bus')
+        : route.bus;
     final name = route.stops[stop].name;
     final when = Fmt.at(transit.nextDeparture(route.id), now);
     final leaves = 'The next one leaves $when';
@@ -105,7 +132,12 @@ class _BusPageState extends State<BusPage> {
       final job = context.campus.jobs.all.where((j) => j.id == trip.repairs[fault]).firstOrNull;
       return ('$bus waits for a repair', job?.title ?? fault);
     }
-    if (trip.onBoard.contains(rider.id)) return ('${own ? 'You are' : '${rider.first} is'} on ${route.bus}', trip.status == TripStatus.parked ? 'It leaves $when' : 'Next stop: $to');
+    if (trip.onBoard.contains(rider.id)) {
+      return (
+        '${own ? 'You are' : '${rider.first} is'} on ${route.bus}',
+        trip.status == TripStatus.parked ? 'It leaves $when' : 'Next stop: $to',
+      );
+    }
     final min = transit.minutesToStop(route.id, stop);
     return switch (reachOf(transit, route.id, stop)) {
       Reach.coming => ('$bus reaches $name in $min min', 'Next stop: $to'),
@@ -113,7 +145,10 @@ class _BusPageState extends State<BusPage> {
       Reach.here => ('$bus is at $name now', 'Next stop: $to'),
       Reach.passed => ('$bus has passed $name', leaves),
       Reach.over => ('$bus is at the last stop', leaves),
-      Reach.parked => (transit.leaves(route.id) ? '$bus leaves now' : '$bus leaves $when', 'It waits at the Bus Bay'),
+      Reach.parked => (
+        transit.leaves(route.id) ? '$bus leaves now' : '$bus leaves $when',
+        'It waits at the Bus Bay',
+      ),
     };
   }
 }

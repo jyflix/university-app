@@ -11,22 +11,34 @@ void main() {
   setUpAll(loadFonts);
 
   /// Opens [link] and lets links lead to further requests, as the shell does.
-  Future<({Campus campus, Session session, List<AppLink> followed})> open(WidgetTester tester, AppLink link, {Role role = Role.student, void Function(Campus)? before, bool calm = true, Size size = const Size(390, 844), double scale = 1}) async {
+  Future<({Campus campus, Session session, List<AppLink> followed})> open(
+    WidgetTester tester,
+    AppLink link, {
+    Role role = Role.student,
+    void Function(Campus)? before,
+    bool calm = true,
+    Size size = const Size(390, 844),
+    double scale = 1,
+  }) async {
     usePhone(tester, size: size);
     final t = testCampus(role: role);
     before?.call(t.campus);
     final followed = <AppLink>[];
-    await tester.pumpWidget(stage(
-      campus: t.campus,
-      session: t.session,
-      calm: calm,
-      textScale: scale,
-      onLink: (context, to) {
-        followed.add(to);
-        if (requestsPage(context, to) case final page?) Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
-      },
-      child: Builder(builder: (context) => requestsPage(context, link)!),
-    ));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        calm: calm,
+        textScale: scale,
+        onLink: (context, to) {
+          followed.add(to);
+          if (requestsPage(context, to) case final page?) {
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+          }
+        },
+        child: Builder(builder: (context) => requestsPage(context, link)!),
+      ),
+    );
     await settle(tester);
     return (campus: t.campus, session: t.session, followed: followed);
   }
@@ -46,8 +58,22 @@ void main() {
   }
 
   const kinds = [
-    LinkKind.job, LinkKind.visit, LinkKind.leave, LinkKind.visitor, LinkKind.parcel, LinkKind.outpass, LinkKind.order, LinkKind.invoice, LinkKind.wallet, //
-    LinkKind.work, LinkKind.register, LinkKind.result, LinkKind.applicant, LinkKind.loan, LinkKind.paper, LinkKind.poll,
+    LinkKind.job,
+    LinkKind.visit,
+    LinkKind.leave,
+    LinkKind.visitor,
+    LinkKind.parcel,
+    LinkKind.outpass,
+    LinkKind.order,
+    LinkKind.invoice,
+    LinkKind.wallet, //
+    LinkKind.work,
+    LinkKind.register,
+    LinkKind.result,
+    LinkKind.applicant,
+    LinkKind.loan,
+    LinkKind.paper,
+    LinkKind.poll,
   ];
 
   testWidgets('every kind opens for every role, also when the item is gone', (tester) async {
@@ -56,7 +82,9 @@ void main() {
         for (final id in [null, 'gone', 'gone@2026-7-14']) {
           await open(tester, AppLink(kind, id), role: role, size: const Size(360, 690), scale: 1.3);
           expect(tester.takeException(), isNull, reason: '$role $kind $id');
-          if (id != null && kind != LinkKind.wallet) expect(find.text('This slip is gone'), findsOneWidget, reason: '$role $kind $id');
+          if (id != null && kind != LinkKind.wallet) {
+            expect(find.text('This slip is gone'), findsOneWidget, reason: '$role $kind $id');
+          }
           await tester.pumpWidget(const SizedBox());
         }
       }
@@ -66,7 +94,19 @@ void main() {
   testWidgets('leaves kinds that others own alone', (tester) async {
     await open(tester, const AppLink(LinkKind.job));
     final context = tester.element(find.byType(Scaffold));
-    for (final kind in [LinkKind.inbox, LinkKind.map, LinkKind.trip, LinkKind.settings, LinkKind.sos, LinkKind.notice, LinkKind.event, LinkKind.found, LinkKind.thread, LinkKind.alert, LinkKind.card]) {
+    for (final kind in [
+      LinkKind.inbox,
+      LinkKind.map,
+      LinkKind.trip,
+      LinkKind.settings,
+      LinkKind.sos,
+      LinkKind.notice,
+      LinkKind.event,
+      LinkKind.found,
+      LinkKind.thread,
+      LinkKind.alert,
+      LinkKind.card,
+    ]) {
       expect(requestsPage(context, AppLink(kind)), isNull, reason: kind);
     }
   });
@@ -83,14 +123,25 @@ void main() {
     await tear(tester, 'Tear off and send');
     expect(t.campus.jobs.all.length, before + 1);
     final job = t.campus.jobs.all.first;
-    expect((job.kind, job.urgent, job.raisedBy, job.status), (JobKind.water, true, Cast.student, JobStatus.raised));
+    expect(
+      (job.kind, job.urgent, job.raisedBy, job.status),
+      (JobKind.water, true, Cast.student, JobStatus.raised),
+    );
     expect(t.campus.inbox.of(Cast.warden).first.link, AppLink(LinkKind.job, job.id));
     expect(find.byType(JobSlip), findsOneWidget);
   });
 
   testWidgets('signing a repair off with petals, or sending it back', (tester) async {
     Job finished(Campus c) {
-      final j = c.jobs.raise(kind: JobKind.water, title: 'Tap drips', detail: '', place: 'Room 206', placeId: 'kaveri', by: Cast.student, urgent: false);
+      final j = c.jobs.raise(
+        kind: JobKind.water,
+        title: 'Tap drips',
+        detail: '',
+        place: 'Room 206',
+        placeId: 'kaveri',
+        by: Cast.student,
+        urgent: false,
+      );
       c.jobs
         ..assign(j.id, Cast.fixer)
         ..start(j.id)
@@ -100,10 +151,15 @@ void main() {
 
     late Job good;
     late Job bad;
-    final t = await open(tester, const AppLink(LinkKind.job), size: const Size(390, 1500), before: (c) {
-      good = finished(c);
-      bad = finished(c);
-    });
+    final t = await open(
+      tester,
+      const AppLink(LinkKind.job),
+      size: const Size(390, 1500),
+      before: (c) {
+        good = finished(c);
+        bad = finished(c);
+      },
+    );
     tester.element(find.byType(Scaffold)).openLink(AppLink(LinkKind.job, good.id));
     await settle(tester);
     // Pull one petal off.
@@ -147,7 +203,12 @@ void main() {
       ..callNext(visit.id);
     await settle(tester);
     expect(find.text('Go in, room 1'), findsWidgets);
-    health.finish(visit.id, note: 'Viral.', medicines: const {'Lozenges': 'morning, noon and night'}, restDays: 2);
+    health.finish(
+      visit.id,
+      note: 'Viral.',
+      medicines: const {'Lozenges': 'morning, noon and night'},
+      restDays: 2,
+    );
     await settle(tester, const Duration(seconds: 5));
     expect(find.text('Rest for 2 days'), findsWidgets);
     expect(find.byType(RestSlip), findsOneWidget);
@@ -155,7 +216,14 @@ void main() {
 
   testWidgets('dragging yourself onto the bench, and cancelling', (tester) async {
     late Visit visit;
-    final t = await open(tester, const AppLink(LinkKind.visit), calm: false, size: const Size(390, 1500), before: (c) => visit = c.health.book(personId: Cast.student, reason: 'Headache', at: c.clock.now));
+    final t = await open(
+      tester,
+      const AppLink(LinkKind.visit),
+      calm: false,
+      size: const Size(390, 1500),
+      before: (c) =>
+          visit = c.health.book(personId: Cast.student, reason: 'Headache', at: c.clock.now),
+    );
     // The first try stops half way and slides back.
     await tester.dragFrom(const Offset(348, 420), const Offset(-30, -4));
     await settle(tester);
@@ -170,9 +238,15 @@ void main() {
   });
 
   testWidgets('asking for leave by dragging across the days', (tester) async {
-    final t = await open(tester, const AppLink(LinkKind.leave), role: Role.teacher, size: const Size(390, 1500));
+    final t = await open(
+      tester,
+      const AppLink(LinkKind.leave),
+      role: Role.teacher,
+      size: const Size(390, 1500),
+    );
     await tap(tester, 'Ask for leave');
-    final wed = tester.getCenter(find.text('15').first), fri = tester.getCenter(find.text('17').first);
+    final wed = tester.getCenter(find.text('15').first),
+        fri = tester.getCenter(find.text('17').first);
     final finger = await tester.startGesture(wed);
     for (var i = 1; i <= 8; i++) {
       await finger.moveTo(Offset.lerp(wed, fri, i / 8)!);
@@ -188,7 +262,10 @@ void main() {
     await tap(tester, 'Done').catchError((_) {});
     await tear(tester, 'Tear off and send');
     final leave = t.campus.leave.of(Cast.teacher).first;
-    expect((leave.days, leave.reason, leave.coverId, leave.status), (3, 'Conference', 'p-anjali', LeaveStatus.pending));
+    expect(
+      (leave.days, leave.reason, leave.coverId, leave.status),
+      (3, 'Conference', 'p-anjali', LeaveStatus.pending),
+    );
     t.campus.leave.decide(leave.id, approve: true);
     await settle(tester, const Duration(seconds: 5));
     expect(find.text('Covered'), findsWidgets);
@@ -196,7 +273,12 @@ void main() {
   });
 
   testWidgets('more days than are left cannot be sent', (tester) async {
-    await open(tester, const AppLink(LinkKind.leave), role: Role.teacher, size: const Size(390, 1500));
+    await open(
+      tester,
+      const AppLink(LinkKind.leave),
+      role: Role.teacher,
+      size: const Size(390, 1500),
+    );
     await tap(tester, 'Ask for leave');
     await tester.tap(find.text('14').first);
     await settle(tester);
@@ -209,7 +291,13 @@ void main() {
   });
 
   testWidgets('the calendar stays where it is while days are picked', (tester) async {
-    await open(tester, const AppLink(LinkKind.leave), role: Role.teacher, size: const Size(360, 690), scale: 1.3);
+    await open(
+      tester,
+      const AppLink(LinkKind.leave),
+      role: Role.teacher,
+      size: const Size(360, 690),
+      scale: 1.3,
+    );
     await tap(tester, 'Ask for leave');
     double top() => tester.getTopLeft(find.byType(RangeCalendar)).dy;
     final before = top();
@@ -222,7 +310,12 @@ void main() {
   });
 
   testWidgets('expecting a guest and throwing them the pass', (tester) async {
-    final t = await open(tester, const AppLink(LinkKind.visitor), calm: false, size: const Size(390, 1500));
+    final t = await open(
+      tester,
+      const AppLink(LinkKind.visitor),
+      calm: false,
+      size: const Size(390, 1500),
+    );
     await tap(tester, 'Expect a visitor');
     await tester.enterText(find.byType(EditableText).first, 'Meera Nair');
     await tester.enterText(find.byType(EditableText).last, '98450 112');
@@ -230,7 +323,7 @@ void main() {
     await tester.tap(find.text('Next'));
     await settle(tester, const Duration(seconds: 1));
     expect(find.text('Who is coming?'), findsOneWidget, reason: 'the number is too short');
-    await tester.enterText(find.byType(EditableText).last, '98450 11223');
+    await tester.enterText(find.byType(EditableText).last, '12450 11223');
     await settle(tester, const Duration(seconds: 1));
     await tap(tester, 'Next');
     await tap(tester, 'Family visit');
@@ -241,7 +334,10 @@ void main() {
     await tap(tester, 'Done');
     await tear(tester, 'Tear off the pass');
     final v = t.campus.gate.visitorsOf(Cast.student).first;
-    expect((v.name, v.purpose, v.vehicle, v.status), ('Meera Nair', 'Family visit', null, VisitorStatus.expected));
+    expect(
+      (v.name, v.purpose, v.vehicle, v.status),
+      ('Meera Nair', 'Family visit', null, VisitorStatus.expected),
+    );
     expect(find.text(v.code), findsWidgets);
 
     await tester.tap(find.bySemanticsLabel('Throw the pass to the guest'));
@@ -257,10 +353,15 @@ void main() {
 
   testWidgets('late in the evening a guest and the doctor are for tomorrow', (tester) async {
     void late(Campus c) => c.clock.jumpTo(20.8);
-    var t = await open(tester, const AppLink(LinkKind.visitor), size: const Size(390, 1500), before: late);
+    var t = await open(
+      tester,
+      const AppLink(LinkKind.visitor),
+      size: const Size(390, 1500),
+      before: late,
+    );
     await tap(tester, 'Expect a visitor');
     await tester.enterText(find.byType(EditableText).first, 'Meera Nair');
-    await tester.enterText(find.byType(EditableText).last, '98450 11223');
+    await tester.enterText(find.byType(EditableText).last, '12450 11223');
     await tap(tester, 'Next');
     await tap(tester, 'Friend');
     await tap(tester, 'Next');
@@ -274,24 +375,42 @@ void main() {
     expect(v.expectedAt.difference(dateOnly(t.campus.clock.now)).inHours, 24 + 10);
 
     await tester.pumpWidget(const SizedBox());
-    t = await open(tester, const AppLink(LinkKind.visit), size: const Size(390, 1500), before: late);
+    t = await open(
+      tester,
+      const AppLink(LinkKind.visit),
+      size: const Size(390, 1500),
+      before: late,
+    );
     await tap(tester, 'See the doctor');
     await tester.enterText(find.byType(EditableText), 'Sore wrist');
     await tap(tester, 'Next');
     await tap(tester, '9:30\u00A0am');
     await tap(tester, 'Done');
     await tear(tester, 'Tear off and book');
-    final visit = t.campus.health.visits.firstWhere((x) => x.personId == Cast.student && x.reason == 'Sore wrist');
+    final visit = t.campus.health.visits.firstWhere(
+      (x) => x.personId == Cast.student && x.reason == 'Sore wrist',
+    );
     expect(visit.at.difference(dateOnly(t.campus.clock.now)).inMinutes, (24 + 9) * 60 + 30);
     expect(find.text('Come tomorrow'), findsWidgets);
   });
 
   testWidgets('a guest who is not let in', (tester) async {
     late String id;
-    final t = await open(tester, const AppLink(LinkKind.visitor), size: const Size(390, 1500), before: (c) {
-      final v = c.gate.invite(name: 'Meera Nair', phone: '9845011223', purpose: 'Friend', hostId: Cast.student, expectedAt: c.clock.now);
-      c.gate.turnAway(id = v.id);
-    });
+    final t = await open(
+      tester,
+      const AppLink(LinkKind.visitor),
+      size: const Size(390, 1500),
+      before: (c) {
+        final v = c.gate.invite(
+          name: 'Meera Nair',
+          phone: '9845011223',
+          purpose: 'Friend',
+          hostId: Cast.student,
+          expectedAt: c.clock.now,
+        );
+        c.gate.turnAway(id = v.id);
+      },
+    );
     tester.element(find.byType(Scaffold)).openLink(AppLink(LinkKind.visitor, id));
     await settle(tester);
     expect(find.text('Turned away'), findsWidgets);
@@ -302,11 +421,17 @@ void main() {
 
   testWidgets('a declined leave says why and leads to other days', (tester) async {
     late String id;
-    final t = await open(tester, const AppLink(LinkKind.leave), role: Role.teacher, size: const Size(390, 1500), before: (c) {
-      final from = dateOnly(c.clock.now).add(const Duration(days: 9));
-      id = c.leave.ask(personId: Cast.teacher, from: from, to: from, reason: 'Moving house').id;
-      c.leave.decide(id, approve: false, reason: 'Exams start that week.');
-    });
+    final t = await open(
+      tester,
+      const AppLink(LinkKind.leave),
+      role: Role.teacher,
+      size: const Size(390, 1500),
+      before: (c) {
+        final from = dateOnly(c.clock.now).add(const Duration(days: 9));
+        id = c.leave.ask(personId: Cast.teacher, from: from, to: from, reason: 'Moving house').id;
+        c.leave.decide(id, approve: false, reason: 'Exams start that week.');
+      },
+    );
     final left = t.campus.leave.balance(Cast.teacher);
     tester.element(find.byType(Scaffold)).openLink(AppLink(LinkKind.leave, id));
     await settle(tester);
@@ -318,7 +443,12 @@ void main() {
   });
 
   testWidgets('a guardian announces their own visit', (tester) async {
-    final t = await open(tester, const AppLink(LinkKind.visitor), role: Role.guardian, size: const Size(390, 1500));
+    final t = await open(
+      tester,
+      const AppLink(LinkKind.visitor),
+      role: Role.guardian,
+      size: const Size(390, 1500),
+    );
     await tap(tester, 'I am coming to see Ira');
     await tap(tester, 'Coming to see Ira');
     await tap(tester, 'Next');
@@ -336,7 +466,11 @@ void main() {
   });
 
   testWidgets('a parcel shows its code to its owner only, until it is collected', (tester) async {
-    final t = await open(tester, const AppLink(LinkKind.parcel, 'pc-1'), size: const Size(390, 1500));
+    final t = await open(
+      tester,
+      const AppLink(LinkKind.parcel, 'pc-1'),
+      size: const Size(390, 1500),
+    );
     final parcel = t.campus.gate.parcel('pc-1');
     final code = find.bySemanticsLabel(RegExp('Code ${parcel.otp.split('').join(' ')}'));
     expect(code, findsOneWidget);
@@ -376,17 +510,48 @@ void main() {
 
   testWidgets('starting the campus over while a request is open', (tester) async {
     late Map<String, String> ids;
-    for (final kind in [LinkKind.job, LinkKind.visit, LinkKind.leave, LinkKind.visitor, LinkKind.parcel]) {
-      final t = await open(tester, AppLink(kind), role: Role.teacher, before: (c) {
-        final now = c.clock.now;
-        ids = {
-          LinkKind.job: c.jobs.raise(kind: JobKind.water, title: 'Tap drips', detail: '', place: 'Banyan Hall', placeId: 'banyan', by: Cast.teacher, urgent: false).id,
-          LinkKind.visit: c.health.book(personId: Cast.teacher, reason: 'Headache', at: now).id,
-          LinkKind.leave: c.leave.ask(personId: Cast.teacher, from: now, to: now, reason: 'Conference').id,
-          LinkKind.visitor: c.gate.invite(name: 'Meera Nair', phone: '9845011223', purpose: 'Meeting', hostId: Cast.teacher, expectedAt: now).id,
-          LinkKind.parcel: c.gate.receive(personId: Cast.teacher, carrier: 'India Post').id,
-        };
-      });
+    for (final kind in [
+      LinkKind.job,
+      LinkKind.visit,
+      LinkKind.leave,
+      LinkKind.visitor,
+      LinkKind.parcel,
+    ]) {
+      final t = await open(
+        tester,
+        AppLink(kind),
+        role: Role.teacher,
+        before: (c) {
+          final now = c.clock.now;
+          ids = {
+            LinkKind.job: c.jobs
+                .raise(
+                  kind: JobKind.water,
+                  title: 'Tap drips',
+                  detail: '',
+                  place: 'Banyan Hall',
+                  placeId: 'banyan',
+                  by: Cast.teacher,
+                  urgent: false,
+                )
+                .id,
+            LinkKind.visit: c.health.book(personId: Cast.teacher, reason: 'Headache', at: now).id,
+            LinkKind.leave: c.leave
+                .ask(personId: Cast.teacher, from: now, to: now, reason: 'Conference')
+                .id,
+            LinkKind.visitor: c.gate
+                .invite(
+                  name: 'Meera Nair',
+                  phone: '9845011223',
+                  purpose: 'Meeting',
+                  hostId: Cast.teacher,
+                  expectedAt: now,
+                )
+                .id,
+            LinkKind.parcel: c.gate.receive(personId: Cast.teacher, carrier: 'Town Post').id,
+          };
+        },
+      );
       tester.element(find.byType(Scaffold)).openLink(AppLink(kind, ids[kind]));
       await settle(tester);
       expect(find.text('This slip is gone'), findsNothing, reason: kind);

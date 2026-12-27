@@ -23,8 +23,16 @@ class _TornTicketState extends State<TornTicket> with SingleTickerProviderStateM
   void _lift() {
     final overlay = Overlay.of(context);
     final box = context.findRenderObject()! as RenderBox;
-    final at = box.localToGlobal(Offset.zero, ancestor: overlay.context.findRenderObject()) & box.size;
-    _falling = OverlayEntry(builder: (_) => Positioned.fromRect(rect: at, child: IgnorePointer(child: ExcludeSemantics(child: _Halves(_c, child: widget.child)))));
+    final at =
+        box.localToGlobal(Offset.zero, ancestor: overlay.context.findRenderObject()) & box.size;
+    _falling = OverlayEntry(
+      builder: (_) => Positioned.fromRect(
+        rect: at,
+        child: IgnorePointer(
+          child: ExcludeSemantics(child: _Halves(_c, child: widget.child)),
+        ),
+      ),
+    );
     overlay.insert(_falling!);
   }
 
@@ -53,7 +61,8 @@ class _TornTicketState extends State<TornTicket> with SingleTickerProviderStateM
   }
 
   @override
-  Widget build(BuildContext context) => Visibility.maintain(visible: _falling == null, child: widget.child);
+  Widget build(BuildContext context) =>
+      Visibility.maintain(visible: _falling == null, child: widget.child);
 }
 
 class _Halves extends StatelessWidget {
@@ -63,22 +72,28 @@ class _Halves extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: tear,
-        child: child,
-        builder: (context, child) {
-          final t = tear.value;
-          final part = Curves.easeOut.transform((t / .35).clamp(0, 1));
-          final fall = Curves.easeIn.transform(((t - .25) / .75).clamp(0, 1));
-          Widget half(double side) => Opacity(
-                opacity: 1 - Curves.easeIn.transform(((t - .6) / .4).clamp(0, 1)),
-                child: Transform.translate(
-                  offset: Offset(side * (13 * part + 34 * fall), 240 * fall),
-                  child: Transform.rotate(angle: side * (.05 * part + .34 * fall), child: ClipPath(clipper: _Half(left: side < 0), child: child)),
-                ),
-              );
-          return Stack(children: [half(-1), half(1)]);
-        },
+    animation: tear,
+    child: child,
+    builder: (context, child) {
+      final t = tear.value;
+      final part = Curves.easeOut.transform((t / .35).clamp(0, 1));
+      final fall = Curves.easeIn.transform(((t - .25) / .75).clamp(0, 1));
+      Widget half(double side) => Opacity(
+        opacity: 1 - Curves.easeIn.transform(((t - .6) / .4).clamp(0, 1)),
+        child: Transform.translate(
+          offset: Offset(side * (13 * part + 34 * fall), 240 * fall),
+          child: Transform.rotate(
+            angle: side * (.05 * part + .34 * fall),
+            child: ClipPath(
+              clipper: _Half(left: side < 0),
+              child: child,
+            ),
+          ),
+        ),
       );
+      return Stack(children: [half(-1), half(1)]);
+    },
+  );
 }
 
 class _Half extends CustomClipper<Path> {
@@ -91,7 +106,10 @@ class _Half extends CustomClipper<Path> {
     final p = Path()..moveTo(far, -60);
     const n = 16;
     for (var i = 0; i <= n; i++) {
-      p.lineTo(size.width * .52 + math.sin(i * 2.3) * 5 + (i.isEven ? 4 : -4), -60 + (size.height + 120) * i / n);
+      p.lineTo(
+        size.width * .52 + math.sin(i * 2.3) * 5 + (i.isEven ? 4 : -4),
+        -60 + (size.height + 120) * i / n,
+      );
     }
     return p
       ..lineTo(far, size.height + 60)

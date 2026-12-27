@@ -15,11 +15,11 @@ class InboxBell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RoundButton(
-        Icons.notifications_rounded,
-        label: 'Inbox',
-        badge: context.watch<InboxStore>().unread(context.me.id),
-        onTap: () => context.openLink(const AppLink(LinkKind.inbox)),
-        fill: fill,
-        ink: ink,
-      );
+    Icons.notifications_rounded,
+    label: 'Inbox',
+    badge: context.watch<InboxStore>().unread(context.me.id),
+    onTap: () => context.openLink(const AppLink(LinkKind.inbox)),
+    fill: fill,
+    ink: ink,
+  );
 }

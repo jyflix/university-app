@@ -22,12 +22,27 @@ final _night = DateTime(2026, 7, 14, 21, 40);
 const _phone = Size(390, 844), _small = Size(360, 690);
 
 void main() {
-  Future<({Campus campus, Session session})> open(WidgetTester tester, AppLink link, Look look, {bool calm = false, void Function(Campus)? before}) async {
+  Future<({Campus campus, Session session})> open(
+    WidgetTester tester,
+    AppLink link,
+    Look look, {
+    bool calm = false,
+    void Function(Campus)? before,
+  }) async {
     await loadFonts();
     usePhone(tester, size: look.$4);
     final t = testCampus(role: Role.student, at: look.$2);
     before?.call(t.campus);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: look.$3, textScale: look.$5, calm: calm, child: Opens(link)));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        brightness: look.$3,
+        textScale: look.$5,
+        calm: calm,
+        child: Opens(link),
+      ),
+    );
     await settle(tester, const Duration(seconds: 1));
     return t;
   }
@@ -89,7 +104,10 @@ void main() {
   });
 
   testWidgets('search', (tester) async {
-    for (final look in <Look>[('day', _day, Brightness.light, _phone, 1), ('small', _day, Brightness.dark, _small, 1.3)]) {
+    for (final look in <Look>[
+      ('day', _day, Brightness.light, _phone, 1),
+      ('small', _day, Brightness.dark, _small, 1.3),
+    ]) {
       await open(tester, const AppLink(LinkKind.loan), look);
       await tester.tap(find.byIcon(Icons.search_rounded).first);
       await settle(tester, const Duration(milliseconds: 600));
@@ -104,13 +122,22 @@ void main() {
   });
 
   testWidgets('book', (tester) async {
-    for (final look in <Look>[('day', _day, Brightness.light, _phone, 1), ('small', _day, Brightness.dark, _small, 1.3)]) {
+    for (final look in <Look>[
+      ('day', _day, Brightness.light, _phone, 1),
+      ('small', _day, Brightness.dark, _small, 1.3),
+    ]) {
       final t = await open(tester, const AppLink(LinkKind.loan), look);
-      for (final (title, name) in const [('Structure and Interpretation of Computer Programs', 'out'), ('Computer Organization and Design', 'in')]) {
+      for (final (title, name) in const [
+        ('Structure and Interpretation of Computer Programs', 'out'),
+        ('Computer Organization and Design', 'in'),
+      ]) {
         tester.semantics.tap(find.semantics.byLabel(RegExp('^$title')));
         await settle(tester);
         await shoot(tester, 'book_${name}_${look.$1}', dpr: 1.2);
-        await tester.tap(find.text(name == 'out' ? 'Join the queue' : 'Keep it for me'), warnIfMissed: false);
+        await tester.tap(
+          find.text(name == 'out' ? 'Join the queue' : 'Keep it for me'),
+          warnIfMissed: false,
+        );
         await settle(tester);
         await shoot(tester, 'book_${name}_held_${look.$1}', dpr: 1.2);
         await tester.tapAt(const Offset(20, 100));
@@ -122,7 +149,13 @@ void main() {
   });
 
   testWidgets('loan', (tester) async {
-    final t = await open(tester, const AppLink(LinkKind.loan, 'ln-1'), ('day', _day, Brightness.light, _phone, 1));
+    final t = await open(tester, const AppLink(LinkKind.loan, 'ln-1'), (
+      'day',
+      _day,
+      Brightness.light,
+      _phone,
+      1,
+    ));
     await shoot(tester, 'loan_0', dpr: 1);
     await tester.tap(find.textContaining('Renew until'));
     await tester.pump();
@@ -130,12 +163,24 @@ void main() {
     await frames(tester, 'loan_stamp', [120, 200, 260, 700]);
     expect(t.campus.library.loan('ln-1').renewals, 1);
     await tester.pumpWidget(const SizedBox());
-    await open(tester, const AppLink(LinkKind.loan, 'ln-3'), ('small', _night, Brightness.dark, _small, 1.3));
+    await open(tester, const AppLink(LinkKind.loan, 'ln-3'), (
+      'small',
+      _night,
+      Brightness.dark,
+      _small,
+      1.3,
+    ));
     await shoot(tester, 'loan_late', dpr: 1);
   });
 
   testWidgets('seat', (tester) async {
-    await open(tester, const AppLink(LinkKind.loan), ('day', _day, Brightness.light, const Size(390, 1900), 1));
+    await open(tester, const AppLink(LinkKind.loan), (
+      'day',
+      _day,
+      Brightness.light,
+      const Size(390, 1900),
+      1,
+    ));
     await tester.tap(find.bySemanticsLabel('Seat C1, free'));
     await frames(tester, 'seat', [100, 1000]);
   });
@@ -155,11 +200,24 @@ void main() {
       ('night', ('', _night, Brightness.dark, _phone, 1), null, (c) => drive(c, leg: 3, by: .5)),
       ('small', ('', _day, Brightness.light, _small, 1.3), 'r-station', null),
       ('parked', ('', _day, Brightness.dark, _phone, 1), null, null),
-      ('end', ('', DateTime(2026, 7, 14, 17, 10), Brightness.light, _phone, 1), null, (c) {
-        drive(c, leg: 4, by: .6);
-        c.transit.board('r-lake', Cast.student, on: true);
-      }),
-      ('station', ('', _day, Brightness.light, _phone, 1), 'r-station', (c) => c.transit..arrive('r-station')..arrive('r-station')..roll('r-station', .7)),
+      (
+        'end',
+        ('', DateTime(2026, 7, 14, 17, 10), Brightness.light, _phone, 1),
+        null,
+        (c) {
+          drive(c, leg: 4, by: .6);
+          c.transit.board('r-lake', Cast.student, on: true);
+        },
+      ),
+      (
+        'station',
+        ('', _day, Brightness.light, _phone, 1),
+        'r-station',
+        (c) => c.transit
+          ..arrive('r-station')
+          ..arrive('r-station')
+          ..roll('r-station', .7),
+      ),
     ]) {
       await open(tester, AppLink(LinkKind.trip, id), look, before: before);
       await shoot(tester, 'road_$name', dpr: 2);
@@ -168,7 +226,10 @@ void main() {
   });
 
   testWidgets('bus sheet', (tester) async {
-    for (final look in <Look>[('day', _day, Brightness.light, _phone, 1), ('small', _day, Brightness.dark, _small, 1.3)]) {
+    for (final look in <Look>[
+      ('day', _day, Brightness.light, _phone, 1),
+      ('small', _day, Brightness.dark, _small, 1.3),
+    ]) {
       final t = await open(tester, const AppLink(LinkKind.trip, 'r-town'), look);
       await tester.tap(find.text('I am on this bus'));
       await settle(tester, const Duration(milliseconds: 800));
@@ -188,14 +249,29 @@ void main() {
   });
 
   testWidgets('papers', (tester) async {
-    for (final look in <Look>[('day', _day, Brightness.light, _phone, 1), ('night', _night, Brightness.dark, _phone, 1), ('small', _day, Brightness.light, _small, 1.3)]) {
+    for (final look in <Look>[
+      ('day', _day, Brightness.light, _phone, 1),
+      ('night', _night, Brightness.dark, _phone, 1),
+      ('small', _day, Brightness.light, _small, 1.3),
+    ]) {
       final n = look.$1;
       late String asked, refused;
-      await open(tester, const AppLink(LinkKind.paper), look, before: (c) {
-        asked = c.papers.ask(Cast.student, PaperKind.transcript, 'Applying for a job').id;
-        refused = c.papers.ask(Cast.student, PaperKind.nameChange, 'It should read Ira Banerji, as on the passport.').id;
-        c.papers.decide(refused, seal: false);
-      });
+      await open(
+        tester,
+        const AppLink(LinkKind.paper),
+        look,
+        before: (c) {
+          asked = c.papers.ask(Cast.student, PaperKind.transcript, 'Applying for a job').id;
+          refused = c.papers
+              .ask(
+                Cast.student,
+                PaperKind.nameChange,
+                'It should read Ira Banerji, as on the passport.',
+              )
+              .id;
+          c.papers.decide(refused, seal: false);
+        },
+      );
       await shoot(tester, 'papers_$n', dpr: 1.4);
       await tester.pumpWidget(const SizedBox());
       final t = await open(tester, const AppLink(LinkKind.paper, 'pp-3'), look);
@@ -212,11 +288,20 @@ void main() {
       expect(t.campus.papers.byId('pp-3').status, PaperStatus.sealed);
       await tester.pumpWidget(const SizedBox());
       for (final (id, shot) in [(true, 'asked'), (false, 'refused')]) {
-        await open(tester, AppLink(LinkKind.paper, id ? asked : refused), look, before: (c) {
-          c.papers.ask(Cast.student, PaperKind.transcript, 'Applying for a job');
-          c.papers.ask(Cast.student, PaperKind.nameChange, 'It should read Ira Banerji, as on the passport.');
-          c.papers.decide(refused, seal: false);
-        });
+        await open(
+          tester,
+          AppLink(LinkKind.paper, id ? asked : refused),
+          look,
+          before: (c) {
+            c.papers.ask(Cast.student, PaperKind.transcript, 'Applying for a job');
+            c.papers.ask(
+              Cast.student,
+              PaperKind.nameChange,
+              'It should read Ira Banerji, as on the passport.',
+            );
+            c.papers.decide(refused, seal: false);
+          },
+        );
         await shoot(tester, 'paper_${shot}_$n', dpr: 1.4);
         await tester.pumpWidget(const SizedBox());
       }
@@ -224,7 +309,10 @@ void main() {
   });
 
   testWidgets('paper forms', (tester) async {
-    for (final (pad, look) in <(String, Look)>[('Transcript', ('day', _day, Brightness.light, _phone, 1)), ('Name correction', ('small', _day, Brightness.dark, _small, 1.3))]) {
+    for (final (pad, look) in <(String, Look)>[
+      ('Transcript', ('day', _day, Brightness.light, _phone, 1)),
+      ('Name correction', ('small', _day, Brightness.dark, _small, 1.3)),
+    ]) {
       await open(tester, const AppLink(LinkKind.paper), look);
       await tester.ensureVisible(find.text(pad).first);
       await tester.tap(find.text(pad).first);
@@ -232,11 +320,23 @@ void main() {
       await shoot(tester, 'paper_form_${look.$1}', dpr: 1.4);
       await tester.pumpWidget(const SizedBox());
     }
-    await open(tester, const AppLink(LinkKind.paper, 'pp-3'), ('day', _day, Brightness.light, _phone, 1));
+    await open(tester, const AppLink(LinkKind.paper, 'pp-3'), (
+      'day',
+      _day,
+      Brightness.light,
+      _phone,
+      1,
+    ));
     await tester.pumpWidget(const SizedBox());
     await loadFonts();
     final t = testCampus(role: Role.student, at: _day);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: const Opens(AppLink(LinkKind.paper, 'pp-3'))));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        child: const Opens(AppLink(LinkKind.paper, 'pp-3')),
+      ),
+    );
     await frames(tester, 'unfold', [120, 300, 460, 620]);
   });
 
@@ -252,11 +352,16 @@ void main() {
       ('library_bare', const AppLink(LinkKind.loan), dawn, bare),
       ('papers_bare', const AppLink(LinkKind.paper), _day, bare),
       ('road_dawn', const AppLink(LinkKind.trip, 'r-station'), dawn, null),
-      ('road_over', const AppLink(LinkKind.trip, 'r-town'), evening, (c) {
-        while (c.transit.trip('r-town').status == TripStatus.running) {
-          c.transit.arrive('r-town');
-        }
-      }),
+      (
+        'road_over',
+        const AppLink(LinkKind.trip, 'r-town'),
+        evening,
+        (c) {
+          while (c.transit.trip('r-town').status == TripStatus.running) {
+            c.transit.arrive('r-town');
+          }
+        },
+      ),
     ]) {
       await open(tester, link, (name, at, Brightness.light, _phone, 1), calm: true, before: before);
       await shoot(tester, 'edge_$name', dpr: 1.4);
@@ -265,7 +370,13 @@ void main() {
   });
 
   testWidgets('glide', (tester) async {
-    final t = await open(tester, const AppLink(LinkKind.trip, 'r-town'), ('day', _day, Brightness.light, _phone, 1));
+    final t = await open(tester, const AppLink(LinkKind.trip, 'r-town'), (
+      'day',
+      _day,
+      Brightness.light,
+      _phone,
+      1,
+    ));
     for (var i = 0; i < 4; i++) {
       t.campus.transit.roll('r-town', .3);
       await settle(tester, const Duration(milliseconds: 3000));

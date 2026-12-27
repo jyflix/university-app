@@ -4,7 +4,15 @@ import '../../../../core/core.dart';
 
 /// Somebody on the bench. When their place changes they walk there.
 class WaitingPerson extends StatefulWidget {
-  const WaitingPerson({super.key, required this.person, required this.token, required this.at, required this.width, required this.gone, required this.me});
+  const WaitingPerson({
+    super.key,
+    required this.person,
+    required this.token,
+    required this.at,
+    required this.width,
+    required this.gone,
+    required this.me,
+  });
   final Person person;
   final int token;
 
@@ -62,7 +70,10 @@ class _WaitingPersonState extends State<WaitingPerson> with SingleTickerProvider
         return Positioned(
           left: at.dx - w / 2,
           top: at.dy - w - hop,
-          child: Opacity(opacity: fade, child: Transform.rotate(angle: t >= 1 ? 0 : math.sin(at.dx / 13) * .06, child: child)),
+          child: Opacity(
+            opacity: fade,
+            child: Transform.rotate(angle: t >= 1 ? 0 : math.sin(at.dx / 13) * .06, child: child),
+          ),
         );
       },
       child: Semantics(
@@ -71,25 +82,39 @@ class _WaitingPersonState extends State<WaitingPerson> with SingleTickerProvider
           child: SizedBox(
             width: w,
             height: w + 26,
-            child: Stack(clipBehavior: Clip.none, children: [
-              CustomPaint(size: Size(w, w + 26), painter: _LegsPainter()),
-              CustomPaint(size: Size.square(w), painter: BustPainter(widget.person.face, widget.token, mine: widget.me)),
-              if (widget.me)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: -13,
-                  child: Center(
-                    child: DecoratedBox(
-                      decoration: ShapeDecoration(color: context.hues.bloom, shape: const StadiumBorder()),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                        child: MediaQuery.withNoTextScaling(child: Text('You', style: T.tiny.weight(700).tint(context.hues.onBloom))),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                CustomPaint(size: Size(w, w + 26), painter: _LegsPainter()),
+                CustomPaint(
+                  size: Size.square(w),
+                  painter: BustPainter(widget.person.face, widget.token, mine: widget.me),
+                ),
+                if (widget.me)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: -13,
+                    child: Center(
+                      child: DecoratedBox(
+                        decoration: ShapeDecoration(
+                          color: context.hues.bloom,
+                          shape: const StadiumBorder(),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                          child: MediaQuery.withNoTextScaling(
+                            child: Text(
+                              'You',
+                              style: T.tiny.weight(700).tint(context.hues.onBloom),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ]),
+              ],
+            ),
           ),
         ),
       ),
@@ -113,11 +138,17 @@ class BustPainter extends CustomPainter {
       ..clipRect(const Rect.fromLTRB(-10, -30, 110, 101));
     paintFace(canvas, face, fine: size.width > 60);
     canvas.restore();
-    final card = RRect.fromRectAndRadius(const Rect.fromLTRB(33, 80, 67, 108), const Radius.circular(3));
+    final card = RRect.fromRectAndRadius(
+      const Rect.fromLTRB(33, 80, 67, 108),
+      const Radius.circular(3),
+    );
     canvas
       ..drawRRect(card.shift(const Offset(0, 1.6)), Paint()..color = const Color(0x33241C30))
       ..drawRRect(card, Paint()..color = mine ? const Color(0xFFFFE079) : Paper.mint.day);
-    final number = TextPainter(text: TextSpan(text: '$token', style: T.figure.size(22).tint(Hues.slipInk)), textDirection: TextDirection.ltr)..layout();
+    final number = TextPainter(
+      text: TextSpan(text: '$token', style: T.figure.size(22).tint(Hues.slipInk)),
+      textDirection: TextDirection.ltr,
+    )..layout();
     number
       ..paint(canvas, Offset(50 - number.width / 2, 94 - number.height / 2))
       ..dispose();
@@ -135,11 +166,26 @@ class _LegsPainter extends CustomPainter {
     final w = size.width;
     final cloth = Paint()..color = const Color(0xFF3B3350);
     final shoe = Paint()..color = const Color(0xFF241C30);
-    canvas.drawRRect(RRect.fromLTRBR(w * .16, w * .93, w * .84, w + 10, const Radius.circular(9)), cloth);
+    canvas.drawRRect(
+      RRect.fromLTRBR(w * .16, w * .93, w * .84, w + 10, const Radius.circular(9)),
+      cloth,
+    );
     for (final x in [w * .22, w * .56]) {
       canvas
-        ..drawRRect(RRect.fromLTRBR(x, w, x + w * .22, size.height - 3, const Radius.circular(4)), cloth)
-        ..drawRRect(RRect.fromLTRBR(x - 2, size.height - 6, x + w * .22 + 2, size.height + 1, const Radius.circular(3)), shoe);
+        ..drawRRect(
+          RRect.fromLTRBR(x, w, x + w * .22, size.height - 3, const Radius.circular(4)),
+          cloth,
+        )
+        ..drawRRect(
+          RRect.fromLTRBR(
+            x - 2,
+            size.height - 6,
+            x + w * .22 + 2,
+            size.height + 1,
+            const Radius.circular(3),
+          ),
+          shoe,
+        );
     }
   }
 

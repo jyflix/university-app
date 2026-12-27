@@ -8,7 +8,16 @@ const redPen = Hues.stampRed;
 /// What one student handed in: a sheet of their work, with the teacher's red
 /// pen on it.
 class WorkSheet extends StatelessWidget {
-  const WorkSheet({super.key, required this.assignment, required this.submission, required this.person, this.score, this.feedback = '', this.ring = 0, this.lift = 1});
+  const WorkSheet({
+    super.key,
+    required this.assignment,
+    required this.submission,
+    required this.person,
+    this.score,
+    this.feedback = '',
+    this.ring = 0,
+    this.lift = 1,
+  });
   final Assignment assignment;
   final Submission submission;
   final Person person;
@@ -29,51 +38,105 @@ class WorkSheet extends StatelessWidget {
         paper: Paper.white,
         lift: lift,
         padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            FaceAvatar.of(person, size: 46),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(person.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.lead.size(18).weight(720).tint(Hues.slipInk)),
-                const SizedBox(height: 1),
-                Text('In ${Fmt.ago(submission.at, now)}${late == null ? '' : ', $late'}', style: T.small.weight(540).tint(late == null ? Hues.slipInkSoft : redPen)),
-              ]),
-            ),
-            const SizedBox(width: 8),
-            _Score(score, assignment.points, ring),
-          ]),
-          const SizedBox(height: 10),
-          Row(children: [
-            const Icon(Icons.attach_file_rounded, size: 17, color: Hues.slipInkSoft),
-            const SizedBox(width: 6),
-            Expanded(child: Text(submission.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.weight(600).tint(Hues.slipInk))),
-            // There is no real file behind it, and the sheet says so.
-            Text('Sample page', style: T.tiny.tint(Hues.slipInkSoft)),
-          ]),
-          if (submission.note.isNotEmpty) ...[const SizedBox(height: 4), Text('“${submission.note}”', maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.tint(Hues.slipInkSoft))],
-          const SizedBox(height: 10),
-          Expanded(
-            child: LayoutBuilder(builder: (_, box) {
-              // The foot of the page stays free for the teacher.
-              final lines = box.maxHeight > 200 ? 3 : 2;
-              return Stack(children: [
-                Positioned.fill(child: ExcludeSemantics(child: RepaintBoundary(child: CustomPaint(painter: _ScribblePainter(stableHash(submission.fileName), foot: 6 + lines * 26))))),
-                if (feedback.isNotEmpty)
-                  Positioned(
-                    left: 38,
-                    right: 6,
-                    bottom: 6,
-                    child: Transform.rotate(
-                      angle: -.03,
-                      alignment: Alignment.bottomLeft,
-                      child: Text(feedback, maxLines: lines, overflow: TextOverflow.ellipsis, style: T.lead.size(17.5).weight(600).width(92).tint(redPen)),
-                    ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FaceAvatar.of(person, size: 46),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        person.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: T.lead.size(18).weight(720).tint(Hues.slipInk),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        'In ${Fmt.ago(submission.at, now)}${late == null ? '' : ', $late'}',
+                        style: T.small.weight(540).tint(late == null ? Hues.slipInkSoft : redPen),
+                      ),
+                    ],
                   ),
-              ]);
-            }),
-          ),
-        ]),
+                ),
+                const SizedBox(width: 8),
+                _Score(score, assignment.points, ring),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(Icons.attach_file_rounded, size: 17, color: Hues.slipInkSoft),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    submission.fileName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: T.small.weight(600).tint(Hues.slipInk),
+                  ),
+                ),
+                // There is no real file behind it, and the sheet says so.
+                Text('Sample page', style: T.tiny.tint(Hues.slipInkSoft)),
+              ],
+            ),
+            if (submission.note.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                '“${submission.note}”',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: T.small.tint(Hues.slipInkSoft),
+              ),
+            ],
+            const SizedBox(height: 10),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (_, box) {
+                  // The foot of the page stays free for the teacher.
+                  final lines = box.maxHeight > 200 ? 3 : 2;
+                  return Stack(
+                    children: [
+                      Positioned.fill(
+                        child: ExcludeSemantics(
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _ScribblePainter(
+                                stableHash(submission.fileName),
+                                foot: 6 + lines * 26,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (feedback.isNotEmpty)
+                        Positioned(
+                          left: 38,
+                          right: 6,
+                          bottom: 6,
+                          child: Transform.rotate(
+                            angle: -.03,
+                            alignment: Alignment.bottomLeft,
+                            child: Text(
+                              feedback,
+                              maxLines: lines,
+                              overflow: TextOverflow.ellipsis,
+                              style: T.lead.size(17.5).weight(600).width(92).tint(redPen),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -88,33 +151,53 @@ class _Score extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-        foregroundPainter: _RingPainter(ring),
-        child: SizedBox(
-          width: 84,
-          height: 62,
-          child: Center(
-            child: score == null
-                // The printed form waits for a number.
-                ? Semantics(
-                    label: 'No mark yet, out of $points',
-                    child: ExcludeSemantics(
-                      child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        const Padding(padding: EdgeInsets.only(bottom: 7), child: SizedBox(width: 34, child: DottedRule())),
-                        const SizedBox(width: 2),
-                        Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('/$points', style: T.figureSmall.size(16).tint(Hues.slipInkSoft))),
-                      ]),
-                    ),
-                  )
-                : Transform.rotate(
-                    angle: -.06,
-                    child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text('$score', style: T.figure.size(36).tint(redPen)),
-                      Padding(padding: const EdgeInsets.only(bottom: 3), child: Text('/$points', style: T.figureSmall.size(16).tint(redPen))),
-                    ]),
+    foregroundPainter: _RingPainter(ring),
+    child: SizedBox(
+      width: 84,
+      height: 62,
+      child: Center(
+        child: score == null
+            // The printed form waits for a number.
+            ? Semantics(
+                label: 'No mark yet, out of $points',
+                child: ExcludeSemantics(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 7),
+                        child: SizedBox(width: 34, child: DottedRule()),
+                      ),
+                      const SizedBox(width: 2),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Text(
+                          '/$points',
+                          style: T.figureSmall.size(16).tint(Hues.slipInkSoft),
+                        ),
+                      ),
+                    ],
                   ),
-          ),
-        ),
-      );
+                ),
+              )
+            : Transform.rotate(
+                angle: -.06,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text('$score', style: T.figure.size(36).tint(redPen)),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Text('/$points', style: T.figureSmall.size(16).tint(redPen)),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    ),
+  );
 }
 
 /// One quick turn of a red pen that overshoots its own start.
@@ -136,13 +219,14 @@ class _RingPainter extends CustomPainter {
       i == 0 ? path.moveTo(o.dx, o.dy) : path.lineTo(o.dx, o.dy);
     }
     canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.8
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round
-          ..color = redPen);
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.8
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = redPen,
+    );
   }
 
   @override
@@ -172,9 +256,13 @@ class _ScribblePainter extends CustomPainter {
     canvas
       ..save()
       ..clipRect(Offset.zero & size)
-      ..drawLine(const Offset(26, 0), Offset(26, size.height), Paint()
-        ..color = const Color(0xFFE58A8A)
-        ..strokeWidth = 1.2);
+      ..drawLine(
+        const Offset(26, 0),
+        Offset(26, size.height),
+        Paint()
+          ..color = const Color(0xFFE58A8A)
+          ..strokeWidth = 1.2,
+      );
     const gap = 21.0;
     final written = ((size.height - foot - 16) / gap).floor() + 1;
     final sketch = 1 + d.next(3);
@@ -184,7 +272,9 @@ class _ScribblePainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), rule);
       if (line >= written) continue;
       if (sketched && line >= sketch && line < sketch + 4) {
-        if (line == sketch) _sketch(canvas, Rect.fromLTWH(40, y + 3, size.width * .5, gap * 3.4), pen, d);
+        if (line == sketch) {
+          _sketch(canvas, Rect.fromLTWH(40, y + 3, size.width * .5, gap * 3.4), pen, d);
+        }
         continue;
       }
       var x = 34.0 + (d.chance(.3) ? 18 : 0);
@@ -209,11 +299,26 @@ class _ScribblePainter extends CustomPainter {
     final w = r.width / n;
     final up = d.chance(.5);
     for (var i = 0; i < n; i++) {
-      final box = Rect.fromLTWH(r.left + i * w, r.top + (up ? r.height * .5 * i / n : r.height * .3), w * .62, r.height * .36);
+      final box = Rect.fromLTWH(
+        r.left + i * w,
+        r.top + (up ? r.height * .5 * i / n : r.height * .3),
+        w * .62,
+        r.height * .36,
+      );
       canvas
         ..drawRect(box, pen)
-        ..drawLine(box.centerLeft + Offset(box.width * .3, 3), box.centerLeft + Offset(box.width * .7, -3), pen);
-      if (i < n - 1) canvas.drawLine(box.centerRight, box.centerRight + Offset(w * .36, up ? r.height * .5 / n : 0), pen);
+        ..drawLine(
+          box.centerLeft + Offset(box.width * .3, 3),
+          box.centerLeft + Offset(box.width * .7, -3),
+          pen,
+        );
+      if (i < n - 1) {
+        canvas.drawLine(
+          box.centerRight,
+          box.centerRight + Offset(w * .36, up ? r.height * .5 / n : 0),
+          pen,
+        );
+      }
     }
   }
 

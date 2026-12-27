@@ -67,7 +67,8 @@ class RoomMotion extends ChangeNotifier {
   static const _rise = .34, _walk = 2.5, _down = .42;
 
   /// Nobody starts or stops at full pace.
-  static double _pace(double way) => 1.28 * math.min(1, .3 + way * 5) * math.min(1, .35 + (1 - way) * 4);
+  static double _pace(double way) =>
+      1.28 * math.min(1, .3 + way * 5) * math.min(1, .35 + (1 - way) * 4);
 
   double get _goal {
     if ((leaver?.way ?? 0) > .06 || (guest?.way ?? 1) < .6) return 1;

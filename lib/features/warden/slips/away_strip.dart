@@ -18,47 +18,83 @@ class AwayStrip extends StatelessWidget {
     final from = dateOnly(now), to = dayPlus(from, _days);
     final trips = [
       for (final p in context.watch<OutpassStore>().all)
-        if ((p.status == PassStatus.out || p.status == PassStatus.approved || p.status == PassStatus.consented) && p.leaveAt.isBefore(to) && (p.status == PassStatus.out || p.backBy.isAfter(from))) p,
+        if ((p.status == PassStatus.out ||
+                p.status == PassStatus.approved ||
+                p.status == PassStatus.consented) &&
+            p.leaveAt.isBefore(to) &&
+            (p.status == PassStatus.out || p.backBy.isAfter(from)))
+          p,
     ]..sort((a, b) => a.leaveAt.compareTo(b.leaveAt));
     if (trips.isEmpty) return const SizedBox.shrink();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionHead('Away this week'),
-      const SizedBox(height: 4),
-      MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.15,
-        child: LayoutBuilder(builder: (context, box) {
-          final day = box.maxWidth / _days;
-          double x(DateTime t) => (t.difference(from).inMinutes / (24 * 60) * day).clamp(0, box.maxWidth);
-          return SizedBox(
-            height: 30 + trips.length * _row + 6,
-            child: Stack(clipBehavior: Clip.none, children: [
-              for (var d = 0; d < _days; d++) ...[
-                Positioned(
-                  left: d * day,
-                  width: day,
-                  top: 0,
-                  child: Text(
-                    d == 0 ? 'Today' : '${Fmt.weekdayShort(dayPlus(from, d))}${day < 48 ? '' : ' ${dayPlus(from, d).day}'}',
-                    maxLines: 1,
-                    softWrap: false,
-                    style: T.tiny.tint(d == 0 ? h.ink : h.inkSoft),
-                  ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHead('Away this week'),
+        const SizedBox(height: 4),
+        MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.15,
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final day = box.maxWidth / _days;
+              double x(DateTime t) =>
+                  (t.difference(from).inMinutes / (24 * 60) * day).clamp(0, box.maxWidth);
+              return SizedBox(
+                height: 30 + trips.length * _row + 6,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    for (var d = 0; d < _days; d++) ...[
+                      Positioned(
+                        left: d * day,
+                        width: day,
+                        top: 0,
+                        child: Text(
+                          d == 0
+                              ? 'Today'
+                              : '${Fmt.weekdayShort(dayPlus(from, d))}${day < 48 ? '' : ' ${dayPlus(from, d).day}'}',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: T.tiny.tint(d == 0 ? h.ink : h.inkSoft),
+                        ),
+                      ),
+                      if (d > 0)
+                        Positioned(
+                          left: d * day - 5,
+                          top: 26,
+                          bottom: 0,
+                          child: Container(width: 1, color: h.line),
+                        ),
+                    ],
+                    Positioned(
+                      left: x(now) - 1,
+                      top: 24,
+                      bottom: 0,
+                      child: Container(width: 2, color: h.bloomText),
+                    ),
+                    for (final (i, p) in trips.indexed)
+                      _bar(context, p, now, x, 30 + i * _row, box.maxWidth),
+                  ],
                 ),
-                if (d > 0) Positioned(left: d * day - 5, top: 26, bottom: 0, child: Container(width: 1, color: h.line)),
-              ],
-              Positioned(left: x(now) - 1, top: 24, bottom: 0, child: Container(width: 2, color: h.bloomText)),
-              for (final (i, p) in trips.indexed) _bar(context, p, now, x, 30 + i * _row, box.maxWidth),
-            ]),
-          );
-        }),
-      ),
-    ]);
+              );
+            },
+          ),
+        ),
+      ],
+    );
   }
 
-  Widget _bar(BuildContext context, Outpass p, DateTime now, double Function(DateTime) x, double top, double width) {
+  Widget _bar(
+    BuildContext context,
+    Outpass p,
+    DateTime now,
+    double Function(DateTime) x,
+    double top,
+    double width,
+  ) {
     final who = context.campus.people.byId(p.studentId);
     final late = p.status == PassStatus.out && p.lateAt(now);
-    final left = math.min(x(p.leaveAt), width - 30), right = math.max(x(late ? now : p.backBy), left + 22);
+    final left = math.min(x(p.leaveAt), width - 30),
+        right = math.max(x(late ? now : p.backBy), left + 22);
     final before = left > width * .56;
     // The name has its own ground, so that no day line runs through it.
     final label = Align(
@@ -67,7 +103,12 @@ class AwayStrip extends StatelessWidget {
         color: context.hues.ground,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          child: Text('${who.first}, ${p.destination}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.weight(560).tint(late ? context.hues.warn : context.hues.ink)),
+          child: Text(
+            '${who.first}, ${p.destination}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: T.small.weight(560).tint(late ? context.hues.warn : context.hues.ink),
+          ),
         ),
       ),
     );
@@ -78,14 +119,25 @@ class AwayStrip extends StatelessWidget {
       height: _row,
       child: Press(
         onTap: () => context.openLink(AppLink(LinkKind.outpass, p.id)),
-        label: '${who.name} to ${p.destination}, ${Fmt.dayTimeIn(p.leaveAt, now)} until ${sameDay(p.leaveAt, p.backBy) ? Fmt.time(p.backBy) : Fmt.dayTimeIn(p.backBy, now)}',
+        label:
+            '${who.name} to ${p.destination}, ${Fmt.dayTimeIn(p.leaveAt, now)} until ${sameDay(p.leaveAt, p.backBy) ? Fmt.time(p.backBy) : Fmt.dayTimeIn(p.backBy, now)}',
         give: .98,
         child: ExcludeSemantics(
-          child: Row(children: [
-            if (before) Expanded(child: label) else SizedBox(width: left),
-            CustomPaint(size: Size(right - left, 28), painter: _StripPainter(Paper.canary.of(context), waits: p.status == PassStatus.consented, late: late, ink: context.hues.ink)),
-            if (before) SizedBox(width: math.max(0, width - right)) else Expanded(child: label),
-          ]),
+          child: Row(
+            children: [
+              if (before) Expanded(child: label) else SizedBox(width: left),
+              CustomPaint(
+                size: Size(right - left, 28),
+                painter: _StripPainter(
+                  Paper.canary.of(context),
+                  waits: p.status == PassStatus.consented,
+                  late: late,
+                  ink: context.hues.ink,
+                ),
+              ),
+              if (before) SizedBox(width: math.max(0, width - right)) else Expanded(child: label),
+            ],
+          ),
         ),
       ),
     );
@@ -118,9 +170,22 @@ class _StripPainter extends CustomPainter {
     canvas
       ..drawRRect(r.shift(const Offset(0, 1.5)), Paint()..color = const Color(0x33241C30))
       ..drawRRect(r, Paint()..color = paper);
-    if (late) canvas.drawRRect(RRect.fromLTRBAndCorners(size.width - 5, 0, size.width, size.height, topRight: const Radius.circular(3), bottomRight: const Radius.circular(3)), Paint()..color = Hues.stampRed);
+    if (late) {
+      canvas.drawRRect(
+        RRect.fromLTRBAndCorners(
+          size.width - 5,
+          0,
+          size.width,
+          size.height,
+          topRight: const Radius.circular(3),
+          bottomRight: const Radius.circular(3),
+        ),
+        Paint()..color = Hues.stampRed,
+      );
+    }
   }
 
   @override
-  bool shouldRepaint(_StripPainter old) => old.paper != paper || old.waits != waits || old.late != late || old.ink != ink;
+  bool shouldRepaint(_StripPainter old) =>
+      old.paper != paper || old.waits != waits || old.late != late || old.ink != ink;
 }

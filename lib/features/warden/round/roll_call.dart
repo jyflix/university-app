@@ -33,7 +33,10 @@ class RollCall {
   static bool eveningAt(double hour) => hour >= 19.5 || hour < 5;
 
   /// Tonight's roll call is over.
-  static bool closedTonight(Campus c) => c.hostel.rollClosedAt != null && eveningAt(c.clock.hour) && c.clock.now.difference(c.hostel.rollClosedAt!).inHours.abs() < 10;
+  static bool closedTonight(Campus c) =>
+      c.hostel.rollClosedAt != null &&
+      eveningAt(c.clock.hour) &&
+      c.clock.now.difference(c.hostel.rollClosedAt!).inHours.abs() < 10;
 
   /// Clears the marks of an earlier night and rings the bell.
   static void begin(Campus c) {
@@ -46,14 +49,18 @@ class RollCall {
   /// save for the few who never hear the bell.
   static void gather(Campus c, double share) {
     for (final p in c.hostel.residents) {
-      if (c.hostel.presenceOf(p.id) == Presence.campus && _usual(p, share)) c.hostel.setPresence(p.id, Presence.room);
+      if (c.hostel.presenceOf(p.id) == Presence.campus && _usual(p, share)) {
+        c.hostel.setPresence(p.id, Presence.room);
+      }
     }
   }
 
   /// The clock was moved back to the day: most go where they were going.
   static void scatter(Campus c, double share) {
     for (final p in c.hostel.residents) {
-      if (c.hostel.presenceOf(p.id) == Presence.room && !_usual(p, share)) c.hostel.setPresence(p.id, Presence.campus);
+      if (c.hostel.presenceOf(p.id) == Presence.room && !_usual(p, share)) {
+        c.hostel.setPresence(p.id, Presence.campus);
+      }
     }
   }
 
@@ -73,12 +80,12 @@ class RollCall {
 
 /// `Dev`, `Dev and Karan`, `Dev, Karan and 3 more`
 String namesOf(List<Person> people) => switch (people) {
-      [] => 'Nobody',
-      [final a] => a.first,
-      [final a, final b] => '${a.first} and ${b.first}',
-      [final a, final b, final c] => '${a.first}, ${b.first} and ${c.first}',
-      [final a, final b, ...final rest] => '${a.first}, ${b.first} and ${rest.length} more',
-    };
+  [] => 'Nobody',
+  [final a] => a.first,
+  [final a, final b] => '${a.first} and ${b.first}',
+  [final a, final b, final c] => '${a.first}, ${b.first} and ${c.first}',
+  [final a, final b, ...final rest] => '${a.first}, ${b.first} and ${rest.length} more',
+};
 
 /// Where somebody is, in a few words.
 String whereIs(Campus c, Person p) {
@@ -91,7 +98,12 @@ String whereIs(Campus c, Person p) {
     case Presence.late:
       return 'Late since ${hourOrDay(c.outpass.activeOf(p.id)!.backBy, now)}';
     case Presence.campus:
-      final s = p.section == null ? null : c.timetable.sectionDay(p.section!, now).where((s) => !s.cancelled && s.phase(now) == SessionPhase.live).firstOrNull;
+      final s = p.section == null
+          ? null
+          : c.timetable
+                .sectionDay(p.section!, now)
+                .where((s) => !s.cancelled && s.phase(now) == SessionPhase.live)
+                .firstOrNull;
       return s == null ? 'Somewhere on campus' : 'In class, ${s.room}';
   }
 }

@@ -13,7 +13,14 @@ import 'room_tag.dart';
 /// Ira's room, cut open like a doll's house, at the present hour. Everything
 /// in it is a real thing on campus, and a door to its page.
 class RoomScene extends StatefulWidget {
-  const RoomScene({super.key, required this.look, this.clear, required this.lamp, required this.onLamp, required this.onOpen});
+  const RoomScene({
+    super.key,
+    required this.look,
+    this.clear,
+    required this.lamp,
+    required this.onLamp,
+    required this.onOpen,
+  });
   final RoomLook look;
 
   /// Where the headline over the room ends.
@@ -30,11 +37,24 @@ class RoomSceneState extends State<RoomScene> with TickerProviderStateMixin {
   final _motion = RoomMotion();
   final _moved = ValueNotifier(0);
   final _tags = TagInk();
-  late final _lamp = AnimationController(vsync: this, duration: const Duration(milliseconds: 260), value: widget.lamp ? 1 : 0);
-  late final AnimationController _poke = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..addListener(() => _set(() => _motion.poke = _poke.value));
-  late final AnimationController _coin = AnimationController(vsync: this, duration: const Duration(milliseconds: 1150))..addListener(() => _set(() => _motion.coin = _coin.isAnimating ? _coin.value : null));
-  late final AnimationController _lid = AnimationController(vsync: this, duration: const Duration(milliseconds: 700), value: _open(widget.look) ? 1 : 0)
-    ..addListener(() => _set(() => _motion.lid = Moves.bouncy.transform(_lid.value)));
+  late final _lamp = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+    value: widget.lamp ? 1 : 0,
+  );
+  late final AnimationController _poke = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..addListener(() => _set(() => _motion.poke = _poke.value));
+  late final AnimationController _coin = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1150),
+  )..addListener(() => _set(() => _motion.coin = _coin.isAnimating ? _coin.value : null));
+  late final AnimationController _lid = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+    value: _open(widget.look) ? 1 : 0,
+  )..addListener(() => _set(() => _motion.lid = Moves.bouncy.transform(_lid.value)));
   late final Ticker _cord = createTicker(_swing);
   Offset _speed = Offset.zero;
   Duration _last = Duration.zero;
@@ -60,7 +80,11 @@ class RoomSceneState extends State<RoomScene> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(RoomScene oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.lamp != oldWidget.lamp) context.calm ? _lamp.value = widget.lamp ? 1 : 0 : (widget.lamp ? _lamp.forward() : _lamp.reverse());
+    if (widget.lamp != oldWidget.lamp) {
+      context.calm
+          ? _lamp.value = widget.lamp ? 1 : 0
+          : (widget.lamp ? _lamp.forward() : _lamp.reverse());
+    }
     if (widget.look.fill > oldWidget.look.fill && !context.calm) {
       _coin.forward(from: 0);
       Future.delayed(const Duration(milliseconds: 830), () => mounted ? Buzz.tap(context) : null);
@@ -115,7 +139,12 @@ class RoomSceneState extends State<RoomScene> with TickerProviderStateMixin {
   void _pull(Offset by) {
     _held = true;
     final to = _motion.cord + by;
-    _set(() => _motion.cord = Offset(to.dx.clamp(-26, 26), to.dy < 0 ? to.dy.clamp(-8, 0) : math.min(to.dy, 34)));
+    _set(
+      () => _motion.cord = Offset(
+        to.dx.clamp(-26, 26),
+        to.dy < 0 ? to.dy.clamp(-8, 0) : math.min(to.dy, 34),
+      ),
+    );
     if (!_clicked && _motion.cord.dy > 15) {
       _clicked = true;
       _switch();
@@ -156,56 +185,95 @@ class RoomSceneState extends State<RoomScene> with TickerProviderStateMixin {
     final look = widget.look;
     final inset = MediaQuery.paddingOf(context).top;
     final time = Ambient.of(context);
-    return LayoutBuilder(builder: (context, box) {
-      final plan = RoomPlan(box.biggest, inset, clear: widget.clear);
-      final bead = plan.cord + Offset(0, 20 * plan.u);
-      return Stack(fit: StackFit.expand, children: [
-        Positioned.fromRect(rect: plan.window, child: RepaintBoundary(child: CustomPaint(painter: _OutsidePainter(look.hour, look.dark ? .2 : 0, time)))),
-        AnimatedBuilder(
-          animation: _lamp,
-          builder: (context, _) {
-            final light = RoomLight(look.hour, dark: look.dark, lamp: _lamp.value);
-            return Stack(fit: StackFit.expand, children: [
-              RepaintBoundary(child: CustomPaint(painter: RoomPainter(look, light, plan))),
-              RepaintBoundary(child: CustomPaint(painter: RoomLifePainter(look, light, plan, time, _motion, _tags, moved: _moved))),
-            ]);
-          },
-        ),
-        Positioned.fromRect(
-          rect: Alignment.bottomCenter.inscribe(gullakSize(plan.pot(look.fill)), Rect.fromCenter(center: plan.gullak, width: 0, height: 0)),
-          child: GullakSpot(tone: (c) => RoomLight(look.hour, dark: look.dark, lamp: _lamp.value).on(c, .8), onAway: _potAway, reach: box.maxHeight * .5),
-        ),
-        for (final (thing, label) in _spots(look))
-          Positioned.fromRect(rect: plan.target(thing), child: Press(label: label, onTap: () => _tap(thing), child: const SizedBox.expand())),
-        Positioned.fromRect(
-          rect: Rect.fromCenter(center: bead, width: 48, height: math.max(56, 62 * plan.u)),
-          child: Semantics(
-            button: true,
-            toggled: widget.lamp,
-            label: 'Desk lamp',
-            onTap: _tug,
-            child: RawGestureDetector(
-              behavior: HitTestBehavior.opaque,
-              excludeFromSemantics: true,
-              // The page would scroll when the cord is pulled.
-              gestures: {
-                EagerPan: GestureRecognizerFactoryWithHandlers<EagerPan>(
-                  EagerPan.new,
-                  (g) => g
-                    ..onStart = ((_) => _travel = 0)
-                    ..onUpdate = ((d) {
-                      _travel += d.delta.distance;
-                      _pull(d.delta);
-                    })
-                    ..onEnd = ((d) => _travel < 8 ? _tug() : _letGo(d.velocity.pixelsPerSecond))
-                    ..onCancel = (() => _letGo(Offset.zero)),
-                ),
+    return LayoutBuilder(
+      builder: (context, box) {
+        final plan = RoomPlan(box.biggest, inset, clear: widget.clear);
+        final bead = plan.cord + Offset(0, 20 * plan.u);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fromRect(
+              rect: plan.window,
+              child: RepaintBoundary(
+                child: CustomPaint(painter: _OutsidePainter(look.hour, look.dark ? .2 : 0, time)),
+              ),
+            ),
+            AnimatedBuilder(
+              animation: _lamp,
+              builder: (context, _) {
+                final light = RoomLight(look.hour, dark: look.dark, lamp: _lamp.value);
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    RepaintBoundary(child: CustomPaint(painter: RoomPainter(look, light, plan))),
+                    RepaintBoundary(
+                      child: CustomPaint(
+                        painter: RoomLifePainter(
+                          look,
+                          light,
+                          plan,
+                          time,
+                          _motion,
+                          _tags,
+                          moved: _moved,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
               },
             ),
-          ),
-        ),
-      ]);
-    });
+            Positioned.fromRect(
+              rect: Alignment.bottomCenter.inscribe(
+                gullakSize(plan.pot(look.fill)),
+                Rect.fromCenter(center: plan.gullak, width: 0, height: 0),
+              ),
+              child: GullakSpot(
+                tone: (c) => RoomLight(look.hour, dark: look.dark, lamp: _lamp.value).on(c, .8),
+                onAway: _potAway,
+                reach: box.maxHeight * .5,
+              ),
+            ),
+            for (final (thing, label) in _spots(look))
+              Positioned.fromRect(
+                rect: plan.target(thing),
+                child: Press(
+                  label: label,
+                  onTap: () => _tap(thing),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            Positioned.fromRect(
+              rect: Rect.fromCenter(center: bead, width: 48, height: math.max(56, 62 * plan.u)),
+              child: Semantics(
+                button: true,
+                toggled: widget.lamp,
+                label: 'Desk lamp',
+                onTap: _tug,
+                child: RawGestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  excludeFromSemantics: true,
+                  // The page would scroll when the cord is pulled.
+                  gestures: {
+                    EagerPan: GestureRecognizerFactoryWithHandlers<EagerPan>(
+                      EagerPan.new,
+                      (g) => g
+                        ..onStart = ((_) => _travel = 0)
+                        ..onUpdate = ((d) {
+                          _travel += d.delta.distance;
+                          _pull(d.delta);
+                        })
+                        ..onEnd = ((d) => _travel < 8 ? _tug() : _letGo(d.velocity.pixelsPerSecond))
+                        ..onCancel = (() => _letGo(Offset.zero)),
+                    ),
+                  },
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   static List<(RoomThing, String)> _spots(RoomLook look) {
@@ -238,10 +306,30 @@ class _OutsidePainter extends CustomPainter {
       ..save()
       ..clipRect(Offset.zero & size)
       ..scale(1 / k);
-    SkyPainter(hour: hour, time: time, dim: dim, clouds: 3, horizon: .82, peak: .3).paint(canvas, wide);
+    SkyPainter(
+      hour: hour,
+      time: time,
+      dim: dim,
+      clouds: 3,
+      horizon: .82,
+      peak: .3,
+    ).paint(canvas, wide);
     paintHills(canvas, wide, tone, y: wide.height * .84, seed: 5);
-    paintBlock(canvas, Rect.fromLTWH(wide.width * .1, wide.height * .7, wide.width * .42, wide.height * .3), tone, const Block(wall: Color(0xFFF1B98C), floors: 2, bays: 5, arches: true, seed: 3), far: .1);
-    paintGulmohar(canvas, Offset(wide.width * .84, wide.height * 1.06), wide.height * .72, tone, time: time.value, seed: 7);
+    paintBlock(
+      canvas,
+      Rect.fromLTWH(wide.width * .1, wide.height * .7, wide.width * .42, wide.height * .3),
+      tone,
+      const Block(wall: Color(0xFFF1B98C), floors: 2, bays: 5, arches: true, seed: 3),
+      far: .1,
+    );
+    paintGulmohar(
+      canvas,
+      Offset(wide.width * .84, wide.height * 1.06),
+      wide.height * .72,
+      tone,
+      time: time.value,
+      seed: 7,
+    );
     canvas.restore();
   }
 

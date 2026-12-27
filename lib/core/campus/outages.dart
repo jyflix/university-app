@@ -21,7 +21,16 @@ enum Supply {
 
 /// One supply that is off in one building for a while.
 class Outage {
-  Outage({required this.id, required this.supply, required this.placeId, required this.why, required this.byId, required this.from, required this.until, this.noticeId});
+  Outage({
+    required this.id,
+    required this.supply,
+    required this.placeId,
+    required this.why,
+    required this.byId,
+    required this.from,
+    required this.until,
+    this.noticeId,
+  });
   final String id;
   final Supply supply;
   final String placeId;
@@ -50,10 +59,14 @@ class OutageStore extends CampusStore {
   final List<Outage> all = [];
 
   /// Those that are off now, and those still to come, soonest first.
-  List<Outage> get open => [for (final o in all) if (now.isBefore(o.until)) o]..sort((a, b) => a.from.compareTo(b.from));
+  List<Outage> get open => [
+    for (final o in all)
+      if (now.isBefore(o.until)) o,
+  ]..sort((a, b) => a.from.compareTo(b.from));
 
   Iterable<Outage> offAt(String placeId) => all.where((o) => o.placeId == placeId && o.isOff(now));
-  Outage? off(Supply supply, String placeId) => offAt(placeId).where((o) => o.supply == supply).firstOrNull;
+  Outage? off(Supply supply, String placeId) =>
+      offAt(placeId).where((o) => o.supply == supply).firstOrNull;
 
   /// Who is in a building every day.
   static const concerns = <String, Set<Role>>{
@@ -68,11 +81,32 @@ class OutageStore extends CampusStore {
   };
 
   /// Switches [supply] off in a building until then, and says so on the board.
-  Outage switchOff(Supply supply, String placeId, {required DateTime until, required String why, required String byId}) {
+  Outage switchOff(
+    Supply supply,
+    String placeId, {
+    required DateTime until,
+    required String why,
+    required String byId,
+  }) {
     if (off(supply, placeId) case final o?) return o;
     final place = University.place(placeId).name;
-    final n = campus.board.post(title: '${supply.gone} in $place', body: _word(why, until), byId: byId, kind: placeId == 'kaveri' ? NoticeKind.hostel : NoticeKind.urgent, audience: {...?concerns[placeId], Role.facilities});
-    final o = Outage(id: campus.nextId('out'), supply: supply, placeId: placeId, why: why, byId: byId, from: now, until: until, noticeId: n.id);
+    final n = campus.board.post(
+      title: '${supply.gone} in $place',
+      body: _word(why, until),
+      byId: byId,
+      kind: placeId == 'kaveri' ? NoticeKind.hostel : NoticeKind.urgent,
+      audience: {...?concerns[placeId], Role.facilities},
+    );
+    final o = Outage(
+      id: campus.nextId('out'),
+      supply: supply,
+      placeId: placeId,
+      why: why,
+      byId: byId,
+      from: now,
+      until: until,
+      noticeId: n.id,
+    );
     all.insert(0, o);
     commit();
     return o;
@@ -86,7 +120,11 @@ class OutageStore extends CampusStore {
     if (o == null) return;
     o.until = o.until.add(by);
     if (o.noticeId case final id?) campus.board.rewrite(id, _word(o.why, o.until));
-    _tell(o, '${o.supply.gone} until ${Fmt.time(o.until)}', 'It takes longer in ${University.place(o.placeId).name}. ${o.why}.');
+    _tell(
+      o,
+      '${o.supply.gone} until ${Fmt.time(o.until)}',
+      'It takes longer in ${University.place(o.placeId).name}. ${o.why}.',
+    );
     commit();
   }
 
@@ -95,20 +133,38 @@ class OutageStore extends CampusStore {
     final o = open.where((o) => o.id == id).firstOrNull;
     if (o == null) return;
     final begun = o.isOff(now);
-    if (o.noticeId case final id? when campus.board.notices.any((n) => n.id == id)) campus.board.removeNotice(id);
+    if (o.noticeId case final id? when campus.board.notices.any((n) => n.id == id)) {
+      campus.board.removeNotice(id);
+    }
     if (begun) {
       o.until = now;
-      _tell(o, '${o.supply.label} is back', 'In ${University.place(o.placeId).name}, since ${Fmt.time(now)}.');
+      _tell(
+        o,
+        '${o.supply.label} is back',
+        'In ${University.place(o.placeId).name}, since ${Fmt.time(now)}.',
+      );
     } else {
       all.remove(o);
-      _tell(o, '${o.supply.label} stays on', 'Nothing is switched off in ${University.place(o.placeId).name} after all.');
+      _tell(
+        o,
+        '${o.supply.label} stays on',
+        'Nothing is switched off in ${University.place(o.placeId).name} after all.',
+      );
     }
     commit();
   }
 
   void _tell(Outage o, String title, String body) {
     for (final role in concerns[o.placeId] ?? const <Role>{}) {
-      if (Cast.byRole[role] != o.byId) campus.inbox.sendRole(role, glyph: InboxGlyph.job, title: title, body: body, link: AppLink(LinkKind.map, o.placeId));
+      if (Cast.byRole[role] != o.byId) {
+        campus.inbox.sendRole(
+          role,
+          glyph: InboxGlyph.job,
+          title: title,
+          body: body,
+          link: AppLink(LinkKind.map, o.placeId),
+        );
+      }
     }
   }
 
@@ -132,33 +188,57 @@ class OutageStore extends CampusStore {
     final dry = campus.board.waterOff;
     all
       ..clear()
-      ..add(Outage(id: 'out-1', supply: Supply.water, placeId: 'kaveri', why: 'The east tank is being cleaned', byId: Cast.fixer, from: dayPlus(dry, 0, 11 * 60), until: dayPlus(dry, 0, 13 * 60), noticeId: 'nt-2'));
+      ..add(
+        Outage(
+          id: 'out-1',
+          supply: Supply.water,
+          placeId: 'kaveri',
+          why: 'The east tank is being cleaned',
+          byId: Cast.fixer,
+          from: dayPlus(dry, 0, 11 * 60),
+          until: dayPlus(dry, 0, 13 * 60),
+          noticeId: 'nt-2',
+        ),
+      );
     notifyListeners();
   }
 
   @override
   Json toJson() => {
-        'all': [
-          for (final o in all) {'id': o.id, 's': o.supply.name, 'p': o.placeId, 'w': o.why, 'by': o.byId, 'f': toMs(o.from), 'u': toMs(o.until), 'n': o.noticeId},
-        ],
-      };
+    'all': [
+      for (final o in all)
+        {
+          'id': o.id,
+          's': o.supply.name,
+          'p': o.placeId,
+          'w': o.why,
+          'by': o.byId,
+          'f': toMs(o.from),
+          'u': toMs(o.until),
+          'n': o.noticeId,
+        },
+    ],
+  };
 
   @override
   void fromJson(Json json) {
     all
       ..clear()
-      ..addAll(listOf(
+      ..addAll(
+        listOf(
           json['all'],
           (j) => Outage(
-                id: j['id'] as String,
-                supply: enumOf(Supply.values, j['s'], Supply.water),
-                placeId: j['p'] as String,
-                why: j['w'] as String,
-                byId: j['by'] as String,
-                from: fromMs(j['f'])!,
-                until: fromMs(j['u'])!,
-                noticeId: j['n'] as String?,
-              )));
+            id: j['id'] as String,
+            supply: enumOf(Supply.values, j['s'], Supply.water),
+            placeId: j['p'] as String,
+            why: j['w'] as String,
+            byId: j['by'] as String,
+            from: fromMs(j['f'])!,
+            until: fromMs(j['u'])!,
+            noticeId: j['n'] as String?,
+          ),
+        ),
+      );
     notifyListeners();
   }
 }

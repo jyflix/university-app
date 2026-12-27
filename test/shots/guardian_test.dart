@@ -29,7 +29,14 @@ void sendOut(Campus c, {required Duration ago, required Duration back}) {
   for (final p in c.outpass.of(Cast.student).where((p) => p.active).toList()) {
     c.outpass.cancel(p.id);
   }
-  final p = c.outpass.request(studentId: Cast.student, kind: PassKind.outing, reason: 'Dentist', destination: 'Old Town, Vanagiri', leaveAt: now.subtract(ago), backBy: now.add(back));
+  final p = c.outpass.request(
+    studentId: Cast.student,
+    kind: PassKind.outing,
+    reason: 'Dentist',
+    destination: 'Old Town, Vanagiri',
+    leaveAt: now.subtract(ago),
+    backBy: now.add(back),
+  );
   c.outpass
     ..consent(p.id)
     ..approve(p.id)
@@ -37,12 +44,30 @@ void sendOut(Campus c, {required Duration ago, required Duration back}) {
 }
 
 /// Puts [page] on a phone and lets it come to rest.
-Future<void> open(WidgetTester tester, Widget page, {DateTime? at, Size size = const Size(390, 844), Brightness look = Brightness.light, double scale = 1, bool calm = false, void Function(Campus)? set}) async {
+Future<void> open(
+  WidgetTester tester,
+  Widget page, {
+  DateTime? at,
+  Size size = const Size(390, 844),
+  Brightness look = Brightness.light,
+  double scale = 1,
+  bool calm = false,
+  void Function(Campus)? set,
+}) async {
   await loadFonts();
   usePhone(tester, size: size);
   final t = at == null ? testCampus(role: Role.guardian) : testCampus(role: Role.guardian, at: at);
   set?.call(t.campus);
-  await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: look, textScale: scale, calm: calm, child: page));
+  await tester.pumpWidget(
+    stage(
+      campus: t.campus,
+      session: t.session,
+      brightness: look,
+      textScale: scale,
+      calm: calm,
+      child: page,
+    ),
+  );
   await run(tester, 5000);
 }
 
@@ -60,19 +85,57 @@ void main() {
   DateTime at(int hour, int minute, {int day = 14}) => DateTime(2026, 7, day, hour, minute);
 
   // The sky over the roof at every kind of hour, and the kite at every place.
-  for (final (name, time, look, size, scale, set) in <(String, DateTime, Brightness, Size, double, void Function(Campus)?)>[
-    ('dawn', at(6, 10), Brightness.light, const Size(390, 844), 1, null),
-    ('class', at(10, 20), Brightness.light, const Size(390, 844), 1, null),
-    ('free', at(13, 10), Brightness.light, const Size(390, 844), 1, aMixedDay),
-    ('small', at(14, 25), Brightness.light, const Size(360, 690), 1.3, null),
-    ('library', at(16, 40), Brightness.light, const Size(390, 844), 1, (c) => c.library.sit(c.library.seatOf(Cast.student) ?? 40, Cast.student)),
-    ('clinic', at(16, 40), Brightness.dark, const Size(390, 844), 1, (c) => c.health.arrive(c.health.book(personId: Cast.student, reason: 'Headache', at: c.clock.now).id)),
-    ('out', at(17, 20), Brightness.light, const Size(390, 844), 1, (c) => sendOut(c, ago: const Duration(hours: 1), back: const Duration(minutes: 100))),
-    ('dusk', at(18, 10), Brightness.light, const Size(390, 844), 1, null),
-    ('late', at(19, 0), Brightness.dark, const Size(390, 844), 1, (c) => sendOut(c, ago: const Duration(hours: 3), back: const Duration(minutes: -50))),
-    ('night', at(22, 10), Brightness.dark, const Size(390, 844), 1, (c) => c.hostel.setPresence(Cast.student, Presence.room)),
-    ('sunday', at(11, 0, day: 19), Brightness.light, const Size(390, 844), 1, null),
-  ]) {
+  for (final (name, time, look, size, scale, set)
+      in <(String, DateTime, Brightness, Size, double, void Function(Campus)?)>[
+        ('dawn', at(6, 10), Brightness.light, const Size(390, 844), 1, null),
+        ('class', at(10, 20), Brightness.light, const Size(390, 844), 1, null),
+        ('free', at(13, 10), Brightness.light, const Size(390, 844), 1, aMixedDay),
+        ('small', at(14, 25), Brightness.light, const Size(360, 690), 1.3, null),
+        (
+          'library',
+          at(16, 40),
+          Brightness.light,
+          const Size(390, 844),
+          1,
+          (c) => c.library.sit(c.library.seatOf(Cast.student) ?? 40, Cast.student),
+        ),
+        (
+          'clinic',
+          at(16, 40),
+          Brightness.dark,
+          const Size(390, 844),
+          1,
+          (c) => c.health.arrive(
+            c.health.book(personId: Cast.student, reason: 'Headache', at: c.clock.now).id,
+          ),
+        ),
+        (
+          'out',
+          at(17, 20),
+          Brightness.light,
+          const Size(390, 844),
+          1,
+          (c) => sendOut(c, ago: const Duration(hours: 1), back: const Duration(minutes: 100)),
+        ),
+        ('dusk', at(18, 10), Brightness.light, const Size(390, 844), 1, null),
+        (
+          'late',
+          at(19, 0),
+          Brightness.dark,
+          const Size(390, 844),
+          1,
+          (c) => sendOut(c, ago: const Duration(hours: 3), back: const Duration(minutes: -50)),
+        ),
+        (
+          'night',
+          at(22, 10),
+          Brightness.dark,
+          const Size(390, 844),
+          1,
+          (c) => c.hostel.setPresence(Cast.student, Presence.room),
+        ),
+        ('sunday', at(11, 0, day: 19), Brightness.light, const Size(390, 844), 1, null),
+      ]) {
     testWidgets('scene $name', (tester) async {
       await open(tester, const IraPage(), at: time, size: size, look: look, scale: scale, set: set);
       await shoot(tester, 'scene_$name', dpr: 2);
@@ -99,9 +162,21 @@ void main() {
     'sealed': (900, const ResultsPage(termId: 't3')),
   };
   for (final MapEntry(key: name, value: (height, page)) in pages.entries) {
-    for (final (look, b, width, scale) in [('light', Brightness.light, 390.0, 1.0), ('dark', Brightness.dark, 390.0, 1.0), ('small', Brightness.light, 360.0, 1.3)]) {
+    for (final (look, b, width, scale) in [
+      ('light', Brightness.light, 390.0, 1.0),
+      ('dark', Brightness.dark, 390.0, 1.0),
+      ('small', Brightness.light, 360.0, 1.3),
+    ]) {
       testWidgets('page $name $look', (tester) async {
-        await open(tester, page, at: at(13, 10), size: Size(width, scale > 1 ? height * 1.25 : height), look: b, scale: scale, set: aMixedDay);
+        await open(
+          tester,
+          page,
+          at: at(13, 10),
+          size: Size(width, scale > 1 ? height * 1.25 : height),
+          look: b,
+          scale: scale,
+          set: aMixedDay,
+        );
         await shoot(tester, '${name}_$look', dpr: 1.4);
       });
     }
@@ -112,8 +187,19 @@ void main() {
     final way = calm ? 'calm' : 'moving';
 
     testWidgets('kite $way', (tester) async {
-      await open(tester, const IraPage(), at: at(15, 20), calm: calm, set: (c) => mark(c, 'a7', Mark.absent));
-      for (final o in const [Offset(314, 254), Offset(330, 262), Offset(322, 246), Offset(338, 280)]) {
+      await open(
+        tester,
+        const IraPage(),
+        at: at(15, 20),
+        calm: calm,
+        set: (c) => mark(c, 'a7', Mark.absent),
+      );
+      for (final o in const [
+        Offset(314, 254),
+        Offset(330, 262),
+        Offset(322, 246),
+        Offset(338, 280),
+      ]) {
         await tester.tapAt(o);
         await run(tester, 500);
         if (find.textContaining('Missed, ').evaluate().isNotEmpty) break;
@@ -178,7 +264,14 @@ void main() {
     await open(
       tester,
       const IraPage(),
-      set: (c) => c.gate.invite(name: c.people.byId(Cast.guardian).name, phone: '9845012345', purpose: 'Coming to see Ira', hostId: Cast.student, expectedAt: at(11, 0, day: 18), by: Cast.guardian),
+      set: (c) => c.gate.invite(
+        name: c.people.byId(Cast.guardian).name,
+        phone: '9845012345',
+        purpose: 'Coming to see Ira',
+        hostId: Cast.student,
+        expectedAt: at(11, 0, day: 18),
+        by: Cast.guardian,
+      ),
     );
     await shoot(tester, 'visit');
   });
@@ -193,8 +286,13 @@ Future<void> sign(WidgetTester tester) async {
   for (var i = 1; i <= 90; i++) {
     final t = i / 90;
     when += const Duration(milliseconds: 12);
-    final loop = t < .25 ? .5 - .34 * math.cos(t * 4 * math.pi) : .52 - .2 * math.sin(t * 34) * (1.2 - t);
-    await g.moveTo(at(.2 + t * .55 - (t < .25 ? .06 * math.sin(t * 4 * math.pi) : 0), loop), timeStamp: when);
+    final loop = t < .25
+        ? .5 - .34 * math.cos(t * 4 * math.pi)
+        : .52 - .2 * math.sin(t * 34) * (1.2 - t);
+    await g.moveTo(
+      at(.2 + t * .55 - (t < .25 ? .06 * math.sin(t * 4 * math.pi) : 0), loop),
+      timeStamp: when,
+    );
   }
   await g.up();
   await settle(tester, const Duration(milliseconds: 400));

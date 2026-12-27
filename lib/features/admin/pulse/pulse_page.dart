@@ -33,7 +33,14 @@ class _PulsePageState extends State<PulsePage> {
     // It keeps to one line, so the works have room. A wheel in front is moved
     // out of its way instead.
     final size = MediaQuery.sizeOf(context).width < 380 ? 29.0 : 34.0;
-    final headline = SceneTitle(say.line, above: say.above, below: say.below, ink: ink, size: size, oneLine: _front == null);
+    final headline = SceneTitle(
+      say.line,
+      above: say.above,
+      below: say.below,
+      ink: ink,
+      size: size,
+      oneLine: _front == null,
+    );
     final usual = SceneTitle('The works', above: say.above, below: 'Turn', ink: ink, size: size);
     return SceneHome(
       title: 'Pulse',
@@ -49,7 +56,9 @@ class _PulsePageState extends State<PulsePage> {
         waiting: waiting,
         front: _front,
         help: alert != null || safety.emergency != null ? 'SOS' : null,
-        onHelp: () => alert == null ? context.push(const AlarmPage()) : context.openLink(AppLink(LinkKind.alert, alert.id)),
+        onHelp: () => alert == null
+            ? context.push(const AlarmPage())
+            : context.openLink(AppLink(LinkKind.alert, alert.id)),
         onFront: (part) => setState(() => _front = part),
         onOpen: (part) => PartPage.open(context, part),
         onPull: openDecision,
@@ -66,16 +75,55 @@ class _PulsePageState extends State<PulsePage> {
     );
   }
 
-  ({String above, String line, String below}) _say(BuildContext context, Map<Part, Reading> readings, List<Decision> waiting, SosAlert? alert, Emergency? emergency, double hour) {
+  ({String above, String line, String below}) _say(
+    BuildContext context,
+    Map<Part, Reading> readings,
+    List<Decision> waiting,
+    SosAlert? alert,
+    Emergency? emergency,
+    double hour,
+  ) {
     final people = context.campus.people;
-    if (_front case final part?) return (above: part.label, line: paired(readings[part]!.line), below: paired(readings[part]!.below));
+    if (_front case final part?) {
+      return (
+        above: part.label,
+        line: paired(readings[part]!.line),
+        below: paired(readings[part]!.below),
+      );
+    }
     if (alert != null) {
       final who = people.byId(alert.personId).first;
-      return (above: '${alert.what}, ${alert.place}', line: '$who needs help', below: alert.responderId == null ? 'Nobody is on the way yet.' : '${people.byId(alert.responderId!).first} is on the way.');
+      return (
+        above: '${alert.what}, ${alert.place}',
+        line: '$who needs help',
+        below: alert.responderId == null
+            ? 'Nobody is on the way yet.'
+            : '${people.byId(alert.responderId!).first} is on the way.',
+      );
     }
     final hello = '${Fmt.greeting(hour)}, ${context.me.first}';
-    if (emergency != null) return (above: hello, line: 'The alarm is on', below: '${emergency.safe.length} people are safe so far.');
-    if (waiting.isNotEmpty) return (above: hello, line: waiting.length == 1 ? 'One slip in the works' : '${waiting.length} slips in the works', below: waiting.length > ClockRoom.most ? 'Pull one out to decide it. ${waiting.length - ClockRoom.most} more lie on your desk.' : 'Pull one out to decide it.');
-    return (above: hello, line: 'The works run free', below: _learned ? 'Nothing waits for you.' : 'Give a wheel a push.');
+    if (emergency != null) {
+      return (
+        above: hello,
+        line: 'The alarm is on',
+        below: '${emergency.safe.length} people are safe so far.',
+      );
+    }
+    if (waiting.isNotEmpty) {
+      return (
+        above: hello,
+        line: waiting.length == 1
+            ? 'One slip in the works'
+            : '${waiting.length} slips in the works',
+        below: waiting.length > ClockRoom.most
+            ? 'Pull one out to decide it. ${waiting.length - ClockRoom.most} more lie on your desk.'
+            : 'Pull one out to decide it.',
+      );
+    }
+    return (
+      above: hello,
+      line: 'The works run free',
+      below: _learned ? 'Nothing waits for you.' : 'Give a wheel a push.',
+    );
   }
 }

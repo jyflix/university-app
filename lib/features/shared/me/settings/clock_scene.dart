@@ -88,7 +88,17 @@ class ClockSceneState extends State<ClockScene> with SingleTickerProviderStateMi
     final along = (v.dx * math.cos(a) + v.dy * math.sin(a)) / plan.orbit / (2 * math.pi) * 24;
     if (!context.calm && along.abs() > 1.5) {
       _turning.addListener(_tick);
-      await _turning.animateWith(FrictionSimulation(.02, _turning.value, along.clamp(-30, 30), tolerance: const Tolerance(velocity: .4))).orCancel.catchError((_) {});
+      await _turning
+          .animateWith(
+            FrictionSimulation(
+              .02,
+              _turning.value,
+              along.clamp(-30, 30),
+              tolerance: const Tolerance(velocity: .4),
+            ),
+          )
+          .orCancel
+          .catchError((_) {});
       _turning.removeListener(_tick);
     }
     if (!mounted || _held) return;
@@ -112,7 +122,10 @@ class ClockSceneState extends State<ClockScene> with SingleTickerProviderStateMi
       _turning.value = from;
       setState(() => _moving = true);
       final long = Duration(milliseconds: 700 + (by.abs() * 60).round());
-      await _turning.animateTo(from + by, duration: long, curve: Curves.easeInOutCubic).orCancel.catchError((_) {});
+      await _turning
+          .animateTo(from + by, duration: long, curve: Curves.easeInOutCubic)
+          .orCancel
+          .catchError((_) {});
       if (!mounted || _held) return;
     }
     hour == null ? _clock.followDevice() : _clock.jumpTo(hour);
@@ -123,71 +136,91 @@ class ClockSceneState extends State<ClockScene> with SingleTickerProviderStateMi
   Widget build(BuildContext context) {
     final clock = context.watch<CampusClock>();
     final dim = context.hues.dark ? .22 : 0.0;
-    return LayoutBuilder(builder: (context, box) {
-      // The path starts right under the two lines of the headline.
-      final head = MediaQuery.paddingOf(context).top + 58;
-      final top = head + 66 * MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15).scale(16) / 16;
-      final plan = PlanetPlan(Size(box.maxWidth, widget.height), top);
-      return AnimatedBuilder(
-        animation: _turning,
-        builder: (context, _) {
-          final hour = _moving ? _turning.value % 24 : clock.hour;
-          final ink = SkyTone.at(hour, dim: dim).inkOver(.25, .55);
-          return Stack(fit: StackFit.expand, children: [
-            Semantics(
-              slider: true,
-              label: 'Campus clock',
-              value: Fmt.time(DateTime(2000).add(Duration(minutes: (hour * 60).round()))),
-              increasedValue: 'One hour later',
-              decreasedValue: 'One hour earlier',
-              onIncrease: () => goTo((_clock.hour + 1) % 24),
-              onDecrease: () => goTo((_clock.hour - 1) % 24),
-              child: RawGestureDetector(
-                behavior: HitTestBehavior.deferToChild,
-                // Taking hold of the sun never scrolls the page.
-                gestures: {
-                  EagerPan: GestureRecognizerFactoryWithHandlers<EagerPan>(
-                    EagerPan.new,
-                    (r) => r
-                      ..dragStartBehavior = DragStartBehavior.down
-                      ..onStart = ((d) => _grab(d, plan))
-                      ..onUpdate = ((d) => _drag(d, plan))
-                      ..onEnd = ((d) => _release(d, plan))
-                      ..onCancel = _arrive,
+    return LayoutBuilder(
+      builder: (context, box) {
+        // The path starts right under the two lines of the headline.
+        final head = MediaQuery.paddingOf(context).top + 58;
+        final top =
+            head + 66 * MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15).scale(16) / 16;
+        final plan = PlanetPlan(Size(box.maxWidth, widget.height), top);
+        return AnimatedBuilder(
+          animation: _turning,
+          builder: (context, _) {
+            final hour = _moving ? _turning.value % 24 : clock.hour;
+            final ink = SkyTone.at(hour, dim: dim).inkOver(.25, .55);
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                Semantics(
+                  slider: true,
+                  label: 'Campus clock',
+                  value: Fmt.time(DateTime(2000).add(Duration(minutes: (hour * 60).round()))),
+                  increasedValue: 'One hour later',
+                  decreasedValue: 'One hour earlier',
+                  onIncrease: () => goTo((_clock.hour + 1) % 24),
+                  onDecrease: () => goTo((_clock.hour - 1) % 24),
+                  child: RawGestureDetector(
+                    behavior: HitTestBehavior.deferToChild,
+                    // Taking hold of the sun never scrolls the page.
+                    gestures: {
+                      EagerPan: GestureRecognizerFactoryWithHandlers<EagerPan>(
+                        EagerPan.new,
+                        (r) => r
+                          ..dragStartBehavior = DragStartBehavior.down
+                          ..onStart = ((d) => _grab(d, plan))
+                          ..onUpdate = ((d) => _drag(d, plan))
+                          ..onEnd = ((d) => _release(d, plan))
+                          ..onCancel = _arrive,
+                      ),
+                    },
+                    child: CustomPaint(
+                      painter: _RingTarget(plan),
+                      child: IgnorePointer(
+                        child: PlanetScene(
+                          hour: hour,
+                          phoneHour: _phoneHour,
+                          held: _held ? (_byMoon ? 12 : 0) : null,
+                          hint: !_learned && !_moving,
+                          top: top,
+                        ),
+                      ),
+                    ),
                   ),
-                },
-                child: CustomPaint(
-                  painter: _RingTarget(plan),
-                  child: IgnorePointer(child: PlanetScene(hour: hour, phoneHour: _phoneHour, held: _held ? (_byMoon ? 12 : 0) : null, hint: !_learned && !_moving, top: top)),
                 ),
-              ),
-            ),
-            Positioned(
-              left: Gap.page,
-              right: Gap.page,
-              top: head,
-              child: IgnorePointer(child: SceneTitle(_part(hour), below: _below(hour), ink: ink)),
-            ),
-          ]);
-        },
-      );
-    });
+                Positioned(
+                  left: Gap.page,
+                  right: Gap.page,
+                  top: head,
+                  child: IgnorePointer(
+                    child: SceneTitle(_part(hour), below: _below(hour), ink: ink),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   static String _part(double hour) => switch (hour) {
-        < 4.8 => 'Deep night',
-        < 7 => 'Sunrise',
-        < 11.5 => 'Morning',
-        < 14 => 'Midday',
-        < 17 => 'Afternoon',
-        < 19 => 'Sunset',
-        < 21 => 'Evening',
-        _ => 'Night',
-      };
+    < 4.8 => 'Deep night',
+    < 7 => 'Sunrise',
+    < 11.5 => 'Morning',
+    < 14 => 'Midday',
+    < 17 => 'Afternoon',
+    < 19 => 'Sunset',
+    < 21 => 'Evening',
+    _ => 'Night',
+  };
 
   String _below(double hour) {
     if (_held) return 'Let go, the campus follows';
-    if (!_moving && _clock.followsDevice) return _learned ? 'Same as your phone' : 'Drag the ${hour > sunrise - .5 && hour < sunset + .5 ? 'sun' : 'moon'} to another hour';
+    if (!_moving && _clock.followsDevice) {
+      return _learned
+          ? 'Same as your phone'
+          : 'Drag the ${hour > sunrise - .5 && hour < sunset + .5 ? 'sun' : 'moon'} to another hour';
+    }
     var gap = (hour - _phoneHour) % 24;
     if (gap > 12) gap -= 24;
     final far = Duration(minutes: (gap.abs() * 60).round());
@@ -208,5 +241,6 @@ class _RingTarget extends CustomPainter {
   bool hitTest(Offset position) => ((position - plan.centre).distance - plan.orbit).abs() < 34;
 
   @override
-  bool shouldRepaint(_RingTarget old) => old.plan.orbit != plan.orbit || old.plan.centre != plan.centre;
+  bool shouldRepaint(_RingTarget old) =>
+      old.plan.orbit != plan.orbit || old.plan.centre != plan.centre;
 }

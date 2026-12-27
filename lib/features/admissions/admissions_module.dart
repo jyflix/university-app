@@ -7,14 +7,48 @@ import 'garden/garden_page.dart';
 
 final admissionsModule = RoleModule(
   tabs: [
-    RoleTab(label: 'Garden', icon: Icons.local_florist_outlined, activeIcon: Icons.local_florist_rounded, builder: (_) => const GardenPage()),
-    RoleTab(label: 'Files', icon: Icons.folder_outlined, activeIcon: Icons.folder_rounded, builder: (_) => const FilesPage()),
-    RoleTab(label: 'Counter', icon: Icons.confirmation_number_outlined, activeIcon: Icons.confirmation_number_rounded, badge: (context) => context.watch<AdmissionStore>().counter.length, builder: (_) => const CounterPage()),
+    RoleTab(
+      label: 'Garden',
+      icon: Icons.local_florist_outlined,
+      activeIcon: Icons.local_florist_rounded,
+      builder: (_) => const GardenPage(),
+    ),
+    RoleTab(
+      label: 'Files',
+      icon: Icons.folder_outlined,
+      activeIcon: Icons.folder_rounded,
+      builder: (_) => const FilesPage(),
+    ),
+    RoleTab(
+      label: 'Counter',
+      icon: Icons.confirmation_number_outlined,
+      activeIcon: Icons.confirmation_number_rounded,
+      badge: (context) => context.watch<AdmissionStore>().counter.length,
+      builder: (_) => const CounterPage(),
+    ),
   ],
   deeds: [
-    Deed('Write down a new enquiry', icon: Icons.edit_note_rounded, words: 'new enquiry applicant seed plant add student ask interested name', go: (row) => row.pushPaper(const EnquiryForm(), paper: Paper.buff)),
-    Deed('Find an applicant', icon: Icons.folder_rounded, words: 'file files folder applicant application name search papers offer enrol admission number', go: (row) => row.push(const FilesPage())),
-    Deed('See what is stuck', icon: Icons.push_pin_rounded, words: 'missing papers interview waiting remind late blocked stuck', go: (row) => row.push(const FilesPage(stuck: true))),
+    Deed(
+      'Write down a new enquiry',
+      icon: Icons.edit_note_rounded,
+      words: 'new enquiry applicant seed plant add student ask interested name',
+      go: (row) => row.pushPaper(const EnquiryForm(), paper: Paper.buff),
+    ),
+    Deed(
+      'Find an applicant',
+      icon: Icons.folder_rounded,
+      words:
+          'file files folder applicant application name search papers offer enrol admission number',
+      go: (row) => row.push(const FilesPage()),
+    ),
+    Deed(
+      'See what is stuck',
+      icon: Icons.push_pin_rounded,
+      words: 'missing papers interview waiting remind late blocked stuck',
+      go: (row) => row.push(const FilesPage(stuck: true)),
+    ),
   ],
-  pageFor: (context, link) => link.kind != LinkKind.applicant ? null : (link.id == null ? const FilesPage() : FilePage(link.id!)),
+  pageFor: (context, link) => link.kind != LinkKind.applicant
+      ? null
+      : (link.id == null ? const FilesPage() : FilePage(link.id!)),
 );

@@ -22,23 +22,40 @@ class Journey {
   /// message somebody gets is printed when `MAIL` is.
   static final _pictures = Platform.environment.containsKey('PICTURES');
 
-  static Future<Journey> begin(WidgetTester tester, Role role, {DateTime? at, Size size = const Size(390, 844), void Function(Campus c)? before}) async {
+  static Future<Journey> begin(
+    WidgetTester tester,
+    Role role, {
+    DateTime? at,
+    Size size = const Size(390, 844),
+    void Function(Campus c)? before,
+  }) async {
     usePhone(tester, size: looks.contains('small') ? const Size(360, 640) : size);
     WidgetController.hitTestWarningShouldBeFatal = true;
     addTearDown(() => WidgetController.hitTestWarningShouldBeFatal = false);
     final phone = tester.platformDispatcher
       ..platformBrightnessTestValue = looks.contains('dark') ? Brightness.dark : Brightness.light
       ..textScaleFactorTestValue = looks.contains('small') ? 1.3 : 1
-      ..accessibilityFeaturesTestValue = FakeAccessibilityFeatures(disableAnimations: looks.contains('still'));
+      ..accessibilityFeaturesTestValue = FakeAccessibilityFeatures(
+        disableAnimations: looks.contains('still'),
+      );
     addTearDown(phone.clearAllTestValues);
     final t = testCampus(at: at, role: role);
     t.session.calm = looks.contains('calm');
     before?.call(t.campus);
-    await tester.pumpWidget(RepaintBoundary(key: shotKey, child: CampusApp(campus: t.campus, session: t.session, alive: false)));
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: shotKey,
+        child: CampusApp(campus: t.campus, session: t.session, alive: false),
+      ),
+    );
     final j = Journey._(tester, t.campus, t.session);
     if (Platform.environment.containsKey('MAIL')) {
-      // ignore: avoid_print
-      final post = t.campus.inbox.arrivals.listen((m) => print('MAIL ${j.me.first} > ${t.campus.people.byId(m.to).first}: ${_plain(m.title)} | ${_plain(m.body)} | ${m.link}'));
+      final post = t.campus.inbox.arrivals.listen(
+        // ignore: avoid_print
+        (m) => print(
+          'MAIL ${j.me.first} > ${t.campus.people.byId(m.to).first}: ${_plain(m.title)} | ${_plain(m.body)} | ${m.link}',
+        ),
+      );
       addTearDown(post.cancel);
     }
     await j.wait(700);
@@ -68,18 +85,33 @@ class Journey {
 
   /// A whole piece of text, a pattern in one, an icon, or any other finder.
   static Finder _of(Object what) => switch (what) {
-        final Finder f => f,
-        final IconData icon => find.byIcon(icon),
-        final RegExp p => find.byWidgetPredicate((w) => w is RichText && p.hasMatch(_words(w)), description: '$p'),
-        final String s => find.byWidgetPredicate((w) => w is RichText && _words(w) == _plain(s), description: '"$s"'),
-        _ => throw ArgumentError('Nothing to look for: $what'),
-      };
+    final Finder f => f,
+    final IconData icon => find.byIcon(icon),
+    final RegExp p => find.byWidgetPredicate(
+      (w) => w is RichText && p.hasMatch(_words(w)),
+      description: '$p',
+    ),
+    final String s => find.byWidgetPredicate(
+      (w) => w is RichText && _words(w) == _plain(s),
+      description: '"$s"',
+    ),
+    _ => throw ArgumentError('Nothing to look for: $what'),
+  };
 
   /// The list on the page on top.
   ScrollPosition? get _list {
-    final all = [for (final e in find.byType(Scrollable).hitTestable().evaluate()) (e as StatefulElement).state as ScrollableState];
-    final down = [for (final s in all) if (s.position.axis == Axis.vertical && s.widget.physics is! NeverScrollableScrollPhysics) s.position];
-    return down.isEmpty ? null : down.reduce((a, b) => b.viewportDimension > a.viewportDimension ? b : a);
+    final all = [
+      for (final e in find.byType(Scrollable).hitTestable().evaluate())
+        (e as StatefulElement).state as ScrollableState,
+    ];
+    final down = [
+      for (final s in all)
+        if (s.position.axis == Axis.vertical && s.widget.physics is! NeverScrollableScrollPhysics)
+          s.position,
+    ];
+    return down.isEmpty
+        ? null
+        : down.reduce((a, b) => b.viewportDimension > a.viewportDimension ? b : a);
   }
 
   /// Finds [what] on the page on top, scrolling to it when it has to.
@@ -91,7 +123,10 @@ class Journey {
     // Long lists build only what is near.
     for (final way in [1, -1]) {
       while (all.evaluate().isEmpty) {
-        final list = _list, to = list == null ? 0.0 : (list.pixels + way * 320).clamp(list.minScrollExtent, list.maxScrollExtent);
+        final list = _list,
+            to = list == null
+                ? 0.0
+                : (list.pixels + way * 320).clamp(list.minScrollExtent, list.maxScrollExtent);
         if (list == null || to == list.pixels) break;
         list.jumpTo(to);
         await _still();
@@ -102,7 +137,10 @@ class Journey {
       // How far a list goes is only known once its end is built.
       for (var i = 0; i < 3; i++) {
         final before = _list?.pixels;
-        await Scrollable.ensureVisible(last ? all.evaluate().last : all.evaluate().first, alignment: .5);
+        await Scrollable.ensureVisible(
+          last ? all.evaluate().last : all.evaluate().first,
+          alignment: .5,
+        );
         await _still();
         if (_list?.pixels == before) break;
       }
@@ -111,7 +149,12 @@ class Journey {
         await wait(160);
       }
       // A finder in words looks at what it found before, which may be gone.
-      expect(all.hitTestable(), findsWidgets, reason: '"${what is Finder ? what.describeMatch(Plurality.many) : what}" is covered or off the screen');
+      expect(
+        all.hitTestable(),
+        findsWidgets,
+        reason:
+            '"${what is Finder ? what.describeMatch(Plurality.many) : what}" is covered or off the screen',
+      );
     }
     return last ? all.hitTestable().last : all.hitTestable().first;
   }
@@ -123,7 +166,8 @@ class Journey {
       top = r is ModalRoute ? r : null;
       return true;
     });
-    return (top?.animation?.isAnimating ?? false) || (top?.secondaryAnimation?.isAnimating ?? false);
+    return (top?.animation?.isAnimating ?? false) ||
+        (top?.secondaryAnimation?.isAnimating ?? false);
   }
 
   /// While a list still moves, a finger would only stop it.
@@ -168,15 +212,33 @@ class Journey {
 
   /// Writes into the field called [into], or into the only one.
   Future<void> type(String text, {String? into}) async {
-    final any = into == null ? find.byType(EditableText) : find.descendant(of: find.byWidgetPredicate((w) => w is CampusField && w.label == into, description: 'field "$into"'), matching: find.byType(EditableText));
-    await tester.enterText(any.hitTestable().evaluate().isEmpty ? await _reach(any, last: true) : any.hitTestable().first, text);
+    final any = into == null
+        ? find.byType(EditableText)
+        : find.descendant(
+            of: find.byWidgetPredicate(
+              (w) => w is CampusField && w.label == into,
+              description: 'field "$into"',
+            ),
+            matching: find.byType(EditableText),
+          );
+    await tester.enterText(
+      any.hitTestable().evaluate().isEmpty
+          ? await _reach(any, last: true)
+          : any.hitTestable().first,
+      text,
+    );
     await wait(300);
   }
 
-  Future<void> tab(String label) => tap(find.descendant(of: find.byType(BloomNavBar), matching: find.text(label)));
+  Future<void> tab(String label) =>
+      tap(find.descendant(of: find.byType(BloomNavBar), matching: find.text(label)));
 
   /// The number on a tab.
-  int badge(String tab) => tester.widget<BloomNavBar>(find.byType(BloomNavBar)).items.firstWhere((i) => i.label == tab).badge;
+  int badge(String tab) => tester
+      .widget<BloomNavBar>(find.byType(BloomNavBar))
+      .items
+      .firstWhere((i) => i.label == tab)
+      .badge;
 
   Future<void> back() => tap(find.bySemanticsLabel('Back'));
 
@@ -229,7 +291,10 @@ class Journey {
   List<InboxItem> get letters => campus.inbox.of(me.id);
 
   /// What the bell still counts.
-  List<String> get unread => [for (final m in letters) if (!m.read) m.title];
+  List<String> get unread => [
+    for (final m in letters)
+      if (!m.read) m.title,
+  ];
 
   void sees(Object what, {int? times}) {
     // On a small phone it may lie further down, where nothing is built yet.
@@ -238,16 +303,21 @@ class Journey {
     // something is wrong.
     final there = _of(what).evaluate().length;
     if (times == null ? there > 0 : there == times) return;
-    expect(_of(what), times == null ? findsWidgets : findsNWidgets(times), reason: '${me.first} does not see "$what". On the screen: ${script()}');
+    expect(
+      _of(what),
+      times == null ? findsWidgets : findsNWidgets(times),
+      reason: '${me.first} does not see "$what". On the screen: ${script()}',
+    );
   }
 
-  void misses(Object what) => expect(_of(what), findsNothing, reason: '${me.first} should not see "$what"');
+  void misses(Object what) =>
+      expect(_of(what), findsNothing, reason: '${me.first} should not see "$what"');
 
   /// All words on the page, in the order they were built.
   String script() => [
-        for (final e in find.byType(RichText).evaluate())
-          if (_words(e.widget as RichText) case final s when s.isNotEmpty && s.runes.first < 0xE000) s,
-      ].join(' | ');
+    for (final e in find.byType(RichText).evaluate())
+      if (_words(e.widget as RichText) case final s when s.isNotEmpty && s.runes.first < 0xE000) s,
+  ].join(' | ');
 
   /// Takes a picture of the station when pictures are wanted.
   Future<void> shot(String name) async {

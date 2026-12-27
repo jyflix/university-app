@@ -37,7 +37,15 @@ class _DayClosePageState extends State<DayClosePage> {
   void _done() {
     Buzz.tap(context);
     setState(() => _printed = true);
-    if (_scroll.hasClients) unawaited(_scroll.animateTo(_scroll.position.maxScrollExtent, duration: context.motion(Moves.brisk) + const Duration(milliseconds: 1), curve: Moves.ease));
+    if (_scroll.hasClients) {
+      unawaited(
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: context.motion(Moves.brisk) + const Duration(milliseconds: 1),
+          curve: Moves.ease,
+        ),
+      );
+    }
   }
 
   void _close() {
@@ -51,15 +59,27 @@ class _DayClosePageState extends State<DayClosePage> {
     final now = context.watchNow();
     final finance = context.watch<FinanceStore>();
     final closed = _closed;
-    final paid = [for (final i in finance.paid.reversed) if (sameDay(i.paidAt!, now) && (closed == null || !i.paidAt!.isAfter(closed))) i];
+    final paid = [
+      for (final i in finance.paid.reversed)
+        if (sameDay(i.paidAt!, now) && (closed == null || !i.paidAt!.isAfter(closed))) i,
+    ];
     return CampusPage(
       title: closed == null ? 'Close the day' : 'The day is closed',
       controller: _scroll,
       footer: _old
           ? null
           : closed != null
-              ? CampusButton('Put it on the spike', icon: Icons.push_pin_rounded, onTap: () => Navigator.of(context).pop())
-              : CampusButton(_printed ? 'Sign the roll' : 'Printing', icon: _printed ? Icons.draw_rounded : null, busy: !_printed, onTap: _printed && !_signed ? () => setState(() => _signed = true) : null),
+          ? CampusButton(
+              'Put it on the spike',
+              icon: Icons.push_pin_rounded,
+              onTap: () => Navigator.of(context).pop(),
+            )
+          : CampusButton(
+              _printed ? 'Sign the roll' : 'Printing',
+              icon: _printed ? Icons.draw_rounded : null,
+              busy: !_printed,
+              onTap: _printed && !_signed ? () => setState(() => _signed = true) : null,
+            ),
       children: [
         const SizedBox(height: 4),
         TillTop(sum: finance.collectedToday, busy: !_printed),
@@ -76,7 +96,13 @@ class _DayClosePageState extends State<DayClosePage> {
           ),
         ),
         if (closed != null)
-          Appear(child: Text('${context.campus.people.persona(Role.admin).styled} has a copy.', textAlign: TextAlign.center, style: T.body.tint(context.hues.inkSoft))),
+          Appear(
+            child: Text(
+              '${context.campus.people.persona(Role.admin).styled} has a copy.',
+              textAlign: TextAlign.center,
+              style: T.body.tint(context.hues.inkSoft),
+            ),
+          ),
       ],
     );
   }
@@ -84,12 +110,18 @@ class _DayClosePageState extends State<DayClosePage> {
 
 /// Comes out of the till, unless it has done so before.
 class _Print extends StatelessWidget {
-  const _Print({required this.old, required this.duration, required this.onDone, required this.child});
+  const _Print({
+    required this.old,
+    required this.duration,
+    required this.onDone,
+    required this.child,
+  });
   final bool old;
   final Duration duration;
   final VoidCallback onDone;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => old ? child : PrintOut(duration: duration, onDone: onDone, child: child);
+  Widget build(BuildContext context) =>
+      old ? child : PrintOut(duration: duration, onDone: onDone, child: child);
 }

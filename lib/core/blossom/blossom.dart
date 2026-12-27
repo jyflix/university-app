@@ -8,7 +8,15 @@ import 'blossom_spec.dart';
 /// A flower. It opens when it first appears, and grows into a new flower when
 /// [spec] changes.
 class Blossom extends StatefulWidget {
-  const Blossom(this.spec, {super.key, required this.size, this.bloomIn = false, this.sway = false, this.open, this.duration = const Duration(milliseconds: 900)});
+  const Blossom(
+    this.spec, {
+    super.key,
+    required this.size,
+    this.bloomIn = false,
+    this.sway = false,
+    this.open,
+    this.duration = const Duration(milliseconds: 900),
+  });
 
   final BlossomSpec spec;
   final double size;
@@ -29,7 +37,11 @@ class Blossom extends StatefulWidget {
 
 class _BlossomState extends State<Blossom> with TickerProviderStateMixin {
   late final _open = AnimationController(vsync: this, duration: widget.duration);
-  late final _morph = AnimationController(vsync: this, duration: const Duration(milliseconds: 620), value: 1);
+  late final _morph = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 620),
+    value: 1,
+  );
   late BlossomSpec _from = widget.spec;
   bool _begun = false;
 
@@ -63,25 +75,32 @@ class _BlossomState extends State<Blossom> with TickerProviderStateMixin {
       child: RepaintBoundary(
         child: CustomPaint(
           size: Size.square(widget.size),
-          painter: _GrowingPainter(() => _flower(time.value), repaint: Listenable.merge([_open, _morph, if (widget.sway) time])),
+          painter: _GrowingPainter(
+            () => _flower(time.value),
+            repaint: Listenable.merge([_open, _morph, if (widget.sway) time]),
+          ),
         ),
       ),
     );
   }
 
   BlossomPainter _flower(double time) => BlossomPainter(
-        spec: _morph.value == 1 ? widget.spec : _from,
-        next: _morph.value == 1 ? null : widget.spec,
-        morph: Moves.inOut.transform(_morph.value),
-        open: widget.open ?? Curves.easeOutCubic.transform(_open.value),
-        spin: widget.sway ? _breeze(time) : 0,
-        shade: widget.size >= 20,
-      );
+    spec: _morph.value == 1 ? widget.spec : _from,
+    next: _morph.value == 1 ? null : widget.spec,
+    morph: Moves.inOut.transform(_morph.value),
+    open: widget.open ?? Curves.easeOutCubic.transform(_open.value),
+    spin: widget.sway ? _breeze(time) : 0,
+    shade: widget.size >= 20,
+  );
 
   static double _breeze(double t) {
     // Two slow waves that never quite line up.
     final a = (t / 5.3) % 1, b = (t / 3.1) % 1;
-    double wave(double x) => (x < .5 ? Curves.easeInOutSine.transform(x * 2) : Curves.easeInOutSine.transform(2 - x * 2)) - .5;
+    double wave(double x) =>
+        (x < .5
+            ? Curves.easeInOutSine.transform(x * 2)
+            : Curves.easeInOutSine.transform(2 - x * 2)) -
+        .5;
     return wave(a) * .034 + wave(b) * .012;
   }
 }
@@ -113,7 +132,8 @@ class BlossomLoader extends StatefulWidget {
 }
 
 class _BlossomLoaderState extends State<BlossomLoader> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300))..repeat();
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300))
+    ..repeat();
 
   @override
   void dispose() {
@@ -123,19 +143,26 @@ class _BlossomLoaderState extends State<BlossomLoader> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: 'Loading',
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (_, _) {
-            final open = (_c.value < .7 ? _c.value / .7 : (1 - _c.value) / .3).clamp(.05, 1.0);
-            final spin = Curves.easeInOutCubic.transform(_c.value) * .4;
-            return CustomPaint(
-              size: Size.square(widget.size),
-              painter: widget.color == null ? BlossomPainter(spec: widget.spec, open: open, spin: spin) : _SilhouettePainter(widget.spec, Curves.easeOut.transform(open), spin, widget.color!),
-            );
-          },
-        ),
-      );
+    label: 'Loading',
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (_, _) {
+        final open = (_c.value < .7 ? _c.value / .7 : (1 - _c.value) / .3).clamp(.05, 1.0);
+        final spin = Curves.easeInOutCubic.transform(_c.value) * .4;
+        return CustomPaint(
+          size: Size.square(widget.size),
+          painter: widget.color == null
+              ? BlossomPainter(spec: widget.spec, open: open, spin: spin)
+              : _SilhouettePainter(
+                  widget.spec,
+                  Curves.easeOut.transform(open),
+                  spin,
+                  widget.color!,
+                ),
+        );
+      },
+    ),
+  );
 }
 
 class _SilhouettePainter extends CustomPainter {
@@ -154,5 +181,6 @@ class _SilhouettePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SilhouettePainter old) => old.open != open || old.spin != spin || old.color != color;
+  bool shouldRepaint(_SilhouettePainter old) =>
+      old.open != open || old.spin != spin || old.color != color;
 }

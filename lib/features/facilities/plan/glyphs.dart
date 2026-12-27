@@ -53,7 +53,12 @@ final _shapes = {
     _arc(const Offset(12, 8), 10.4, 1),
   ]),
   JobKind.cleaning: _join([
-    Path()..addPolygon(const [Offset(18.4, .8), Offset(20.8, 2.2), Offset(13.2, 13.4), Offset(10.8, 12)], true),
+    Path()..addPolygon(const [
+      Offset(18.4, .8),
+      Offset(20.8, 2.2),
+      Offset(13.2, 13.4),
+      Offset(10.8, 12),
+    ], true),
     Path()
       ..moveTo(9.2, 10.8)
       ..lineTo(15, 14.4)
@@ -72,10 +77,18 @@ final _shapes = {
       ..addRRect(RRect.fromLTRBR(1.4, 4, 22.6, 18.6, const Radius.circular(3)))
       ..addRRect(RRect.fromLTRBR(4, 7, 9.6, 11.6, const Radius.circular(1)))
       ..addRRect(RRect.fromLTRBR(11.6, 7, 20, 11.6, const Radius.circular(1))),
-    for (final x in const [7.0, 17.0]) Path()..addOval(Rect.fromCircle(center: Offset(x, 18.8), radius: 2.8)),
+    for (final x in const [7.0, 17.0])
+      Path()..addOval(Rect.fromCircle(center: Offset(x, 18.8), radius: 2.8)),
   ]),
   JobKind.grounds: _join([
-    for (final x in const [2.0, 9.5, 17.0]) Path()..addPolygon([Offset(x, 22.8), Offset(x, 5), Offset(x + 2.5, 1.8), Offset(x + 5, 5), Offset(x + 5, 22.8)], true),
+    for (final x in const [2.0, 9.5, 17.0])
+      Path()..addPolygon([
+        Offset(x, 22.8),
+        Offset(x, 5),
+        Offset(x + 2.5, 1.8),
+        Offset(x + 5, 5),
+        Offset(x + 5, 22.8),
+      ], true),
     for (final y in const [8.6, 16.0]) Path()..addRect(Rect.fromLTRB(.8, y, 23.2, y + 2.6)),
   ]),
 };
@@ -93,7 +106,14 @@ Path _arc(Offset c, double r, double half) {
 
 /// Paints the shape of [kind] in a square of [size] with an outline of [halo]
 /// that keeps it apart from the lines behind it.
-void paintJobShape(Canvas canvas, Offset middle, double size, JobKind kind, {required Color color, required Color halo}) {
+void paintJobShape(
+  Canvas canvas,
+  Offset middle,
+  double size,
+  JobKind kind, {
+  required Color color,
+  required Color halo,
+}) {
   final shape = jobShape(kind);
   canvas
     ..save()
@@ -120,7 +140,8 @@ class JobTile extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _TilePainter(kind, paper, color));
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _TilePainter(kind, paper, color));
 }
 
 class _TilePainter extends CustomPainter {
@@ -148,5 +169,6 @@ class _TilePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_TilePainter old) => old.kind != kind || old.paper != paper || old.color != color;
+  bool shouldRepaint(_TilePainter old) =>
+      old.kind != kind || old.paper != paper || old.color != color;
 }

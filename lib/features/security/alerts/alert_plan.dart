@@ -18,7 +18,14 @@ class AlertPlan extends StatelessWidget {
     final said = name.toLowerCase();
     bool has(String word) => RegExp('\\b$word').hasMatch(said);
     return University.places.where((p) => said.contains(p.name.toLowerCase())).firstOrNull ??
-        University.places.where((p) => p.id != 'bus' && p.id != 'gate' && (has(p.id) || has(p.name.toLowerCase().split(' ').first))).firstOrNull;
+        University.places
+            .where(
+              (p) =>
+                  p.id != 'bus' &&
+                  p.id != 'gate' &&
+                  (has(p.id) || has(p.name.toLowerCase().split(' ').first)),
+            )
+            .firstOrNull;
   }
 
   @override
@@ -26,17 +33,35 @@ class AlertPlan extends StatelessWidget {
     final now = context.watchNow();
     final people = context.campus.people;
     final place = placeOf(alert.place);
-    return LayoutBuilder(builder: (context, box) {
-      final plan = PlanLayout(box.biggest, clear, [for (final c in context.campus.safety.patrol) c.id]);
-      Widget layer(CustomPainter painter) => Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: painter)));
-      return ExcludeSemantics(
-        child: Stack(children: [
-          layer(PlanPainter(plan, now.hour + now.minute / 60)),
-          layer(_RedLight(plan, place, alert.status == AlertStatus.resolved)),
-          layer(_HelpPainter(plan, place, alert.place, alert.status, people.byId(alert.personId).face, people.find(alert.responderId)?.face, Ambient.of(context))),
-        ]),
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, box) {
+        final plan = PlanLayout(box.biggest, clear, [
+          for (final c in context.campus.safety.patrol) c.id,
+        ]);
+        Widget layer(CustomPainter painter) => Positioned.fill(
+          child: RepaintBoundary(child: CustomPaint(painter: painter)),
+        );
+        return ExcludeSemantics(
+          child: Stack(
+            children: [
+              layer(PlanPainter(plan, now.hour + now.minute / 60)),
+              layer(_RedLight(plan, place, alert.status == AlertStatus.resolved)),
+              layer(
+                _HelpPainter(
+                  plan,
+                  place,
+                  alert.place,
+                  alert.status,
+                  people.byId(alert.personId).face,
+                  people.find(alert.responderId)?.face,
+                  Ambient.of(context),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -57,14 +82,22 @@ class _RedLight extends CustomPainter {
       final middle = plan.at(place!.id) - Offset(0, plan.unit * .3);
       for (final grow in const [0.0, 14.0]) {
         canvas.drawPath(
-            Path()
-              ..fillType = PathFillType.evenOdd
-              ..addRect(all)
-              ..addOval(Rect.fromCircle(center: middle, radius: plan.unit * 1.35 + grow)),
-            Paint()..color = tint.withValues(alpha: .54));
+          Path()
+            ..fillType = PathFillType.evenOdd
+            ..addRect(all)
+            ..addOval(Rect.fromCircle(center: middle, radius: plan.unit * 1.35 + grow)),
+          Paint()..color = tint.withValues(alpha: .54),
+        );
       }
     }
-    canvas.drawRect(Rect.fromLTRB(0, 0, size.width, plan.clear + 34), Paint()..shader = ui.Gradient.linear(Offset(0, plan.clear - 26), Offset(0, plan.clear + 34), [tint.withValues(alpha: .86), tint.withValues(alpha: 0)]));
+    canvas.drawRect(
+      Rect.fromLTRB(0, 0, size.width, plan.clear + 34),
+      Paint()
+        ..shader = ui.Gradient.linear(Offset(0, plan.clear - 26), Offset(0, plan.clear + 34), [
+          tint.withValues(alpha: .86),
+          tint.withValues(alpha: 0),
+        ]),
+    );
   }
 
   @override
@@ -73,7 +106,8 @@ class _RedLight extends CustomPainter {
 
 /// Whoever called, the rings around them and whoever is on the way.
 class _HelpPainter extends CustomPainter {
-  _HelpPainter(this.plan, this.place, this.name, this.status, this.face, this.helper, this.time) : super(repaint: time);
+  _HelpPainter(this.plan, this.place, this.name, this.status, this.face, this.helper, this.time)
+    : super(repaint: time);
   final PlanLayout plan;
   final Place? place;
 
@@ -85,7 +119,10 @@ class _HelpPainter extends CustomPainter {
   final ValueNotifier<double> time;
 
   late final _sign = TextPainter(
-    text: TextSpan(text: name, style: T.label.size(15).copyWith(color: const Color(0xFFFFFFFF), height: 1.15)),
+    text: TextSpan(
+      text: name,
+      style: T.label.size(15).copyWith(color: const Color(0xFFFFFFFF), height: 1.15),
+    ),
     textDirection: TextDirection.ltr,
     textAlign: TextAlign.center,
     maxLines: 2,
@@ -104,32 +141,62 @@ class _HelpPainter extends CustomPainter {
       for (var i = 0; i < 3; i++) {
         final beat = (t * .5 + i / 3) % 1;
         canvas.drawCircle(
-            off ? at - Offset(0, u * .9) : at,
-            u * (.5 + 1.9 * beat),
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 5 * (1 - beat) + .5
-              ..color = const Color(0xFFFF6A52).withValues(alpha: .95 * (1 - beat)));
+          off ? at - Offset(0, u * .9) : at,
+          u * (.5 + 1.9 * beat),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 5 * (1 - beat) + .5
+            ..color = const Color(0xFFFF6A52).withValues(alpha: .95 * (1 - beat)),
+        );
       }
     }
     if (off) _roadSign(canvas, Offset(size.width * .3 + u * 1.9, size.height - 50), u);
     if (status == AlertStatus.responding) _way(canvas, at, t);
-    paintFigure(canvas, at + const Offset(0, 6), u * (off ? 1.9 : 1.5), face, raise: over ? .1 : .86 + .1 * math.sin(t * 4), lids: 0);
+    paintFigure(
+      canvas,
+      at + const Offset(0, 6),
+      u * (off ? 1.9 : 1.5),
+      face,
+      raise: over ? .1 : .86 + .1 * math.sin(t * 4),
+      lids: 0,
+    );
     if (helper != null && status != AlertStatus.open) {
       final from = plan.at('gate');
-      paintFigure(canvas, over ? at + Offset(u * .8, 7) : Offset.lerp(from, at, off ? .1 : .3)! + const Offset(0, 5), (off ? plan.unit : u) * 1.3, helper!, step: over ? 0 : t * 2.4);
+      paintFigure(
+        canvas,
+        over ? at + Offset(u * .8, 7) : Offset.lerp(from, at, off ? .1 : .3)! + const Offset(0, 5),
+        (off ? plan.unit : u) * 1.3,
+        helper!,
+        step: over ? 0 : t * 2.4,
+      );
     }
   }
 
   /// The sort of sign that stands at any road, with the name the phone gave.
   void _roadSign(Canvas canvas, Offset foot, double u) {
-    final board = Rect.fromCenter(center: foot - Offset(-_sign.width * .1, u * 1.35), width: _sign.width + 30, height: _sign.height + 20);
+    final board = Rect.fromCenter(
+      center: foot - Offset(-_sign.width * .1, u * 1.35),
+      width: _sign.width + 30,
+      height: _sign.height + 20,
+    );
     final p = Paint();
     canvas
-      ..drawOval(Rect.fromCenter(center: foot + const Offset(0, 5), width: 26, height: 7), p..color = const Color(0x55000000))
-      ..drawRect(Rect.fromLTRB(foot.dx - 3, board.bottom - 4, foot.dx + 3, foot.dy + 5), p..color = const Color(0xFFAEB4C2))
-      ..drawRRect(RRect.fromRectAndRadius(board, const Radius.circular(7)), p..color = const Color(0xFFFFFFFF))
-      ..drawRRect(RRect.fromRectAndRadius(board.deflate(2.5), const Radius.circular(5)), p..color = const Color(0xFF17694A));
+      ..drawOval(
+        Rect.fromCenter(center: foot + const Offset(0, 5), width: 26, height: 7),
+        p..color = const Color(0x55000000),
+      )
+      ..drawRect(
+        Rect.fromLTRB(foot.dx - 3, board.bottom - 4, foot.dx + 3, foot.dy + 5),
+        p..color = const Color(0xFFAEB4C2),
+      )
+      ..drawRRect(
+        RRect.fromRectAndRadius(board, const Radius.circular(7)),
+        p..color = const Color(0xFFFFFFFF),
+      )
+      ..drawRRect(
+        RRect.fromRectAndRadius(board.deflate(2.5), const Radius.circular(5)),
+        p..color = const Color(0xFF17694A),
+      );
     _sign.paint(canvas, board.center - Offset(_sign.width / 2, _sign.height / 2));
   }
 
@@ -144,5 +211,11 @@ class _HelpPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_HelpPainter old) => old.plan != plan || old.status != status || old.place != place || old.name != name || old.face != face || old.helper != helper;
+  bool shouldRepaint(_HelpPainter old) =>
+      old.plan != plan ||
+      old.status != status ||
+      old.place != place ||
+      old.name != name ||
+      old.face != face ||
+      old.helper != helper;
 }

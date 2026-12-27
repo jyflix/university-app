@@ -6,22 +6,30 @@ import 'order_row.dart';
 /// Opens the ticket somebody tapped: everything on it, and the next step as a
 /// button for hands that would rather not pull.
 Future<void> showOrderSheet(BuildContext context, Order o) => showCampusSheet<void>(
-      context,
-      title: 'Token ${o.token}',
-      lead: o.status.spot,
-      builder: (sheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        TokenSlip(o, showName: true),
-        const SizedBox(height: 10),
-        DangerLines(o),
-        const SizedBox(height: 14),
-        if (o.live)
-          CampusButton(o.status.step, icon: o.status.stepIcon, onTap: () {
+  context,
+  title: 'Token ${o.token}',
+  lead: o.status.spot,
+  builder: (sheet) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      TokenSlip(o, showName: true),
+      const SizedBox(height: 10),
+      DangerLines(o),
+      const SizedBox(height: 14),
+      if (o.live)
+        CampusButton(
+          o.status.step,
+          icon: o.status.stepIcon,
+          onTap: () {
             Navigator.pop(sheet);
             context.campus.canteen.advance(o.id);
-          }),
-        OrderExtras(o, onLeave: () => Navigator.pop(sheet)),
-      ]),
-    );
+          },
+        ),
+      OrderExtras(o, onLeave: () => Navigator.pop(sheet)),
+    ],
+  ),
+);
 
 /// The quieter things to do about an order: cancel it, or write to whoever is
 /// waiting for it.
@@ -37,19 +45,30 @@ class OrderExtras extends StatelessWidget {
     final who = context.campus.people.find(o.personId);
     // The sheet is gone by the time the next page opens.
     final page = Navigator.of(context).context;
-    return Column(children: [
-      if (who != null && o.live) ...[
-        const SizedBox(height: 6),
-        CampusButton('Write to ${who.first}', icon: Icons.chat_bubble_rounded, tone: Tone.ghost, onTap: () {
-          onLeave?.call();
-          page.writeTo(who);
-        }),
+    return Column(
+      children: [
+        if (who != null && o.live) ...[
+          const SizedBox(height: 6),
+          CampusButton(
+            'Write to ${who.first}',
+            icon: Icons.chat_bubble_rounded,
+            tone: Tone.ghost,
+            onTap: () {
+              onLeave?.call();
+              page.writeTo(who);
+            },
+          ),
+        ],
+        if (o.status == OrderStatus.placed)
+          CampusButton(
+            'Cancel token ${o.token}',
+            tone: Tone.ghost,
+            onTap: () {
+              onLeave?.call();
+              cancelOrder(page, o);
+            },
+          ),
       ],
-      if (o.status == OrderStatus.placed)
-        CampusButton('Cancel token ${o.token}', tone: Tone.ghost, onTap: () {
-          onLeave?.call();
-          cancelOrder(page, o);
-        }),
-    ]);
+    );
   }
 }

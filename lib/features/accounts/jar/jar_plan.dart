@@ -35,12 +35,19 @@ class JarPlan {
   double get full => tall * .64;
   double get neck => wide * .3;
 
-  Rect get window => Rect.fromLTRB(size.width * .05, clear + (size.height < 400 ? 14 : 20), size.width * .445, counter - 34);
+  Rect get window => Rect.fromLTRB(
+    size.width * .05,
+    clear + (size.height < 400 ? 14 : 20),
+    size.width * .445,
+    counter - 34,
+  );
   Offset get spike => Offset(size.width * .1, counter + 10);
-  Rect get calculator => Rect.fromLTWH(size.width * .165, counter - 4, math.min(74, size.width * .18), 34);
+  Rect get calculator =>
+      Rect.fromLTWH(size.width * .165, counter - 4, math.min(74, size.width * .18), 34);
   Rect get till => Rect.fromLTRB(size.width * .845, counter - 40, size.width * 1.1, counter + 12);
 
-  Rect get jarBox => Rect.fromCenter(center: foot + Offset(0, -tall / 2), width: wide + 12, height: tall + 8);
+  Rect get jarBox =>
+      Rect.fromCenter(center: foot + Offset(0, -tall / 2), width: wide + 12, height: tall + 8);
 
   /// Inside of the glass, in the jar's own frame.
   late final Path inside = _outline(wide / 2 - 5, neck - 4, floor);
@@ -96,7 +103,8 @@ class OfficeLight {
   Color on(Color c) => Color.lerp(c, const Color(0xFF1E1030), dark ? .24 : lamp * .12)!;
 
   @override
-  bool operator ==(Object other) => other is OfficeLight && other.hour == hour && other.dark == dark;
+  bool operator ==(Object other) =>
+      other is OfficeLight && other.hour == hour && other.dark == dark;
 
   @override
   int get hashCode => Object.hash(hour, dark);

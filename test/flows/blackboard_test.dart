@@ -11,16 +11,30 @@ import '../support/stage.dart';
 
 const _now = 'a6@2026-7-14';
 
-Future<({Campus campus, Session session})> _open(WidgetTester tester, Widget page, {Role role = Role.teacher, bool calm = false, Size size = const Size(390, 844), double scale = 1}) async {
+Future<({Campus campus, Session session})> _open(
+  WidgetTester tester,
+  Widget page, {
+  Role role = Role.teacher,
+  bool calm = false,
+  Size size = const Size(390, 844),
+  double scale = 1,
+}) async {
   usePhone(tester, size: size);
   final t = testCampus(role: role);
-  await tester.pumpWidget(stage(
-    campus: t.campus,
-    session: t.session,
-    calm: calm,
-    textScale: scale,
-    child: Navigator(onGenerateInitialRoutes: (_, _) => [MaterialPageRoute<void>(builder: (_) => const SizedBox()), MaterialPageRoute<void>(builder: (_) => page)]),
-  ));
+  await tester.pumpWidget(
+    stage(
+      campus: t.campus,
+      session: t.session,
+      calm: calm,
+      textScale: scale,
+      child: Navigator(
+        onGenerateInitialRoutes: (_, _) => [
+          MaterialPageRoute<void>(builder: (_) => const SizedBox()),
+          MaterialPageRoute<void>(builder: (_) => page),
+        ],
+      ),
+    ),
+  );
   await settle(tester);
   return t;
 }
@@ -47,7 +61,9 @@ void main() {
   setUpAll(loadFonts);
 
   for (final calm in [false, true]) {
-    testWidgets('what is drawn in class is there for the class${calm ? ', calm' : ''}', (tester) async {
+    testWidgets('what is drawn in class is there for the class${calm ? ', calm' : ''}', (
+      tester,
+    ) async {
       final c = (await _open(tester, const BlackboardPage(_now), calm: calm)).campus;
       expect(find.text('Draw something first'), findsOneWidget);
       await _draw(tester, const Offset(.2, .3), const Offset(.6, .3));
@@ -66,7 +82,10 @@ void main() {
       expect([for (final m in b.marks) m.chalk], [ChalkColor.white, ChalkColor.yellow]);
       expect(find.textContaining('kept for all 36 people'), findsOneWidget);
       final mail = c.inbox.of(Cast.student).first;
-      expect((mail.title, mail.body, mail.link), ('The blackboard from Data Structures', 'Queues', const AppLink(LinkKind.register, _now)));
+      expect(
+        (mail.title, mail.body, mail.link),
+        ('The blackboard from Data Structures', 'Queues', const AppLink(LinkKind.register, _now)),
+      );
       await settle(tester, const Duration(seconds: 6));
       await _tap(tester, find.text('Done'));
       expect(find.byType(BlackboardPage), findsNothing);
@@ -79,10 +98,18 @@ void main() {
     c.attendance
       ..mark(s, Cast.student, Mark.absent)
       ..submit(s);
-    c.blackboards.keep(s, title: 'Queues', marks: const [BoardWord(ChalkColor.white, 'front', 300, 300)], byId: Cast.teacher);
+    c.blackboards.keep(
+      s,
+      title: 'Queues',
+      marks: const [BoardWord(ChalkColor.white, 'front', 300, 300)],
+      byId: Cast.teacher,
+    );
     expect(c.inbox.of(Cast.student).first.title, 'What you missed in Data Structures');
     await settle(tester, const Duration(seconds: 4));
-    expect(find.text('You were away. This is what you missed.', skipOffstage: false), findsOneWidget);
+    expect(
+      find.text('You were away. This is what you missed.', skipOffstage: false),
+      findsOneWidget,
+    );
     expect(find.byType(BoardView, skipOffstage: false), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('Blackboard. Queues. front.')), findsOneWidget);
   });
@@ -95,7 +122,11 @@ void main() {
     await _tap(tester, find.text('Put it on the board'));
     List<BoardMark> marks() => tester.widget<SlateSurface>(find.byType(SlateSurface)).slate.marks;
     final word = marks().single as BoardWord;
-    await _draw(tester, Offset(word.x / Blackboard.wide, word.y / Blackboard.high), const Offset(.25, .7));
+    await _draw(
+      tester,
+      Offset(word.x / Blackboard.wide, word.y / Blackboard.high),
+      const Offset(.25, .7),
+    );
     final moved = marks().single as BoardWord;
     expect((moved.x, moved.y), (250, 574));
 
@@ -107,15 +138,27 @@ void main() {
   });
 
   test('the duster cuts a line in two and leaves the rest alone', () {
-    final other = BoardLine(ChalkColor.pink, [for (var x = 100; x <= 900; x += 20) ...[x, 700]]);
-    final slate = Slate([BoardLine(ChalkColor.white, [for (var x = 100; x <= 900; x += 20) ...[x, 200]]), other])
-      ..takeDuster()
-      ..down(const Offset(500, 200))
-      ..up();
+    final other = BoardLine(ChalkColor.pink, [
+      for (var x = 100; x <= 900; x += 20) ...[x, 700],
+    ]);
+    final slate =
+        Slate([
+            BoardLine(ChalkColor.white, [
+              for (var x = 100; x <= 900; x += 20) ...[x, 200],
+            ]),
+            other,
+          ])
+          ..takeDuster()
+          ..down(const Offset(500, 200))
+          ..up();
     expect(slate.marks, hasLength(3));
     expect(slate.marks.last, same(other));
     for (final m in slate.marks.take(2).cast<BoardLine>()) {
-      expect([for (var i = 0; i < m.points.length; i += 2) m.points[i]].every((x) => (x - 500).abs() > Slate.wipes.width / 2), isTrue);
+      expect(
+        [for (var i = 0; i < m.points.length; i += 2) m.points[i]]
+            .every((x) => (x - 500).abs() > Slate.wipes.width / 2),
+        isTrue,
+      );
     }
     slate.undo();
     expect(slate.marks, hasLength(2));
@@ -140,11 +183,19 @@ void main() {
 
   testWidgets('on a small phone the chalks are in reach', (tester) async {
     await _open(tester, const BlackboardPage(_now), size: const Size(360, 640), scale: 1.3);
-    expect(tester.getCenter(find.bySemanticsLabel('Pink chalk')).dy, lessThan(tester.getTopLeft(find.text('Draw something first')).dy - 20));
+    expect(
+      tester.getCenter(find.bySemanticsLabel('Pink chalk')).dy,
+      lessThan(tester.getTopLeft(find.text('Draw something first')).dy - 20),
+    );
   });
 
   testWidgets('every board of the example day is on the page and opens its class', (tester) async {
-    final c = (await _open(tester, const BlackboardsPage(), role: Role.student, size: const Size(390, 3200))).campus;
+    final c = (await _open(
+      tester,
+      const BlackboardsPage(),
+      role: Role.student,
+      size: const Size(390, 3200),
+    )).campus;
     final boards = c.blackboards.forSection('CS-2A');
     expect(boards, hasLength(6));
     for (final (b, s) in boards) {
@@ -158,7 +209,13 @@ void main() {
     final a = testCampus().campus;
     final b = Campus(clock: a.clock, persist: false);
     expect(b.decode(a.encode()), isTrue);
-    expect([for (final x in b.blackboards.all) (x.id, x.sessionId, x.title, x.marks.length, x.words)], [for (final x in a.blackboards.all) (x.id, x.sessionId, x.title, x.marks.length, x.words)]);
-    expect((b.blackboards.all.first.marks.first as BoardLine).points, (a.blackboards.all.first.marks.first as BoardLine).points);
+    expect(
+      [for (final x in b.blackboards.all) (x.id, x.sessionId, x.title, x.marks.length, x.words)],
+      [for (final x in a.blackboards.all) (x.id, x.sessionId, x.title, x.marks.length, x.words)],
+    );
+    expect(
+      (b.blackboards.all.first.marks.first as BoardLine).points,
+      (a.blackboards.all.first.marks.first as BoardLine).points,
+    );
   });
 }

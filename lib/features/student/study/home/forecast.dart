@@ -10,12 +10,19 @@ class Forecast {
     final ahead = <ClassSession>[];
     final today = dateOnly(now);
     for (var d = 0; d < 60 && ahead.length < reach; d++) {
-      for (final c in campus.timetable.sectionDay(who.section!, DateTime(today.year, today.month, today.day + d))) {
-        final counts = code == null ? TimetableStore.attended.contains(c.slot.code) : c.slot.code == code;
+      for (final c in campus.timetable.sectionDay(
+        who.section!,
+        DateTime(today.year, today.month, today.day + d),
+      )) {
+        final counts = code == null
+            ? TimetableStore.attended.contains(c.slot.code)
+            : c.slot.code == code;
         if (counts && !c.cancelled && c.start.isAfter(now) && ahead.length < reach) ahead.add(c);
       }
     }
-    return Forecast({for (final c in TimetableStore.attended) c: campus.attendance.tally(who.id, c)}, ahead);
+    return Forecast({
+      for (final c in TimetableStore.attended) c: campus.attendance.tally(who.id, c),
+    }, ahead);
   }
 
   final Map<String, Tally> tallies;
@@ -32,15 +39,15 @@ class Forecast {
   double rate(String code, double missed) => _between(missed, (n) => after(code, n).rate);
 
   double overall(double missed) => _between(missed, (n) {
-        final all = [for (final c in tallies.keys) after(c, n)];
-        return all.fold(0, (s, t) => s + t.present) / all.fold(0, (s, t) => s + t.held);
-      });
+    final all = [for (final c in tallies.keys) after(c, n)];
+    return all.fold(0, (s, t) => s + t.present) / all.fold(0, (s, t) => s + t.held);
+  });
 
   /// Courses below the line after missing [missed] classes.
   List<String> under(int missed) => [
-        for (final c in tallies.keys)
-          if (after(c, missed).rate < University.attendanceBar) c
-      ];
+    for (final c in tallies.keys)
+      if (after(c, missed).rate < University.attendanceBar) c,
+  ];
 
   static double _between(double at, double Function(int) f) {
     final a = at.floor(), k = at - a;

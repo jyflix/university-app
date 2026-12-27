@@ -30,21 +30,26 @@ class Building {
     final i = int.parse(number) - 1;
     if (i < 0 || i >= columns * 2) return null;
     final w = size.width / columns, h = size.height * .4;
-    return Rect.fromLTWH(box.left + (i % columns) * w, i < columns ? box.top : box.bottom - h, w, h);
+    return Rect.fromLTWH(
+      box.left + (i % columns) * w,
+      i < columns ? box.top : box.bottom - h,
+      w,
+      h,
+    );
   }
 
   static Building of(Place p) => switch (p.kind) {
-        PlaceKind.hostel => _hostel(p, p.id == 'narmada' ? 6 : 4),
-        PlaceKind.academic => _block(p),
-        PlaceKind.library => _library(p),
-        PlaceKind.office => _tower(p),
-        PlaceKind.food => _canteen(p),
-        PlaceKind.clinic => _clinic(p),
-        PlaceKind.sport => _ground(p),
-        PlaceKind.bus => _bays(p),
-        PlaceKind.hall => _hall(p),
-        PlaceKind.gate => _gate(p),
-      };
+    PlaceKind.hostel => _hostel(p, p.id == 'narmada' ? 6 : 4),
+    PlaceKind.academic => _block(p),
+    PlaceKind.library => _library(p),
+    PlaceKind.office => _tower(p),
+    PlaceKind.food => _canteen(p),
+    PlaceKind.clinic => _clinic(p),
+    PlaceKind.sport => _ground(p),
+    PlaceKind.bus => _bays(p),
+    PlaceKind.hall => _hall(p),
+    PlaceKind.gate => _gate(p),
+  };
 
   static Rect _box(double w, double h) => Rect.fromCenter(center: Offset.zero, width: w, height: h);
 
@@ -107,7 +112,13 @@ class Building {
     for (var i = 1; i < 6; i++) {
       _line(inside, b.left + 13 + i * 2, b.top, b.left + 13 + i * 2, b.top + 8);
     }
-    return Building._(p, size, walls, inside, solid: Path()..addRect(Rect.fromLTRB(b.right - 13, b.bottom - 14, b.right, b.bottom)));
+    return Building._(
+      p,
+      size,
+      walls,
+      inside,
+      solid: Path()..addRect(Rect.fromLTRB(b.right - 13, b.bottom - 14, b.right, b.bottom)),
+    );
   }
 
   /// A round reading room with the stacks beside it.
@@ -122,7 +133,13 @@ class Building {
       ..addOval(Rect.fromCircle(center: middle, radius: 11));
     for (var i = 0; i < 8; i++) {
       final a = i * math.pi / 4;
-      _line(inside, middle.dx + math.cos(a) * 11, math.sin(a) * 11, middle.dx + math.cos(a) * 16, math.sin(a) * 16);
+      _line(
+        inside,
+        middle.dx + math.cos(a) * 11,
+        math.sin(a) * 11,
+        middle.dx + math.cos(a) * 16,
+        math.sin(a) * 16,
+      );
     }
     for (var x = 9.0; x < 26; x += 4) {
       inside.addRect(Rect.fromLTRB(x, -10, x + 1.8, 10));
@@ -160,23 +177,48 @@ class Building {
   static Building _canteen(Place p) {
     const size = Size(48, 32);
     final b = _box(size.width, size.height);
-    final inside = Path()..addRect(Rect.fromLTRB(b.left + 3, b.top + 9, b.right - 12, b.top + 11.5));
+    final inside = Path()
+      ..addRect(Rect.fromLTRB(b.left + 3, b.top + 9, b.right - 12, b.top + 11.5));
     for (var r = 0; r < 2; r++) {
       for (var i = 0; i < 4; i++) {
         final c = Offset(b.left + 7 + i * 11.3, 3.0 + r * 8);
         inside.addOval(Rect.fromCircle(center: c, radius: 2.1));
         for (var s = 0; s < 4; s++) {
-          inside.addOval(Rect.fromCircle(center: c + Offset.fromDirection(s * math.pi / 2 + .78, 3.5), radius: .7));
+          inside.addOval(
+            Rect.fromCircle(
+              center: c + Offset.fromDirection(s * math.pi / 2 + .78, 3.5),
+              radius: .7,
+            ),
+          );
         }
       }
     }
-    return Building._(p, size, Path()..addRect(b), inside, solid: Path()..addRect(Rect.fromLTRB(b.left, b.top, b.right, b.top + 6)));
+    return Building._(
+      p,
+      size,
+      Path()..addRect(b),
+      inside,
+      solid: Path()..addRect(Rect.fromLTRB(b.left, b.top, b.right, b.top + 6)),
+    );
   }
 
   static Building _clinic(Place p) {
     const size = Size(42, 34);
     final walls = Path()
-      ..addPolygon(const [Offset(-7, -17), Offset(7, -17), Offset(7, -8), Offset(21, -8), Offset(21, 8), Offset(7, 8), Offset(7, 17), Offset(-7, 17), Offset(-7, 8), Offset(-21, 8), Offset(-21, -8), Offset(-7, -8)], true);
+      ..addPolygon(const [
+        Offset(-7, -17),
+        Offset(7, -17),
+        Offset(7, -8),
+        Offset(21, -8),
+        Offset(21, 8),
+        Offset(7, 8),
+        Offset(7, 17),
+        Offset(-7, 17),
+        Offset(-7, 8),
+        Offset(-21, 8),
+        Offset(-21, -8),
+        Offset(-7, -8),
+      ], true);
     final inside = Path();
     _line(inside, -7, -8, 7, -8);
     _line(inside, -7, 8, 7, 8);
@@ -187,7 +229,27 @@ class Building {
         ..addRect(Rect.fromLTWH(9.0 + i * 4, -7, 2.6, 5))
         ..addRect(Rect.fromLTWH(-19.6 + i * 4, 2, 2.6, 5));
     }
-    return Building._(p, size, walls, inside, solid: Path()..addPolygon(const [Offset(-1.8, -5), Offset(1.8, -5), Offset(1.8, -1.8), Offset(5, -1.8), Offset(5, 1.8), Offset(1.8, 1.8), Offset(1.8, 5), Offset(-1.8, 5), Offset(-1.8, 1.8), Offset(-5, 1.8), Offset(-5, -1.8), Offset(-1.8, -1.8)], true));
+    return Building._(
+      p,
+      size,
+      walls,
+      inside,
+      solid: Path()
+        ..addPolygon(const [
+          Offset(-1.8, -5),
+          Offset(1.8, -5),
+          Offset(1.8, -1.8),
+          Offset(5, -1.8),
+          Offset(5, 1.8),
+          Offset(1.8, 1.8),
+          Offset(1.8, 5),
+          Offset(-1.8, 5),
+          Offset(-1.8, 1.8),
+          Offset(-5, 1.8),
+          Offset(-5, -1.8),
+          Offset(-1.8, -1.8),
+        ], true),
+    );
   }
 
   static Building _ground(Place p) {
@@ -218,9 +280,19 @@ class Building {
       final m = (Matrix4.identity()
         ..translateByDouble(b.left + 11.4 + i * 8.6, 3.8, 0, 1)
         ..rotateZ(-.29));
-      inside.addPath(Path()..addRRect(RRect.fromRectAndRadius(_box(4.6, 12), const Radius.circular(1.2))), Offset.zero, matrix4: m.storage);
+      inside.addPath(
+        Path()..addRRect(RRect.fromRectAndRadius(_box(4.6, 12), const Radius.circular(1.2))),
+        Offset.zero,
+        matrix4: m.storage,
+      );
     }
-    return Building._(p, size, Path()..addRect(b), inside, solid: Path()..addRect(Rect.fromLTRB(b.left, b.top, b.right, b.top + 5)));
+    return Building._(
+      p,
+      size,
+      Path()..addRect(b),
+      inside,
+      solid: Path()..addRect(Rect.fromLTRB(b.left, b.top, b.right, b.top + 5)),
+    );
   }
 
   /// Seats in curved rows before a stage.
@@ -233,13 +305,24 @@ class Building {
       ..lineTo(25, 8)
       ..quadraticBezierTo(0, 25, -25, 8)
       ..close();
-    final inside = Path()..addArc(Rect.fromCircle(center: const Offset(0, -17), radius: 8), 0, math.pi);
+    final inside = Path()
+      ..addArc(Rect.fromCircle(center: const Offset(0, -17), radius: 8), 0, math.pi);
     for (var r = 17.0; r < 37; r += 4) {
       final half = .5 + r * .004;
       inside.addArc(Rect.fromCircle(center: stage, radius: r), math.pi / 2 - half, half * .88);
-      inside.addArc(Rect.fromCircle(center: stage, radius: r), math.pi / 2 + half * .12, half * .88);
+      inside.addArc(
+        Rect.fromCircle(center: stage, radius: r),
+        math.pi / 2 + half * .12,
+        half * .88,
+      );
     }
-    return Building._(p, size, walls, inside, solid: Path()..addRect(const Rect.fromLTRB(-9, -17, 9, -14)));
+    return Building._(
+      p,
+      size,
+      walls,
+      inside,
+      solid: Path()..addRect(const Rect.fromLTRB(-9, -17, 9, -14)),
+    );
   }
 
   static Building _gate(Place p) {

@@ -1,4 +1,3 @@
-
 import 'package:flutter/widgets.dart';
 import 'package:qr/qr.dart';
 
@@ -14,9 +13,11 @@ class CodeSquare extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: 'Code $data',
-        child: RepaintBoundary(child: CustomPaint(size: Size.square(size), painter: _CodePainter(data, color))),
-      );
+    label: 'Code $data',
+    child: RepaintBoundary(
+      child: CustomPaint(size: Size.square(size), painter: _CodePainter(data, color)),
+    ),
+  );
 }
 
 class _CodePainter extends CustomPainter {
@@ -34,7 +35,8 @@ class _CodePainter extends CustomPainter {
     // One path: drawn one by one, neighbours would show hairlines between them.
     final all = Path();
     bool corner(int r, int c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
-    bool on(int r, int c) => r >= 0 && c >= 0 && r < n && c < n && !corner(r, c) && image.isDark(r, c);
+    bool on(int r, int c) =>
+        r >= 0 && c >= 0 && r < n && c < n && !corner(r, c) && image.isDark(r, c);
     for (var r = 0; r < n; r++) {
       for (var c = 0; c < n; c++) {
         if (!on(r, c)) continue;
@@ -42,18 +44,25 @@ class _CodePainter extends CustomPainter {
         // Neighbours melt together; loose ends stay round.
         final round = Radius.circular(u * .5);
         all.addRRect(
-            RRect.fromRectAndCorners(cell.inflate(.12),
-                topLeft: on(r - 1, c) || on(r, c - 1) ? Radius.zero : round,
-                topRight: on(r - 1, c) || on(r, c + 1) ? Radius.zero : round,
-                bottomLeft: on(r + 1, c) || on(r, c - 1) ? Radius.zero : round,
-                bottomRight: on(r + 1, c) || on(r, c + 1) ? Radius.zero : round));
+          RRect.fromRectAndCorners(
+            cell.inflate(.12),
+            topLeft: on(r - 1, c) || on(r, c - 1) ? Radius.zero : round,
+            topRight: on(r - 1, c) || on(r, c + 1) ? Radius.zero : round,
+            bottomLeft: on(r + 1, c) || on(r, c - 1) ? Radius.zero : round,
+            bottomRight: on(r + 1, c) || on(r, c + 1) ? Radius.zero : round,
+          ),
+        );
       }
     }
     canvas.drawPath(all, ink);
     for (final (r, c) in [(0, 0), (0, n - 7), (n - 7, 0)]) {
       final o = Rect.fromLTWH(c * u, r * u, u * 7, u * 7);
       canvas
-        ..drawDRRect(RRect.fromRectAndRadius(o, Radius.circular(u * 2.2)), RRect.fromRectAndRadius(o.deflate(u), Radius.circular(u * 1.3)), ink)
+        ..drawDRRect(
+          RRect.fromRectAndRadius(o, Radius.circular(u * 2.2)),
+          RRect.fromRectAndRadius(o.deflate(u), Radius.circular(u * 1.3)),
+          ink,
+        )
         ..drawRRect(RRect.fromRectAndRadius(o.deflate(u * 2), Radius.circular(u * .95)), ink);
     }
   }
@@ -70,7 +79,9 @@ class BarStrip extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(child: CustomPaint(size: Size(double.infinity, height), painter: _BarsPainter(data, color)));
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CustomPaint(size: Size(double.infinity, height), painter: _BarsPainter(data, color)),
+  );
 }
 
 class _BarsPainter extends CustomPainter {

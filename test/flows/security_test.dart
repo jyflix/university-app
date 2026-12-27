@@ -17,7 +17,13 @@ import '../support/stage.dart';
 void main() {
   setUpAll(loadFonts);
 
-  Future<Campus> open(WidgetTester tester, Widget page, {bool calm = false, Size size = const Size(390, 1500), void Function(Campus c)? before}) async {
+  Future<Campus> open(
+    WidgetTester tester,
+    Widget page, {
+    bool calm = false,
+    Size size = const Size(390, 1500),
+    void Function(Campus c)? before,
+  }) async {
     usePhone(tester, size: size);
     final t = testCampus(role: Role.security);
     before?.call(t.campus);
@@ -47,7 +53,12 @@ void main() {
   });
 
   testWidgets('calm: no walk, same result', (tester) async {
-    final campus = await open(tester, const GatePage(), calm: true, before: (c) => c.gate.visitors.clear());
+    final campus = await open(
+      tester,
+      const GatePage(),
+      calm: true,
+      before: (c) => c.gate.visitors.clear(),
+    );
     final first = callersNow(campus).first;
     await tester.tap(said('Punch ${first.name} out'));
     await settle(tester, const Duration(milliseconds: 300));
@@ -128,31 +139,47 @@ void main() {
     expect(other.gate.visitor('vs-2').status, VisitorStatus.turnedAway);
   });
 
-  testWidgets('more people than the picture holds: the note shows them all, a tap calls one to the bar', (tester) async {
-    final campus = await open(tester, const GatePage(), before: (c) {
-      for (final name in ['Asha Rane', 'Bina Shah', 'Chetan Lal', 'Dev Anand']) {
-        c.gate.invite(name: name, phone: '98450 55500', purpose: 'Meeting', hostId: Cast.warden, expectedAt: c.clock.now.subtract(const Duration(minutes: 30)));
+  testWidgets(
+    'more people than the picture holds: the note shows them all, a tap calls one to the bar',
+    (tester) async {
+      final campus = await open(
+        tester,
+        const GatePage(),
+        before: (c) {
+          for (final name in ['Asha Rane', 'Bina Shah', 'Chetan Lal', 'Dev Anand']) {
+            c.gate.invite(
+              name: name,
+              phone: '12450 55500',
+              purpose: 'Meeting',
+              hostId: Cast.warden,
+              expectedAt: c.clock.now.subtract(const Duration(minutes: 30)),
+            );
+          }
+        },
+      );
+      final all = callersNow(campus);
+      await tester.tap(said('${all.length - 3} more people wait at the gate'));
+      await settle(tester, const Duration(seconds: 1));
+      for (final c in all) {
+        expect(find.text(c.name), findsWidgets, reason: c.name);
       }
-    });
-    final all = callersNow(campus);
-    await tester.tap(said('${all.length - 3} more people wait at the gate'));
-    await settle(tester, const Duration(seconds: 1));
-    for (final c in all) {
-      expect(find.text(c.name), findsWidgets, reason: c.name);
-    }
-    final last = all.last;
-    await tester.tap(find.text(last.name).last);
-    await settle(tester, const Duration(seconds: 3));
-    expect(find.text('Tap someone to call them to the bar.'), findsNothing);
-    expect(find.textContaining('${last.short} is'), findsWidgets);
-  });
+      final last = all.last;
+      await tester.tap(find.text(last.name).last);
+      await settle(tester, const Duration(seconds: 3));
+      expect(find.text('Tap someone to call them to the bar.'), findsNothing);
+      expect(find.textContaining('${last.short} is'), findsWidgets);
+    },
+  );
 
   testWidgets('the list of visitors sees a guest out by itself', (tester) async {
     final campus = await open(tester, const VisitorsPage());
     final inside = campus.gate.visitorsWith(VisitorStatus.inside);
     await tester.tap(find.text('See out').first);
     await settle(tester, const Duration(seconds: 1));
-    final gone = [for (final v in inside) if (v.status == VisitorStatus.left) v];
+    final gone = [
+      for (final v in inside)
+        if (v.status == VisitorStatus.left) v,
+    ];
     expect(gone, hasLength(1));
     expect(gone.single.outAt, campus.clock.now);
     await settle(tester, const Duration(seconds: 5));
@@ -201,7 +228,11 @@ void main() {
   });
 
   testWidgets('an SOS takes over the round until it is sorted', (tester) async {
-    final campus = await open(tester, const RoundsPage(), before: (c) => c.safety.raise(personId: Cast.student, place: 'Peepal Library'));
+    final campus = await open(
+      tester,
+      const RoundsPage(),
+      before: (c) => c.safety.raise(personId: Cast.student, place: 'Peepal Library'),
+    );
     expect(find.text('Ira needs help'), findsWidgets);
     await tester.tap(find.text('I am on my way'));
     await settle(tester);
@@ -215,7 +246,11 @@ void main() {
   });
 
   testWidgets('an SOS from a place that is not on the plan says what to do', (tester) async {
-    await open(tester, const RoundsPage(), before: (c) => c.safety.raise(personId: Cast.student, place: 'Station Road, by the pharmacy'));
+    await open(
+      tester,
+      const RoundsPage(),
+      before: (c) => c.safety.raise(personId: Cast.student, place: 'Station Road, by the pharmacy'),
+    );
     expect(find.text('Ira needs help'), findsWidgets);
     expect(find.text('Station Road, by the pharmacy'), findsWidgets);
     expect(find.text('This is not on the plan. Call Ira and ask for the way.'), findsOneWidget);

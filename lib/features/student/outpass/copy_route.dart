@@ -8,7 +8,10 @@ import 'outpass_page.dart';
 /// slides up into its place.
 class CopyRoute extends MaterialPageRoute<void> {
   CopyRoute(Outpass pass, {required this.pad})
-      : super(settings: RouteSettings(name: '${AppLink(LinkKind.outpass, pass.id)}'), builder: (_) => OutpassPage(pass.id, torn: true));
+    : super(
+        settings: RouteSettings(name: '${AppLink(LinkKind.outpass, pass.id)}'),
+        builder: (_) => OutpassPage(pass.id, torn: true),
+      );
 
   /// Where the pad lies.
   final Rect? pad;
@@ -18,11 +21,19 @@ class CopyRoute extends MaterialPageRoute<void> {
     RenderBox? pad;
     void look(Element e) {
       if (pad != null) return;
-      e.widget is Binding ? pad = e.findAncestorRenderObjectOfType<RenderStack>() : e.visitChildren(look);
+      e.widget is Binding
+          ? pad = e.findAncestorRenderObjectOfType<RenderStack>()
+          : e.visitChildren(look);
     }
 
     context.visitChildElements(look);
-    return pad == null ? null : pad!.localToGlobal(Offset.zero, ancestor: Navigator.of(context).context.findRenderObject()) & pad!.size;
+    return pad == null
+        ? null
+        : pad!.localToGlobal(
+                Offset.zero,
+                ancestor: Navigator.of(context).context.findRenderObject(),
+              ) &
+              pad!.size;
   }
 
   @override
@@ -33,11 +44,23 @@ class CopyRoute extends MaterialPageRoute<void> {
   bool canTransitionFrom(TransitionRoute<dynamic> previousRoute) => false;
 
   @override
-  Widget buildTransitions(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
     // Once open it behaves like any other page.
-    if (animation.isCompleted || animation.status == AnimationStatus.reverse) return super.buildTransitions(context, animation, secondaryAnimation, child);
-    final page = FadeTransition(opacity: CurveTween(curve: const Interval(0, .24)).animate(animation), child: child);
-    return pad == null || context.calm ? page : ClipRect(clipper: _Opening(pad!, animation), child: page);
+    if (animation.isCompleted || animation.status == AnimationStatus.reverse) {
+      return super.buildTransitions(context, animation, secondaryAnimation, child);
+    }
+    final page = FadeTransition(
+      opacity: CurveTween(curve: const Interval(0, .24)).animate(animation),
+      child: child,
+    );
+    return pad == null || context.calm
+        ? page
+        : ClipRect(clipper: _Opening(pad!, animation), child: page);
   }
 }
 
@@ -48,7 +71,11 @@ class _Opening extends CustomClipper<Rect> {
   final Animation<double> t;
 
   @override
-  Rect getClip(Size size) => Rect.lerp(Rect.fromLTRB(pad.left, pad.top + 14, pad.right, pad.bottom), Offset.zero & size, Curves.easeInOutCubic.transform(t.value))!;
+  Rect getClip(Size size) => Rect.lerp(
+    Rect.fromLTRB(pad.left, pad.top + 14, pad.right, pad.bottom),
+    Offset.zero & size,
+    Curves.easeInOutCubic.transform(t.value),
+  )!;
 
   @override
   bool shouldReclip(_Opening old) => old.pad != pad || old.t != t;

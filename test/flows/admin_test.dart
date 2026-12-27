@@ -21,11 +21,28 @@ import '../support/stage.dart';
 void main() {
   setUpAll(loadFonts);
 
-  Future<Campus> open(WidgetTester tester, Widget page, {bool calm = false, Size size = const Size(390, 844), double scale = 1, void Function(Campus c)? set, void Function(BuildContext, AppLink)? onLink}) async {
+  Future<Campus> open(
+    WidgetTester tester,
+    Widget page, {
+    bool calm = false,
+    Size size = const Size(390, 844),
+    double scale = 1,
+    void Function(Campus c)? set,
+    void Function(BuildContext, AppLink)? onLink,
+  }) async {
     usePhone(tester, size: size);
     final t = testCampus(role: Role.admin);
     set?.call(t.campus);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, calm: calm, textScale: scale, onLink: onLink, child: page));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        calm: calm,
+        textScale: scale,
+        onLink: onLink,
+        child: page,
+      ),
+    );
     await settle(tester, const Duration(seconds: 2));
     return t.campus;
   }
@@ -57,13 +74,20 @@ void main() {
       }
       await finger.up();
       await settle(tester, const Duration(seconds: 2));
-      expect(find.byType(LeaveDeskPage).evaluate().length + find.byType(SealPage).evaluate().length, 1);
+      expect(
+        find.byType(LeaveDeskPage).evaluate().length + find.byType(SealPage).evaluate().length,
+        1,
+      );
     });
   });
 
-  testWidgets('a slip that is looked at but not decided goes back between its teeth', (tester) async {
+  testWidgets('a slip that is looked at but not decided goes back between its teeth', (
+    tester,
+  ) async {
     final c = await open(tester, const PulsePage());
-    final slip = find.byType(CaughtSlip).first, home = tester.getCenter(slip), key = tester.widget(slip).key;
+    final slip = find.byType(CaughtSlip).first,
+        home = tester.getCenter(slip),
+        key = tester.widget(slip).key;
     final finger = await tester.startGesture(home);
     for (var i = 0; i < 24; i++) {
       await finger.moveBy(const Offset(-6, -9));
@@ -106,11 +130,15 @@ void main() {
   });
 
   testWidgets('more slips than the works hold wait on the desk', (tester) async {
-    await open(tester, const PulsePage(), set: (c) {
-      for (var i = 0; i < 4; i++) {
-        c.papers.ask('s-${30 + i}', PaperKind.bonafide, 'For the bank');
-      }
-    });
+    await open(
+      tester,
+      const PulsePage(),
+      set: (c) {
+        for (var i = 0; i < 4; i++) {
+          c.papers.ask('s-${30 + i}', PaperKind.bonafide, 'For the bank');
+        }
+      },
+    );
     expect(find.text('8 slips in the works'), findsWidgets);
     expect(find.byType(CaughtSlip), findsNWidgets(5));
     expect(find.textContaining('3 more lie on your desk.'), findsWidgets);
@@ -121,8 +149,14 @@ void main() {
     final inside = c.hostel.countOf(Presence.room), about = c.hostel.countOf(Presence.campus);
     final late = c.hostel.countOf(Presence.late), out = c.hostel.countOf(Presence.out) + late;
     expect(inside + about + out, c.hostel.residents.length);
-    expect(find.text(paired('$inside of ${c.hostel.residents.length} at ${University.hostel} are in')), findsWidgets);
-    expect(find.text(paired('$about elsewhere on campus, $out out on a pass, $late of them late.')), findsWidgets);
+    expect(
+      find.text(paired('$inside of ${c.hostel.residents.length} at ${University.hostel} are in')),
+      findsWidgets,
+    );
+    expect(
+      find.text(paired('$about elsewhere on campus, $out out on a pass, $late of them late.')),
+      findsWidgets,
+    );
     expect(find.text('Out on a pass, $out'), findsOneWidget);
   });
 
@@ -131,20 +165,36 @@ void main() {
     await tester.drag(find.byType(CaughtSlip).first, const Offset(0, -200));
     await settle(tester, const Duration(seconds: 1));
     expect(find.byType(PulsePage), findsOneWidget);
-    expect(find.byType(LeaveDeskPage).evaluate().length + find.byType(SealPage).evaluate().length, 0);
-    expect(tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels, closeTo(200, 1));
+    expect(
+      find.byType(LeaveDeskPage).evaluate().length + find.byType(SealPage).evaluate().length,
+      0,
+    );
+    expect(
+      tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels,
+      closeTo(200, 1),
+    );
   });
 
   group('the desk', () {
     testWidgets('the top slip opens, a flick shows the next one', (tester) async {
       final c = await open(tester, const DeskPage());
-      expect(find.text('${c.leave.pending.length + c.papers.pending.length} to decide'), findsOneWidget);
-      await tester.fling(find.text('Vinay Solanki').hitTestable().first, const Offset(-160, 0), 1400);
+      expect(
+        find.text('${c.leave.pending.length + c.papers.pending.length} to decide'),
+        findsOneWidget,
+      );
+      await tester.fling(
+        find.text('Vinay Solanki').hitTestable().first,
+        const Offset(-160, 0),
+        1400,
+      );
       await settle(tester, const Duration(seconds: 2));
       expect(find.text('Vinay Solanki').hitTestable(), findsNothing);
       await tester.tapAt(tester.getTopLeft(find.byType(InTray)) + const Offset(160, 150));
       await settle(tester, const Duration(seconds: 1));
-      expect(find.byType(LeaveDeskPage).evaluate().length + find.byType(SealPage).evaluate().length, 1);
+      expect(
+        find.byType(LeaveDeskPage).evaluate().length + find.byType(SealPage).evaluate().length,
+        1,
+      );
     });
 
     testWidgets('holding the press seals the paper, letting go early does not', (tester) async {
@@ -168,7 +218,9 @@ void main() {
 
   group('leave', () {
     /// The class Nusrat teaches on Friday morning.
-    ClassSession friday(Campus c) => c.timetable.sectionDay('CS-2A', DateTime(2026, 7, 17)).firstWhere((s) => s.course.teacherId == 'p-nusrat');
+    ClassSession friday(Campus c) => c.timetable
+        .sectionDay('CS-2A', DateTime(2026, 7, 17))
+        .firstWhere((s) => s.course.teacherId == 'p-nusrat');
 
     testWidgets('granted with cover: a colleague has the class', (tester) async {
       final c = await open(tester, const LeaveDeskPage('lv-1'));
@@ -181,7 +233,11 @@ void main() {
 
     testWidgets('granted with nobody: the class is cancelled', (tester) async {
       final c = await open(tester, const LeaveDeskPage('lv-1'));
-      await tester.scrollUntilVisible(find.text('Nobody'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+        find.text('Nobody'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tap(tester, find.text('Nobody'));
       await tap(tester, find.text('Grant and cancel'));
       expect(c.leave.byId('lv-1').status, LeaveStatus.approved);
@@ -208,16 +264,26 @@ void main() {
   });
 
   group('classes', () {
-    ClassSession later(Campus c) => c.timetable.sectionDay('CS-2B', DateTime(2026, 7, 14)).firstWhere((s) => s.start.hour == 15);
+    ClassSession later(Campus c) => c.timetable
+        .sectionDay('CS-2B', DateTime(2026, 7, 14))
+        .firstWhere((s) => s.start.hour == 15);
 
-    Widget door() => Builder(builder: (context) => Center(child: CampusButton('Open', onTap: () => showClass(context, later(context.campus)))));
+    Widget door() => Builder(
+      builder: (context) => Center(
+        child: CampusButton('Open', onTap: () => showClass(context, later(context.campus))),
+      ),
+    );
 
     testWidgets('moves to a free room and back', (tester) async {
       final c = await open(tester, door());
       final before = later(c).room;
       await tap(tester, find.text('Open'));
       await tap(tester, find.text('Move it to another room'));
-      final free = tester.widget<Text>(find.descendant(of: find.byType(ChoiceWrap<String>), matching: find.byType(Text)).first).data!;
+      final free = tester
+          .widget<Text>(
+            find.descendant(of: find.byType(ChoiceWrap<String>), matching: find.byType(Text)).first,
+          )
+          .data!;
       await tap(tester, find.text(free));
       await tap(tester, find.text('Move to $free'));
       expect(later(c).room, free);
@@ -269,7 +335,10 @@ void main() {
     await tester.enterText(find.byType(EditableText).first, 'Marks are due on Friday');
     await settle(tester);
     await tap(tester, find.text('Next'));
-    await tester.enterText(find.byType(EditableText).first, 'Hand them in before 5 at the Clock Tower.');
+    await tester.enterText(
+      find.byType(EditableText).first,
+      'Hand them in before 5 at the Clock Tower.',
+    );
     await settle(tester);
     await tap(tester, find.text('Next'));
     await tap(tester, find.text(NoticeKind.general.label));
@@ -287,7 +356,9 @@ void main() {
     testWidgets('a flower shows its role, the search finds a name', (tester) async {
       await open(tester, const PeoplePage(), size: const Size(390, 844));
       expect(find.text('Dr. Kavya Raman'), findsNothing);
-      await tester.tap(find.descendant(of: find.byType(Pond), matching: find.textContaining('Teachers')));
+      await tester.tap(
+        find.descendant(of: find.byType(Pond), matching: find.textContaining('Teachers')),
+      );
       await settle(tester);
       expect(find.text('Teachers, 5'), findsOneWidget);
       expect(find.text('Dr. Kavya Raman'), findsOneWidget);
@@ -303,9 +374,16 @@ void main() {
       expect(find.byType(PersonPage), findsOneWidget);
     });
 
-    testWidgets('a page says what somebody did lately, but never that they saw the doctor', (tester) async {
+    testWidgets('a page says what somebody did lately, but never that they saw the doctor', (
+      tester,
+    ) async {
       final opened = <AppLink>[];
-      final c = await open(tester, const PersonPage(Cast.student), size: const Size(390, 2600), onLink: (_, link) => opened.add(link));
+      final c = await open(
+        tester,
+        const PersonPage(Cast.student),
+        size: const Size(390, 2600),
+        onLink: (_, link) => opened.add(link),
+      );
       expect(c.health.visits.where((v) => v.personId == Cast.student), isNotEmpty);
       await tester.tap(find.textContaining('Outpass to').first);
       expect(opened.single.kind, LinkKind.outpass);
@@ -339,6 +417,9 @@ void main() {
     await settle(tester);
     await tester.tapAt(tester.getTopLeft(find.byType(InTray)) + const Offset(160, 120));
     await settle(tester, const Duration(seconds: 1));
-    expect(find.byType(LeaveDeskPage).evaluate().length + find.byType(SealPage).evaluate().length, 1);
+    expect(
+      find.byType(LeaveDeskPage).evaluate().length + find.byType(SealPage).evaluate().length,
+      1,
+    );
   });
 }

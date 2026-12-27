@@ -15,17 +15,17 @@ import '../features/warden/warden_module.dart';
 
 /// Every role and the module that draws it.
 RoleModule moduleFor(Role role) => switch (role) {
-      Role.student => studentModule,
-      Role.teacher => teacherModule,
-      Role.guardian => guardianModule,
-      Role.cafeteria => cafeteriaModule,
-      Role.security => securityModule,
-      Role.warden => wardenModule,
-      Role.admin => adminModule,
-      Role.admissions => admissionsModule,
-      Role.librarian => librarianModule,
-      Role.transport => transportModule,
-      Role.accounts => accountsModule,
-      Role.health => healthModule,
-      Role.facilities => facilitiesModule,
-    };
+  Role.student => studentModule,
+  Role.teacher => teacherModule,
+  Role.guardian => guardianModule,
+  Role.cafeteria => cafeteriaModule,
+  Role.security => securityModule,
+  Role.warden => wardenModule,
+  Role.admin => adminModule,
+  Role.admissions => admissionsModule,
+  Role.librarian => librarianModule,
+  Role.transport => transportModule,
+  Role.accounts => accountsModule,
+  Role.health => healthModule,
+  Role.facilities => facilitiesModule,
+};

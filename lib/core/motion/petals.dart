@@ -10,7 +10,13 @@ import 'motion.dart';
 
 /// Petals falling in the background, all day, a few at a time.
 class PetalDrift extends StatelessWidget {
-  const PetalDrift({super.key, required this.flower, this.count = 9, this.size = 15, this.seed = 3});
+  const PetalDrift({
+    super.key,
+    required this.flower,
+    this.count = 9,
+    this.size = 15,
+    this.seed = 3,
+  });
   final BlossomSpec flower;
   final int count;
   final double size;
@@ -18,10 +24,13 @@ class PetalDrift extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-        child: RepaintBoundary(
-          child: CustomPaint(size: Size.infinite, painter: _DriftPainter(Ambient.of(context), flower, count, size, seed)),
-        ),
-      );
+    child: RepaintBoundary(
+      child: CustomPaint(
+        size: Size.infinite,
+        painter: _DriftPainter(Ambient.of(context), flower, count, size, seed),
+      ),
+    ),
+  );
 }
 
 class _DriftPainter extends CustomPainter {
@@ -69,18 +78,34 @@ class _DriftPainter extends CustomPainter {
 /// other good news.
 abstract final class PetalBurst {
   /// Fires from the middle of [context]'s widget, or from [at] on the screen.
-  static void fire(BuildContext context, BlossomSpec flower, {Offset? at, int count = 26, double power = 1}) {
+  static void fire(
+    BuildContext context,
+    BlossomSpec flower, {
+    Offset? at,
+    int count = 26,
+    double power = 1,
+  }) {
     if (context.calm) return;
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
     final box = context.findRenderObject() as RenderBox?;
-    final screen = at ?? (box == null || !box.hasSize ? Offset.zero : box.localToGlobal(box.size.center(Offset.zero)));
+    final screen =
+        at ??
+        (box == null || !box.hasSize
+            ? Offset.zero
+            : box.localToGlobal(box.size.center(Offset.zero)));
     // On a tablet the app does not start at the edge of the screen.
     final from = (overlay.context.findRenderObject()! as RenderBox).globalToLocal(screen);
     late final OverlayEntry entry;
     entry = OverlayEntry(
       builder: (_) => IgnorePointer(
-        child: _Burst(from: from, flower: flower, count: count, power: power, onDone: () => entry.remove()),
+        child: _Burst(
+          from: from,
+          flower: flower,
+          count: count,
+          power: power,
+          onDone: () => entry.remove(),
+        ),
       ),
     );
     overlay.insert(entry);
@@ -88,7 +113,13 @@ abstract final class PetalBurst {
 }
 
 class _Burst extends StatefulWidget {
-  const _Burst({required this.from, required this.flower, required this.count, required this.power, required this.onDone});
+  const _Burst({
+    required this.from,
+    required this.flower,
+    required this.count,
+    required this.power,
+    required this.onDone,
+  });
   final Offset from;
   final BlossomSpec flower;
   final int count;
@@ -110,8 +141,12 @@ class _BurstState extends State<_Burst> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      RepaintBoundary(child: CustomPaint(size: Size.infinite, painter: _BurstPainter(_c, widget.from, widget.flower, widget.count, widget.power)));
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(
+      size: Size.infinite,
+      painter: _BurstPainter(_c, widget.from, widget.flower, widget.count, widget.power),
+    ),
+  );
 }
 
 class _BurstPainter extends CustomPainter {
@@ -144,7 +179,11 @@ class _BurstPainter extends CustomPainter {
         ..translate(x, y)
         ..rotate(s * spin + i)
         ..scale(scale, scale * (.3 + .7 * math.cos(s * spin * .9 + i).abs()));
-      _paint.color = switch (i % 6) { 5 => flower.crownBase, 4 => flower.base, _ => flower.edge }.withValues(alpha: fade);
+      _paint.color = switch (i % 6) {
+        5 => flower.crownBase,
+        4 => flower.base,
+        _ => flower.edge,
+      }.withValues(alpha: fade);
       canvas
         ..drawPath(_shape, _paint)
         ..restore();

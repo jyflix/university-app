@@ -21,7 +21,8 @@ class Tug {
     return Tug._last(chat, context.me, day, context.watchNow());
   }
 
-  factory Tug.read(BuildContext context, WardDay day) => Tug._last(context.campus.chat, context.me, day, context.campus.clock.now);
+  factory Tug.read(BuildContext context, WardDay day) =>
+      Tug._last(context.campus.chat, context.me, day, context.campus.clock.now);
 
   factory Tug._last(ChatStore chat, Person me, WardDay day, DateTime now) {
     final night = day.spot == Spot.night;
@@ -35,5 +36,6 @@ class Tug {
     return Tug._(sent.lastOrNull, night);
   }
 
-  void send(Campus campus, Person me, Person ward) => campus.chat.send(campus.chat.between(me.id, ward.id).id, me.id, text);
+  void send(Campus campus, Person me, Person ward) =>
+      campus.chat.send(campus.chat.between(me.id, ward.id).id, me.id, text);
 }

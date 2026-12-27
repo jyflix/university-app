@@ -21,28 +21,46 @@ class BusSeats extends StatelessWidget {
       1 when on => 'Only you, with ${route.seats - 1} free seats.',
       _ => '$free of ${route.seats} seats are free.',
     };
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(line, style: T.body.size(16.5)),
-      const SizedBox(height: 12),
-      LayoutBuilder(builder: (context, box) {
-        final plan = _Plan(Size(box.maxWidth, 104), route.seats);
-        // Everyone keeps their seat while others get on and off.
-        final taken = <int>{};
-        for (final id in trip.onBoard.where((id) => id != me.id)) {
-          var s = stableHash(id) % route.seats;
-          while (s == _mine || !taken.add(s)) {
-            s = (s + 5) % route.seats;
-          }
-        }
-        return SizedBox(
-          height: 104,
-          child: Stack(children: [
-            Positioned.fill(child: CustomPaint(painter: _SeatsPainter(plan, taken, h, on ? _mine : null))),
-            if (on) Positioned.fromRect(rect: Rect.fromCenter(center: plan.seat(_mine), width: 27, height: 27), child: Appear(from: const Offset(0, -26), scale: .5, curve: Moves.bouncy, child: FaceAvatar.of(me, size: 27))),
-          ]),
-        );
-      }),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(line, style: T.body.size(16.5)),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, box) {
+            final plan = _Plan(Size(box.maxWidth, 104), route.seats);
+            // Everyone keeps their seat while others get on and off.
+            final taken = <int>{};
+            for (final id in trip.onBoard.where((id) => id != me.id)) {
+              var s = stableHash(id) % route.seats;
+              while (s == _mine || !taken.add(s)) {
+                s = (s + 5) % route.seats;
+              }
+            }
+            return SizedBox(
+              height: 104,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(painter: _SeatsPainter(plan, taken, h, on ? _mine : null)),
+                  ),
+                  if (on)
+                    Positioned.fromRect(
+                      rect: Rect.fromCenter(center: plan.seat(_mine), width: 27, height: 27),
+                      child: Appear(
+                        from: const Offset(0, -26),
+                        scale: .5,
+                        curve: Moves.bouncy,
+                        child: FaceAvatar.of(me, size: 27),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
+    );
   }
 
   /// A window seat near the front.
@@ -76,13 +94,39 @@ class _SeatsPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final p = Paint();
     const yellow = Color(0xFFF2B21E);
-    final body = RRect.fromRectAndCorners(Offset.zero & size, topLeft: const Radius.circular(14), bottomLeft: const Radius.circular(14), topRight: const Radius.circular(26), bottomRight: const Radius.circular(26));
+    final body = RRect.fromRectAndCorners(
+      Offset.zero & size,
+      topLeft: const Radius.circular(14),
+      bottomLeft: const Radius.circular(14),
+      topRight: const Radius.circular(26),
+      bottomRight: const Radius.circular(26),
+    );
     canvas
-      ..drawRRect(body, p..color = hues.dark ? Color.lerp(yellow, const Color(0xFF16143A), .3)! : yellow)
-      ..drawRRect(body.deflate(5), p..color = hues.dark ? const Color(0xFF2D2639) : const Color(0xFFFFF4E2))
+      ..drawRRect(
+        body,
+        p..color = hues.dark ? Color.lerp(yellow, const Color(0xFF16143A), .3)! : yellow,
+      )
+      ..drawRRect(
+        body.deflate(5),
+        p..color = hues.dark ? const Color(0xFF2D2639) : const Color(0xFFFFF4E2),
+      )
       // Windscreen, wheel and door.
-      ..drawRRect(RRect.fromRectAndCorners(Rect.fromLTRB(size.width - 17, 13, size.width - 8, size.height - 13), topRight: const Radius.circular(16), bottomRight: const Radius.circular(16)), p..color = const Color(0xFF7CB4D6))
-      ..drawCircle(Offset(size.width - 31, 27), 8, Paint()..style = PaintingStyle.stroke..strokeWidth = 3..color = hues.inkFaint)
+      ..drawRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTRB(size.width - 17, 13, size.width - 8, size.height - 13),
+          topRight: const Radius.circular(16),
+          bottomRight: const Radius.circular(16),
+        ),
+        p..color = const Color(0xFF7CB4D6),
+      )
+      ..drawCircle(
+        Offset(size.width - 31, 27),
+        8,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = hues.inkFaint,
+      )
       ..drawRect(Rect.fromLTWH(size.width - 50, size.height - 6, 28, 6), p..color = hues.inkFaint);
     final side = plan.side;
     for (var i = 0; i < plan.seats; i++) {
@@ -90,12 +134,34 @@ class _SeatsPainter extends CustomPainter {
       final seat = Rect.fromCenter(center: c, width: side, height: side);
       final on = taken.contains(i);
       canvas
-        ..drawRRect(RRect.fromRectAndRadius(seat, const Radius.circular(4.5)), p..color = on ? const Color(0xFF6D55D8) : (hues.dark ? const Color(0xFF51486A) : const Color(0xFFDDD3E8)))
-        ..drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(seat.left - 1.5, seat.top, 4.5, side), const Radius.circular(2)), p..color = on ? const Color(0xFF4E3AA8) : (hues.dark ? const Color(0xFF6A6084) : const Color(0xFFBFB2CF)));
-      if (on) canvas.drawCircle(c + const Offset(1, 0), side * .34, p..color = const Color(0xFF2A1C20));
+        ..drawRRect(
+          RRect.fromRectAndRadius(seat, const Radius.circular(4.5)),
+          p
+            ..color = on
+                ? const Color(0xFF6D55D8)
+                : (hues.dark ? const Color(0xFF51486A) : const Color(0xFFDDD3E8)),
+        )
+        ..drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(seat.left - 1.5, seat.top, 4.5, side),
+            const Radius.circular(2),
+          ),
+          p
+            ..color = on
+                ? const Color(0xFF4E3AA8)
+                : (hues.dark ? const Color(0xFF6A6084) : const Color(0xFFBFB2CF)),
+        );
+      if (on) {
+        canvas.drawCircle(c + const Offset(1, 0), side * .34, p..color = const Color(0xFF2A1C20));
+      }
     }
   }
 
   @override
-  bool shouldRepaint(_SeatsPainter old) => old.taken.length != taken.length || old.mine != mine || old.hues != hues || old.plan.size != plan.size || old.plan.seats != plan.seats;
+  bool shouldRepaint(_SeatsPainter old) =>
+      old.taken.length != taken.length ||
+      old.mine != mine ||
+      old.hues != hues ||
+      old.plan.size != plan.size ||
+      old.plan.seats != plan.seats;
 }

@@ -18,7 +18,16 @@ enum PaperStatus { asked, sealed, refused }
 
 /// A document a student asks the registrar for.
 class PaperRequest {
-  PaperRequest({required this.id, required this.studentId, required this.kind, required this.why, required this.at, this.status = PaperStatus.asked, this.decidedAt, this.declineReason});
+  PaperRequest({
+    required this.id,
+    required this.studentId,
+    required this.kind,
+    required this.why,
+    required this.at,
+    this.status = PaperStatus.asked,
+    this.decidedAt,
+    this.declineReason,
+  });
   final String id;
   final String studentId;
   final PaperKind kind;
@@ -47,17 +56,31 @@ class PaperStore extends CampusStore {
   final List<PaperRequest> all = [];
 
   PaperRequest byId(String id) => all.firstWhere((p) => p.id == id);
-  List<PaperRequest> of(String personId) => [for (final p in all) if (p.studentId == personId) p];
-  List<PaperRequest> get pending => [for (final p in all) if (p.status == PaperStatus.asked) p];
+  List<PaperRequest> of(String personId) => [
+    for (final p in all)
+      if (p.studentId == personId) p,
+  ];
+  List<PaperRequest> get pending => [
+    for (final p in all)
+      if (p.status == PaperStatus.asked) p,
+  ];
 
   PaperRequest ask(String studentId, PaperKind kind, String why) {
-    final p = PaperRequest(id: campus.nextId('pp'), studentId: studentId, kind: kind, why: why, at: now);
+    final p = PaperRequest(
+      id: campus.nextId('pp'),
+      studentId: studentId,
+      kind: kind,
+      why: why,
+      at: now,
+    );
     all.insert(0, p);
-    campus.inbox.sendRole(Role.admin,
-        glyph: InboxGlyph.paper,
-        title: '${campus.people.byId(studentId).name} needs a ${Fmt.inside(kind.label)}',
-        body: why,
-        link: AppLink(LinkKind.paper, p.id));
+    campus.inbox.sendRole(
+      Role.admin,
+      glyph: InboxGlyph.paper,
+      title: '${campus.people.byId(studentId).name} needs a ${Fmt.inside(kind.label)}',
+      body: why,
+      link: AppLink(LinkKind.paper, p.id),
+    );
     commit();
     return p;
   }
@@ -73,11 +96,12 @@ class PaperStore extends CampusStore {
   void share(String id, String withId) {
     final p = byId(id);
     campus.inbox.send(
-        to: withId,
-        glyph: InboxGlyph.paper,
-        title: '${campus.people.byId(p.studentId).first} shares a ${Fmt.inside(p.kind.label)}',
-        body: 'Sealed by the registrar, number ${p.serial}.',
-        link: AppLink(LinkKind.paper, id));
+      to: withId,
+      glyph: InboxGlyph.paper,
+      title: '${campus.people.byId(p.studentId).first} shares a ${Fmt.inside(p.kind.label)}',
+      body: 'Sealed by the registrar, number ${p.serial}.',
+      link: AppLink(LinkKind.paper, id),
+    );
   }
 
   /// Seals the paper, or says no and why.
@@ -88,8 +112,19 @@ class PaperStore extends CampusStore {
       ..status = seal ? PaperStatus.sealed : PaperStatus.refused
       ..declineReason = seal ? null : reason
       ..decidedAt = now;
-    final (title, body) = seal ? _hand(p) : ('${p.kind.label} was declined', p.declineReason ?? 'Visit the Clock Tower office to talk about it.');
-    campus.inbox.send(to: p.studentId, glyph: InboxGlyph.paper, title: title, body: body, link: AppLink(LinkKind.paper, id));
+    final (title, body) = seal
+        ? _hand(p)
+        : (
+            '${p.kind.label} was declined',
+            p.declineReason ?? 'Visit the Clock Tower office to talk about it.',
+          );
+    campus.inbox.send(
+      to: p.studentId,
+      glyph: InboxGlyph.paper,
+      title: title,
+      body: body,
+      link: AppLink(LinkKind.paper, id),
+    );
     commit();
   }
 
@@ -99,10 +134,16 @@ class PaperStore extends CampusStore {
     switch (p.kind) {
       case PaperKind.idCard:
         people.newCard(p.studentId);
-        return ('Your new card is ready', 'Number ${people.byId(p.studentId).cardNo}. The old one has stopped working.');
+        return (
+          'Your new card is ready',
+          'Number ${people.byId(p.studentId).cardNo}. The old one has stopped working.',
+        );
       case PaperKind.nameChange when p.corrected != null:
         people.rename(p.studentId, p.corrected!.$1);
-        return ('Your name is put right', 'It reads ${p.corrected!.$1} on your card and everywhere else.');
+        return (
+          'Your name is put right',
+          'It reads ${p.corrected!.$1} on your card and everywhere else.',
+        );
       case _:
         return ('${p.kind.label} is ready', 'Sealed by the registrar. It is in your papers.');
     }
@@ -113,36 +154,69 @@ class PaperStore extends CampusStore {
     all
       ..clear()
       ..addAll([
-        PaperRequest(id: 'pp-1', studentId: 's-24', kind: PaperKind.bonafide, why: 'Education loan at the bank', at: ago(210)),
-        PaperRequest(id: 'pp-2', studentId: 's-77', kind: PaperKind.transcript, why: 'Applying for a master’s abroad', at: ago(600)),
-        PaperRequest(id: 'pp-3', studentId: Cast.student, kind: PaperKind.bonafide, why: 'Student rail pass', at: ago(20000), status: PaperStatus.sealed, decidedAt: ago(18800, from: 9, to: 17)),
+        PaperRequest(
+          id: 'pp-1',
+          studentId: 's-24',
+          kind: PaperKind.bonafide,
+          why: 'Education loan at the bank',
+          at: ago(210),
+        ),
+        PaperRequest(
+          id: 'pp-2',
+          studentId: 's-77',
+          kind: PaperKind.transcript,
+          why: 'Applying for a master’s abroad',
+          at: ago(600),
+        ),
+        PaperRequest(
+          id: 'pp-3',
+          studentId: Cast.student,
+          kind: PaperKind.bonafide,
+          why: 'Student rail pass',
+          at: ago(20000),
+          status: PaperStatus.sealed,
+          decidedAt: ago(18800, from: 9, to: 17),
+        ),
       ]);
     notifyListeners();
   }
 
   @override
   Json toJson() => {
-        'all': [
-          for (final p in all)
-            {'id': p.id, 'who': p.studentId, 'k': p.kind.name, 'w': p.why, 'at': toMs(p.at), 's': p.status.name, 'd': toMs(p.decidedAt), 'no': p.declineReason},
-        ],
-      };
+    'all': [
+      for (final p in all)
+        {
+          'id': p.id,
+          'who': p.studentId,
+          'k': p.kind.name,
+          'w': p.why,
+          'at': toMs(p.at),
+          's': p.status.name,
+          'd': toMs(p.decidedAt),
+          'no': p.declineReason,
+        },
+    ],
+  };
 
   @override
   void fromJson(Json json) {
     all
       ..clear()
-      ..addAll(listOf(
+      ..addAll(
+        listOf(
           json['all'],
           (j) => PaperRequest(
-              id: j['id'] as String,
-              studentId: j['who'] as String,
-              kind: enumOf(PaperKind.values, j['k'], PaperKind.bonafide),
-              why: j['w'] as String,
-              at: fromMs(j['at'])!,
-              status: enumOf(PaperStatus.values, j['s'], PaperStatus.asked),
-              decidedAt: fromMs(j['d']),
-              declineReason: j['no'] as String?)));
+            id: j['id'] as String,
+            studentId: j['who'] as String,
+            kind: enumOf(PaperKind.values, j['k'], PaperKind.bonafide),
+            why: j['w'] as String,
+            at: fromMs(j['at'])!,
+            status: enumOf(PaperStatus.values, j['s'], PaperStatus.asked),
+            decidedAt: fromMs(j['d']),
+            declineReason: j['no'] as String?,
+          ),
+        ),
+      );
     notifyListeners();
   }
 }

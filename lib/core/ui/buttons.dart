@@ -25,7 +25,16 @@ enum Tone {
 
 /// A button. Its letters stretch a little under the finger.
 class CampusButton extends StatefulWidget {
-  const CampusButton(this.label, {super.key, required this.onTap, this.icon, this.tone = Tone.bloom, this.busy = false, this.wide = true, this.small = false});
+  const CampusButton(
+    this.label, {
+    super.key,
+    required this.onTap,
+    this.icon,
+    this.tone = Tone.bloom,
+    this.busy = false,
+    this.wide = true,
+    this.small = false,
+  });
 
   /// Say what it does: `Send to the warden`, not `Submit`.
   final String label;
@@ -82,7 +91,8 @@ class _CampusButtonState extends State<CampusButton> {
     return TweenAnimationBuilder<double>(
       tween: Tween(end: off ? 0 : 1),
       duration: context.motion(const Duration(milliseconds: 220)),
-      builder: (context, on, _) => _button(context, Color.lerp(h.well, fill, on)!, Color.lerp(h.inkFaint, ink, on)!, person),
+      builder: (context, on, _) =>
+          _button(context, Color.lerp(h.well, fill, on)!, Color.lerp(h.inkFaint, ink, on)!, person),
     );
   }
 
@@ -112,7 +122,14 @@ class _CampusButtonState extends State<CampusButton> {
                 ],
                 Flexible(
                   // No wider than its longer line, so an icon stays beside it.
-                  child: Text(label, maxLines: 2, textAlign: TextAlign.center, textWidthBasis: TextWidthBasis.longestLine, overflow: TextOverflow.ellipsis, style: T.style(size, 660, width: 102 + 9 * t, height: 1.12).tint(ink)),
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    textWidthBasis: TextWidthBasis.longestLine,
+                    overflow: TextOverflow.ellipsis,
+                    style: T.style(size, 660, width: 102 + 9 * t, height: 1.12).tint(ink),
+                  ),
                 ),
               ],
             ),
@@ -125,7 +142,16 @@ class _CampusButtonState extends State<CampusButton> {
 
 /// A round button with only an icon. [label] is what a screen reader says.
 class RoundButton extends StatelessWidget {
-  const RoundButton(this.icon, {super.key, required this.label, required this.onTap, this.fill, this.ink, this.size = 44, this.badge = 0});
+  const RoundButton(
+    this.icon, {
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.fill,
+    this.ink,
+    this.size = 44,
+    this.badge = 0,
+  });
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
@@ -143,16 +169,19 @@ class RoundButton extends StatelessWidget {
       onTap: onTap,
       give: .88,
       label: badge > 0 ? '$label, $badge new' : label,
-      child: Stack(clipBehavior: Clip.none, children: [
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          width: size,
-          height: size,
-          decoration: ShapeDecoration(color: fill ?? h.well, shape: const CircleBorder()),
-          child: Icon(icon, size: size * .5, color: onTap == null ? h.inkFaint : ink ?? h.ink),
-        ),
-        Positioned(right: -3, top: -3, child: CountBadge(badge)),
-      ]),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: size,
+            height: size,
+            decoration: ShapeDecoration(color: fill ?? h.well, shape: const CircleBorder()),
+            child: Icon(icon, size: size * .5, color: onTap == null ? h.inkFaint : ink ?? h.ink),
+          ),
+          Positioned(right: -3, top: -3, child: CountBadge(badge)),
+        ],
+      ),
     );
   }
 }
@@ -181,7 +210,13 @@ class CountBadge extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 5),
                 alignment: Alignment.center,
                 decoration: ShapeDecoration(color: fill ?? h.bad, shape: const StadiumBorder()),
-                child: Text(count > 99 ? '99+' : '$count', textScaler: TextScaler.noScaling, style: T.style(12, 760, width: 88, height: 1).tint(ink ?? (h.dark ? h.ground : Colors.white))),
+                child: Text(
+                  count > 99 ? '99+' : '$count',
+                  textScaler: TextScaler.noScaling,
+                  style: T
+                      .style(12, 760, width: 88, height: 1)
+                      .tint(ink ?? (h.dark ? h.ground : Colors.white)),
+                ),
               ),
       ),
     );

@@ -40,7 +40,16 @@ typedef Walk = ({Track track, double drawn, double done, Color wear});
 /// The living campus, seen through [camera]. It paints only; whoever uses it
 /// handles touch, with [placeAt] and [flagHit].
 class CampusView extends StatefulWidget {
-  const CampusView({super.key, required this.life, required this.camera, required this.springs, this.walk, this.names = false, this.covered = const [], this.onOpen});
+  const CampusView({
+    super.key,
+    required this.life,
+    required this.camera,
+    required this.springs,
+    this.walk,
+    this.names = false,
+    this.covered = const [],
+    this.onOpen,
+  });
   final CampusLife life;
   final ValueNotifier<Camera> camera;
   final PlaceSprings springs;
@@ -91,15 +100,34 @@ class _CampusViewState extends State<CampusView> {
   Widget build(BuildContext context) {
     final time = Ambient.of(context);
     _plate.show(widget.life, context.hues.dark ? .22 : 0);
-    return Stack(fit: StackFit.expand, children: [
-      RepaintBoundary(child: CustomPaint(painter: _CampusPainter(_plate, widget.camera, widget.springs, widget.walk, time))),
-      CustomPaint(painter: _FlagPainter(_plate.tone, widget.camera, widget.springs, time, context.calm ? null : _wind, widget.names, widget.covered, widget.onOpen)),
-    ]);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        RepaintBoundary(
+          child: CustomPaint(
+            painter: _CampusPainter(_plate, widget.camera, widget.springs, widget.walk, time),
+          ),
+        ),
+        CustomPaint(
+          painter: _FlagPainter(
+            _plate.tone,
+            widget.camera,
+            widget.springs,
+            time,
+            context.calm ? null : _wind,
+            widget.names,
+            widget.covered,
+            widget.onOpen,
+          ),
+        ),
+      ],
+    );
   }
 }
 
 class _CampusPainter extends CustomPainter {
-  _CampusPainter(this.plate, this.camera, this.springs, this.walk, this.time) : super(repaint: Listenable.merge([time, camera, springs, walk]));
+  _CampusPainter(this.plate, this.camera, this.springs, this.walk, this.time)
+    : super(repaint: Listenable.merge([time, camera, springs, walk]));
   final CampusPlate plate;
   final ValueNotifier<Camera> camera;
   final PlaceSprings springs;
@@ -119,12 +147,25 @@ class _CampusPainter extends CustomPainter {
       plate.paint(canvas, time.value, springs);
     } else {
       final (at, way) = going.track.at(going.done * going.track.length);
-      plate.paint(canvas, time.value, springs,
-          trail: (b) => _trail(b, going),
-          walker: (
-            at,
-            (b) => paintWalker(b.canvas, iso(at.dx, at.dy), 19, b.tone, wear: going.wear, bag: const Color(0xFFFFC42E), phase: going.done < 1 ? time.value * 2.4 : 0, right: way.dx - way.dy >= 0)
-          ));
+      plate.paint(
+        canvas,
+        time.value,
+        springs,
+        trail: (b) => _trail(b, going),
+        walker: (
+          at,
+          (b) => paintWalker(
+            b.canvas,
+            iso(at.dx, at.dy),
+            19,
+            b.tone,
+            wear: going.wear,
+            bag: const Color(0xFFFFC42E),
+            phase: going.done < 1 ? time.value * 2.4 : 0,
+            right: way.dx - way.dy >= 0,
+          ),
+        ),
+      );
     }
     canvas.restore();
   }
@@ -179,7 +220,16 @@ class _Wind {
 
 /// Name flags. They keep their size on the screen however near the camera is.
 class _FlagPainter extends CustomPainter {
-  _FlagPainter(this.tone, this.camera, this.springs, this.time, this.wind, this.names, this.covered, this.onOpen) : super(repaint: Listenable.merge([time, camera, springs]));
+  _FlagPainter(
+    this.tone,
+    this.camera,
+    this.springs,
+    this.time,
+    this.wind,
+    this.names,
+    this.covered,
+    this.onOpen,
+  ) : super(repaint: Listenable.merge([time, camera, springs]));
   final SkyTone tone;
   final ValueNotifier<Camera> camera;
   final PlaceSprings springs;
@@ -193,11 +243,20 @@ class _FlagPainter extends CustomPainter {
 
   static final Map<String, TextPainter> _words = {};
 
-  static TextPainter _word(String id) => _words[id] ??= TextPainter(text: TextSpan(text: University.place(id).name, style: T.label.size(15).weight(680).tint(Hues.slipInk)), textDirection: TextDirection.ltr)..layout();
+  static TextPainter _word(String id) => _words[id] ??= TextPainter(
+    text: TextSpan(
+      text: University.place(id).name,
+      style: T.label.size(15).weight(680).tint(Hues.slipInk),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
 
   static final Map<String, TextPainter> _labels = {};
 
-  static TextPainter _label(String id) => _labels[id] ??= TextPainter(text: TextSpan(text: University.place(id).name, style: T.small.weight(640).tint(Hues.slipInk)), textDirection: TextDirection.ltr)..layout();
+  static TextPainter _label(String id) => _labels[id] ??= TextPainter(
+    text: TextSpan(text: University.place(id).name, style: T.small.weight(640).tint(Hues.slipInk)),
+    textDirection: TextDirection.ltr,
+  )..layout();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -214,9 +273,17 @@ class _FlagPainter extends CustomPainter {
     for (final p in Layout.order)
       p.id: () {
         final r = Layout.plot(p.id);
-        final spots = [iso(r.right, r.bottom, -6), iso(r.center.dx, r.bottom, -6), iso(r.right, r.center.dy, -6), iso(r.center.dx, r.center.dy, Layout.heightOf(p.id) * .8)];
+        final spots = [
+          iso(r.right, r.bottom, -6),
+          iso(r.center.dx, r.bottom, -6),
+          iso(r.right, r.center.dy, -6),
+          iso(r.center.dx, r.center.dy, Layout.heightOf(p.id) * .8),
+        ];
         final front = Layout.order.skip(Layout.order.indexOf(p) + 1);
-        return spots.firstWhere((o) => !front.any((f) => Layout.outline(f.id).getBounds().inflate(5).contains(o)), orElse: () => spots.last);
+        return spots.firstWhere(
+          (o) => !front.any((f) => Layout.outline(f.id).getBounds().inflate(5).contains(o)),
+          orElse: () => spots.last,
+        );
       }(),
   };
 
@@ -229,7 +296,10 @@ class _FlagPainter extends CustomPainter {
     final taken = <Rect>[
       ...covered,
       for (final id in springs.flags)
-        if (Layout.outline(id).getBounds() case final r) ...[Rect.fromPoints(cam.toScreen(r.topLeft), cam.toScreen(r.bottomRight)).deflate(6), _flagBox(id, size, cam, covered)],
+        if (Layout.outline(id).getBounds() case final r) ...[
+          Rect.fromPoints(cam.toScreen(r.topLeft), cam.toScreen(r.bottomRight)).deflate(6),
+          _flagBox(id, size, cam, covered),
+        ],
     ];
     for (final p in Layout.order.reversed) {
       final alpha = show * (1 - springs.flagOf(p.id)).clamp(0.0, 1.0);
@@ -238,10 +308,17 @@ class _FlagPainter extends CustomPainter {
       final spot = cam.toScreen(_spots[p.id]!), half = text.width / 2 + 8;
       if (!(Offset.zero & size).contains(spot)) continue;
       // A name at the rim moves in rather than being cut.
-      final box = Rect.fromCenter(center: Offset(spot.dx.clamp(half + 6, size.width - half - 6), spot.dy), width: half * 2, height: text.height + 7);
+      final box = Rect.fromCenter(
+        center: Offset(spot.dx.clamp(half + 6, size.width - half - 6), spot.dy),
+        width: half * 2,
+        height: text.height + 7,
+      );
       if (taken.any(box.overlaps)) continue;
       taken.add(box);
-      canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(8)), Paint()..color = const Color(0xFFFFF4E2).withValues(alpha: .94 * alpha));
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(box, const Radius.circular(8)),
+        Paint()..color = const Color(0xFFFFF4E2).withValues(alpha: .94 * alpha),
+      );
       if (alpha > .5) text.paint(canvas, box.topLeft + const Offset(8, 3.5));
     }
   }
@@ -249,17 +326,22 @@ class _FlagPainter extends CustomPainter {
   void _flag(Canvas canvas, Size size, String id, double up) {
     if (up <= .01) return;
     final cam = camera.value;
-    final foot = cam.toScreen(Layout.top(id)) - Offset(0, math.max(0, springs.liftOf(id)) * cam.zoom);
+    final foot =
+        cam.toScreen(Layout.top(id)) - Offset(0, math.max(0, springs.liftOf(id)) * cam.zoom);
     final text = _word(id);
     final long = text.width + _flagTail, high = 27.0;
     final to = _fliesLeft(id, size, cam, covered) ? -1.0 : 1.0;
     final side = wind?.side(id, to) ?? to;
     final top = foot - Offset(0, 35 * up);
     canvas
-      ..drawLine(foot, top, Paint()
-        ..color = const Color(0xFF4A3A32)
-        ..strokeWidth = 2.6
-        ..strokeCap = StrokeCap.round)
+      ..drawLine(
+        foot,
+        top,
+        Paint()
+          ..color = const Color(0xFF4A3A32)
+          ..strokeWidth = 2.6
+          ..strokeCap = StrokeCap.round,
+      )
       ..drawCircle(top, 3.4, Paint()..color = const Color(0xFFF2B21E));
     final open = ((up - .25) / .75).clamp(0.0, 1.15);
     if (open <= 0) return;
@@ -296,49 +378,74 @@ class _FlagPainter extends CustomPainter {
     if (!names) {
       final tip = Offset(left + text.width + 11, high / 2 + 1 + wave(long * .8));
       canvas.drawPath(
-          Path()
-            ..moveTo(tip.dx - 4, tip.dy - 4.4)
-            ..lineTo(tip.dx, tip.dy)
-            ..lineTo(tip.dx - 4, tip.dy + 4.4),
-          Paint()
-            ..color = Hues.slipInkSoft
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2
-            ..strokeCap = StrokeCap.round
-            ..strokeJoin = StrokeJoin.round);
+        Path()
+          ..moveTo(tip.dx - 4, tip.dy - 4.4)
+          ..lineTo(tip.dx, tip.dy)
+          ..lineTo(tip.dx - 4, tip.dy + 4.4),
+        Paint()
+          ..color = Hues.slipInkSoft
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
     }
     canvas.restore();
   }
 
   @override
-  SemanticsBuilderCallback get semanticsBuilder => (size) => [
+  SemanticsBuilderCallback get semanticsBuilder =>
+      (size) => [
         for (final p in Layout.order)
           if (Layout.outline(p.id).getBounds() case final r)
             CustomPainterSemantics(
-              rect: _reach(Rect.fromPoints(camera.value.toScreen(r.topLeft), camera.value.toScreen(r.bottomRight))),
-              properties: SemanticsProperties(button: true, label: p.name, hint: p.note, textDirection: TextDirection.ltr, onTap: onOpen == null ? null : () => onOpen!(p.id)),
+              rect: _reach(
+                Rect.fromPoints(
+                  camera.value.toScreen(r.topLeft),
+                  camera.value.toScreen(r.bottomRight),
+                ),
+              ),
+              properties: SemanticsProperties(
+                button: true,
+                label: p.name,
+                hint: p.note,
+                textDirection: TextDirection.ltr,
+                onTap: onOpen == null ? null : () => onOpen!(p.id),
+              ),
             ),
       ];
 
   /// Large enough for a finger, also where the building is small.
-  static Rect _reach(Rect r) => Rect.fromCenter(center: r.center, width: math.max(r.width, 46), height: math.max(r.height, 46));
+  static Rect _reach(Rect r) => Rect.fromCenter(
+    center: r.center,
+    width: math.max(r.width, 46),
+    height: math.max(r.height, 46),
+  );
 
   @override
-  bool shouldRepaint(_FlagPainter old) => old.tone != tone || old.names != names || !listEquals(old.covered, covered);
+  bool shouldRepaint(_FlagPainter old) =>
+      old.tone != tone || old.names != names || !listEquals(old.covered, covered);
 
   @override
   bool shouldRebuildSemantics(_FlagPainter old) => false;
 }
 
 /// Whether [screen] is on the raised flag.
-bool flagHit(Offset screen, Size size, Camera camera, PlaceSprings springs, {List<Rect> covered = const []}) {
+bool flagHit(
+  Offset screen,
+  Size size,
+  Camera camera,
+  PlaceSprings springs, {
+  List<Rect> covered = const [],
+}) {
   final id = springs.chosen;
   if (id == null) return false;
   return _flagBox(id, size, camera, covered).inflate(6).contains(screen);
 }
 
 /// Where the flag of a place flies once it is up.
-Rect _flagBox(String id, Size size, Camera camera, List<Rect> covered) => _flagOn(id, camera, left: _fliesLeft(id, size, camera, covered));
+Rect _flagBox(String id, Size size, Camera camera, List<Rect> covered) =>
+    _flagOn(id, camera, left: _fliesLeft(id, size, camera, covered));
 
 Rect _flagOn(String id, Camera camera, {required bool left}) {
   final foot = camera.toScreen(Layout.top(id));
@@ -351,7 +458,12 @@ Rect _flagOn(String id, Camera camera, {required bool left}) {
 bool _fliesLeft(String id, Size size, Camera camera, List<Rect> covered) {
   double lost(bool left) {
     final box = _flagOn(id, camera, left: left);
-    return covered.where(box.overlaps).fold(math.max(0.0, box.right - size.width + 8) + math.max(0.0, 8 - box.left), (sum, r) => sum + r.intersect(box).width);
+    return covered
+        .where(box.overlaps)
+        .fold(
+          math.max(0.0, box.right - size.width + 8) + math.max(0.0, 8 - box.left),
+          (sum, r) => sum + r.intersect(box).width,
+        );
   }
 
   return lost(true) < lost(false);

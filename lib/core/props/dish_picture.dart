@@ -11,11 +11,11 @@ class DishPicture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-        child: Opacity(
-          opacity: faint ? .38 : 1,
-          child: CustomPaint(size: Size.square(size), painter: _DishPainter(id)),
-        ),
-      );
+    child: Opacity(
+      opacity: faint ? .38 : 1,
+      child: CustomPaint(size: Size.square(size), painter: _DishPainter(id)),
+    ),
+  );
 }
 
 class _DishPainter extends CustomPainter {
@@ -23,7 +23,8 @@ class _DishPainter extends CustomPainter {
   final String id;
 
   @override
-  void paint(Canvas canvas, Size size) => paintDish(canvas, id, size.center(Offset.zero), size.width / 2);
+  void paint(Canvas canvas, Size size) =>
+      paintDish(canvas, id, size.center(Offset.zero), size.width / 2);
 
   @override
   bool shouldRepaint(_DishPainter old) => old.id != id;
@@ -49,10 +50,16 @@ class DietMark extends StatelessWidget {
         width: 15,
         height: 15,
         alignment: Alignment.center,
-        decoration: BoxDecoration(border: Border.all(color: color, width: 1.6), borderRadius: BorderRadius.circular(3)),
+        decoration: BoxDecoration(
+          border: Border.all(color: color, width: 1.6),
+          borderRadius: BorderRadius.circular(3),
+        ),
         child: diet == Diet.meat
             ? CustomPaint(size: const Size(8, 7), painter: _TrianglePainter(color))
-            : DecoratedBox(decoration: BoxDecoration(color: color, shape: BoxShape.circle), child: const SizedBox.square(dimension: 7)),
+            : DecoratedBox(
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                child: const SizedBox.square(dimension: 7),
+              ),
       ),
     );
   }
@@ -64,12 +71,13 @@ class _TrianglePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) => canvas.drawPath(
-      Path()
-        ..moveTo(size.width / 2, 0)
-        ..lineTo(size.width, size.height)
-        ..lineTo(0, size.height)
-        ..close(),
-      Paint()..color = color);
+    Path()
+      ..moveTo(size.width / 2, 0)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close(),
+    Paint()..color = color,
+  );
 
   @override
   bool shouldRepaint(_TrianglePainter old) => old.color != color;

@@ -7,7 +7,13 @@ import '../../shared/applicants/words.dart';
 /// only its tab and the top of its front can be seen. It lifts under the
 /// finger.
 class DrawerFolder extends StatelessWidget {
-  const DrawerFolder(this.a, {super.key, required this.place, required this.last, required this.onTap});
+  const DrawerFolder(
+    this.a, {
+    super.key,
+    required this.place,
+    required this.last,
+    required this.onTap,
+  });
   final Applicant a;
 
   /// Its number in the row. Tabs take turns from left to right.
@@ -37,46 +43,77 @@ class DrawerFolder extends StatelessWidget {
       builder: (context, pressed) => Transform.translate(
         offset: Offset(0, -9 * pressed),
         child: CustomPaint(
-          painter: _FolderPainter(color, place: place % 3, below: last ? 0 : _behind, mark: Species.of(a.programmeId).color.withValues(alpha: a.withdrawn ? .35 : 1)),
+          painter: _FolderPainter(
+            color,
+            place: place % 3,
+            below: last ? 0 : _behind,
+            mark: Species.of(a.programmeId).color.withValues(alpha: a.withdrawn ? .35 : 1),
+          ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 10, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              SizedBox(
-                height: _FolderPainter.tab,
-                child: MediaQuery.withClampedTextScaling(
-                  maxScaleFactor: 1.15,
-                  child: LayoutBuilder(builder: (context, box) {
-                    final front = box.maxWidth + 26;
-                    return Padding(
-                      padding: EdgeInsets.only(left: _FolderPainter.markAt(front, place % 3) + 11 - 16, top: 5),
-                      child: Text(short, maxLines: 1, style: T.printed.size(13.5).tint(ink)),
-                    );
-                  }),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: 9),
-                child: Row(children: [
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(a.name, style: T.heading.tint(ink)),
-                      const SizedBox(height: 4),
-                      Row(children: [
-                        if (stuck) ...[const Icon(Icons.push_pin_rounded, size: 15, color: Hues.stampRed), const SizedBox(width: 5)],
-                        Expanded(
-                          child: Text(
-                            stuck ? a.need! : a.line(now),
-                            style: stuck ? T.body.weight(600).tint(Hues.stampRed) : T.body.tint(a.withdrawn && h.dark ? h.inkSoft : Hues.slipInkSoft),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: _FolderPainter.tab,
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.15,
+                    child: LayoutBuilder(
+                      builder: (context, box) {
+                        final front = box.maxWidth + 26;
+                        return Padding(
+                          padding: EdgeInsets.only(
+                            left: _FolderPainter.markAt(front, place % 3) + 11 - 16,
+                            top: 5,
                           ),
-                        ),
-                      ]),
-                    ]),
+                          child: Text(short, maxLines: 1, style: T.printed.size(13.5).tint(ink)),
+                        );
+                      },
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  Opacity(opacity: a.withdrawn ? .4 : 1, child: PlantThumb(a, size: 50)),
-                ]),
-              ),
-            ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 9),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(a.name, style: T.heading.tint(ink)),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                if (stuck) ...[
+                                  const Icon(
+                                    Icons.push_pin_rounded,
+                                    size: 15,
+                                    color: Hues.stampRed,
+                                  ),
+                                  const SizedBox(width: 5),
+                                ],
+                                Expanded(
+                                  child: Text(
+                                    stuck ? a.need! : a.line(now),
+                                    style: stuck
+                                        ? T.body.weight(600).tint(Hues.stampRed)
+                                        : T.body.tint(
+                                            a.withdrawn && h.dark ? h.inkSoft : Hues.slipInkSoft,
+                                          ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Opacity(opacity: a.withdrawn ? .4 : 1, child: PlantThumb(a, size: 50)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -95,7 +132,8 @@ class _FolderPainter extends CustomPainter {
   static double tabWidth(double width) => width * .37;
 
   /// Where the strip on the tab begins, for a folder this wide.
-  static double markAt(double width, int place) => place * (width - tabWidth(width)) / 2 + (place == 0 ? 12 : 17);
+  static double markAt(double width, int place) =>
+      place * (width - tabWidth(width)) / 2 + (place == 0 ? 12 : 17);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -135,15 +173,26 @@ class _FolderPainter extends CustomPainter {
       ..drawPath(p.shift(const Offset(0, -2)), Paint()..color = const Color(0x1F1C1030))
       ..drawPath(p, Paint()..color = color)
       ..drawPath(
-          p,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1
-            ..color = const Color(0x2E7A5320))
+        p,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = const Color(0x2E7A5320),
+      )
       // The colour of the programme, as a strip on the tab.
-      ..drawRRect(RRect.fromLTRBR(markAt(w, place), 7, markAt(w, place) + 5, tab - 3, const Radius.circular(2.5)), Paint()..color = mark);
+      ..drawRRect(
+        RRect.fromLTRBR(
+          markAt(w, place),
+          7,
+          markAt(w, place) + 5,
+          tab - 3,
+          const Radius.circular(2.5),
+        ),
+        Paint()..color = mark,
+      );
   }
 
   @override
-  bool shouldRepaint(_FolderPainter old) => old.color != color || old.place != place || old.below != below || old.mark != mark;
+  bool shouldRepaint(_FolderPainter old) =>
+      old.color != color || old.place != place || old.below != below || old.mark != mark;
 }

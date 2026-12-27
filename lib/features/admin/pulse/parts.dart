@@ -18,7 +18,15 @@ enum Part {
 /// sentence that says it.
 @immutable
 class Reading {
-  const Reading({required this.figure, this.of, required this.line, required this.below, required this.open, this.share, this.teeth});
+  const Reading({
+    required this.figure,
+    this.of,
+    required this.line,
+    required this.below,
+    required this.open,
+    this.share,
+    this.teeth,
+  });
 
   /// On the enamel plate: `22`, `58%`.
   final String figure;
@@ -44,7 +52,14 @@ class Reading {
   double polished(int count) => (share ?? (teeth ?? 0) / count).clamp(0, 1);
 
   @override
-  bool operator ==(Object other) => other is Reading && other.figure == figure && other.of == of && other.line == line && other.below == below && other.share == share && other.teeth == teeth;
+  bool operator ==(Object other) =>
+      other is Reading &&
+      other.figure == figure &&
+      other.of == of &&
+      other.line == line &&
+      other.below == below &&
+      other.share == share &&
+      other.teeth == teeth;
 
   @override
   int get hashCode => Object.hash(figure, of, line, below, share, teeth);
@@ -72,19 +87,29 @@ String paired(String line) {
 }
 
 /// Every section that has classes.
-final sections = [...{for (final s in TimetableStore.slots) s.section}];
+final sections = [
+  ...{for (final s in TimetableStore.slots) s.section},
+];
 
 /// Every class of the university on [day], in time order.
-List<ClassSession> classesOn(Campus c, DateTime day) => [for (final s in sections) ...c.timetable.sectionDay(s, day)]..sort((a, b) => a.start.compareTo(b.start));
+List<ClassSession> classesOn(Campus c, DateTime day) =>
+    [for (final s in sections) ...c.timetable.sectionDay(s, day)]
+      ..sort((a, b) => a.start.compareTo(b.start));
 
 /// How often [people] came this term, all courses together.
 double termRate(Campus c, Iterable<Person> people) {
-  final list = [for (final p in people) if (c.attendance.tallies(p.id).isNotEmpty) c.attendance.overall(p.id)];
+  final list = [
+    for (final p in people)
+      if (c.attendance.tallies(p.id).isNotEmpty) c.attendance.overall(p.id),
+  ];
   return list.isEmpty ? 0 : list.reduce((a, b) => a + b) / list.length;
 }
 
 /// Repairs that have been open for more than a day, oldest first.
-List<Job> oldJobs(Campus c) => [for (final j in c.jobs.openJobs) if (c.clock.now.difference(j.raisedAt).inHours >= 24) j]..sort((a, b) => a.raisedAt.compareTo(b.raisedAt));
+List<Job> oldJobs(Campus c) => [
+  for (final j in c.jobs.openJobs)
+    if (c.clock.now.difference(j.raisedAt).inHours >= 24) j,
+]..sort((a, b) => a.raisedAt.compareTo(b.raisedAt));
 
 /// Reads every part. Rebuilds the caller when any of them changes.
 Map<Part, Reading> readParts(BuildContext context) {
@@ -101,13 +126,39 @@ Map<Part, Reading> readParts(BuildContext context) {
   final today = cameToday(c);
   final term = termRate(c, c.people.students);
   final lessons = classesOn(c, c.clock.now);
-  final open = [for (final s in lessons) if (!s.cancelled && !s.start.isAfter(c.clock.now) && !(attendance.registerById(s.id)?.submitted ?? false)) s].length;
+  final open = [
+    for (final s in lessons)
+      if (!s.cancelled &&
+          !s.start.isAfter(c.clock.now) &&
+          !(attendance.registerById(s.id)?.submitted ?? false))
+        s,
+  ].length;
   final classes = today == null || today.asked == 0
-      ? Reading(figure: Fmt.percent(term), of: 'Classes', share: term, line: '${Fmt.percent(term)} come to class this semester', below: lessons.isEmpty ? 'There are no classes today.' : (open == 0 ? 'No class has begun today.' : 'Today’s registers are still open.'), open: 'See today’s classes')
-      : Reading(figure: Fmt.percent(today.came / today.asked), of: 'Classes, today', share: today.came / today.asked, line: '${today.came} of ${today.asked} came to class today', below: open == 0 ? 'Every register is closed.' : '${Fmt.plural(open, 'register')} still open.', open: 'See today’s classes');
+      ? Reading(
+          figure: Fmt.percent(term),
+          of: 'Classes',
+          share: term,
+          line: '${Fmt.percent(term)} come to class this semester',
+          below: lessons.isEmpty
+              ? 'There are no classes today.'
+              : (open == 0 ? 'No class has begun today.' : 'Today’s registers are still open.'),
+          open: 'See today’s classes',
+        )
+      : Reading(
+          figure: Fmt.percent(today.came / today.asked),
+          of: 'Classes, today',
+          share: today.came / today.asked,
+          line: '${today.came} of ${today.asked} came to class today',
+          below: open == 0
+              ? 'Every register is closed.'
+              : '${Fmt.plural(open, 'register')} still open.',
+          open: 'See today’s classes',
+        );
 
   // The warden counts whoever is in their room, so the same count stands here.
-  final beds = hostel.residents.length, inside = hostel.countOf(Presence.room), about = hostel.countOf(Presence.campus);
+  final beds = hostel.residents.length,
+      inside = hostel.countOf(Presence.room),
+      about = hostel.countOf(Presence.campus);
   final late = hostel.countOf(Presence.late), out = hostel.countOf(Presence.out) + late;
   final away = [
     if (about > 0) '$about elsewhere on campus',
@@ -127,13 +178,17 @@ Map<Part, Reading> readParts(BuildContext context) {
       figure: '${library.seatsTaken}',
       share: library.seatsTaken / library.seatsTotal,
       line: '${library.seatsTaken} of ${library.seatsTotal} seats taken at ${University.library}',
-      below: library.overdue.isEmpty ? 'No book is late.' : '${Fmt.plural(library.overdue.length, 'book')} late.',
+      below: library.overdue.isEmpty
+          ? 'No book is late.'
+          : '${Fmt.plural(library.overdue.length, 'book')} late.',
       open: 'Look into the library',
     ),
     Part.kitchen: Reading(
       figure: '${canteen.rail.length}',
       teeth: canteen.rail.length,
-      line: canteen.rail.isEmpty ? 'The kitchen is quiet' : '${Fmt.plural(canteen.rail.length, 'order')} on the rail at Annapurna',
+      line: canteen.rail.isEmpty
+          ? 'The kitchen is quiet'
+          : '${Fmt.plural(canteen.rail.length, 'order')} on the rail at Annapurna',
       below: 'One bright tooth each. A new one takes ${canteen.waitMinutes} min.',
       open: 'See the rail',
     ),
@@ -147,8 +202,12 @@ Map<Part, Reading> readParts(BuildContext context) {
     Part.repairs: Reading(
       figure: '${jobs.openJobs.length}',
       teeth: jobs.openJobs.length,
-      line: jobs.openJobs.isEmpty ? 'Nothing is broken' : '${Fmt.plural(jobs.openJobs.length, 'repair')} still open',
-      below: oldJobs(c).isEmpty ? 'None older than a day.' : '${oldJobs(c).length} waited more than a day.',
+      line: jobs.openJobs.isEmpty
+          ? 'Nothing is broken'
+          : '${Fmt.plural(jobs.openJobs.length, 'repair')} still open',
+      below: oldJobs(c).isEmpty
+          ? 'None older than a day.'
+          : '${oldJobs(c).length} waited more than a day.',
       open: 'See the job cards',
     ),
   };
@@ -157,7 +216,14 @@ Map<Part, Reading> readParts(BuildContext context) {
 /// Something that only the registrar can decide.
 @immutable
 class Decision {
-  const Decision({required this.link, required this.paper, required this.face, required this.name, required this.what, required this.at});
+  const Decision({
+    required this.link,
+    required this.paper,
+    required this.face,
+    required this.name,
+    required this.what,
+    required this.at,
+  });
   final AppLink link;
   final Paper paper;
 
@@ -184,10 +250,33 @@ List<Decision> decisions(BuildContext context, {bool listen = true}) {
   final people = context.campus.people;
   return [
     for (final l in leave.pending)
-      if (people.byId(l.personId) case final who) Decision(link: AppLink(LinkKind.leave, l.id), paper: Paper.buff, face: who.face, name: who.styled, what: 'Leave, ${Fmt.plural(l.days, 'day')}', at: l.askedAt),
+      if (people.byId(l.personId) case final who)
+        Decision(
+          link: AppLink(LinkKind.leave, l.id),
+          paper: Paper.buff,
+          face: who.face,
+          name: who.styled,
+          what: 'Leave, ${Fmt.plural(l.days, 'day')}',
+          at: l.askedAt,
+        ),
     for (final p in papers.pending)
-      if (people.byId(p.studentId) case final who) Decision(link: AppLink(LinkKind.paper, p.id), paper: Paper.white, face: who.face, name: who.styled, what: p.kind.label, at: p.at),
-    for (final a in admissions.toSeal) Decision(link: AppLink(LinkKind.applicant, a.id), paper: Paper.white, face: a.face, name: a.name, what: 'Offer', at: a.signedAt!),
+      if (people.byId(p.studentId) case final who)
+        Decision(
+          link: AppLink(LinkKind.paper, p.id),
+          paper: Paper.white,
+          face: who.face,
+          name: who.styled,
+          what: p.kind.label,
+          at: p.at,
+        ),
+    for (final a in admissions.toSeal)
+      Decision(
+        link: AppLink(LinkKind.applicant, a.id),
+        paper: Paper.white,
+        face: a.face,
+        name: a.name,
+        what: 'Offer',
+        at: a.signedAt!,
+      ),
   ]..sort((a, b) => a.at.compareTo(b.at));
 }
-

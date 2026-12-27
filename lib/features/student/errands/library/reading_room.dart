@@ -4,7 +4,13 @@ import '../../../../core/core.dart';
 String roomLine(LibraryStore l) {
   final free = l.seatsTotal - l.seatsTaken;
   if (free == 0) return 'Every seat is taken.';
-  final feel = switch (l.seatsTaken / l.seatsTotal) { < .25 => 'Almost empty', < .42 => 'Plenty of room', < .6 => 'About half full', < .85 => 'Filling up', _ => 'Nearly full' };
+  final feel = switch (l.seatsTaken / l.seatsTotal) {
+    < .25 => 'Almost empty',
+    < .42 => 'Plenty of room',
+    < .6 => 'About half full',
+    < .85 => 'Filling up',
+    _ => 'Nearly full',
+  };
   return '$feel. ${Fmt.plural(free, 'seat')} free.';
 }
 
@@ -51,19 +57,40 @@ class _ReadingRoomState extends State<ReadingRoom> {
       (_, final int seat) => 'You are in ${seatName(seat)}. The lamp is yours until you leave.',
       _ => 'Tap a dark lamp to take the seat.',
     };
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(roomLine(library), style: T.lead.size(18).weight(560)),
-      const SizedBox(height: 14),
-      ReadingRoomPicture(
-        seats: library.seats,
-        mine: mine,
-        me: me,
-        onTap: _tap,
-        labelOf: (i) => 'Seat ${seatName(i)}, ${mine == i ? 'yours' : library.seats.containsKey(i) ? 'taken' : 'free'}',
-      ),
-      const SizedBox(height: 14),
-      Swap(child: Text(line, key: ValueKey(line), style: T.body.tint(h.inkSoft))),
-      Fold(open: mine != null, child: Padding(padding: const EdgeInsets.only(top: 14), child: CampusButton('Leave the seat', icon: Icons.logout_rounded, tone: Tone.quiet, onTap: _stand))),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(roomLine(library), style: T.lead.size(18).weight(560)),
+        const SizedBox(height: 14),
+        ReadingRoomPicture(
+          seats: library.seats,
+          mine: mine,
+          me: me,
+          onTap: _tap,
+          labelOf: (i) =>
+              'Seat ${seatName(i)}, ${mine == i
+                  ? 'yours'
+                  : library.seats.containsKey(i)
+                  ? 'taken'
+                  : 'free'}',
+        ),
+        const SizedBox(height: 14),
+        Swap(
+          child: Text(line, key: ValueKey(line), style: T.body.tint(h.inkSoft)),
+        ),
+        Fold(
+          open: mine != null,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: CampusButton(
+              'Leave the seat',
+              icon: Icons.logout_rounded,
+              tone: Tone.quiet,
+              onTap: _stand,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

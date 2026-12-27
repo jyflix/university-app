@@ -34,12 +34,29 @@ void main() {
     'walkin': WalkInPage.new,
   };
 
-  Future<({Campus campus, Session session})> open(WidgetTester tester, Widget page, {DateTime? at, bool dark = false, bool calm = false, Size size = const Size(390, 844), double scale = 1}) async {
+  Future<({Campus campus, Session session})> open(
+    WidgetTester tester,
+    Widget page, {
+    DateTime? at,
+    bool dark = false,
+    bool calm = false,
+    Size size = const Size(390, 844),
+    double scale = 1,
+  }) async {
     usePhone(tester, size: size);
     final t = testCampus(role: Role.cafeteria, at: at ?? DateTime(2026, 7, 14, 12, 10));
     // Nothing stays of the page before, not even how far it was scrolled.
     await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: dark ? Brightness.dark : Brightness.light, calm: calm, textScale: scale, child: page));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        brightness: dark ? Brightness.dark : Brightness.light,
+        calm: calm,
+        textScale: scale,
+        child: page,
+      ),
+    );
     await settle(tester);
     return t;
   }
@@ -47,7 +64,14 @@ void main() {
   for (final MapEntry(key: name, value: page) in pages.entries) {
     for (final l in looks) {
       testWidgets('look $name ${l.name}', (tester) async {
-        await open(tester, page(), at: DateTime(2026, 7, 14, l.hour, l.minute), dark: l.dark, size: l.size, scale: l.scale);
+        await open(
+          tester,
+          page(),
+          at: DateTime(2026, 7, 14, l.hour, l.minute),
+          dark: l.dark,
+          size: l.size,
+          scale: l.scale,
+        );
         await shoot(tester, '${name}_${l.name}', dpr: 1.5);
         final list = find.byType(CustomScrollView).first;
         for (var i = 1; i < 4; i++) {
@@ -66,7 +90,13 @@ void main() {
   }
 
   /// Where a ticket hangs, from what a screen reader is told.
-  Offset spot(WidgetTester tester, int token) => tester.getCenter(find.byWidgetPredicate((w) => w is Semantics && (w.properties.label ?? '').startsWith('Token $token.')).first);
+  Offset spot(WidgetTester tester, int token) => tester.getCenter(
+    find
+        .byWidgetPredicate(
+          (w) => w is Semantics && (w.properties.label ?? '').startsWith('Token $token.'),
+        )
+        .first,
+  );
 
   Future<TestGesture> pull(WidgetTester tester, Offset from, Offset by, {int steps = 12}) async {
     final g = await tester.startGesture(from);
@@ -77,11 +107,15 @@ void main() {
     return g;
   }
 
-  for (final (name, size, scale, dark) in const [('phone', Size(390, 844), 1.0, false), ('tiny', Size(360, 690), 1.3, true)]) {
+  for (final (name, size, scale, dark) in const [
+    ('phone', Size(390, 844), 1.0, false),
+    ('tiny', Size(360, 690), 1.3, true),
+  ]) {
     testWidgets('motion $name', (tester) async {
       await open(tester, const RailPage(), size: size, scale: scale, dark: dark);
       var n = 0;
-      Future<void> frame(String what) => shoot(tester, 'motion_${name}_${'${n++}'.padLeft(2, '0')}_$what', dpr: 1.5);
+      Future<void> frame(String what) =>
+          shoot(tester, 'motion_${name}_${'${n++}'.padLeft(2, '0')}_$what', dpr: 1.5);
       var g = await pull(tester, spot(tester, 45), const Offset(8, 34));
       await frame('stretch');
       await g.moveBy(const Offset(10, 26));
@@ -131,7 +165,10 @@ void main() {
     await beat(tester, 300);
     await shoot(tester, 'arrival_1', dpr: 1.5);
     for (var i = 0; i < 5; i++) {
-      t.campus.canteen.walkIn('walk-in', {t.campus.canteen.menu[i * 2].id: 1 + i % 2, t.campus.canteen.menu[i + 5].id: 1});
+      t.campus.canteen.walkIn('walk-in', {
+        t.campus.canteen.menu[i * 2].id: 1 + i % 2,
+        t.campus.canteen.menu[i + 5].id: 1,
+      });
     }
     await settle(tester, const Duration(seconds: 3));
     await shoot(tester, 'arrival_many', dpr: 1.5);
@@ -167,12 +204,27 @@ void main() {
       final t = testCampus(role: Role.cafeteria, at: DateTime(2026, 7, 14, 13, 5));
       final canteen = t.campus.canteen;
       for (final (i, o) in canteen.withStatus(OrderStatus.placed).toList().indexed) {
-        final old = Order(id: 'or-old$i', token: 61 + i, personId: Cast.student, lines: {'poha': 2, 'chai': 1 + i, if (i == 1) 'roll': 1}, total: 84, placedAt: o.placedAt.subtract(Duration(minutes: 14 - i * 5)), note: i == 0 ? 'No chilli' : '');
+        final old = Order(
+          id: 'or-old$i',
+          token: 61 + i,
+          personId: Cast.student,
+          lines: {'poha': 2, 'chai': 1 + i, if (i == 1) 'roll': 1},
+          total: 84,
+          placedAt: o.placedAt.subtract(Duration(minutes: 14 - i * 5)),
+          note: i == 0 ? 'No chilli' : '',
+        );
         canteen.orders
           ..remove(o)
           ..insert(0, old);
       }
-      await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: dark ? Brightness.dark : Brightness.light, child: const RailPage()));
+      await tester.pumpWidget(
+        stage(
+          campus: t.campus,
+          session: t.session,
+          brightness: dark ? Brightness.dark : Brightness.light,
+          child: const RailPage(),
+        ),
+      );
       await settle(tester);
       await shoot(tester, 'state_old_$look', dpr: 1.5);
       await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -560));
@@ -182,7 +234,9 @@ void main() {
 
     testWidgets('state menu $look', (tester) async {
       final t = await open(tester, const MenuBoard(), dark: dark);
-      final g = await tester.startGesture(tester.getCenter(find.text('Idli vada')) - const Offset(40, 0));
+      final g = await tester.startGesture(
+        tester.getCenter(find.text('Idli vada')) - const Offset(40, 0),
+      );
       for (var i = 0; i < 14; i++) {
         await g.moveBy(const Offset(13, 0));
         await tester.pump(const Duration(milliseconds: 16));
@@ -226,7 +280,9 @@ void main() {
       await shoot(tester, 'state_printing_$look', dpr: 1.5);
       await settle(tester, const Duration(seconds: 3));
       await shoot(tester, 'state_printed_$look', dpr: 1.5);
-      final g = await tester.startGesture(tester.getCenter(find.text('We call this number')) - const Offset(70, 0));
+      final g = await tester.startGesture(
+        tester.getCenter(find.text('We call this number')) - const Offset(70, 0),
+      );
       for (final by in const [Offset(-3, 12), Offset(-4, 14), Offset(-3, 14)]) {
         await g.moveBy(by);
         await tester.pump(const Duration(milliseconds: 16));
@@ -248,8 +304,23 @@ void main() {
     testWidgets('state token small $look', (tester) async {
       usePhone(tester, size: const Size(360, 640));
       final t = testCampus(role: Role.cafeteria, at: DateTime(2026, 7, 14, 18, 25));
-      final o = t.campus.canteen.walkIn(Cast.student, {'thali': 1, 'biryani': 2, 'lassi': 2, 'jamun': 1, 'chai': 3});
-      await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: dark ? Brightness.dark : Brightness.light, textScale: 1.3, calm: dark, child: TokenPage(o.id)));
+      final o = t.campus.canteen.walkIn(Cast.student, {
+        'thali': 1,
+        'biryani': 2,
+        'lassi': 2,
+        'jamun': 1,
+        'chai': 3,
+      });
+      await tester.pumpWidget(
+        stage(
+          campus: t.campus,
+          session: t.session,
+          brightness: dark ? Brightness.dark : Brightness.light,
+          textScale: 1.3,
+          calm: dark,
+          child: TokenPage(o.id),
+        ),
+      );
       await settle(tester, const Duration(seconds: 3));
       await shoot(tester, 'state_token_small_$look', dpr: 1.5);
       await tester.tap(find.text('We call this number'));
@@ -274,7 +345,14 @@ void main() {
       await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -500));
       await settle(tester);
       await shoot(tester, 'state_order_done_1_$look', dpr: 1.5);
-      final done = u.campus.canteen.orders.where((o) => o.status == OrderStatus.collected && o.rating == null && o.lines.keys.any(const {'chai', 'coffee'}.contains)).first;
+      final done = u.campus.canteen.orders
+          .where(
+            (o) =>
+                o.status == OrderStatus.collected &&
+                o.rating == null &&
+                o.lines.keys.any(const {'chai', 'coffee'}.contains),
+          )
+          .first;
       await open(tester, OrderPage(done.id), dark: dark);
       await shoot(tester, 'state_order_unrated_$look', dpr: 1.5);
     });
@@ -304,13 +382,22 @@ void main() {
   testWidgets('in the shell', (tester) async {
     for (final dark in const [false, true]) {
       usePhone(tester);
-      tester.platformDispatcher.platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light;
+      tester.platformDispatcher.platformBrightnessTestValue = dark
+          ? Brightness.dark
+          : Brightness.light;
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       final t = testCampus(role: Role.cafeteria, at: DateTime(2026, 7, 14, dark ? 20 : 12, 10));
-      await tester.pumpWidget(RepaintBoundary(key: shotKey, child: CampusApp(key: UniqueKey(), campus: t.campus, session: t.session, alive: false)));
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: shotKey,
+          child: CampusApp(key: UniqueKey(), campus: t.campus, session: t.session, alive: false),
+        ),
+      );
       await settle(tester);
       for (final tab in cafeteriaModule.tabs) {
-        await tester.tap(find.descendant(of: find.byType(BloomNavBar), matching: find.text(tab.label)));
+        await tester.tap(
+          find.descendant(of: find.byType(BloomNavBar), matching: find.text(tab.label)),
+        );
         await settle(tester);
         await shoot(tester, 'shell_${tab.label}_${dark ? 'dark' : 'light'}', dpr: 1.5);
       }

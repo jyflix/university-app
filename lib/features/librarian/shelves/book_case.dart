@@ -14,46 +14,59 @@ class BookCase extends StatelessWidget {
   /// A new book that is just being put on the shelf.
   final String? arriving;
 
-  static double scaleOf(BuildContext context) => MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.15);
+  static double scaleOf(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.15);
 
   @override
   Widget build(BuildContext context) {
     final library = context.watch<LibraryStore>();
-    final light = LibraryLight(context.select<CampusClock, double>((c) => (c.hour * 2).floor() / 2), dark: context.hues.dark);
+    final light = LibraryLight(
+      context.select<CampusClock, double>((c) => (c.hour * 2).floor() / 2),
+      dark: context.hues.dark,
+    );
     final scale = scaleOf(context);
-    return LayoutBuilder(builder: (context, box) {
-      final flow = ShelfFlow(library, books, width: box.maxWidth, scale: scale);
-      return AnimatedContainer(
-        duration: context.motion(Moves.brisk),
-        curve: Moves.ease,
-        height: flow.height,
-        clipBehavior: Clip.hardEdge,
-        decoration: BoxDecoration(color: light.hollow),
-        child: Stack(children: [
-          Positioned.fill(child: CustomPaint(painter: CasePainter(flow, light, (b) => library.available(b.id), scale: scale))),
-          for (final s in flow.spots)
-            AnimatedPositioned(
-              key: ValueKey(s.book.id),
-              duration: context.motion(const Duration(milliseconds: 460)),
-              curve: Moves.calm,
-              left: s.box.left,
-              top: s.box.top,
-              width: s.box.width,
-              height: s.box.height,
-              child: Press(
-                onTap: () => onOpen(s.book),
-                give: .94,
-                label: '${s.book.title}, ${library.available(s.book.id)} of ${s.book.copies} in',
-                child: s.isCard
-                    ? _OutCard(s.loan!, light: light)
-                    : arriving == s.book.id
+    return LayoutBuilder(
+      builder: (context, box) {
+        final flow = ShelfFlow(library, books, width: box.maxWidth, scale: scale);
+        return AnimatedContainer(
+          duration: context.motion(Moves.brisk),
+          curve: Moves.ease,
+          height: flow.height,
+          clipBehavior: Clip.hardEdge,
+          decoration: BoxDecoration(color: light.hollow),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: CasePainter(flow, light, (b) => library.available(b.id), scale: scale),
+                ),
+              ),
+              for (final s in flow.spots)
+                AnimatedPositioned(
+                  key: ValueKey(s.book.id),
+                  duration: context.motion(const Duration(milliseconds: 460)),
+                  curve: Moves.calm,
+                  left: s.box.left,
+                  top: s.box.top,
+                  width: s.box.width,
+                  height: s.box.height,
+                  child: Press(
+                    onTap: () => onOpen(s.book),
+                    give: .94,
+                    label:
+                        '${s.book.title}, ${library.available(s.book.id)} of ${s.book.copies} in',
+                    child: s.isCard
+                        ? _OutCard(s.loan!, light: light)
+                        : arriving == s.book.id
                         ? _Arriving(child: SpineView(s.book, s.box.size, light: light))
                         : SpineView(s.book, s.box.size, light: light),
-              ),
-            ),
-        ]),
-      );
-    });
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -68,13 +81,23 @@ class _OutCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final late = loan.daysLate(context.watchNow()) > 0;
     return DecoratedBox(
-      decoration: BoxDecoration(color: light.on(Paper.mint.day), borderRadius: const BorderRadius.vertical(top: Radius.circular(3))),
-      child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-        FaceAvatar.of(context.campus.people.byId(loan.personId), size: 27),
-        const SizedBox(height: 5),
-        Container(height: 3, margin: const EdgeInsets.symmetric(horizontal: 5), color: late ? Hues.stampRed : const Color(0xFF6FB892)),
-        const SizedBox(height: 5),
-      ]),
+      decoration: BoxDecoration(
+        color: light.on(Paper.mint.day),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          FaceAvatar.of(context.campus.people.byId(loan.personId), size: 27),
+          const SizedBox(height: 5),
+          Container(
+            height: 3,
+            margin: const EdgeInsets.symmetric(horizontal: 5),
+            color: late ? Hues.stampRed : const Color(0xFF6FB892),
+          ),
+          const SizedBox(height: 5),
+        ],
+      ),
     );
   }
 }
@@ -116,17 +139,21 @@ class _ArrivingState extends State<_Arriving> with SingleTickerProviderStateMixi
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _c,
-        child: widget.child,
-        builder: (_, child) {
-          final t = Moves.spring.transform(_c.value);
-          return Opacity(
-            opacity: (_c.value * 5).clamp(0, 1),
-            child: Transform.translate(
-              offset: Offset(0, 38 * (1 - t)),
-              child: Transform.scale(scale: 1 + .5 * (1 - t), alignment: Alignment.bottomCenter, child: child),
-            ),
-          );
-        },
+    animation: _c,
+    child: widget.child,
+    builder: (_, child) {
+      final t = Moves.spring.transform(_c.value);
+      return Opacity(
+        opacity: (_c.value * 5).clamp(0, 1),
+        child: Transform.translate(
+          offset: Offset(0, 38 * (1 - t)),
+          child: Transform.scale(
+            scale: 1 + .5 * (1 - t),
+            alignment: Alignment.bottomCenter,
+            child: child,
+          ),
+        ),
       );
+    },
+  );
 }

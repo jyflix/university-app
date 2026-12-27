@@ -16,7 +16,12 @@ void main() {
     testWidgets(name, (tester) async {
       usePhone(tester, size: size, dpr: 1);
       final t = testCampus(role: role);
-      await tester.pumpWidget(RepaintBoundary(key: shotKey, child: CampusApp(campus: t.campus, session: t.session, alive: false)));
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: shotKey,
+          child: CampusApp(campus: t.campus, session: t.session, alive: false),
+        ),
+      );
       await settle(tester);
       await shoot(tester, name);
     });
@@ -25,7 +30,12 @@ void main() {
   testWidgets('the flowers beside the app are those of whoever holds it', (tester) async {
     usePhone(tester, size: const Size(1180, 820), dpr: 1);
     final t = testCampus();
-    await tester.pumpWidget(RepaintBoundary(key: shotKey, child: CampusApp(campus: t.campus, session: t.session, alive: false)));
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: shotKey,
+        child: CampusApp(campus: t.campus, session: t.session, alive: false),
+      ),
+    );
     await settle(tester);
     await tester.tap(find.text('Teacher'));
     await settle(tester, const Duration(milliseconds: 200));

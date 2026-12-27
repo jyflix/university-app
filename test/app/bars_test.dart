@@ -16,7 +16,9 @@ void main() {
   setUpAll(loadFonts);
 
   for (final look in Brightness.values) {
-    testWidgets('the buttons of an Android phone can be seen in the ${look.name} look', (tester) async {
+    testWidgets('the buttons of an Android phone can be seen in the ${look.name} look', (
+      tester,
+    ) async {
       usePhone(tester, dpr: 1);
       tester.platformDispatcher.platformBrightnessTestValue = look;
       addTearDown(tester.platformDispatcher.clearAllTestValues);
@@ -25,10 +27,13 @@ void main() {
       await settle(tester);
 
       final icons = look == Brightness.light ? Brightness.dark : Brightness.light;
-      void see(String where) => expect(SystemChrome.latestStyle!.systemNavigationBarIconBrightness, icons, reason: where);
+      void see(String where) =>
+          expect(SystemChrome.latestStyle!.systemNavigationBarIconBrightness, icons, reason: where);
 
       for (final tab in [...moduleFor(Role.teacher).tabs, campusTab]) {
-        await tester.tap(find.descendant(of: find.byType(BloomNavBar), matching: find.text(tab.label)));
+        await tester.tap(
+          find.descendant(of: find.byType(BloomNavBar), matching: find.text(tab.label)),
+        );
         await settle(tester, const Duration(milliseconds: 800));
         see(tab.label);
       }
@@ -49,6 +54,10 @@ void main() {
     await tester.pumpWidget(CampusApp(campus: t.campus, session: t.session, alive: false));
     await settle(tester);
     final style = SystemChrome.latestStyle!;
-    expect((style.statusBarIconBrightness, style.systemNavigationBarIconBrightness), (Brightness.light, Brightness.dark), reason: 'a dark blackboard over a light page');
+    expect(
+      (style.statusBarIconBrightness, style.systemNavigationBarIconBrightness),
+      (Brightness.light, Brightness.dark),
+      reason: 'a dark blackboard over a light page',
+    );
   });
 }

@@ -14,22 +14,25 @@ class MessTray extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(end: skipped ? 1 : 0),
-          duration: context.motion(const Duration(milliseconds: 640)),
-          curve: Moves.spring,
-          builder: (context, t, _) {
-            final back = t > .5;
-            return Transform(
-              alignment: Alignment.center,
-              transform: Matrix4.identity()
-                ..setEntry(3, 2, .0022)
-                ..rotateX(t * math.pi),
-              child: CustomPaint(size: Size(width, width * .8), painter: _TrayPainter(back ? const [] : items, context.hues.dark)),
-            );
-          },
-        ),
-      );
+    child: TweenAnimationBuilder<double>(
+      tween: Tween(end: skipped ? 1 : 0),
+      duration: context.motion(const Duration(milliseconds: 640)),
+      curve: Moves.spring,
+      builder: (context, t, _) {
+        final back = t > .5;
+        return Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, .0022)
+            ..rotateX(t * math.pi),
+          child: CustomPaint(
+            size: Size(width, width * .8),
+            painter: _TrayPainter(back ? const [] : items, context.hues.dark),
+          ),
+        );
+      },
+    ),
+  );
 }
 
 class _TrayPainter extends CustomPainter {
@@ -50,15 +53,25 @@ class _TrayPainter extends CustomPainter {
     final wells = switch (food.length) {
       0 => [inner.deflate(9)],
       1 => [inner],
-      2 => [for (var i = 0; i < 2; i++) Rect.fromLTWH(inner.left + i * (half + gap), inner.top, half, inner.height)],
+      2 => [
+        for (var i = 0; i < 2; i++)
+          Rect.fromLTWH(inner.left + i * (half + gap), inner.top, half, inner.height),
+      ],
       _ => [
-          for (var i = 0; i < 2; i++) Rect.fromLTWH(inner.left + i * (half + gap), inner.bottom - low, half, low),
-          for (var i = 0; i < 2; i++) Rect.fromLTWH(inner.left + i * (half + gap), inner.top, half, high),
-        ],
+        for (var i = 0; i < 2; i++)
+          Rect.fromLTWH(inner.left + i * (half + gap), inner.bottom - low, half, low),
+        for (var i = 0; i < 2; i++)
+          Rect.fromLTWH(inner.left + i * (half + gap), inner.top, half, high),
+      ],
     };
     SteelTrayPainter(wells, dark: dark, corner: 17).paint(canvas, size);
     for (final (i, name) in food.take(wells.length).indexed) {
-      paintMessFood(canvas, name, wells[i].center + const Offset(0, .5), wells[i].shortestSide / 2 - 1.5);
+      paintMessFood(
+        canvas,
+        name,
+        wells[i].center + const Offset(0, .5),
+        wells[i].shortestSide / 2 - 1.5,
+      );
     }
   }
 

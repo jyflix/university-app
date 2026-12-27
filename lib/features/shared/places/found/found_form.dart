@@ -37,38 +37,74 @@ class _FoundFormState extends State<FoundForm> {
       toDoes: 'keeps it at the gate',
       send: 'Hand it in',
       onSend: (context) {
-        final item = campus.board.reportFound(what: _what.text.trim(), place: _place!, byId: me.id, note: _note.text.trim());
+        final item = campus.board.reportFound(
+          what: _what.text.trim(),
+          place: _place!,
+          byId: me.id,
+          note: _note.text.trim(),
+        );
         Navigator.of(context).pop(item.id);
       },
-      ready: (context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Drop it at the gate', style: T.title.size(23)),
-        const SizedBox(height: 5),
-        Text('It goes on the shelf in the app now. Leave the real thing at ${University.mainGate} when you pass.', style: T.body.tint(context.hues.inkSoft)),
-      ]),
+      ready: (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Drop it at the gate', style: T.title.size(23)),
+          const SizedBox(height: 5),
+          Text(
+            'It goes on the shelf in the app now. Leave the real thing at ${University.mainGate} when you pass.',
+            style: T.body.tint(context.hues.inkSoft),
+          ),
+        ],
+      ),
       steps: [
         SlipStep(
           label: 'What it is',
           question: 'What did you find?',
           value: _text(_what),
-          ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(child: CampusField(label: 'Thing', controller: _what, hint: 'Black umbrella, blue water bottle', maxLength: 40, onChanged: (_) => setState(() {}))),
-              _Sketch(_what.text, tone: campus.board.found.length % 6),
-            ]),
-            const SizedBox(height: 10),
-            ChoiceWrap(
-              options: {for (final t in Thing.values) if (t != Thing.other) t: t.label},
-              isOn: (t) => _what.text == t.label,
-              onTap: (t) => setState(() => _what.value = TextEditingValue(text: t.label, selection: TextSelection.collapsed(offset: t.label.length))),
-            ),
-          ]),
+          ask: (_) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: CampusField(
+                      label: 'Thing',
+                      controller: _what,
+                      hint: 'Black umbrella, blue water bottle',
+                      maxLength: 40,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ),
+                  _Sketch(_what.text, tone: campus.board.found.length % 6),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ChoiceWrap(
+                options: {
+                  for (final t in Thing.values)
+                    if (t != Thing.other) t: t.label,
+                },
+                isOn: (t) => _what.text == t.label,
+                onTap: (t) => setState(
+                  () => _what.value = TextEditingValue(
+                    text: t.label,
+                    selection: TextSelection.collapsed(offset: t.label.length),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         SlipStep(
           label: 'Where',
           question: 'Where was it?',
           value: _place,
           auto: true,
-          ask: (_) => ChoiceWrap(options: {for (final p in University.places) p.name: p.name}, isOn: (p) => p == _place, onTap: (p) => setState(() => _place = p)),
+          ask: (_) => ChoiceWrap(
+            options: {for (final p in University.places) p.name: p.name},
+            isOn: (p) => p == _place,
+            onTap: (p) => setState(() => _place = p),
+          ),
         ),
         SlipStep(
           label: 'Anything that proves whose it is',
@@ -76,7 +112,13 @@ class _FoundFormState extends State<FoundForm> {
           hint: 'A sticker, a dent, initials. Leave out what only the owner should know.',
           value: _text(_note),
           optional: true,
-          ask: (_) => CampusField(label: 'Details', controller: _note, hint: 'A dent near the base', maxLength: 100, onChanged: (_) => setState(() {})),
+          ask: (_) => CampusField(
+            label: 'Details',
+            controller: _note,
+            hint: 'A dent near the base',
+            maxLength: 100,
+            onChanged: (_) => setState(() {}),
+          ),
         ),
       ],
     );
@@ -97,7 +139,9 @@ class _Sketch extends StatelessWidget {
           ? const SizedBox.shrink()
           : Padding(
               padding: const EdgeInsets.only(left: 14),
-              child: Swap(child: ThingPicture(key: ValueKey(thing), what, tone: tone, size: 78)),
+              child: Swap(
+                child: ThingPicture(key: ValueKey(thing), what, tone: tone, size: 78),
+              ),
             ),
     );
   }

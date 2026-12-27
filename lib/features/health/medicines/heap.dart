@@ -17,12 +17,27 @@ class Pill {
 /// Loose pieces in a glass. They fall, knock into each other and settle.
 /// Positions are moved, speeds follow from that, so the heap cannot explode.
 class Heap extends ChangeNotifier {
-  Heap(TickerProvider vsync, {required this.box, required this.radius, required int lying, required this.onKnock}) {
+  Heap(
+    TickerProvider vsync, {
+    required this.box,
+    required this.radius,
+    required int lying,
+    required this.onKnock,
+  }) {
     final d = Dice(5);
     final across = (box.width / (radius * 2.06)).floor();
     for (var i = 0; i < lying; i++) {
       final row = i ~/ across;
-      pills.add(Pill(Offset(box.left + radius + (i % across + (row.isOdd ? .4 : 0)) * radius * 2.06, box.bottom - radius - row * radius * 1.9) + Offset(d.unit(), d.unit()), i)..angle = d.unit() * 6);
+      pills.add(
+        Pill(
+          Offset(
+                box.left + radius + (i % across + (row.isOdd ? .4 : 0)) * radius * 2.06,
+                box.bottom - radius - row * radius * 1.9,
+              ) +
+              Offset(d.unit(), d.unit()),
+          i,
+        )..angle = d.unit() * 6,
+      );
     }
     for (var i = 0; i < 90; i++) {
       _step(1 / 60);
@@ -48,7 +63,8 @@ class Heap extends ChangeNotifier {
   static const _gravity = 1500.0;
 
   void drop(double x) {
-    final p = Pill(Offset(x + (_dice.unit() - .5) * radius, box.top - radius * 2.8), pills.length)..spin = (_dice.unit() - .5) * 12;
+    final p = Pill(Offset(x + (_dice.unit() - .5) * radius, box.top - radius * 2.8), pills.length)
+      ..spin = (_dice.unit() - .5) * 12;
     p.was = p.at - Offset((_dice.unit() - .5) * 1.4, 6.5);
     pills.add(p);
     _wake();
@@ -57,7 +73,15 @@ class Heap extends ChangeNotifier {
   /// Puts [n] pieces in without any fall.
   void lay(int n) {
     for (var i = 0; i < n; i++) {
-      pills.add(Pill(Offset(box.left + radius + _dice.unit() * (box.width - 2 * radius), box.top + _dice.unit() * box.height * .5), pills.length)..angle = _dice.unit() * 6);
+      pills.add(
+        Pill(
+          Offset(
+            box.left + radius + _dice.unit() * (box.width - 2 * radius),
+            box.top + _dice.unit() * box.height * .5,
+          ),
+          pills.length,
+        )..angle = _dice.unit() * 6,
+      );
     }
     for (var i = 0; i < 160; i++) {
       _step(1 / 60);

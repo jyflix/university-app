@@ -23,17 +23,31 @@ import '../support/stage.dart';
 
 final _now = DateTime(2026, 7, 14, 12, 10);
 
-Future<Campus> _open(WidgetTester tester, Widget child, {bool calm = false, Size size = const Size(390, 844), double scale = 1}) async {
+Future<Campus> _open(
+  WidgetTester tester,
+  Widget child, {
+  bool calm = false,
+  Size size = const Size(390, 844),
+  double scale = 1,
+}) async {
   usePhone(tester, size: size);
   final t = testCampus(role: Role.cafeteria, at: _now);
   // A page under it, so that pages which close themselves have somewhere to go.
-  await tester.pumpWidget(stage(
-    campus: t.campus,
-    session: t.session,
-    calm: calm,
-    textScale: scale,
-    child: Navigator(key: UniqueKey(), onGenerateInitialRoutes: (_, _) => [MaterialPageRoute<void>(builder: (_) => const SizedBox()), MaterialPageRoute<void>(builder: (_) => child)]),
-  ));
+  await tester.pumpWidget(
+    stage(
+      campus: t.campus,
+      session: t.session,
+      calm: calm,
+      textScale: scale,
+      child: Navigator(
+        key: UniqueKey(),
+        onGenerateInitialRoutes: (_, _) => [
+          MaterialPageRoute<void>(builder: (_) => const SizedBox()),
+          MaterialPageRoute<void>(builder: (_) => child),
+        ],
+      ),
+    ),
+  );
   await settle(tester);
   return t.campus;
 }
@@ -41,7 +55,13 @@ Future<Campus> _open(WidgetTester tester, Widget child, {bool calm = false, Size
 Order _token(Campus c, int token) => c.canteen.orders.firstWhere((o) => o.token == token);
 
 /// Where a ticket is, from what a screen reader is told.
-Offset _ticket(WidgetTester tester, int token) => tester.getCenter(find.byWidgetPredicate((w) => w is Semantics && (w.properties.label ?? '').startsWith('Token $token.')).first);
+Offset _ticket(WidgetTester tester, int token) => tester.getCenter(
+  find
+      .byWidgetPredicate(
+        (w) => w is Semantics && (w.properties.label ?? '').startsWith('Token $token.'),
+      )
+      .first,
+);
 
 Future<void> _pull(WidgetTester tester, Offset from, Offset by, {Offset then = Offset.zero}) async {
   final g = await tester.startGesture(from);
@@ -61,7 +81,9 @@ Future<void> _reach(WidgetTester tester, Finder it) async {
     await tester.dragFrom(const Offset(8, 600), const Offset(0, -260));
     await tester.pump(const Duration(milliseconds: 500));
   }
-  if (Scrollable.maybeOf(tester.element(it.last)) != null) await Scrollable.ensureVisible(tester.element(it.last), alignment: .5);
+  if (Scrollable.maybeOf(tester.element(it.last)) != null) {
+    await Scrollable.ensureVisible(tester.element(it.last), alignment: .5);
+  }
   await tester.pump(const Duration(milliseconds: 50));
 }
 
@@ -75,8 +97,14 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadFonts);
 
-  for (final (name, calm, size, scale) in const [('', false, Size(390, 844), 1.0), (' on a small phone', false, Size(360, 690), 1.3), (' with motion off', true, Size(390, 844), 1.0)]) {
-    testWidgets('a ticket is pulled from the rail to the stove to the counter and torn$name', (tester) async {
+  for (final (name, calm, size, scale) in const [
+    ('', false, Size(390, 844), 1.0),
+    (' on a small phone', false, Size(360, 690), 1.3),
+    (' with motion off', true, Size(390, 844), 1.0),
+  ]) {
+    testWidgets('a ticket is pulled from the rail to the stove to the counter and torn$name', (
+      tester,
+    ) async {
       final c = await _open(tester, const RailPage(), calm: calm, size: size, scale: scale);
       final o = _token(c, 45);
       final served = c.canteen.servedToday, told = c.inbox.of(o.personId).length;
@@ -102,20 +130,23 @@ void main() {
   });
 
   for (final calm in [false, true]) {
-    testWidgets('more tickets than fit hang beyond the edge, and a sign brings them in${calm ? ' with motion off' : ''}', (tester) async {
-      final c = await _open(tester, const RailPage(), calm: calm);
-      for (var i = 0; i < 4; i++) {
-        c.canteen.walkIn(Cast.student, {'chai': 1});
-      }
-      await settle(tester, const Duration(seconds: 3));
-      expect(_ticket(tester, 51).dx, greaterThan(390), reason: 'seven tickets do not fit');
-      final sign = find.bySemanticsLabel(RegExp(r'^\d more on the right$'));
-      expect(sign, findsOneWidget);
-      await tester.tapAt(tester.getCenter(sign));
-      await settle(tester, const Duration(seconds: 5));
-      expect(_ticket(tester, 51).dx, lessThan(390));
-      expect(find.bySemanticsLabel(RegExp(r'^\d more on the left$')), findsOneWidget);
-    });
+    testWidgets(
+      'more tickets than fit hang beyond the edge, and a sign brings them in${calm ? ' with motion off' : ''}',
+      (tester) async {
+        final c = await _open(tester, const RailPage(), calm: calm);
+        for (var i = 0; i < 4; i++) {
+          c.canteen.walkIn(Cast.student, {'chai': 1});
+        }
+        await settle(tester, const Duration(seconds: 3));
+        expect(_ticket(tester, 51).dx, greaterThan(390), reason: 'seven tickets do not fit');
+        final sign = find.bySemanticsLabel(RegExp(r'^\d more on the right$'));
+        expect(sign, findsOneWidget);
+        await tester.tapAt(tester.getCenter(sign));
+        await settle(tester, const Duration(seconds: 5));
+        expect(_ticket(tester, 51).dx, lessThan(390));
+        expect(find.bySemanticsLabel(RegExp(r'^\d more on the left$')), findsOneWidget);
+      },
+    );
   }
 
   testWidgets('an order that is through still has its picture and its words', (tester) async {
@@ -131,7 +162,9 @@ void main() {
     expect(find.byType(Leftovers), findsOneWidget);
   });
 
-  testWidgets('a ticket let go early goes back to its clip, and pushing the rail cooks nothing', (tester) async {
+  testWidgets('a ticket let go early goes back to its clip, and pushing the rail cooks nothing', (
+    tester,
+  ) async {
     final c = await _open(tester, const RailPage());
     await _pull(tester, _ticket(tester, 45), const Offset(0, 26));
     await _pull(tester, _ticket(tester, 46), const Offset(-120, 6));
@@ -142,7 +175,11 @@ void main() {
     await _open(tester, const RailPage());
     final before = tester.getTopLeft(find.text('Someone at the counter')).dy;
     await _pull(tester, _ticket(tester, 46), const Offset(0, -120));
-    expect(find.text('Someone at the counter').evaluate().isEmpty || tester.getTopLeft(find.text('Someone at the counter')).dy < before - 60, isTrue);
+    expect(
+      find.text('Someone at the counter').evaluate().isEmpty ||
+          tester.getTopLeft(find.text('Someone at the counter')).dy < before - 60,
+      isTrue,
+    );
   });
 
   testWidgets('the large button takes what has waited longest', (tester) async {
@@ -154,7 +191,9 @@ void main() {
     expect(find.text('Put 44 on the counter'), findsOneWidget);
   });
 
-  testWidgets('a tapped ticket opens with its next step and can be cancelled with a reason', (tester) async {
+  testWidgets('a tapped ticket opens with its next step and can be cancelled with a reason', (
+    tester,
+  ) async {
     final c = await _open(tester, const RailPage());
     await tester.tapAt(_ticket(tester, 46));
     await settle(tester);
@@ -221,10 +260,15 @@ void main() {
   });
 
   for (final (name, calm) in const [('', false), (' with motion off', true)]) {
-    testWidgets('the button hands the number over and clips the rest in one go$name', (tester) async {
+    testWidgets('the button hands the number over and clips the rest in one go$name', (
+      tester,
+    ) async {
       final c = await _open(tester, const RailPage(), calm: calm);
       final o = c.canteen.walkIn(Cast.student, {'chai': 2});
-      unawaited(Navigator.of(tester.element(find.byType(RailPage))).push(MaterialPageRoute<void>(builder: (_) => TokenPage(o.id))));
+      unawaited(
+        Navigator.of(tester.element(find.byType(RailPage)))
+            .push(MaterialPageRoute<void>(builder: (_) => TokenPage(o.id))),
+      );
       await settle(tester, const Duration(seconds: 3));
       expect(find.text('Pull the stub off for Ira.'), findsOneWidget);
       await _press(tester, 'Clip it on the rail');
@@ -252,7 +296,9 @@ void main() {
     expect(c.canteen.place(Cast.student, {'chai': 1}), isNotNull);
   });
 
-  testWidgets('who is hungry sees the same sign, and can order again when the time is over', (tester) async {
+  testWidgets('who is hungry sees the same sign, and can order again when the time is over', (
+    tester,
+  ) async {
     usePhone(tester);
     final t = testCampus(role: Role.student, at: _now);
     final c = t.campus..canteen.pause(10);
@@ -271,7 +317,9 @@ void main() {
     expect(find.text('Pay and send it in'), findsOneWidget);
   });
 
-  testWidgets('a line through a dish sells it out, and rubbing it brings back what was left', (tester) async {
+  testWidgets('a line through a dish sells it out, and rubbing it brings back what was left', (
+    tester,
+  ) async {
     final c = await _open(tester, const MenuBoard());
     final idli = c.canteen.dish('idli');
     final left = idli.stock;
@@ -284,11 +332,16 @@ void main() {
     expect(idli.stock, left);
   });
 
-  testWidgets('stock is pushed up and down, the price has a stepper, a special goes on the board', (tester) async {
+  testWidgets('stock is pushed up and down, the price has a stepper, a special goes on the board', (
+    tester,
+  ) async {
     final c = await _open(tester, const MenuBoard());
     final poha = c.canteen.dish('poha');
     final before = poha.stock, price = poha.price;
-    final dial = find.descendant(of: find.ancestor(of: find.text('Indori poha'), matching: find.byType(DishLine)), matching: find.text('$before'));
+    final dial = find.descendant(
+      of: find.ancestor(of: find.text('Indori poha'), matching: find.byType(DishLine)),
+      matching: find.text('$before'),
+    );
     await _pull(tester, tester.getCenter(dial), const Offset(0, -50));
     expect(poha.stock, greaterThan(before + 5));
     await tester.tap(find.text('Indori poha'));
@@ -342,11 +395,19 @@ void main() {
     await settle(tester);
     expect(find.textContaining('$sold portions at'), findsOneWidget);
     final days = wasteDays(c.canteen, c.clock.now);
-    expect([for (final d in days) Fmt.weekdayShort(d)], ['Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon']);
-    expect(wasteAdvice(const [4, 5, 13, 2, 2, 2, 2], days), startsWith('Cook 10 plates fewer on Thursday'));
+    expect(
+      [for (final d in days) Fmt.weekdayShort(d)],
+      ['Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon'],
+    );
+    expect(
+      wasteAdvice(const [4, 5, 13, 2, 2, 2, 2], days),
+      startsWith('Cook 10 plates fewer on Thursday'),
+    );
   });
 
-  testWidgets('an order opens from a link, a lost one says so, other links are left alone', (tester) async {
+  testWidgets('an order opens from a link, a lost one says so, other links are left alone', (
+    tester,
+  ) async {
     final c = await _open(tester, OrderPage(_id(45)));
     expect(find.text('Token 45'), findsWidgets);
     await _press(tester, 'Start cooking');
@@ -358,20 +419,26 @@ void main() {
     expect(cafeteriaModule.pageFor!(context, const AppLink(LinkKind.work)), isNull);
   });
 
-  testWidgets('in the app: new orders are counted on the tab, and a sheet does not change the menu under it', (tester) async {
-    usePhone(tester);
-    final t = testCampus(role: Role.cafeteria, at: _now);
-    await tester.pumpWidget(CampusApp(campus: t.campus, session: t.session, alive: false));
-    await settle(tester);
-    expect(find.descendant(of: find.byType(BloomNavBar), matching: find.text('3')), findsOneWidget);
-    await tester.tap(find.descendant(of: find.byType(BloomNavBar), matching: find.text('Menu')));
-    await settle(tester);
-    await tester.tap(find.text('Masala dosa'));
-    await settle(tester);
-    await tester.tap(find.bySemanticsLabel('Left today, 5 less'));
-    await settle(tester);
-    expect(find.bySemanticsLabel('Back'), findsNothing);
-  });
+  testWidgets(
+    'in the app: new orders are counted on the tab, and a sheet does not change the menu under it',
+    (tester) async {
+      usePhone(tester);
+      final t = testCampus(role: Role.cafeteria, at: _now);
+      await tester.pumpWidget(CampusApp(campus: t.campus, session: t.session, alive: false));
+      await settle(tester);
+      expect(
+        find.descendant(of: find.byType(BloomNavBar), matching: find.text('3')),
+        findsOneWidget,
+      );
+      await tester.tap(find.descendant(of: find.byType(BloomNavBar), matching: find.text('Menu')));
+      await settle(tester);
+      await tester.tap(find.text('Masala dosa'));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel('Left today, 5 less'));
+      await settle(tester);
+      expect(find.bySemanticsLabel('Back'), findsNothing);
+    },
+  );
 }
 
 /// Seeded ids count from the token before.

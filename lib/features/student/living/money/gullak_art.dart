@@ -22,12 +22,21 @@ void paintGullak(Canvas canvas, Offset foot, double h, Color Function(Color) lig
   canvas
     ..save()
     ..translate(foot.dx, foot.dy)
-    ..drawOval(Rect.fromCenter(center: Offset(0, -h * 1.02), width: h * .2, height: h * .16), Paint()..color = light(clayDark))
+    ..drawOval(
+      Rect.fromCenter(center: Offset(0, -h * 1.02), width: h * .2, height: h * .16),
+      Paint()..color = light(clayDark),
+    )
     ..drawPath(body, Paint()..color = light(clay))
     ..save()
     ..clipPath(body)
-    ..drawOval(Rect.fromLTWH(h * .06, -h * 1.1, h * .9, h * 1.3), Paint()..color = light(clayDark).withValues(alpha: .5))
-    ..drawOval(Rect.fromLTWH(-h * .5, -h * .88, h * .34, h * .3), Paint()..color = light(clayLight).withValues(alpha: .75));
+    ..drawOval(
+      Rect.fromLTWH(h * .06, -h * 1.1, h * .9, h * 1.3),
+      Paint()..color = light(clayDark).withValues(alpha: .5),
+    )
+    ..drawOval(
+      Rect.fromLTWH(-h * .5, -h * .88, h * .34, h * .3),
+      Paint()..color = light(clayLight).withValues(alpha: .75),
+    );
   paintGullakBand(canvas, h, light);
   canvas.restore();
   paintGullakSlot(canvas, h, light);
@@ -69,11 +78,30 @@ void paintGullakBand(Canvas canvas, double h, Color Function(Color) light) {
 
 /// The slot in the shoulder that coins go through.
 void paintGullakSlot(Canvas canvas, double h, Color Function(Color) light) => canvas
-  ..drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(0, -h * .8), width: h * .4, height: h * .1), Radius.circular(h * .05)), Paint()..color = light(clayLight))
-  ..drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(0, -h * .795), width: h * .33, height: h * .05), Radius.circular(h * .025)), Paint()..color = const Color(0xFF3A1710));
+  ..drawRRect(
+    RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset(0, -h * .8), width: h * .4, height: h * .1),
+      Radius.circular(h * .05),
+    ),
+    Paint()..color = light(clayLight),
+  )
+  ..drawRRect(
+    RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset(0, -h * .795), width: h * .33, height: h * .05),
+      Radius.circular(h * .025),
+    ),
+    Paint()..color = const Color(0xFF3A1710),
+  );
 
 /// A brass coin of radius [r], seen turned by [turn] radians.
-void paintCoin(Canvas canvas, Offset at, double r, Color Function(Color) light, {double turn = 0, bool silver = false}) {
+void paintCoin(
+  Canvas canvas,
+  Offset at,
+  double r,
+  Color Function(Color) light, {
+  double turn = 0,
+  bool silver = false,
+}) {
   final face = light(silver ? const Color(0xFFD5DBE2) : const Color(0xFFF2B93B));
   final rim = light(silver ? const Color(0xFF98A3AF) : const Color(0xFFC4830F));
   final shine = light(silver ? const Color(0xFFF6F9FB) : const Color(0xFFFFE08A));
@@ -83,8 +111,20 @@ void paintCoin(Canvas canvas, Offset at, double r, Color Function(Color) light, 
     ..rotate(turn)
     ..drawCircle(Offset.zero, r, Paint()..color = rim)
     ..drawCircle(Offset(-r * .06, -r * .06), r * .84, Paint()..color = face)
-    ..drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(0, -r * .1), width: r * .62, height: r * .15), Radius.circular(r * .08)), Paint()..color = rim)
-    ..drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(0, r * .2), width: r * .62, height: r * .15), Radius.circular(r * .08)), Paint()..color = rim)
+    ..drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(0, -r * .1), width: r * .62, height: r * .15),
+        Radius.circular(r * .08),
+      ),
+      Paint()..color = rim,
+    )
+    ..drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(0, r * .2), width: r * .62, height: r * .15),
+        Radius.circular(r * .08),
+      ),
+      Paint()..color = rim,
+    )
     ..drawCircle(Offset(-r * .42, -r * .46), r * .13, Paint()..color = shine)
     ..restore();
 }

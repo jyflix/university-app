@@ -4,13 +4,11 @@ import 'package:campus/core/core.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-// Comes with shared_preferences.
-// ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import '../support/everything.dart';
 
-const _campus = 'campus.v1', _session = 'session.v1';
+const _campus = 'campus.v2', _session = 'session.v1';
 
 /// A phone whose storage does not work.
 class _BrokenPhone extends SharedPreferencesStorePlatform {
@@ -21,7 +19,8 @@ class _BrokenPhone extends SharedPreferencesStorePlatform {
   @override
   Future<bool> remove(String key) => throw PlatformException(code: 'full');
   @override
-  Future<bool> setValue(String valueType, String key, Object value) => throw PlatformException(code: 'full');
+  Future<bool> setValue(String valueType, String key, Object value) =>
+      throw PlatformException(code: 'full');
 }
 
 void main() {
@@ -37,7 +36,10 @@ void main() {
   tearDown(() => debugPrint = print);
 
   Campus make({bool persist = false}) {
-    final c = Campus(clock: CampusClock(source: () => at), persist: persist);
+    final c = Campus(
+      clock: CampusClock(source: () => at),
+      persist: persist,
+    );
     addTearDown(c.dispose);
     return c;
   }
@@ -78,8 +80,10 @@ void main() {
         ('no text', 42),
         ('half of it', fresh().substring(0, 9000)),
         ('something else', '[1, 2]'),
-        for (final key in good.keys) if (key != 'shift') ('without $key', jsonEncode(without(key))),
-        for (final key in good.keys) if (key != 'shift') ('$key is something else', jsonEncode({...good, key: 'x'})),
+        for (final key in good.keys)
+          if (key != 'shift') ('without $key', jsonEncode(without(key))),
+        for (final key in good.keys)
+          if (key != 'shift') ('$key is something else', jsonEncode({...good, key: 'x'})),
         ('a pass without a date', fresh().replaceFirst('"l":', '"nothing":')),
       ]) {
         final c = await open(bad);
@@ -177,12 +181,18 @@ void main() {
       final saved = (await SharedPreferences.getInstance()).getString(_session);
       at = at.add(const Duration(days: 40));
       final next = await open(saved);
-      expect((next.role, next.last, next.look, next.calm, next.haptics, next.live, next.met), (Role.warden, Role.warden, ThemeMode.dark, true, false, false, true));
+      expect(
+        (next.role, next.last, next.look, next.calm, next.haptics, next.live, next.met),
+        (Role.warden, Role.warden, ThemeMode.dark, true, false, false, true),
+      );
     });
 
     test('from an older app keeps what it knows', () async {
       final s = await open('{"role":"teacher","welcomed":true}');
-      expect((s.role, s.last, s.look, s.calm, s.haptics, s.live), (Role.teacher, Role.teacher, ThemeMode.system, false, true, true));
+      expect(
+        (s.role, s.last, s.look, s.calm, s.haptics, s.live),
+        (Role.teacher, Role.teacher, ThemeMode.system, false, true, true),
+      );
     });
 
     test('that is damaged starts with nobody signed in', () async {

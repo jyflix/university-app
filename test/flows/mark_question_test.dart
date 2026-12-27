@@ -13,11 +13,20 @@ const _missed = 'a22@2026-7-10';
 /// The class that is on, given by Kavya.
 const _now = 'a6@2026-7-14';
 
-Future<Campus> _open(WidgetTester tester, Widget page, {required Role role, Size size = const Size(390, 844), double scale = 1, void Function(Campus c)? before}) async {
+Future<Campus> _open(
+  WidgetTester tester,
+  Widget page, {
+  required Role role,
+  Size size = const Size(390, 844),
+  double scale = 1,
+  void Function(Campus c)? before,
+}) async {
   usePhone(tester, size: size);
   final t = testCampus(role: role);
   before?.call(t.campus);
-  await tester.pumpWidget(stage(campus: t.campus, session: t.session, textScale: scale, child: page));
+  await tester.pumpWidget(
+    stage(campus: t.campus, session: t.session, textScale: scale, child: page),
+  );
   await settle(tester);
   return t.campus;
 }
@@ -29,7 +38,9 @@ Future<void> _tap(WidgetTester tester, Finder it) async {
       await tester.pump(const Duration(milliseconds: 500));
     }
   }
-  if (Scrollable.maybeOf(tester.element(it.last)) != null) await Scrollable.ensureVisible(tester.element(it.last), alignment: .5);
+  if (Scrollable.maybeOf(tester.element(it.last)) != null) {
+    await Scrollable.ensureVisible(tester.element(it.last), alignment: .5);
+  }
   await tester.pump(const Duration(milliseconds: 400));
   await tester.tap(it.last);
   await settle(tester);
@@ -49,7 +60,8 @@ void main() {
 
   testWidgets('a student says they were there, and the teacher looks again', (tester) async {
     final c = await _open(tester, const ClassPage(_missed), role: Role.student);
-    final s = c.timetable.sessionById(_missed)!, before = c.attendance.tally(Cast.student, 'HS204').present;
+    final s = c.timetable.sessionById(_missed)!,
+        before = c.attendance.tally(Cast.student, 'HS204').present;
     expect(c.attendance.markOf(Cast.student, s), Mark.absent);
     expect(tester.widget<RubberStamp>(find.byType(RubberStamp)).text, 'ABSENT');
     await _tap(tester, find.text('I was there'));
@@ -70,10 +82,15 @@ void main() {
 
   testWidgets('it lies on the desk of the teacher, who can let it stay', (tester) async {
     late final ClassSession s;
-    final c = await _open(tester, const TeacherToday(), role: Role.teacher, before: (c) {
-      s = _absent(c);
-      c.attendance.question(s, Cast.student, 'I came in late');
-    });
+    final c = await _open(
+      tester,
+      const TeacherToday(),
+      role: Role.teacher,
+      before: (c) {
+        s = _absent(c);
+        c.attendance.question(s, Cast.student, 'I came in late');
+      },
+    );
     await _tap(tester, find.textContaining('Spread out all'));
     await _tap(tester, find.text('Was Ira there?'));
     expect(find.text('“I came in late”'), findsOneWidget);
@@ -88,7 +105,12 @@ void main() {
   });
 
   testWidgets('the register shows it, and one tap changes the mark', (tester) async {
-    final c = await _open(tester, const RegisterPage(_now), role: Role.teacher, before: (c) => c.attendance.question(_absent(c), Cast.student, 'I came in late'));
+    final c = await _open(
+      tester,
+      const RegisterPage(_now),
+      role: Role.teacher,
+      before: (c) => c.attendance.question(_absent(c), Cast.student, 'I came in late'),
+    );
     await _tap(tester, find.text('Was Ira there?'));
     await _tap(tester, find.text('They were there'));
     final s = c.timetable.sessionById(_now)!;
@@ -98,7 +120,14 @@ void main() {
   });
 
   testWidgets('a mark can be changed after closing without being asked', (tester) async {
-    final c = await _open(tester, const RegisterPage(_now, asList: true), role: Role.teacher, size: const Size(360, 690), scale: 1.3, before: _absent);
+    final c = await _open(
+      tester,
+      const RegisterPage(_now, asList: true),
+      role: Role.teacher,
+      size: const Size(360, 690),
+      scale: 1.3,
+      before: _absent,
+    );
     final s = c.timetable.sessionById(_now)!, t = c.attendance.tally(Cast.student, 'CS201');
     final was = (t.held, t.present);
     // The boxes of a closed register do nothing. The seat in the hall does.
@@ -148,7 +177,9 @@ void main() {
 
   test('a teacher nobody can be answers after a while', () {
     final t = testCampus(role: Role.student);
-    final c = t.campus, live = LiveCampus(c, t.session, seed: 4), s = c.timetable.sessionById(_missed)!;
+    final c = t.campus,
+        live = LiveCampus(c, t.session, seed: 4),
+        s = c.timetable.sessionById(_missed)!;
     c.attendance.question(s, Cast.student, 'I sat at the back');
     live.beat();
     expect(c.attendance.registerFor(s).queries[Cast.student]!.open, isTrue);
@@ -164,6 +195,9 @@ void main() {
     final (s, who) = a.attendance.questioned(Cast.teacher).single;
     final b = Campus(clock: a.clock, persist: false);
     expect(b.decode(a.encode()), isTrue);
-    expect(b.attendance.questioned(Cast.teacher).single, isA<(ClassSession, String)>().having((q) => (q.$1.id, q.$2), 'the same', (s.id, who)));
+    expect(
+      b.attendance.questioned(Cast.teacher).single,
+      isA<(ClassSession, String)>().having((q) => (q.$1.id, q.$2), 'the same', (s.id, who)),
+    );
   });
 }

@@ -37,7 +37,8 @@ enum Paper {
   final Color day;
 
   /// A little dimmer at night, but still paper.
-  Color of(BuildContext context) => context.hues.dark ? Color.lerp(day, const Color(0xFF2A2036), .1)! : day;
+  Color of(BuildContext context) =>
+      context.hues.dark ? Color.lerp(day, const Color(0xFF2A2036), .1)! : day;
 }
 
 enum SlipEdge {
@@ -57,7 +58,16 @@ enum SlipEdge {
 /// Every role that touches a form of the university shows the same widget, such
 /// as an [OutpassSlip], so a mark made by one person is seen by the next.
 class Slip extends StatelessWidget {
-  const Slip({super.key, required this.paper, required this.child, this.top = SlipEdge.plain, this.bottom = SlipEdge.plain, this.padding = const EdgeInsets.fromLTRB(18, 14, 18, 18), this.lift = 1, this.lines = false});
+  const Slip({
+    super.key,
+    required this.paper,
+    required this.child,
+    this.top = SlipEdge.plain,
+    this.bottom = SlipEdge.plain,
+    this.padding = const EdgeInsets.fromLTRB(18, 14, 18, 18),
+    this.lift = 1,
+    this.lines = false,
+  });
 
   final Paper paper;
   final Widget child;
@@ -77,16 +87,22 @@ class Slip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-        painter: _SlipPainter(paper.of(context), top, bottom, lift, lines),
-        child: Padding(
-          padding: padding,
-          child: DefaultTextStyle.merge(style: T.body.tint(Hues.slipInk), child: child),
-        ),
-      );
+    painter: _SlipPainter(paper.of(context), top, bottom, lift, lines),
+    child: Padding(
+      padding: padding,
+      child: DefaultTextStyle.merge(style: T.body.tint(Hues.slipInk), child: child),
+    ),
+  );
 }
 
 /// Outline of a slip.
-Path slipPath(Size size, {SlipEdge top = SlipEdge.plain, SlipEdge bottom = SlipEdge.plain, double corner = 5, double notch = 8}) {
+Path slipPath(
+  Size size, {
+  SlipEdge top = SlipEdge.plain,
+  SlipEdge bottom = SlipEdge.plain,
+  double corner = 5,
+  double notch = 8,
+}) {
   final w = size.width, h = size.height;
   final p = Path();
   switch (top) {
@@ -182,11 +198,12 @@ class _SlipPainter extends CustomPainter {
           ..relativeLineTo(size.width, 0);
       }
       canvas.drawPath(
-          rules,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..color = const Color(0xFF3B2B6B).withValues(alpha: .1)
-            ..strokeWidth = 1);
+        rules,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = const Color(0xFF3B2B6B).withValues(alpha: .1)
+          ..strokeWidth = 1,
+      );
     }
     if (bottom == SlipEdge.cut) _perforation(canvas, size.width, size.height);
     if (top == SlipEdge.cut) _perforation(canvas, size.width, 0);
@@ -205,16 +222,41 @@ class _SlipPainter extends CustomPainter {
       ..color = _shade.withValues(alpha: .13)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2);
     // Between the teeth of a torn edge there is nothing to cast one.
-    double less(SlipEdge edge, {double cut = 0, double teeth = 2.5}) => switch (edge) { SlipEdge.plain => 0, SlipEdge.cut => cut, SlipEdge.zigzag => teeth };
+    double less(SlipEdge edge, {double cut = 0, double teeth = 2.5}) => switch (edge) {
+      SlipEdge.plain => 0,
+      SlipEdge.cut => cut,
+      SlipEdge.zigzag => teeth,
+    };
     canvas
       ..drawRRect(
-          RRect.fromLTRBR(0, 7 * lift + less(top), w, h + 7 * lift - less(bottom), Radius.circular(first || last ? notch * 1.4 : corner)),
-          Paint()
-            ..color = _shade.withValues(alpha: .11)
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, 9 * lift))
-      ..drawRRect(RRect.fromLTRBR(0, 1 + less(top, cut: notch, teeth: 3.5), w, 1 + h - less(bottom, cut: notch, teeth: 3.5), Radius.circular(first && last ? 0 : corner)), close);
+        RRect.fromLTRBR(
+          0,
+          7 * lift + less(top),
+          w,
+          h + 7 * lift - less(bottom),
+          Radius.circular(first || last ? notch * 1.4 : corner),
+        ),
+        Paint()
+          ..color = _shade.withValues(alpha: .11)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 9 * lift),
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(
+          0,
+          1 + less(top, cut: notch, teeth: 3.5),
+          w,
+          1 + h - less(bottom, cut: notch, teeth: 3.5),
+          Radius.circular(first && last ? 0 : corner),
+        ),
+        close,
+      );
     // The corners that are cut out stay free.
-    if (first || last) canvas.drawRect(Rect.fromLTRB(notch, first ? 1 : h / 2, w - notch, last ? 1 + h : h / 2), close);
+    if (first || last) {
+      canvas.drawRect(
+        Rect.fromLTRB(notch, first ? 1 : h / 2, w - notch, last ? 1 + h : h / 2),
+        close,
+      );
+    }
   }
 
   void _perforation(Canvas canvas, double w, double y) {
@@ -225,17 +267,22 @@ class _SlipPainter extends CustomPainter {
         ..relativeLineTo(3.4, 0);
     }
     canvas.drawPath(
-        dashes,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..color = const Color(0xFF241C30).withValues(alpha: .34)
-          ..strokeWidth = 1.6
-          ..strokeCap = StrokeCap.round);
+      dashes,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..color = const Color(0xFF241C30).withValues(alpha: .34)
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round,
+    );
   }
 
   @override
   bool shouldRepaint(_SlipPainter old) =>
-      old.color != color || old.lift != lift || old.top != top || old.bottom != bottom || old.lines != lines;
+      old.color != color ||
+      old.lift != lift ||
+      old.top != top ||
+      old.bottom != bottom ||
+      old.lines != lines;
 }
 
 /// Heading of a printed form: what it is on the left, its number on the right.
@@ -249,25 +296,35 @@ class SlipHead extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: T.heading.width(88).weight(760).tint(Hues.slipInk)),
-              if (issuer != null) Text(issuer!, style: T.tiny.tint(Hues.slipInkSoft)),
-            ]),
-          ),
-          if (number != null) ...[
-            const SizedBox(width: 12),
-            Text(number!, style: T.figureSmall.tint(Hues.stampRed).size(16)),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: T.heading.width(88).weight(760).tint(Hues.slipInk)),
+            if (issuer != null) Text(issuer!, style: T.tiny.tint(Hues.slipInkSoft)),
           ],
-        ],
-      );
+        ),
+      ),
+      if (number != null) ...[
+        const SizedBox(width: 12),
+        Text(number!, style: T.figureSmall.tint(Hues.stampRed).size(16)),
+      ],
+    ],
+  );
 }
 
 /// A filled-in blank on a form: small label, value, dotted line.
 class SlipField extends StatelessWidget {
-  const SlipField(this.label, this.value, {super.key, this.strong = false, this.maxLines = 2, this.fit = false});
+  const SlipField(
+    this.label,
+    this.value, {
+    super.key,
+    this.strong = false,
+    this.maxLines = 2,
+    this.fit = false,
+  });
   final String label;
   final String value;
   final bool strong;
@@ -278,25 +335,34 @@ class SlipField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(label, style: T.tiny.tint(Hues.slipInkSoft)),
-          const SizedBox(height: 1),
-          if (fit) FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _value(1)) else _value(maxLines),
-          const SizedBox(height: 4),
-          const DottedRule(),
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(label, style: T.tiny.tint(Hues.slipInkSoft)),
+      const SizedBox(height: 1),
+      if (fit)
+        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _value(1))
+      else
+        _value(maxLines),
+      const SizedBox(height: 4),
+      const DottedRule(),
+    ],
+  );
 
-  Widget _value(int lines) => Text(value, maxLines: lines, overflow: TextOverflow.ellipsis, style: (strong ? T.lead.weight(700) : T.body.weight(560)).tint(Hues.slipInk));
+  Widget _value(int lines) => Text(
+    value,
+    maxLines: lines,
+    overflow: TextOverflow.ellipsis,
+    style: (strong ? T.lead.weight(700) : T.body.weight(560)).tint(Hues.slipInk),
+  );
 }
 
 class DottedRule extends StatelessWidget {
   const DottedRule({super.key});
 
   @override
-  Widget build(BuildContext context) => const CustomPaint(size: Size(double.infinity, 1.4), painter: _DotsPainter());
+  Widget build(BuildContext context) =>
+      const CustomPaint(size: Size(double.infinity, 1.4), painter: _DotsPainter());
 }
 
 class _DotsPainter extends CustomPainter {
@@ -308,7 +374,9 @@ class _DotsPainter extends CustomPainter {
       ..color = const Color(0x66241C30)
       ..strokeWidth = 1.24
       ..strokeCap = StrokeCap.round;
-    canvas.drawPoints(PointMode.points, [for (var x = .7; x < size.width; x += 4) Offset(x, .7)], dots);
+    canvas.drawPoints(PointMode.points, [
+      for (var x = .7; x < size.width; x += 4) Offset(x, .7),
+    ], dots);
   }
 
   @override
@@ -317,7 +385,15 @@ class _DotsPainter extends CustomPainter {
 
 /// A slip in two parts. When [torn] turns true the stub rips away and falls.
 class TearSlip extends StatefulWidget {
-  const TearSlip({super.key, required this.paper, required this.body, required this.stub, this.torn = false, this.onTorn, this.top = SlipEdge.plain});
+  const TearSlip({
+    super.key,
+    required this.paper,
+    required this.body,
+    required this.stub,
+    this.torn = false,
+    this.onTorn,
+    this.top = SlipEdge.plain,
+  });
   final Paper paper;
   final Widget body;
   final Widget stub;
@@ -330,7 +406,11 @@ class TearSlip extends StatefulWidget {
 }
 
 class _TearSlipState extends State<TearSlip> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1050), value: widget.torn ? 1 : 0);
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1050),
+    value: widget.torn ? 1 : 0,
+  );
 
   @override
   void didUpdateWidget(TearSlip old) {
@@ -355,38 +435,55 @@ class _TearSlipState extends State<TearSlip> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) {
-          final t = _c.value;
-          // Rip from the left edge, then let go.
-          final rip = Curves.easeInOut.transform((t / .36).clamp(0, 1));
-          final fall = Curves.easeIn.transform(((t - .3) / .7).clamp(0, 1));
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Slip(paper: widget.paper, top: widget.top, bottom: SlipEdge.cut, padding: Slip.small, child: widget.body),
-              if (t < 1)
-                Opacity(
-                  opacity: 1 - Curves.easeIn.transform(((t - .72) / .28).clamp(0, 1)),
-                  child: Transform.translate(
-                    offset: Offset(-26 * fall, 6 * rip + 230 * fall),
-                    child: Transform.rotate(
-                      alignment: Alignment.topRight,
-                      angle: -.075 * rip - .5 * fall,
-                      child: Slip(paper: widget.paper, top: SlipEdge.cut, padding: Slip.small, child: widget.stub),
-                    ),
+    animation: _c,
+    builder: (context, _) {
+      final t = _c.value;
+      // Rip from the left edge, then let go.
+      final rip = Curves.easeInOut.transform((t / .36).clamp(0, 1));
+      final fall = Curves.easeIn.transform(((t - .3) / .7).clamp(0, 1));
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Slip(
+            paper: widget.paper,
+            top: widget.top,
+            bottom: SlipEdge.cut,
+            padding: Slip.small,
+            child: widget.body,
+          ),
+          if (t < 1)
+            Opacity(
+              opacity: 1 - Curves.easeIn.transform(((t - .72) / .28).clamp(0, 1)),
+              child: Transform.translate(
+                offset: Offset(-26 * fall, 6 * rip + 230 * fall),
+                child: Transform.rotate(
+                  alignment: Alignment.topRight,
+                  angle: -.075 * rip - .5 * fall,
+                  child: Slip(
+                    paper: widget.paper,
+                    top: SlipEdge.cut,
+                    padding: Slip.small,
+                    child: widget.stub,
                   ),
                 ),
-            ],
-          );
-        },
+              ),
+            ),
+        ],
       );
+    },
+  );
 }
 
 /// Feeds its child out of a slot, line by line, like a till receipt.
 class PrintOut extends StatefulWidget {
-  const PrintOut({super.key, required this.child, this.play = true, this.onDone, this.duration = const Duration(milliseconds: 1500)});
+  const PrintOut({
+    super.key,
+    required this.child,
+    this.play = true,
+    this.onDone,
+    this.duration = const Duration(milliseconds: 1500),
+  });
   final Widget child;
   final bool play;
   final VoidCallback? onDone;
@@ -431,13 +528,19 @@ class _PrintOutState extends State<PrintOut> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _c,
-        child: widget.child,
-        builder: (context, child) {
-          const lines = 9;
-          final x = _c.value * lines;
-          final step = (x.floor() + Curves.easeOutCubic.transform(x - x.floor())) / lines;
-          return ClipRect(child: Align(alignment: Alignment.bottomCenter, heightFactor: step.clamp(0.0, 1.0), child: child));
-        },
+    animation: _c,
+    child: widget.child,
+    builder: (context, child) {
+      const lines = 9;
+      final x = _c.value * lines;
+      final step = (x.floor() + Curves.easeOutCubic.transform(x - x.floor())) / lines;
+      return ClipRect(
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          heightFactor: step.clamp(0.0, 1.0),
+          child: child,
+        ),
       );
+    },
+  );
 }

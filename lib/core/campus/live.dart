@@ -49,7 +49,10 @@ class LiveCampus {
   T _pick<T>(List<T> from) => from[_dice.nextInt(from.length)];
 
   /// The students nobody can be.
-  List<Person> get _others => [for (final p in campus.people.students) if (p.id != Cast.student) p];
+  List<Person> get _others => [
+    for (final p in campus.people.students)
+      if (p.id != Cast.student) p,
+  ];
 
   /// One step of campus life. Public so tests can drive it by hand.
   void beat() {
@@ -89,13 +92,31 @@ class LiveCampus {
     if (canteen.paused) return;
     // The ten minutes are over.
     canteen.reopen();
-    if (!_every(cooking ? 7 : 15, 2) || canteen.withStatus(OrderStatus.placed).length >= (cooking ? 5 : 3)) return;
+    if (!_every(cooking ? 7 : 15, 2) ||
+        canteen.withStatus(OrderStatus.placed).length >= (cooking ? 5 : 3)) {
+      return;
+    }
     // Nobody else takes the last portions.
-    final dishes = [for (final d in canteen.menu) if (d.stock > 8) d];
+    final dishes = [
+      for (final d in canteen.menu)
+        if (d.stock > 8) d,
+    ];
     if (dishes.isEmpty) return;
-    final who = _pick([for (final p in _others) if (canteen.liveOrderOf(p.id) == null) p]);
-    final lines = {_pick(dishes).id: 1 + _dice.nextInt(2), if (_dice.nextBool()) _pick(dishes).id: 1};
-    canteen.walkIn(who.id, lines, note: _dice.nextInt(5) == 0 ? _pick(const ['Less spicy', 'No onion', 'Pack it, please', 'Extra chutney']) : '');
+    final who = _pick([
+      for (final p in _others)
+        if (canteen.liveOrderOf(p.id) == null) p,
+    ]);
+    final lines = {
+      _pick(dishes).id: 1 + _dice.nextInt(2),
+      if (_dice.nextBool()) _pick(dishes).id: 1,
+    };
+    canteen.walkIn(
+      who.id,
+      lines,
+      note: _dice.nextInt(5) == 0
+          ? _pick(const ['Less spicy', 'No onion', 'Pack it, please', 'Extra chutney'])
+          : '',
+    );
   }
 
   /// Buses leave by the timetable. On the way a stop is a minute from the next.
@@ -128,11 +149,17 @@ class LiveCampus {
     // A host nobody can be answers for themselves.
     for (final v in campus.gate.visitorsWith(VisitorStatus.expected)) {
       if (!v.asked || v.welcome != null || Cast.byRole.containsValue(v.hostId)) continue;
-      if (campus.clock.now.difference(v.expectedAt).inSeconds > 8) return campus.gate.answer(v.id, welcome: _dice.nextInt(6) > 0);
+      if (campus.clock.now.difference(v.expectedAt).inSeconds > 8) {
+        return campus.gate.answer(v.id, welcome: _dice.nextInt(6) > 0);
+      }
     }
     // Whoever missed roll call turns up sooner or later.
     if (session.role != Role.security && _every(8)) {
-      final back = campus.hostel.missing.where((p) => p.id != Cast.student && campus.outpass.activeOf(p.id)?.status != PassStatus.out).firstOrNull;
+      final back = campus.hostel.missing
+          .where(
+            (p) => p.id != Cast.student && campus.outpass.activeOf(p.id)?.status != PassStatus.out,
+          )
+          .firstOrNull;
       if (back != null) campus.gate.log(personId: back.id, into: true);
     }
     if (_night || !_every(session.role == Role.security ? 7 : 15)) return;
@@ -153,11 +180,15 @@ class LiveCampus {
       for (final teacher in campus.people.ofRole(Role.teacher)) {
         if (teacher.id == Cast.teacher) continue;
         for (final s in table.teacherDay(teacher.id, now)) {
-          if (s.teacherId == teacher.id && !s.cancelled && now.difference(s.end).inMinutes >= 4) marks.closeByItself(s);
+          if (s.teacherId == teacher.id && !s.cancelled && now.difference(s.end).inMinutes >= 4) {
+            marks.closeByItself(s);
+          }
         }
         for (final (s, who) in marks.questioned(teacher.id)) {
           if (now.difference(marks.registerFor(s).queries[who]!.at).inSeconds < 14) continue;
-          _dice.nextInt(5) > 0 ? marks.correct(s, who, Mark.present) : marks.uphold(s, who, 'I counted twice. Your seat was empty.');
+          _dice.nextInt(5) > 0
+              ? marks.correct(s, who, Mark.present)
+              : marks.uphold(s, who, 'I counted twice. Your seat was empty.');
         }
       }
     }
@@ -202,8 +233,13 @@ class LiveCampus {
   void _work() {
     final role = session.role!;
     if (_every(role == Role.health ? 30 : 45, 10)) _errands.bring(role);
-    if (role == Role.admissions && campus.admissions.hallOpen && _every(11, 4) && campus.admissions.counter.length < 6) {
-      campus.admissions.takeToken(_pick(const ['Document check', 'Fee question', 'New enquiry', 'Hostel form']));
+    if (role == Role.admissions &&
+        campus.admissions.hallOpen &&
+        _every(11, 4) &&
+        campus.admissions.counter.length < 6) {
+      campus.admissions.takeToken(
+        _pick(const ['Document check', 'Fee question', 'New enquiry', 'Hostel form']),
+      );
     }
     if (role == Role.accounts) _families();
   }
@@ -212,19 +248,32 @@ class LiveCampus {
   void _families() {
     if (!_every(30, 14)) return;
     final finance = campus.finance, now = campus.clock.now;
-    final due = [for (final i in finance.outstanding) if (i.studentId != Cast.student) i];
-    final told = [for (final i in due) if (i.remindedAt case final at? when now.difference(at).inSeconds > 20) i];
+    final due = [
+      for (final i in finance.outstanding)
+        if (i.studentId != Cast.student) i,
+    ];
+    final told = [
+      for (final i in due)
+        if (i.remindedAt case final at? when now.difference(at).inSeconds > 20) i,
+    ];
     final paid = finance.paid.where((i) => sameDay(i.paidAt!, now)).length;
     // Some never pay by themselves. There is work left for the officer.
-    final next = told.isNotEmpty && paid < 18 ? told.first : (due.isNotEmpty && paid < 10 && _every(60, 14) ? _pick(due) : null);
-    if (next != null) finance.pay(next.id, method: _pick(const ['UPI', 'UPI', 'Card', 'Net banking']));
+    final next = told.isNotEmpty && paid < 18
+        ? told.first
+        : (due.isNotEmpty && paid < 10 && _every(60, 14) ? _pick(due) : null);
+    if (next != null) {
+      finance.pay(next.id, method: _pick(const ['UPI', 'UPI', 'Card', 'Net banking']));
+    }
   }
 
   void _safety() {
     final safety = campus.safety;
     final e = safety.emergency;
     if (e != null) {
-      final rest = [for (final p in campus.people.all) if (!e.safe.contains(p.id) && p.id != session.me.id) p]..shuffle(_dice);
+      final rest = [
+        for (final p in campus.people.all)
+          if (!e.safe.contains(p.id) && p.id != session.me.id) p,
+      ]..shuffle(_dice);
       for (final p in rest.take(5)) {
         safety.markSafe(p.id);
       }
@@ -248,7 +297,9 @@ class LiveCampus {
     final me = session.me.id, now = campus.clock.now;
     for (final t in campus.chat.of(me)) {
       final last = t.lines.last, other = t.other(me);
-      final words = last.fromId == me && now.difference(last.at).inSeconds < 40 ? answer(campus.people.byId(other), last.text, campus.clock) : null;
+      final words = last.fromId == me && now.difference(last.at).inSeconds < 40
+          ? answer(campus.people.byId(other), last.text, campus.clock)
+          : null;
       if (words == null) {
         if (_replyAt.remove(t.id) != null) campus.chat.setTyping(t.id, other, on: false);
         continue;

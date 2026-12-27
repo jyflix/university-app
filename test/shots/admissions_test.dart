@@ -25,8 +25,19 @@ void main() {
   ]) {
     testWidgets('garden $name', (tester) async {
       usePhone(tester, size: size);
-      final t = testCampus(role: Role.admissions, at: DateTime(2026, 7, 14).add(Duration(minutes: (hour * 60).round())));
-      await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: b, textScale: scale, child: const GardenPage()));
+      final t = testCampus(
+        role: Role.admissions,
+        at: DateTime(2026, 7, 14).add(Duration(minutes: (hour * 60).round())),
+      );
+      await tester.pumpWidget(
+        stage(
+          campus: t.campus,
+          session: t.session,
+          brightness: b,
+          textScale: scale,
+          child: const GardenPage(),
+        ),
+      );
       await settle(tester);
       await shoot(tester, 'garden_$name');
     });
@@ -41,11 +52,26 @@ void main() {
   ]) {
     testWidgets('file $name', (tester) async {
       usePhone(tester, size: size);
-      final t = testCampus(role: Role.admissions, at: DateTime(2026, 7, 14).add(Duration(minutes: (hour * 60).round())));
-      for (final (n, day) in const [('Called, will send it this week.', 10), ('Has a cousin in second year and would like to live in the same hostel', 13), ('Reminded about 4 papers.', 14)]) {
+      final t = testCampus(
+        role: Role.admissions,
+        at: DateTime(2026, 7, 14).add(Duration(minutes: (hour * 60).round())),
+      );
+      for (final (n, day) in const [
+        ('Called, will send it this week.', 10),
+        ('Has a cousin in second year and would like to live in the same hostel', 13),
+        ('Reminded about 4 papers.', 14),
+      ]) {
         t.campus.admissions.byId(id).notes.insert(0, (text: n, at: DateTime(2026, 7, day, 9)));
       }
-      await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: b, textScale: scale, child: FilePage(id, spot: name == 'sapling' ? FileSpot.interview : null)));
+      await tester.pumpWidget(
+        stage(
+          campus: t.campus,
+          session: t.session,
+          brightness: b,
+          textScale: scale,
+          child: FilePage(id, spot: name == 'sapling' ? FileSpot.interview : null),
+        ),
+      );
       await settle(tester);
       await shoot(tester, 'file_$name', dpr: 1.5);
     });
@@ -53,18 +79,54 @@ void main() {
 
   for (final (name, page, hour, b, size, scale, calm) in [
     ('files', const FilesPage(), 10.3, Brightness.light, const Size(390, 1400), 1.0, false),
-    ('files_dark', const FilesPage(programmeId: 'des'), 10.3, Brightness.dark, const Size(390, 844), 1.0, false),
-    ('files_small', const FilesPage(stuck: true), 10.3, Brightness.light, const Size(360, 690), 1.3, false),
+    (
+      'files_dark',
+      const FilesPage(programmeId: 'des'),
+      10.3,
+      Brightness.dark,
+      const Size(390, 844),
+      1.0,
+      false,
+    ),
+    (
+      'files_small',
+      const FilesPage(stuck: true),
+      10.3,
+      Brightness.light,
+      const Size(360, 690),
+      1.3,
+      false,
+    ),
     ('counter', const CounterPage(), 10.3, Brightness.light, const Size(390, 1400), 1.0, false),
-    ('counter_dusk', const CounterPage(), 18.33, Brightness.light, const Size(390, 844), 1.0, false),
+    (
+      'counter_dusk',
+      const CounterPage(),
+      18.33,
+      Brightness.light,
+      const Size(390, 844),
+      1.0,
+      false,
+    ),
     ('counter_dark', const CounterPage(), 23.0, Brightness.dark, const Size(390, 844), 1.0, false),
     ('counter_small', const CounterPage(), 7.0, Brightness.light, const Size(360, 690), 1.3, true),
   ]) {
     testWidgets('list $name', (tester) async {
       usePhone(tester, size: size);
-      final t = testCampus(role: Role.admissions, at: DateTime(2026, 7, 14).add(Duration(minutes: (hour * 60).round())));
+      final t = testCampus(
+        role: Role.admissions,
+        at: DateTime(2026, 7, 14).add(Duration(minutes: (hour * 60).round())),
+      );
       t.campus.admissions.withdraw('ap-s2');
-      await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: b, textScale: scale, calm: calm, child: page));
+      await tester.pumpWidget(
+        stage(
+          campus: t.campus,
+          session: t.session,
+          brightness: b,
+          textScale: scale,
+          calm: calm,
+          child: page,
+        ),
+      );
       await settle(tester);
       await shoot(tester, 'list_$name', dpr: 1.5);
     });
@@ -79,7 +141,9 @@ void main() {
       usePhone(tester, size: size);
       final t = testCampus(role: Role.admissions);
       Future<void> open(Widget page) async {
-        await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: b, textScale: scale, child: page));
+        await tester.pumpWidget(
+          stage(campus: t.campus, session: t.session, brightness: b, textScale: scale, child: page),
+        );
         await settle(tester);
       }
 
@@ -116,7 +180,9 @@ void main() {
   testWidgets('water', (tester) async {
     usePhone(tester);
     final t = testCampus(role: Role.admissions);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: const FilePage('ap-s13')));
+    await tester.pumpWidget(
+      stage(campus: t.campus, session: t.session, child: const FilePage('ap-s13')),
+    );
     await settle(tester);
     await tester.tap(find.text('Remind Sameer'));
     var ms = 0;
@@ -126,9 +192,17 @@ void main() {
       }
       await shoot(tester, 'water_$to', dpr: 1.3);
     }
-    final a = t.campus.admissions.enquire(name: 'Asmi Rana', programmeId: 'des', city: 'Leh', phone: '', source: 'Friend');
+    final a = t.campus.admissions.enquire(
+      name: 'Asmi Rana',
+      programmeId: 'des',
+      city: 'Leh',
+      phone: '',
+      source: 'Friend',
+    );
     await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: FilePage(a.id, fresh: true)));
+    await tester.pumpWidget(
+      stage(campus: t.campus, session: t.session, child: FilePage(a.id, fresh: true)),
+    );
     ms = 0;
     for (final to in const [300, 600, 2000]) {
       for (; ms < to; ms += 20) {
@@ -141,7 +215,9 @@ void main() {
   testWidgets('call next', (tester) async {
     usePhone(tester);
     final t = testCampus(role: Role.admissions);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: const CounterPage()));
+    await tester.pumpWidget(
+      stage(campus: t.campus, session: t.session, child: const CounterPage()),
+    );
     await settle(tester);
     await tester.tap(find.text('Call number 24'));
     var ms = 0;
@@ -168,7 +244,9 @@ void main() {
   testWidgets('enquiry', (tester) async {
     usePhone(tester);
     final t = testCampus(role: Role.admissions);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: const EnquiryForm()));
+    await tester.pumpWidget(
+      stage(campus: t.campus, session: t.session, child: const EnquiryForm()),
+    );
     await settle(tester);
     await shoot(tester, 'enquiry_0', dpr: 1.4);
     await tester.enterText(find.byType(TextField), 'asmi rana');
@@ -181,7 +259,9 @@ void main() {
   testWidgets('offer', (tester) async {
     usePhone(tester);
     final t = testCampus(role: Role.admissions);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: const FilePage('ap-s16')));
+    await tester.pumpWidget(
+      stage(campus: t.campus, session: t.session, child: const FilePage('ap-s16')),
+    );
     await settle(tester);
     await tester.tap(find.text('Write the offer'));
     await settle(tester);
@@ -202,7 +282,9 @@ void main() {
   testWidgets('papers', (tester) async {
     usePhone(tester, size: const Size(390, 1500));
     final t = testCampus(role: Role.admissions);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: const FilePage('ap-s13')));
+    await tester.pumpWidget(
+      stage(campus: t.campus, session: t.session, child: const FilePage('ap-s13')),
+    );
     for (var i = 0; i < 28; i++) {
       await tester.pump(const Duration(milliseconds: 25));
     }
@@ -273,7 +355,13 @@ void main() {
     expect(t.campus.admissions.byId('ap-s15').stage, Stage.verified);
     t.campus.admissions.advance('ap-s22');
     await film('bloom', [300, 700, 1000, 1600, 3200]);
-    t.campus.admissions.enquire(name: 'Asmi Rana', programmeId: 'des', city: 'Leh', phone: '', source: 'Friend');
+    t.campus.admissions.enquire(
+      name: 'Asmi Rana',
+      programmeId: 'des',
+      city: 'Leh',
+      phone: '',
+      source: 'Friend',
+    );
     await tester.tap(find.text('Seeds'));
     await film('seed', [700, 1100, 2000]);
   });
@@ -281,18 +369,29 @@ void main() {
   testWidgets('plants', (tester) async {
     usePhone(tester, size: const Size(900, 1000), dpr: 2);
     final t = testCampus(role: Role.admissions);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: ColoredBox(color: const Color(0xFFBFE3E8), child: LivePaint(of: 1, (canvas, size, time) {
-      for (final (row, id) in const ['cse', 'ece', 'des', 'eco', 'bio'].indexed) {
-        for (var i = 0; i < 11; i++) {
-          final look = PlantLook.seeded(id, row * 77 + i * 13);
-          final g = i < 9 ? i * .5 : (i == 9 ? 2.0 : 4.0);
-          canvas..save()..translate(46 + i * 80.0, 155 + row * 195.0);
-          paintPlant(canvas, look, g, light: (c) => c, droop: i > 8 ? .7 : 0);
-          paintPot(canvas, look, light: (c) => c);
-          canvas.restore();
-        }
-      }
-    }))));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        child: ColoredBox(
+          color: const Color(0xFFBFE3E8),
+          child: LivePaint(of: 1, (canvas, size, time) {
+            for (final (row, id) in const ['cse', 'ece', 'des', 'eco', 'bio'].indexed) {
+              for (var i = 0; i < 11; i++) {
+                final look = PlantLook.seeded(id, row * 77 + i * 13);
+                final g = i < 9 ? i * .5 : (i == 9 ? 2.0 : 4.0);
+                canvas
+                  ..save()
+                  ..translate(46 + i * 80.0, 155 + row * 195.0);
+                paintPlant(canvas, look, g, light: (c) => c, droop: i > 8 ? .7 : 0);
+                paintPot(canvas, look, light: (c) => c);
+                canvas.restore();
+              }
+            }
+          }),
+        ),
+      ),
+    );
     await settle(tester);
     await shoot(tester, 'plants');
   });

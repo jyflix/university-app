@@ -29,33 +29,34 @@ abstract final class Layout {
   static double heightOf(String id) => _plots[id]!.$5;
 
   /// Back to front.
-  static final order = [
-    for (final id in _plots.keys) University.place(id),
-  ];
+  static final order = [for (final id in _plots.keys) University.place(id)];
 
   /// The silhouette of a place in the drawing, for taps.
   static Path outline(String id) {
     final r = plot(id);
     final h = heightOf(id);
-    return Path()
-      ..addPolygon([
-        iso(r.left, r.bottom),
-        iso(r.left, r.bottom, h),
-        iso(r.left, r.top, h),
-        iso(r.right, r.top, h),
-        iso(r.right, r.top),
-        iso(r.right, r.bottom),
-      ], true);
+    return Path()..addPolygon([
+      iso(r.left, r.bottom),
+      iso(r.left, r.bottom, h),
+      iso(r.left, r.top, h),
+      iso(r.right, r.top, h),
+      iso(r.right, r.top),
+      iso(r.right, r.bottom),
+    ], true);
   }
 
   /// Where the flag pole of a place stands.
   static Offset top(String id) => switch (id) {
-        'admin' => iso(plot(id).center.dx, plot(id).center.dy, 104),
-        // On the near corner of the roof, clear of the headline.
-        'kaveri' => iso(plot(id).center.dx + plot(id).width * .46, plot(id).center.dy + plot(id).height * .46, heightOf(id)),
-        'ground' => iso(plot(id).center.dx, plot(id).center.dy),
-        _ => iso(plot(id).center.dx, plot(id).center.dy, heightOf(id)),
-      };
+    'admin' => iso(plot(id).center.dx, plot(id).center.dy, 104),
+    // On the near corner of the roof, clear of the headline.
+    'kaveri' => iso(
+      plot(id).center.dx + plot(id).width * .46,
+      plot(id).center.dy + plot(id).height * .46,
+      heightOf(id),
+    ),
+    'ground' => iso(plot(id).center.dx, plot(id).center.dy),
+    _ => iso(plot(id).center.dx, plot(id).center.dy, heightOf(id)),
+  };
 
   // Corners and doors of the paths, in map coordinates.
   static const _nodes = <String, (double, double)>{
@@ -89,9 +90,22 @@ abstract final class Layout {
   static const paths = [
     ('out', 'gate'), ('gate', 'south'), ('south', 'hall'), ('south', 'bus'), ('south', 'plaza'), //
     ('plaza', 'sw'), ('plaza', 'se'), ('plaza', 'admin'), ('sw', 'nw'), ('se', 'ne'), ('nw', 'ne'),
-    ('nw', 'banyan'), ('ne', 'library'), ('nw', 'kitchenW'), ('ne', 'kitchenE'), ('kitchenW', 'canteen'),
-    ('canteen', 'kitchenE'), ('kitchenW', 'upperW'), ('kitchenE', 'upperE'), ('upperW', 'lane'), ('lane', 'upperE'),
-    ('upperW', 'kaveri'), ('lane', 'narmada'), ('upperE', 'clinic'), ('clinic', 'side'), ('upperE', 'field'), ('field', 'ground'),
+    ('nw', 'banyan'),
+    ('ne', 'library'),
+    ('nw', 'kitchenW'),
+    ('ne', 'kitchenE'),
+    ('kitchenW', 'canteen'),
+    ('canteen', 'kitchenE'),
+    ('kitchenW', 'upperW'),
+    ('kitchenE', 'upperE'),
+    ('upperW', 'lane'),
+    ('lane', 'upperE'),
+    ('upperW', 'kaveri'),
+    ('lane', 'narmada'),
+    ('upperE', 'clinic'),
+    ('clinic', 'side'),
+    ('upperE', 'field'),
+    ('field', 'ground'),
   ];
 
   static Offset node(String id) {
@@ -104,7 +118,9 @@ abstract final class Layout {
   static List<Offset> way(String from, String to) {
     final best = <String, double>{from: 0};
     final via = <String, String>{};
-    final open = SplayTreeSet<(double, String)>((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2))..add((0, from));
+    final open = SplayTreeSet<(double, String)>(
+      (a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2),
+    )..add((0, from));
     while (open.isNotEmpty) {
       final (d, at) = open.first;
       open.remove(open.first);
@@ -129,7 +145,8 @@ abstract final class Layout {
   }
 
   /// The plan is about 900 metres across, and people stroll at 75 a minute.
-  static int minutes(List<Offset> way) => math.max(1, (Track(way).length / planSize * 900 / 75).round());
+  static int minutes(List<Offset> way) =>
+      math.max(1, (Track(way).length / planSize * 900 / 75).round());
 }
 
 /// A line you can travel along.

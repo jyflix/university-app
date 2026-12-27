@@ -17,14 +17,24 @@ void main() {
   /// it. Otherwise Android leaves the app, with its own animation.
   late bool ours;
 
-  Future<({Campus campus, Session session, BuildContext shell})> open(WidgetTester tester, {Role role = Role.student}) async {
+  Future<({Campus campus, Session session, BuildContext shell})> open(
+    WidgetTester tester, {
+    Role role = Role.student,
+  }) async {
     usePhone(tester, dpr: 1);
     ours = false;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
+      call,
+    ) async {
       if (call.method == 'SystemNavigator.setFrameworkHandlesBack') ours = call.arguments as bool;
       return null;
     });
-    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
     final t = testCampus(role: role);
     await tester.pumpWidget(CampusApp(campus: t.campus, session: t.session, alive: false));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -39,9 +49,12 @@ void main() {
     await settle(tester, const Duration(milliseconds: 800));
   }
 
-  Finder tab(String name) => find.descendant(of: find.byType(BloomNavBar), matching: find.text(name));
+  Finder tab(String name) =>
+      find.descendant(of: find.byType(BloomNavBar), matching: find.text(name));
 
-  testWidgets('back closes what lies on top, then goes to the first tab, then out of the app', (tester) async {
+  testWidgets('back closes what lies on top, then goes to the first tab, then out of the app', (
+    tester,
+  ) async {
     final (:shell, campus: _, session: _) = await open(tester);
     expect(ours, isFalse);
     await tester.tap(tab('Study'));

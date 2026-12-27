@@ -1,4 +1,3 @@
-
 import 'package:flutter/widgets.dart';
 
 import '../campus/store.dart' show Dice, stableHash;
@@ -7,7 +6,14 @@ import '../motion/motion.dart';
 /// A handwritten signature made up from [name]. It writes itself when [signed]
 /// turns true.
 class Signature extends StatefulWidget {
-  const Signature(this.name, {super.key, this.signed = true, this.color = const Color(0xFF1B2E8A), this.size = const Size(132, 44), this.onDone});
+  const Signature(
+    this.name, {
+    super.key,
+    this.signed = true,
+    this.color = const Color(0xFF1B2E8A),
+    this.size = const Size(132, 44),
+    this.onDone,
+  });
   final String name;
   final bool signed;
   final Color color;
@@ -19,7 +25,11 @@ class Signature extends StatefulWidget {
 }
 
 class _SignatureState extends State<Signature> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1150), value: widget.signed ? 1 : 0);
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1150),
+    value: widget.signed ? 1 : 0,
+  );
 
   @override
   void didUpdateWidget(Signature old) {
@@ -43,9 +53,12 @@ class _SignatureState extends State<Signature> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: widget.signed ? 'Signed by ${widget.name}' : 'Not signed yet',
-        child: CustomPaint(size: widget.size, painter: _SignaturePainter(widget.name, _c, widget.color)),
-      );
+    label: widget.signed ? 'Signed by ${widget.name}' : 'Not signed yet',
+    child: CustomPaint(
+      size: widget.size,
+      painter: _SignaturePainter(widget.name, _c, widget.color),
+    ),
+  );
 }
 
 class _SignaturePainter extends CustomPainter {
@@ -68,25 +81,88 @@ class _SignaturePainter extends CustomPainter {
       case 0:
         p
           ..moveTo(x, base - h * .28)
-          ..cubicTo(x + step * .2, base - h * .72, x + step * 1.5, base - h * .78, x + step * 1.1, base - h * .1)
-          ..cubicTo(x + step * .8, base + h * .3, x - step * .6, base + h * .16, x + step * .5, base - h * .12);
+          ..cubicTo(
+            x + step * .2,
+            base - h * .72,
+            x + step * 1.5,
+            base - h * .78,
+            x + step * 1.1,
+            base - h * .1,
+          )
+          ..cubicTo(
+            x + step * .8,
+            base + h * .3,
+            x - step * .6,
+            base + h * .16,
+            x + step * .5,
+            base - h * .12,
+          );
       case 1:
         p
           ..moveTo(x + step * 1.3, base - h * .5)
-          ..cubicTo(x + step * .7, base - h * .74, x - step * .5, base - h * .56, x + step * .3, base - h * .3)
-          ..cubicTo(x + step * 1.7, base - h * .12, x + step * .9, base + h * .16, x - step * .2, base - h * .04);
+          ..cubicTo(
+            x + step * .7,
+            base - h * .74,
+            x - step * .5,
+            base - h * .56,
+            x + step * .3,
+            base - h * .3,
+          )
+          ..cubicTo(
+            x + step * 1.7,
+            base - h * .12,
+            x + step * .9,
+            base + h * .16,
+            x - step * .2,
+            base - h * .04,
+          );
       case 2:
         p
           ..moveTo(x + step * .2, base)
-          ..cubicTo(x + step * .4, base - h * .5, x + step * .6, base - h * .84, x + step * .9, base - h * .58)
-          ..cubicTo(x + step * 1.1, base - h * .3, x + step * 1.0, base - h * .1, x + step * 1.2, base)
-          ..cubicTo(x + step * .9, base - h * .3, x - step * .1, base - h * .34, x + step * .5, base - h * .2);
+          ..cubicTo(
+            x + step * .4,
+            base - h * .5,
+            x + step * .6,
+            base - h * .84,
+            x + step * .9,
+            base - h * .58,
+          )
+          ..cubicTo(
+            x + step * 1.1,
+            base - h * .3,
+            x + step * 1.0,
+            base - h * .1,
+            x + step * 1.2,
+            base,
+          )
+          ..cubicTo(
+            x + step * .9,
+            base - h * .3,
+            x - step * .1,
+            base - h * .34,
+            x + step * .5,
+            base - h * .2,
+          );
       default:
         p
           ..moveTo(x + step * .5, base - h * .6)
           ..cubicTo(x + step * .3, base - h * .2, x + step * .4, base + h * .1, x + step * .2, base)
-          ..cubicTo(x - step * .4, base - h * .3, x + step * .3, base - h * .86, x + step * 1.3, base - h * .56)
-          ..cubicTo(x + step * 1.6, base - h * .3, x + step * .9, base - h * .22, x + step * .5, base - h * .26);
+          ..cubicTo(
+            x - step * .4,
+            base - h * .3,
+            x + step * .3,
+            base - h * .86,
+            x + step * 1.3,
+            base - h * .56,
+          )
+          ..cubicTo(
+            x + step * 1.6,
+            base - h * .3,
+            x + step * .9,
+            base - h * .22,
+            x + step * .5,
+            base - h * .26,
+          );
     }
     x += step * 1.7;
     p.quadraticBezierTo(x - step * .5, base - h * .3, x, base);
@@ -98,17 +174,45 @@ class _SignaturePainter extends CustomPainter {
       final down = h * (deep ? .26 : .02);
       final lean = step * (.35 + d.unit() * .3);
       p
-        ..cubicTo(x + lean * .4, base - up * .4, x + lean + step * .3, base - up * 1.1, x + lean * .8, base - up)
-        ..cubicTo(x + lean * .3, base - up * .5, x + step * .35, base + down, x + step, base - h * .02);
+        ..cubicTo(
+          x + lean * .4,
+          base - up * .4,
+          x + lean + step * .3,
+          base - up * 1.1,
+          x + lean * .8,
+          base - up,
+        )
+        ..cubicTo(
+          x + lean * .3,
+          base - up * .5,
+          x + step * .35,
+          base + down,
+          x + step,
+          base - h * .02,
+        );
       x += step;
     }
     if (d.chance(.6)) {
       // A flourish back under the name.
       p
-        ..cubicTo(x + step * .8, base - h * .2, x + step * 1.6, base - h * .02, x + step * .4, base + h * .16)
+        ..cubicTo(
+          x + step * .8,
+          base - h * .2,
+          x + step * 1.6,
+          base - h * .02,
+          x + step * .4,
+          base + h * .16,
+        )
         ..quadraticBezierTo(size.width * .42, base + h * .3, size.width * .16, base + h * .2);
     } else {
-      p.cubicTo(x + step * .6, base - h * .34, x + step * 1.2, base - h * .1, x + step * 1.9, base - h * .22);
+      p.cubicTo(
+        x + step * .6,
+        base - h * .34,
+        x + step * 1.2,
+        base - h * .1,
+        x + step * 1.9,
+        base - h * .22,
+      );
     }
     return p;
   }

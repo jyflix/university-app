@@ -14,17 +14,34 @@ class ToolTiles extends StatelessWidget {
   final String section;
 
   @override
-  Widget build(BuildContext context) => Column(children: [
-        IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(child: _Tile('Pick someone', painter: _SpotPainter.new, onTap: () => context.push(PickPage(section)))),
+  Widget build(BuildContext context) => Column(
+    children: [
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _Tile(
+                'Pick someone',
+                painter: _SpotPainter.new,
+                onTap: () => context.push(PickPage(section)),
+              ),
+            ),
             const SizedBox(width: 12),
-            Expanded(child: _Tile('Ask the class', painter: _BarsPainter.new, onTap: () => context.push(AskPage(section: section)))),
-          ]),
+            Expanded(
+              child: _Tile(
+                'Ask the class',
+                painter: _BarsPainter.new,
+                onTap: () => context.push(AskPage(section: section)),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 12),
-        _BoardTile(section),
-      ]);
+      ),
+      const SizedBox(height: 12),
+      _BoardTile(section),
+    ],
+  );
 }
 
 /// The board of the class that is on or was the last, with what was kept of it.
@@ -42,7 +59,8 @@ class _BoardTile extends StatelessWidget {
     if (s == null) return const SizedBox.shrink();
     final boards = context.watch<BlackboardStore>();
     final kept = boards.forSession(s.id);
-    final shown = kept ?? boards.forSection(section).where((b) => b.$2.course == s.course).firstOrNull?.$1;
+    final shown =
+        kept ?? boards.forSection(section).where((b) => b.$2.course == s.course).firstOrNull?.$1;
     final look = BoardLook.of(context);
     return Press(
       onTap: () => context.push(BlackboardPage(s.id)),
@@ -53,26 +71,52 @@ class _BoardTile extends StatelessWidget {
           painter: SlatePainter(look),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: _high, minWidth: double.infinity),
-            child: Stack(alignment: Alignment.bottomLeft, children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(15, 13, shown == null ? 15 : _picture * Blackboard.wide / Blackboard.high + 24, 13),
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  FittedBox(fit: BoxFit.scaleDown, child: Text('Blackboard', style: T.lead.weight(680).tint(HallPalette.chalk))),
-                  const SizedBox(height: 2),
-                  Text(kept == null ? 'Draw once, all of $section have it' : 'Kept from ${Fmt.dayIn(s.start, now)}', style: T.small.tint(HallPalette.chalk.withValues(alpha: .86))),
-                ]),
-              ),
-              if (shown != null)
-                Positioned(
-                  right: 14,
-                  bottom: (_high - _picture) / 2,
-                  height: _picture,
-                  child: AspectRatio(
-                    aspectRatio: Blackboard.wide / Blackboard.high,
-                    child: Opacity(opacity: kept == null ? .5 : 1, child: RepaintBoundary(child: CustomPaint(painter: SmallDrawing(shown)))),
+            child: Stack(
+              alignment: Alignment.bottomLeft,
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    15,
+                    13,
+                    shown == null ? 15 : _picture * Blackboard.wide / Blackboard.high + 24,
+                    13,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Blackboard',
+                          style: T.lead.weight(680).tint(HallPalette.chalk),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        kept == null
+                            ? 'Draw once, all of $section have it'
+                            : 'Kept from ${Fmt.dayIn(s.start, now)}',
+                        style: T.small.tint(HallPalette.chalk.withValues(alpha: .86)),
+                      ),
+                    ],
                   ),
                 ),
-            ]),
+                if (shown != null)
+                  Positioned(
+                    right: 14,
+                    bottom: (_high - _picture) / 2,
+                    height: _picture,
+                    child: AspectRatio(
+                      aspectRatio: Blackboard.wide / Blackboard.high,
+                      child: Opacity(
+                        opacity: kept == null ? .5 : 1,
+                        child: RepaintBoundary(child: CustomPaint(painter: SmallDrawing(shown))),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -88,25 +132,28 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Press(
-        onTap: onTap,
-        tilt: true,
-        child: ClipPath(
-          clipper: ShapeBorderClipper(shape: Corners.soft(22)),
-          child: RepaintBoundary(
-            child: CustomPaint(
-              painter: painter(HallPalette.of(context), Ambient.of(context)),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 134, minWidth: double.infinity),
-                child: Align(
-                  alignment: Alignment.bottomLeft,
-                  heightFactor: 1,
-                  child: Padding(padding: const EdgeInsets.fromLTRB(15, 98, 12, 13), child: Text(label, style: T.lead.weight(680).tint(HallPalette.chalk))),
-                ),
+    onTap: onTap,
+    tilt: true,
+    child: ClipPath(
+      clipper: ShapeBorderClipper(shape: Corners.soft(22)),
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: painter(HallPalette.of(context), Ambient.of(context)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 134, minWidth: double.infinity),
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              heightFactor: 1,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(15, 98, 12, 13),
+                child: Text(label, style: T.lead.weight(680).tint(HallPalette.chalk)),
               ),
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// A lamp wandering over a row of heads in a dark hall.
@@ -115,7 +162,11 @@ class _SpotPainter extends CustomPainter {
   final HallPalette look;
   final ValueNotifier<double> time;
 
-  static const _faces = [Face(skin: 3, hair: Hair.curls, wear: 1), Face(skin: 1, hair: Hair.braid, wear: 6), Face(skin: 2, hair: Hair.side, wear: 5, glasses: true)];
+  static const _faces = [
+    Face(skin: 3, hair: Hair.curls, wear: 1),
+    Face(skin: 1, hair: Hair.braid, wear: 6),
+    Face(skin: 2, hair: Hair.side, wear: 5, glasses: true),
+  ];
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -147,14 +198,18 @@ class _SpotPainter extends CustomPainter {
     }
     canvas
       ..drawPath(
-          Path()
-            ..fillType = PathFillType.evenOdd
-            ..addRect(Rect.fromLTRB(0, 0, w, desk))
-            ..addPath(cone, Offset.zero),
-          p..color = const Color(0xFF38203F).withValues(alpha: .74))
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(Rect.fromLTRB(0, 0, w, desk))
+          ..addPath(cone, Offset.zero),
+        p..color = const Color(0xFF38203F).withValues(alpha: .74),
+      )
       ..drawRect(Rect.fromLTRB(0, desk, w, size.height), p..color = look.riser)
       ..drawRect(Rect.fromLTRB(0, desk, w, desk + 5), p..color = look.bench)
-      ..drawRect(Rect.fromLTRB(0, desk + 5, w, size.height), p..color = const Color(0xFF38203F).withValues(alpha: .45));
+      ..drawRect(
+        Rect.fromLTRB(0, desk + 5, w, size.height),
+        p..color = const Color(0xFF38203F).withValues(alpha: .45),
+      );
   }
 
   @override
@@ -182,7 +237,14 @@ class _BarsPainter extends CustomPainter {
       final h = 58 * (base + .06 * math.sin(time.value * .9 + i * 2));
       final l = w * (.14 + .26 * i), r = l + w * .18;
       chalk.color = i == 1 ? HallPalette.yellowChalk : HallPalette.chalk;
-      canvas.drawPath(Path()..moveTo(l, floor)..lineTo(l + 1, floor - h)..lineTo(r, floor - h + 1)..lineTo(r - 1, floor), chalk);
+      canvas.drawPath(
+        Path()
+          ..moveTo(l, floor)
+          ..lineTo(l + 1, floor - h)
+          ..lineTo(r, floor - h + 1)
+          ..lineTo(r - 1, floor),
+        chalk,
+      );
       canvas
         ..save()
         ..clipRect(Rect.fromLTRB(l, floor - h, r, floor));
@@ -193,7 +255,11 @@ class _BarsPainter extends CustomPainter {
       chalk.strokeWidth = 2.2;
       canvas.restore();
     }
-    canvas.drawLine(Offset(w * .08, floor), Offset(w * .9, floor + 1), chalk..color = HallPalette.chalk);
+    canvas.drawLine(
+      Offset(w * .08, floor),
+      Offset(w * .9, floor + 1),
+      chalk..color = HallPalette.chalk,
+    );
   }
 
   @override

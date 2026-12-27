@@ -14,7 +14,10 @@ final looks = {...?Platform.environment['LOOK']?.split(',')};
 
 /// A campus for tests: a fixed Tuesday, nothing saved to disk.
 ({Campus campus, Session session}) testCampus({DateTime? at, Role? role}) {
-  final campus = Campus(clock: CampusClock.fixed(at ?? DateTime(2026, 7, 14, 10, 20)), persist: false)..reset();
+  final campus = Campus(
+    clock: CampusClock.fixed(at ?? DateTime(2026, 7, 14, 10, 20)),
+    persist: false,
+  )..reset();
   final session = Session(campus, persist: false);
   if (role != null) session.enter(role);
   addTearDown(campus.dispose);
@@ -22,22 +25,41 @@ final looks = {...?Platform.environment['LOOK']?.split(',')};
 }
 
 /// Wraps [child] in everything a screen expects, without the app shell.
-Widget stage({required Campus campus, required Session session, required Widget child, Brightness brightness = Brightness.light, bool calm = false, double textScale = 1, void Function(BuildContext, AppLink)? onLink}) => RepaintBoundary(
-      key: shotKey,
-      child: CampusScope(
-        campus: campus,
-        session: session,
-        child: MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: campusTheme(session.role, brightness),
-          builder: (context, page) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(disableAnimations: calm || looks.contains('calm'), textScaler: TextScaler.linear(textScale)),
-            child: Ambient(child: LinkScope(open: onLink ?? (_, _) {}, child: Material(type: MaterialType.transparency, child: ToastHost(person: session.me, child: page!)))),
+Widget stage({
+  required Campus campus,
+  required Session session,
+  required Widget child,
+  Brightness brightness = Brightness.light,
+  bool calm = false,
+  double textScale = 1,
+  void Function(BuildContext, AppLink)? onLink,
+}) => RepaintBoundary(
+  key: shotKey,
+  child: CampusScope(
+    campus: campus,
+    session: session,
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: campusTheme(session.role, brightness),
+      builder: (context, page) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          disableAnimations: calm || looks.contains('calm'),
+          textScaler: TextScaler.linear(textScale),
+        ),
+        child: Ambient(
+          child: LinkScope(
+            open: onLink ?? (_, _) {},
+            child: Material(
+              type: MaterialType.transparency,
+              child: ToastHost(person: session.me, child: page!),
+            ),
           ),
-          home: child,
         ),
       ),
-    );
+      home: child,
+    ),
+  ),
+);
 
 /// Runs entry animations to the end. Ambient motion never settles, so
 /// `pumpAndSettle` would hang.
@@ -50,4 +72,5 @@ Future<void> settle(WidgetTester tester, [Duration by = const Duration(seconds: 
 
 /// Moves [page] up by [by], the way a thumb does: from near its lower end. In
 /// the middle there may be a scene that wants the finger for itself.
-Future<void> scrollOn(WidgetTester tester, Finder page, double by) => tester.dragFrom(tester.getRect(page).bottomCenter - const Offset(0, 40), Offset(0, -by));
+Future<void> scrollOn(WidgetTester tester, Finder page, double by) =>
+    tester.dragFrom(tester.getRect(page).bottomCenter - const Offset(0, 40), Offset(0, -by));

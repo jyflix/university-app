@@ -27,13 +27,31 @@ class Species {
 /// worked out from the file number, so it never changes.
 @immutable
 class PlantLook {
-  const PlantLook._(this.species, this.seed, this.tall, this.lean, this.curve, this.side, this.tint, this.shoots);
+  const PlantLook._(
+    this.species,
+    this.seed,
+    this.tall,
+    this.lean,
+    this.curve,
+    this.side,
+    this.tint,
+    this.shoots,
+  );
 
   factory PlantLook.of(Applicant a) => PlantLook.seeded(a.programmeId, stableHash(a.id));
 
   factory PlantLook.seeded(String programmeId, int seed) {
     final d = Dice(seed % 9973 * 7 + 3);
-    return PlantLook._(Species.of(programmeId), seed, .92 + d.unit() * .18, (d.unit() - .5) * .16, (d.unit() - .5) * .34, d.chance(.5) ? 1 : -1, d.unit(), 1 + d.next(2));
+    return PlantLook._(
+      Species.of(programmeId),
+      seed,
+      .92 + d.unit() * .18,
+      (d.unit() - .5) * .16,
+      (d.unit() - .5) * .34,
+      d.chance(.5) ? 1 : -1,
+      d.unit(),
+      1 + d.next(2),
+    );
   }
 
   final Species species;
@@ -56,7 +74,8 @@ class PlantLook {
   final int shoots;
 
   @override
-  bool operator ==(Object other) => other is PlantLook && other.seed == seed && other.species == species;
+  bool operator ==(Object other) =>
+      other is PlantLook && other.seed == seed && other.species == species;
 
   @override
   int get hashCode => Object.hash(seed, species);

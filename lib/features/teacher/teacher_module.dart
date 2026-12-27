@@ -14,12 +14,32 @@ import 'word/word_form.dart';
 
 final teacherModule = RoleModule(
   tabs: [
-    RoleTab(label: 'Today', icon: Icons.co_present_outlined, activeIcon: Icons.co_present_rounded, builder: (_) => const TeacherToday(), badge: (context) => context.watch<AttendanceStore>().openRegisters(context.me.id).length + context.watch<AttendanceStore>().questioned(context.me.id).length),
-    RoleTab(label: 'Class', icon: Icons.groups_outlined, activeIcon: Icons.groups_rounded, builder: (_) => const ClassTab()),
-    RoleTab(label: 'Marking', icon: Icons.edit_note_outlined, activeIcon: Icons.edit_note_rounded, builder: (_) => const MarkingTab(), badge: _toMark),
+    RoleTab(
+      label: 'Today',
+      icon: Icons.co_present_outlined,
+      activeIcon: Icons.co_present_rounded,
+      builder: (_) => const TeacherToday(),
+      badge: (context) =>
+          context.watch<AttendanceStore>().openRegisters(context.me.id).length +
+          context.watch<AttendanceStore>().questioned(context.me.id).length,
+    ),
+    RoleTab(
+      label: 'Class',
+      icon: Icons.groups_outlined,
+      activeIcon: Icons.groups_rounded,
+      builder: (_) => const ClassTab(),
+    ),
+    RoleTab(
+      label: 'Marking',
+      icon: Icons.edit_note_outlined,
+      activeIcon: Icons.edit_note_rounded,
+      builder: (_) => const MarkingTab(),
+      badge: _toMark,
+    ),
   ],
   pageFor: (context, link) => switch (link) {
-    AppLink(kind: LinkKind.register, :final id?) => context.campus.timetable.sessionById(id) == null ? null : RegisterPage(id),
+    AppLink(kind: LinkKind.register, :final id?) =>
+      context.campus.timetable.sessionById(id) == null ? null : RegisterPage(id),
     AppLink(kind: LinkKind.register) => _registerNow(context),
     AppLink(kind: LinkKind.work, :final id?) => WorkPage(id),
     AppLink(kind: LinkKind.work) => const MarkingTab(),
@@ -28,13 +48,52 @@ final teacherModule = RoleModule(
     _ => null,
   },
   deeds: [
-    Deed('Take the register', icon: Icons.how_to_reg_rounded, words: 'attendance mark present absent late class roll call', go: (row) => row.openLink(const AppLink(LinkKind.register))),
-    Deed('See my week', icon: Icons.calendar_view_week_rounded, words: 'timetable schedule class classes lecture tomorrow room when free hours move cancel', go: (row) => row.push(const TeacherWeek())),
-    Deed('Ask the class', icon: Icons.record_voice_over_rounded, words: 'poll question quiz vote answer hands understand', go: (row) => row.openLink(const AppLink(LinkKind.poll))),
-    const Deed('Draw on the blackboard', icon: Icons.gesture_rounded, words: 'board notes slides share draw write chalk keep lesson material photo missed', go: _blackboard),
-    Deed('A word to the class', icon: Icons.campaign_rounded, words: 'notice announce tell message students section late bring', go: (row) => openClassWord(row, row.campus.timetable.teacherNowOrNext(row.me.id, row.campus.clock.now)?.slot.section ?? 'CS-2A')),
-    Deed('Mark work', icon: Icons.edit_note_rounded, words: 'grade marks assignment homework correct feedback score', go: (row) => row.openLink(const AppLink(LinkKind.work))),
-    Deed('Set new work', icon: Icons.post_add_rounded, words: 'assignment homework give post due deadline', go: (row) => row.pushPaper(const PostWorkForm(), paper: Paper.white)),
+    Deed(
+      'Take the register',
+      icon: Icons.how_to_reg_rounded,
+      words: 'attendance mark present absent late class roll call',
+      go: (row) => row.openLink(const AppLink(LinkKind.register)),
+    ),
+    Deed(
+      'See my week',
+      icon: Icons.calendar_view_week_rounded,
+      words: 'timetable schedule class classes lecture tomorrow room when free hours move cancel',
+      go: (row) => row.push(const TeacherWeek()),
+    ),
+    Deed(
+      'Ask the class',
+      icon: Icons.record_voice_over_rounded,
+      words: 'poll question quiz vote answer hands understand',
+      go: (row) => row.openLink(const AppLink(LinkKind.poll)),
+    ),
+    const Deed(
+      'Draw on the blackboard',
+      icon: Icons.gesture_rounded,
+      words: 'board notes slides share draw write chalk keep lesson material photo missed',
+      go: _blackboard,
+    ),
+    Deed(
+      'A word to the class',
+      icon: Icons.campaign_rounded,
+      words: 'notice announce tell message students section late bring',
+      go: (row) => openClassWord(
+        row,
+        row.campus.timetable.teacherNowOrNext(row.me.id, row.campus.clock.now)?.slot.section ??
+            'CS-2A',
+      ),
+    ),
+    Deed(
+      'Mark work',
+      icon: Icons.edit_note_rounded,
+      words: 'grade marks assignment homework correct feedback score',
+      go: (row) => row.openLink(const AppLink(LinkKind.work)),
+    ),
+    Deed(
+      'Set new work',
+      icon: Icons.post_add_rounded,
+      words: 'assignment homework give post due deadline',
+      go: (row) => row.pushPaper(const PostWorkForm(), paper: Paper.white),
+    ),
   ],
 );
 
@@ -52,6 +111,9 @@ Widget? _registerNow(BuildContext context) {
 /// The blackboard of the class that is on, or of the last one there was.
 void _blackboard(BuildContext context) {
   final c = context.campus, now = c.clock.now, me = context.me;
-  final last = [for (final section in taughtBy(c.timetable, me.id).keys) c.timetable.teacherLast(me.id, section, now)].nonNulls.toList()..sort((a, b) => b.start.compareTo(a.start));
+  final last = [
+    for (final section in taughtBy(c.timetable, me.id).keys)
+      c.timetable.teacherLast(me.id, section, now),
+  ].nonNulls.toList()..sort((a, b) => b.start.compareTo(a.start));
   if (last.isNotEmpty) context.push(BlackboardPage(last.first.id));
 }

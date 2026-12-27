@@ -11,7 +11,12 @@ void main() {
   setUpAll(loadFonts);
   final tuesday = DateTime(2026, 7, 14, 10, 20);
 
-  Future<Campus> show(WidgetTester tester, Widget Function(Campus) page, {DateTime? at, bool calm = false}) async {
+  Future<Campus> show(
+    WidgetTester tester,
+    Widget Function(Campus) page, {
+    DateTime? at,
+    bool calm = false,
+  }) async {
     usePhone(tester);
     final t = testCampus(role: Role.student, at: at ?? tuesday);
     final child = page(t.campus);
@@ -27,22 +32,46 @@ void main() {
     }
   }
 
-  Future<Outpass> ask(WidgetTester tester, DateTime at, {String kind = 'Day outing', String place = 'Civil Lines', String reason = 'Dentist', bool calm = false}) async {
+  Future<Outpass> ask(
+    WidgetTester tester,
+    DateTime at, {
+    String kind = 'Day outing',
+    String place = 'Civil Lines',
+    String reason = 'Dentist',
+    bool calm = false,
+  }) async {
     final campus = await show(tester, at: at, calm: calm, (c) {
-      for (final p in c.outpass.of(Cast.student).where((p) => p.active && p.status != PassStatus.out).toList()) {
+      for (final p
+          in c.outpass
+              .of(Cast.student)
+              .where((p) => p.active && p.status != PassStatus.out)
+              .toList()) {
         c.outpass.cancel(p.id);
       }
       return const OutpassForm();
     });
     await settle(tester);
-    await tapAll(tester, [(kind, 1200), (place, 400), ('Next', 900), ('Next', 900), ('Next', 900), (reason, 400), ('Done', 900), ('Tear off and send', 2600)]);
+    await tapAll(tester, [
+      (kind, 1200),
+      (place, 400),
+      ('Next', 900),
+      ('Next', 900),
+      ('Next', 900),
+      (reason, 400),
+      ('Done', 900),
+      ('Tear off and send', 2600),
+    ]);
     expect(find.byType(OutpassPage), findsOneWidget);
     return campus.outpass.activeOf(Cast.student)!;
   }
 
   bool signed(WidgetTester tester) => tester.widget<Signature>(find.byType(Signature)).signed;
   // The first Stamped on the slip is for a pass that was taken back.
-  bool stamped(WidgetTester tester) => tester.widget<Stamped>(find.descendant(of: find.byType(OutpassSlip), matching: find.byType(Stamped)).last).down;
+  bool stamped(WidgetTester tester) => tester
+      .widget<Stamped>(
+        find.descendant(of: find.byType(OutpassSlip), matching: find.byType(Stamped)).last,
+      )
+      .down;
 
   for (final (now, leaves, back) in [
     (DateTime(2026, 7, 14, 10, 20), DateTime(2026, 7, 14, 10, 30), DateTime(2026, 7, 14, 19)),
@@ -57,9 +86,18 @@ void main() {
   }
 
   testWidgets('going home is two nights unless changed, and home is known', (tester) async {
-    final p = await ask(tester, tuesday, kind: 'Going home', place: 'Old Town, Vanagiri', reason: 'A family function');
+    final p = await ask(
+      tester,
+      tuesday,
+      kind: 'Going home',
+      place: 'Old Town, Vanagiri',
+      reason: 'A family function',
+    );
     expect(p.backBy, DateTime(2026, 7, 16, 19));
-    expect((p.kind, p.destination, p.reason), (PassKind.home, 'Old Town, Vanagiri', 'A family function'));
+    expect(
+      (p.kind, p.destination, p.reason),
+      (PassKind.home, 'Old Town, Vanagiri', 'A family function'),
+    );
   });
 
   testWidgets('without motion the slip is sent just the same', (tester) async {
@@ -67,12 +105,19 @@ void main() {
     expect(p.status, PassStatus.requested);
   });
 
-  testWidgets('the page knows which pass it shows, so its own news is not dropped over it', (tester) async {
+  testWidgets('the page knows which pass it shows, so its own news is not dropped over it', (
+    tester,
+  ) async {
     final p = await ask(tester, tuesday);
-    expect(ModalRoute.of(tester.element(find.byType(OutpassPage)))!.settings.name, '${AppLink(LinkKind.outpass, p.id)}');
+    expect(
+      ModalRoute.of(tester.element(find.byType(OutpassPage)))!.settings.name,
+      '${AppLink(LinkKind.outpass, p.id)}',
+    );
   });
 
-  testWidgets('marks made while the student looked elsewhere are made in front of them', (tester) async {
+  testWidgets('marks made while the student looked elsewhere are made in front of them', (
+    tester,
+  ) async {
     late String id;
     await show(tester, (c) {
       id = c.outpass.activeOf(Cast.student)!.id;
@@ -91,10 +136,16 @@ void main() {
     expect((signed(tester), stamped(tester)), (true, true));
   });
 
-  testWidgets('with the page open every mark is made as it happens, down to the last punch', (tester) async {
+  testWidgets('with the page open every mark is made as it happens, down to the last punch', (
+    tester,
+  ) async {
     for (final calm in [false, true]) {
       late String id;
-      final campus = await show(tester, calm: calm, (c) => OutpassPage(id = c.outpass.activeOf(Cast.student)!.id));
+      final campus = await show(
+        tester,
+        calm: calm,
+        (c) => OutpassPage(id = c.outpass.activeOf(Cast.student)!.id),
+      );
       await settle(tester);
       for (final (make, title, below) in <(void Function(String), String, String)>[
         (campus.outpass.consent, 'Waiting for the stamp', 'Open as warden'),
@@ -136,7 +187,13 @@ void main() {
       return const OutpassPage('op-1');
     });
     await settle(tester);
-    await tapAll(tester, [('Same trip again', 1200), ('Next', 900), ('Next', 900), ('Done', 900), ('Tear off and send', 2600)]);
+    await tapAll(tester, [
+      ('Same trip again', 1200),
+      ('Next', 900),
+      ('Next', 900),
+      ('Done', 900),
+      ('Tear off and send', 2600),
+    ]);
     final p = campus.outpass.activeOf(Cast.student)!;
     expect((p.destination, p.reason), ('Civil Lines', 'Dentist'));
     expect((p.leaveAt, p.backBy), (DateTime(2026, 7, 14, 15), DateTime(2026, 7, 14, 19)));
@@ -156,7 +213,10 @@ void main() {
 
   testWidgets('taking it back asks first', (tester) async {
     late String id;
-    final campus = await show(tester, (c) => OutpassPage(id = c.outpass.activeOf(Cast.student)!.id));
+    final campus = await show(
+      tester,
+      (c) => OutpassPage(id = c.outpass.activeOf(Cast.student)!.id),
+    );
     await settle(tester);
     await tapAll(tester, [('Take it back', 800), ('Take it back', 1200)]);
     expect(campus.outpass.byId(id).status, PassStatus.cancelled);

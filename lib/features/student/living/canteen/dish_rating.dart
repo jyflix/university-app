@@ -13,7 +13,13 @@ class DishRating extends StatefulWidget {
   /// Called when the finger leaves the flower.
   final ValueChanged<int> onRate;
 
-  static const words = ['Left most of it', 'It was food', 'All right', 'Good', 'I would queue for it again'];
+  static const words = [
+    'Left most of it',
+    'It was food',
+    'All right',
+    'Good',
+    'I would queue for it again',
+  ];
 
   @override
   State<DishRating> createState() => _DishRatingState();
@@ -60,25 +66,35 @@ class _DishRatingState extends State<DishRating> {
         _done();
       },
       child: ExcludeSemantics(
-        child: Column(children: [
-          GestureDetector(
-            onTapDown: (d) => _touch(d.localPosition),
-            onTapUp: (_) => _done(),
-            onPanUpdate: (d) => _touch(d.localPosition),
-            onPanEnd: (_) => _done(),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: _petals.toDouble()),
-              duration: context.motion(const Duration(milliseconds: 520)),
-              curve: Moves.spring,
-              builder: (_, open, _) => CustomPaint(size: const Size.square(_size), painter: _PetalsPainter(open, h.well, h.line)),
+        child: Column(
+          children: [
+            GestureDetector(
+              onTapDown: (d) => _touch(d.localPosition),
+              onTapUp: (_) => _done(),
+              onPanUpdate: (d) => _touch(d.localPosition),
+              onPanEnd: (_) => _done(),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: _petals.toDouble()),
+                duration: context.motion(const Duration(milliseconds: 520)),
+                curve: Moves.spring,
+                builder: (_, open, _) => CustomPaint(
+                  size: const Size.square(_size),
+                  painter: _PetalsPainter(open, h.well, h.line),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Swap(
-            alignment: Alignment.center,
-            child: Text(_petals == 0 ? 'Touch a petal' : DishRating.words[_petals - 1], key: ValueKey(_petals), textAlign: TextAlign.center, style: T.lead.size(18).tint(_petals == 0 ? h.inkSoft : h.ink)),
-          ),
-        ]),
+            const SizedBox(height: 10),
+            Swap(
+              alignment: Alignment.center,
+              child: Text(
+                _petals == 0 ? 'Touch a petal' : DishRating.words[_petals - 1],
+                key: ValueKey(_petals),
+                textAlign: TextAlign.center,
+                style: T.lead.size(18).tint(_petals == 0 ? h.inkSoft : h.ink),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -105,16 +121,31 @@ class _PetalsPainter extends CustomPainter {
       final blank = petalPath(flower, r * .86, wide: .92);
       canvas
         ..drawPath(blank, Paint()..color = bud)
-        ..drawPath(blank, Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5
-          ..color = line);
+        ..drawPath(
+          blank,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5
+            ..color = line,
+        );
       if (t > .01) {
         final petal = petalPath(flower, r * .92 * (.3 + .7 * t), wide: .5 + .5 * t);
         canvas
-          ..drawPath(petal, Paint()
-            ..shader = RadialGradient(colors: [i == 0 ? flower.crownBase : flower.base, i == 0 ? flower.crownEdge : flower.edge], stops: const [.12, .85]).createShader(Rect.fromCircle(center: Offset.zero, radius: r * .92)))
-          ..drawPath(petalPath(flower, r * .92 * (.3 + .7 * t), wide: .5 + .5 * t, half: 1), Paint()..color = const Color(0x1F5B0F0A));
+          ..drawPath(
+            petal,
+            Paint()
+              ..shader = RadialGradient(
+                colors: [
+                  i == 0 ? flower.crownBase : flower.base,
+                  i == 0 ? flower.crownEdge : flower.edge,
+                ],
+                stops: const [.12, .85],
+              ).createShader(Rect.fromCircle(center: Offset.zero, radius: r * .92)),
+          )
+          ..drawPath(
+            petalPath(flower, r * .92 * (.3 + .7 * t), wide: .5 + .5 * t, half: 1),
+            Paint()..color = const Color(0x1F5B0F0A),
+          );
       }
       canvas.restore();
     }

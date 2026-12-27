@@ -47,7 +47,10 @@ void main() {
     j.misses('The lift in Banyan Block rests');
 
     // Kavya never read it, so there is nothing left to read.
-    expect(j.campus.inbox.of(Cast.teacher).any((m) => m.title == 'The lift in Banyan Block rests'), isFalse);
+    expect(
+      j.campus.inbox.of(Cast.teacher).any((m) => m.title == 'The lift in Banyan Block rests'),
+      isFalse,
+    );
     await j.become(Role.student);
     await j.mail('The lift in Banyan Block rests');
     j.sees('This notice is no longer on the board.');
@@ -72,7 +75,9 @@ void main() {
     j.misses('Give the ticket back');
   });
 
-  testWidgets('a poster goes up, somebody takes a ticket, and the event is called off', (tester) async {
+  testWidgets('a poster goes up, somebody takes a ticket, and the event is called off', (
+    tester,
+  ) async {
     final j = await Journey.begin(tester, Role.teacher, at: DateTime(2026, 7, 14, 16, 40));
     await j.lookUp('Put up a poster');
     await j.type('Sitar on the lawn');
@@ -165,7 +170,7 @@ void main() {
     await j.tap('B.Des Product Design');
     await j.type('leh', into: 'Town or city');
     await j.tap('Next');
-    await j.type('97120 55512', into: 'Phone');
+    await j.type('13120 55512', into: 'Phone');
     await j.tap('Next');
     await j.tap('Friend');
     await j.type('81', into: 'Score');

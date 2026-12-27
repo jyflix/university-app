@@ -36,7 +36,9 @@ class CampusPlate {
     var slot = 0;
     for (final (i, p) in Layout.order.indexed) {
       final r = Layout.plot(p.id);
-      if ((at.dx >= r.right || at.dy >= r.bottom) && at.dx > r.left - 4 && at.dy > r.top - 4) slot = i + 1;
+      if ((at.dx >= r.right || at.dy >= r.bottom) && at.dx > r.left - 4 && at.dy > r.top - 4) {
+        slot = i + 1;
+      }
     }
     return slot;
   }
@@ -67,7 +69,8 @@ class CampusPlate {
             for (final t in trees)
               if (slotOf(Offset(t.$1, t.$2) * planSize) == i) (t.$1 + t.$2, () => paintPlant(b, t)),
             for (final (x, y) in lamps)
-              if (slotOf(Offset(x, y) * planSize) == i) (x + y, () => paintLamp(b.canvas, iso(x * planSize, y * planSize), 17, tone)),
+              if (slotOf(Offset(x, y) * planSize) == i)
+                (x + y, () => paintLamp(b.canvas, iso(x * planSize, y * planSize), 17, tone)),
           ]..sort((a, z) => a.$1.compareTo(z.$1));
           for (final (_, paint) in here) {
             paint();
@@ -78,7 +81,9 @@ class CampusPlate {
     for (final p in Layout.order) {
       final look = life.lookOf(p.id);
       final old = _places[p.id];
-      if (!relit && old != null && old.$1 == look && (p.id != 'admin' || minute == _minute)) continue;
+      if (!relit && old != null && old.$1 == look && (p.id != 'admin' || minute == _minute)) {
+        continue;
+      }
       old?.$2.dispose();
       _places[p.id] = (look, _record(tone, (b) => paintPlace(b, p.id, life)));
     }
@@ -87,7 +92,13 @@ class CampusPlate {
   }
 
   /// [trail] is a walk drawn on the ground, [walker] someone on it.
-  void paint(Canvas canvas, double time, PlaceSprings springs, {void Function(IsoBrush b)? trail, (Offset, void Function(IsoBrush b))? walker}) {
+  void paint(
+    Canvas canvas,
+    double time,
+    PlaceSprings springs, {
+    void Function(IsoBrush b)? trail,
+    (Offset, void Function(IsoBrush b))? walker,
+  }) {
     final life = _life;
     if (life == null) return;
     final b = IsoBrush(canvas, _tone);
@@ -107,7 +118,20 @@ class CampusPlate {
     }
     for (var i = 0; i < (life.bustle * _strolls.length).round(); i++) {
       final (at, right) = _strollerAt(i, time);
-      add(at, () => paintWalker(canvas, iso(at.dx, at.dy), 13 - i % 3 * .5, _tone, wear: _wear[i % _wear.length], skin: _skin[i % _skin.length], bag: i % 3 == 0 ? const Color(0xFF3B3350) : null, phase: time * 2 + i, right: right));
+      add(
+        at,
+        () => paintWalker(
+          canvas,
+          iso(at.dx, at.dy),
+          13 - i % 3 * .5,
+          _tone,
+          wear: _wear[i % _wear.length],
+          skin: _skin[i % _skin.length],
+          bag: i % 3 == 0 ? const Color(0xFF3B3350) : null,
+          phase: time * 2 + i,
+          right: right,
+        ),
+      );
     }
     if (walker case (final at, final paint)) add(at, () => paint(b));
 
@@ -141,13 +165,33 @@ class CampusPlate {
     }
   }
 
-  static const _wear = [Color(0xFFDB3515), Color(0xFF2F6FE0), Color(0xFFF2B21E), Color(0xFF1E9E86), Color(0xFFD65A9E), Color(0xFF6D55D8), Color(0xFFFFF4E2)];
+  static const _wear = [
+    Color(0xFFDB3515),
+    Color(0xFF2F6FE0),
+    Color(0xFFF2B21E),
+    Color(0xFF1E9E86),
+    Color(0xFFD65A9E),
+    Color(0xFF6D55D8),
+    Color(0xFFFFF4E2),
+  ];
   static const _skin = [Color(0xFFC98B5E), Color(0xFF8D5A3B), Color(0xFFDDA77B), Color(0xFFA9714A)];
 
   static final _strolls = [
     for (final (a, z) in const [
-      ('kaveri', 'banyan'), ('gate', 'library'), ('narmada', 'canteen'), ('banyan', 'canteen'), ('hall', 'library'), ('clinic', 'canteen'), ('out', 'banyan'), //
-      ('library', 'kaveri'), ('ground', 'banyan'), ('bus', 'banyan'), ('kaveri', 'library'), ('hall', 'canteen'), ('side', 'canteen'), ('gate', 'hall'),
+      ('kaveri', 'banyan'),
+      ('gate', 'library'),
+      ('narmada', 'canteen'),
+      ('banyan', 'canteen'),
+      ('hall', 'library'),
+      ('clinic', 'canteen'),
+      ('out', 'banyan'), //
+      ('library', 'kaveri'),
+      ('ground', 'banyan'),
+      ('bus', 'banyan'),
+      ('kaveri', 'library'),
+      ('hall', 'canteen'),
+      ('side', 'canteen'),
+      ('gate', 'hall'),
       ('narmada', 'library'), ('banyan', 'bus'), ('canteen', 'banyan'), ('ground', 'kaveri'),
     ])
       Track(Layout.way(a, z)),
@@ -164,8 +208,18 @@ class CampusPlate {
     return (at + Offset(-way.dy, way.dx) * (1.2 + i % 3 * .7), way.dx - way.dy > 0);
   }
 
-  static final _out = Track(const [Offset(planSize * .725, planSize * .86), Offset(planSize * .5, planSize * .86), Offset(planSize * .5, planSize * 1.075), Offset(planSize * -1.6, planSize * 1.075)]);
-  static final _home = Track(const [Offset(planSize * 1.9, planSize * 1.045), Offset(planSize * .515, planSize * 1.045), Offset(planSize * .515, planSize * .845), Offset(planSize * .725, planSize * .845)]);
+  static final _out = Track(const [
+    Offset(planSize * .725, planSize * .86),
+    Offset(planSize * .5, planSize * .86),
+    Offset(planSize * .5, planSize * 1.075),
+    Offset(planSize * -1.6, planSize * 1.075),
+  ]);
+  static final _home = Track(const [
+    Offset(planSize * 1.9, planSize * 1.045),
+    Offset(planSize * .515, planSize * 1.045),
+    Offset(planSize * .515, planSize * .845),
+    Offset(planSize * .725, planSize * .845),
+  ]);
 
   /// A bus on the road leaves by the gate towards Lake Road, and comes back
   /// from town a while later.
@@ -188,12 +242,23 @@ class CampusPlate {
         _smoke(b, iso(r.left + 12, r.top + 6, 36), life.orders, time);
       case 'gate':
         paintBarrier(b, Offset(planSize * .5 + 12, r.bottom + 5), 25, barrier);
-      case 'ground' when life.onNow.contains(id) || (life.hour > 15.5 && life.hour < 19) || (life.hour > 6 && life.hour < 8.5):
+      case 'ground'
+          when life.onNow.contains(id) ||
+              (life.hour > 15.5 && life.hour < 19) ||
+              (life.hour > 6 && life.hour < 8.5):
         _players(b, r.center, time);
       case 'clinic':
         // People waiting on the bench outside.
         for (var i = 0; i < math.min(life.queue, 5); i++) {
-          paintWalker(b.canvas, iso(r.left + 3 + i * 4.2, r.bottom + 3), 11.5, _tone, wear: _wear[(i + 2) % _wear.length], skin: _skin[i % _skin.length], right: true);
+          paintWalker(
+            b.canvas,
+            iso(r.left + 3 + i * 4.2, r.bottom + 3),
+            11.5,
+            _tone,
+            wear: _wear[(i + 2) % _wear.length],
+            skin: _skin[i % _skin.length],
+            right: true,
+          );
         }
     }
   }
@@ -204,15 +269,32 @@ class CampusPlate {
     for (var i = 0; i < n; i++) {
       final t = (time * .16 + i / n) % 1;
       final o = from + Offset(math.sin(time * .7 + i * 1.3) * 2.4 * t + t * t * 17, -t * 34);
-      b.canvas.drawCircle(o, 1.6 + t * 5.4, b.fill(const Color(0xFFFFFFFF))..color = b.tone.on(const Color(0xFFFFF8F0)).withValues(alpha: .62 * (1 - t) * math.min(1, t * 6)));
+      b.canvas.drawCircle(
+        o,
+        1.6 + t * 5.4,
+        b.fill(const Color(0xFFFFFFFF))
+          ..color = b.tone
+              .on(const Color(0xFFFFF8F0))
+              .withValues(alpha: .62 * (1 - t) * math.min(1, t * 6)),
+      );
     }
   }
 
   /// Strings of little flags on whatever hosts something today.
   static void _pennants(IsoBrush b, String id, Rect r, double time) {
-    const tints = [Color(0xFFDB3515), Color(0xFFF2B21E), Color(0xFF2F6FE0), Color(0xFFE8456B), Color(0xFF1E9E86)];
+    const tints = [
+      Color(0xFFDB3515),
+      Color(0xFFF2B21E),
+      Color(0xFF2F6FE0),
+      Color(0xFFE8456B),
+      Color(0xFF1E9E86),
+    ];
     final z = id == 'ground' ? 0.0 : Layout.heightOf(id) * (id == 'library' ? .62 : .94);
-    final posts = [iso(r.left + 2, r.bottom - 2, z + 14), iso(r.right - 2, r.bottom - 2, z + 14), iso(r.right - 2, r.top + 2, z + 14)];
+    final posts = [
+      iso(r.left + 2, r.bottom - 2, z + 14),
+      iso(r.right - 2, r.bottom - 2, z + 14),
+      iso(r.right - 2, r.top + 2, z + 14),
+    ];
     for (final p in posts) {
       b.canvas.drawLine(p, p + const Offset(0, 14), b.line(const Color(0xFFFFF4E2), 1));
     }
@@ -228,7 +310,11 @@ class CampusPlate {
       for (var i = 0; i < 6; i++) {
         final f = at((i + .25) / 6.2), g = at((i + .85) / 6.2);
         final swing = math.sin(time * 3 + i * 1.1) * .9;
-        b.poly([f, g, Offset((f.dx + g.dx) / 2 + swing, (f.dy + g.dy) / 2 + 5)], tints[(i + s * 2) % tints.length]);
+        b.poly([
+          f,
+          g,
+          Offset((f.dx + g.dx) / 2 + swing, (f.dy + g.dy) / 2 + 5),
+        ], tints[(i + s * 2) % tints.length]);
       }
     }
   }
@@ -237,7 +323,13 @@ class CampusPlate {
   void _players(IsoBrush b, Offset mid, double time) {
     final t = (time * .22) % 1;
     final run = math.min(1.0, t * 2.6);
-    void man(Offset at, {double phase = 0, bool right = true, Color wear = const Color(0xFFFFFFFF)}) => paintWalker(b.canvas, iso(at.dx, at.dy), 10, _tone, wear: wear, phase: phase, right: right);
+    void man(
+      Offset at, {
+      double phase = 0,
+      bool right = true,
+      Color wear = const Color(0xFFFFFFFF),
+    }) =>
+        paintWalker(b.canvas, iso(at.dx, at.dy), 10, _tone, wear: wear, phase: phase, right: right);
     man(mid + const Offset(-22, -15));
     man(mid + const Offset(30, -9), right: false);
     man(mid + const Offset(-14, 0), right: true, wear: const Color(0xFFFFE9A8));
@@ -246,7 +338,11 @@ class CampusPlate {
     if (t > .38 && t < .62) {
       final k = (t - .38) / .24;
       final o = Offset.lerp(mid + const Offset(15, 2), mid + const Offset(-13, 0), k)!;
-      b.canvas.drawCircle(iso(o.dx, o.dy, 7 - k * 5 + math.sin(k * math.pi) * 2), 1.1, b.fill(const Color(0xFFDB3515)));
+      b.canvas.drawCircle(
+        iso(o.dx, o.dy, 7 - k * 5 + math.sin(k * math.pi) * 2),
+        1.1,
+        b.fill(const Color(0xFFDB3515)),
+      );
     }
   }
 

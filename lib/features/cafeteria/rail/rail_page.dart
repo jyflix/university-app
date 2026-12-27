@@ -40,8 +40,15 @@ class _RailPageState extends State<RailPage> {
     final ink = KitchenLight(hour, dark: context.hues.dark).ink;
     final say = kitchenSay(canteen, now);
     // On a short screen the stove needs the line the name would take.
-    final short = MediaQuery.sizeOf(context).height < 720 || MediaQuery.textScalerOf(context).scale(10) > 12;
-    final headline = SceneTitle(say.line, above: short ? null : University.canteen, below: say.below, ink: ink, oneLine: true);
+    final short =
+        MediaQuery.sizeOf(context).height < 720 || MediaQuery.textScalerOf(context).scale(10) > 12;
+    final headline = SceneTitle(
+      say.line,
+      above: short ? null : University.canteen,
+      below: say.below,
+      ink: ink,
+      oneLine: true,
+    );
     final next = nextUp(canteen);
     return SceneHome(
       title: 'Rail',
@@ -71,18 +78,38 @@ class _RailPageState extends State<RailPage> {
         if (next == null)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
-            child: EmptyState(compact: true, title: 'Nothing to cook', line: 'Wipe the counter. Someone will be hungry in a minute.'),
+            child: EmptyState(
+              compact: true,
+              title: 'Nothing to cook',
+              line: 'Wipe the counter. Someone will be hungry in a minute.',
+            ),
           )
         else
-          CampusButton(next.status.stepFor(next.token), icon: next.status.stepIcon, onTap: () => _step(next)),
+          CampusButton(
+            next.status.stepFor(next.token),
+            icon: next.status.stepIcon,
+            onTap: () => _step(next),
+          ),
         const SizedBox(height: 8),
-        CampusButton('Someone at the counter', icon: Icons.point_of_sale_rounded, tone: Tone.quiet, onTap: () => context.push(const WalkInPage())),
+        CampusButton(
+          'Someone at the counter',
+          icon: Icons.point_of_sale_rounded,
+          tone: Tone.quiet,
+          onTap: () => context.push(const WalkInPage()),
+        ),
         const PauseSign(small: true),
         const OpenDishes(),
         for (final s in const [OrderStatus.placed, OrderStatus.cooking, OrderStatus.ready])
           if (canteen.withStatus(s) case final orders when orders.isNotEmpty) ...[
             SectionHead(s.spot),
-            for (final (i, o) in orders.indexed) OrderRow(o, now, key: ValueKey(o.id), last: i == orders.length - 1, onStep: () => _step(o)),
+            for (final (i, o) in orders.indexed)
+              OrderRow(
+                o,
+                now,
+                key: ValueKey(o.id),
+                last: i == orders.length - 1,
+                onStep: () => _step(o),
+              ),
           ],
         const MessRow(),
       ],

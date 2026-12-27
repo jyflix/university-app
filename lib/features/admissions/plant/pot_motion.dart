@@ -44,7 +44,15 @@ class MovingPot {
 
   /// Height above the bench while it changes places.
   double get lift => math.min(1, (goal - at).distance / 46) * 26;
-  bool get _still => !held && grown && shake <= 0 && fall <= 0 && water <= 0 && (goal - at).distance < .4 && (goalUnit - unit).abs() < .004 && (goalDroop - droop).abs() < .01;
+  bool get _still =>
+      !held &&
+      grown &&
+      shake <= 0 &&
+      fall <= 0 &&
+      water <= 0 &&
+      (goal - at).distance < .4 &&
+      (goalUnit - unit).abs() < .004 &&
+      (goalDroop - droop).abs() < .01;
 
   /// Turn of the top of the stem.
   double get wag => shake <= 0 ? 0 : math.sin(shake * 21) * .34 * math.min(1, shake * 1.6);
@@ -130,14 +138,20 @@ class PotMotion extends ChangeNotifier {
 
   /// Sends every pot to its place. With [still] they are simply
   /// there. Somebody new arrives as a seed that falls into its pot.
-  void aim(Map<String, PotSpot> spots, Map<String, ({PlantLook look, double growth, double droop})> all, {required bool still, bool fall = false}) {
+  void aim(
+    Map<String, PotSpot> spots,
+    Map<String, ({PlantLook look, double growth, double droop})> all, {
+    required bool still,
+    bool fall = false,
+  }) {
     final first = pots.isEmpty;
     pots.removeWhere((id, _) => !all.containsKey(id));
     for (final MapEntry(key: id, value: v) in all.entries) {
       final spot = spots[id]!;
       final old = pots[id];
       if (old == null) {
-        pots[id] = MovingPot(v.look, spot.at, spot.unit, v.growth, v.droop)..fall = still || (first && !fall) ? 0 : 1;
+        pots[id] = MovingPot(v.look, spot.at, spot.unit, v.growth, v.droop)
+          ..fall = still || (first && !fall) ? 0 : 1;
         continue;
       }
       if (v.growth > old.goalGrowth && !still) _waiting.add(id);

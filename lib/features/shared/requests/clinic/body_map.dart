@@ -45,12 +45,22 @@ class BodyMap extends StatelessWidget {
           parts: [for (final a in Ache.values) (value: a, name: a.short, at: a.at, left: a.left)],
           picked: ache,
           onPick: onPick,
-          place: (size, left, right) => Placement.fit(size, _solid, left: left, right: right, foot: size.height - 8, tallest: size.height - 20),
+          place: (size, left, right) => Placement.fit(
+            size,
+            _solid,
+            left: left,
+            right: right,
+            foot: size.height - 8,
+            tallest: size.height - 20,
+          ),
           picture: (at) => LivePaint(of: (face, light, ache, at), (canvas, size, time) {
             final p = Paint();
             canvas
               ..drawRect(Offset.zero & size, p..color = light.wall(const Color(0xFFCDEBD9)))
-              ..drawRect(Rect.fromLTRB(0, size.height * .82, size.width, size.height), p..color = light.wall(const Color(0xFFEFE0C8)))
+              ..drawRect(
+                Rect.fromLTRB(0, size.height * .82, size.width, size.height),
+                p..color = light.wall(const Color(0xFFEFE0C8)),
+              )
               ..save();
             at.apply(canvas);
             _paintFigure(canvas);
@@ -89,32 +99,71 @@ class BodyMap extends StatelessWidget {
 
     canvas
       ..drawPath(
-          Path()
-            ..moveTo(41, 47)
-            ..quadraticBezierTo(50, 56, 59, 47)
-            ..quadraticBezierTo(74, 50, 77, 62)
-            ..lineTo(82, 80)
-            ..lineTo(72, 83)
-            ..lineTo(76, 132)
-            ..lineTo(24, 132)
-            ..lineTo(28, 83)
-            ..lineTo(18, 80)
-            ..lineTo(23, 62)
-            ..quadraticBezierTo(26, 50, 41, 47)
-            ..close(),
-          Paint()..color = gown)
-      ..drawPath(Path()..moveTo(59, 47)..quadraticBezierTo(74, 50, 77, 62)..lineTo(82, 80)..lineTo(72, 83)..lineTo(76, 132)..lineTo(60, 132)..lineTo(62, 80)..close(), Paint()..color = fold);
+        Path()
+          ..moveTo(41, 47)
+          ..quadraticBezierTo(50, 56, 59, 47)
+          ..quadraticBezierTo(74, 50, 77, 62)
+          ..lineTo(82, 80)
+          ..lineTo(72, 83)
+          ..lineTo(76, 132)
+          ..lineTo(24, 132)
+          ..lineTo(28, 83)
+          ..lineTo(18, 80)
+          ..lineTo(23, 62)
+          ..quadraticBezierTo(26, 50, 41, 47)
+          ..close(),
+        Paint()..color = gown,
+      )
+      ..drawPath(
+        Path()
+          ..moveTo(59, 47)
+          ..quadraticBezierTo(74, 50, 77, 62)
+          ..lineTo(82, 80)
+          ..lineTo(72, 83)
+          ..lineTo(76, 132)
+          ..lineTo(60, 132)
+          ..lineTo(62, 80)
+          ..close(),
+        Paint()..color = fold,
+      );
     final dot = Paint()..color = const Color(0xFF6DBB92);
-    for (final o in const [Offset(34, 66), Offset(44, 74), Offset(54, 66), Offset(36, 88), Offset(47, 98), Offset(57, 88), Offset(33, 110), Offset(44, 120), Offset(56, 112), Offset(68, 72), Offset(68, 98), Offset(70, 122)]) {
+    for (final o in const [
+      Offset(34, 66),
+      Offset(44, 74),
+      Offset(54, 66),
+      Offset(36, 88),
+      Offset(47, 98),
+      Offset(57, 88),
+      Offset(33, 110),
+      Offset(44, 120),
+      Offset(56, 112),
+      Offset(68, 72),
+      Offset(68, 98),
+      Offset(70, 122),
+    ]) {
       canvas.drawCircle(o, 1.3, dot);
     }
 
     // A thermometer for when it is everything at once.
     final hot = ache == Ache.all;
     canvas
-      ..drawLine(const Offset(92, 116), const Offset(92, 146), Paint()..color = Colors.white..strokeWidth = 7..strokeCap = StrokeCap.round)
+      ..drawLine(
+        const Offset(92, 116),
+        const Offset(92, 146),
+        Paint()
+          ..color = Colors.white
+          ..strokeWidth = 7
+          ..strokeCap = StrokeCap.round,
+      )
       ..drawCircle(const Offset(92, 149), 6, Paint()..color = Colors.white)
       ..drawCircle(const Offset(92, 149), 3.8, Paint()..color = const Color(0xFFD9482B))
-      ..drawLine(Offset(92, hot ? 118 : 134), const Offset(92, 147), Paint()..color = const Color(0xFFD9482B)..strokeWidth = 3..strokeCap = StrokeCap.round);
+      ..drawLine(
+        Offset(92, hot ? 118 : 134),
+        const Offset(92, 147),
+        Paint()
+          ..color = const Color(0xFFD9482B)
+          ..strokeWidth = 3
+          ..strokeCap = StrokeCap.round,
+      );
   }
 }

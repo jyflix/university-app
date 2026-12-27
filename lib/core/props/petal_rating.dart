@@ -29,18 +29,39 @@ class PetalRating extends StatelessWidget {
     final h = context.hues;
     final flower = SizedBox.square(
       dimension: size,
-      child: Stack(clipBehavior: Clip.none, children: [
-        for (var i = 0; i < 5; i++)
-          TweenAnimationBuilder<double>(
-            tween: Tween(end: i < value ? 0 : 1),
-            duration: context.motion(Duration(milliseconds: i < value ? 420 : 760)),
-            curve: i < value ? Moves.bouncy : Curves.easeIn,
-            builder: (_, gone, _) => CustomPaint(size: Size.square(size), painter: _PetalPainter(i, gone, h.bloom, h.line, h.pollen)),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (var i = 0; i < 5; i++)
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: i < value ? 0 : 1),
+              duration: context.motion(Duration(milliseconds: i < value ? 420 : 760)),
+              curve: i < value ? Moves.bouncy : Curves.easeIn,
+              builder: (_, gone, _) => CustomPaint(
+                size: Size.square(size),
+                painter: _PetalPainter(i, gone, h.bloom, h.line, h.pollen),
+              ),
+            ),
+          Center(
+            child: Container(
+              width: size * .17,
+              height: size * .17,
+              decoration: BoxDecoration(
+                color: h.pollen,
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFFFFF4E2), width: 3),
+              ),
+            ),
           ),
-        Center(child: Container(width: size * .17, height: size * .17, decoration: BoxDecoration(color: h.pollen, shape: BoxShape.circle, border: Border.all(color: const Color(0xFFFFF4E2), width: 3)))),
-      ]),
+        ],
+      ),
     );
-    if (onChanged == null) return Semantics(label: '$value petals out of 5', child: ExcludeSemantics(child: flower));
+    if (onChanged == null) {
+      return Semantics(
+        label: '$value petals out of 5',
+        child: ExcludeSemantics(child: flower),
+      );
+    }
     return Semantics(
       slider: true,
       label: 'Your rating',
@@ -49,7 +70,11 @@ class PetalRating extends StatelessWidget {
       decreasedValue: value > 1 ? '${value - 1} out of 5' : null,
       onIncrease: value < 5 ? () => onChanged!(value + 1) : null,
       onDecrease: value > 1 ? () => onChanged!(value - 1) : null,
-      child: GestureDetector(behavior: HitTestBehavior.opaque, onTapUp: (d) => _touch(context, d.localPosition), child: flower),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (d) => _touch(context, d.localPosition),
+        child: flower,
+      ),
     );
   }
 }
@@ -80,11 +105,12 @@ class _PetalPainter extends CustomPainter {
       ..rotate(angle)
       ..scale(.94)
       ..drawPath(
-          petal,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2
-            ..color = rest)
+        petal,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = rest,
+      )
       ..restore();
     final g = gone.clamp(-.2, 1.0);
     if (g < 1) {
@@ -100,12 +126,17 @@ class _PetalPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..color = pollen.withValues(alpha: .8 * alpha);
       for (final s in const [-.13, 0.0, .13]) {
-        canvas.drawLine(Offset(s * r * .5, -r * .3), Offset(s * r * 1.3, -r * (s == 0 ? .66 : .58)), vein);
+        canvas.drawLine(
+          Offset(s * r * .5, -r * .3),
+          Offset(s * r * 1.3, -r * (s == 0 ? .66 : .58)),
+          vein,
+        );
       }
     }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_PetalPainter old) => old.gone != gone || old.color != color || old.rest != rest;
+  bool shouldRepaint(_PetalPainter old) =>
+      old.gone != gone || old.color != color || old.rest != rest;
 }

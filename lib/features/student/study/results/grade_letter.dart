@@ -18,7 +18,10 @@ class GradeLetter extends StatefulWidget {
 }
 
 class _GradeLetterState extends State<GradeLetter> with SingleTickerProviderStateMixin {
-  late final _print = AnimationController(vsync: this, duration: Duration(milliseconds: 200 + widget.term.grades.length * 330))..addListener(_line);
+  late final _print = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: 200 + widget.term.grades.length * 330),
+  )..addListener(_line);
   final _figure = GlobalKey();
   int _printed = 0;
   bool _summed = false;
@@ -80,47 +83,87 @@ class _GradeLetterState extends State<GradeLetter> with SingleTickerProviderStat
     return Slip(
       paper: Paper.white,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Blossom(Flowers.gulmohar, size: 38),
-          const SizedBox(width: 11),
-          Expanded(child: SlipHead(title: 'Statement of grades', number: context.me.cardNo, issuer: '${University.name}, ${context.me.name}')),
-        ]),
-        const SizedBox(height: 12),
-        AnimatedBuilder(
-          animation: _print,
-          builder: (context, _) => Column(children: [
-            for (final (i, g) in term.grades.indexed) ClipRect(clipper: _Printed(Curves.easeInOut.transform((_print.value * _lines - i).clamp(0, 1))), child: _GradeLine(g)),
-          ]),
-        ),
-        const DottedRule(),
-        const SizedBox(height: 14),
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Average this semester', style: T.small.tint(Hues.slipInkSoft)),
-              const SizedBox(height: 2),
-              SizedBox(
-                key: _figure,
-                height: 58,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: AnimatedOpacity(
-                    duration: context.motion(Moves.quick),
-                    opacity: _summed ? 1 : 0,
-                    child: RollingNumber(_summed ? term.sgpa : 0, decimals: 2, duration: const Duration(milliseconds: 900), style: T.figureLarge.size(50).tint(Hues.slipInk)),
-                  ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Blossom(Flowers.gulmohar, size: 38),
+              const SizedBox(width: 11),
+              Expanded(
+                child: SlipHead(
+                  title: 'Statement of grades',
+                  number: context.me.cardNo,
+                  issuer: '${University.name}, ${context.me.name}',
                 ),
               ),
-              Text('SGPA out of 10, ${term.credits} credits', style: T.small.tint(Hues.slipInkSoft)),
-            ]),
+            ],
           ),
-          Column(children: [
-            Signature(context.campus.people.persona(Role.admin).name, signed: _summed, size: const Size(100, 36)),
-            Text('Controller of exams', style: T.tiny.tint(Hues.slipInkSoft)),
-          ]),
-        ]),
-      ]),
+          const SizedBox(height: 12),
+          AnimatedBuilder(
+            animation: _print,
+            builder: (context, _) => Column(
+              children: [
+                for (final (i, g) in term.grades.indexed)
+                  ClipRect(
+                    clipper: _Printed(
+                      Curves.easeInOut.transform((_print.value * _lines - i).clamp(0, 1)),
+                    ),
+                    child: _GradeLine(g),
+                  ),
+              ],
+            ),
+          ),
+          const DottedRule(),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Average this semester', style: T.small.tint(Hues.slipInkSoft)),
+                    const SizedBox(height: 2),
+                    SizedBox(
+                      key: _figure,
+                      height: 58,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: AnimatedOpacity(
+                          duration: context.motion(Moves.quick),
+                          opacity: _summed ? 1 : 0,
+                          child: RollingNumber(
+                            _summed ? term.sgpa : 0,
+                            decimals: 2,
+                            duration: const Duration(milliseconds: 900),
+                            style: T.figureLarge.size(50).tint(Hues.slipInk),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      'SGPA out of 10, ${term.credits} credits',
+                      style: T.small.tint(Hues.slipInkSoft),
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                children: [
+                  Signature(
+                    context.campus.people.persona(Role.admin).name,
+                    signed: _summed,
+                    size: const Size(100, 36),
+                  ),
+                  Text('Controller of exams', style: T.tiny.tint(Hues.slipInkSoft)),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -131,24 +174,41 @@ class _GradeLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
-        child: Column(children: [
-          const DottedRule(),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(children: [
+    child: Column(
+      children: [
+        const DottedRule(),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(g.name, style: T.body.weight(620).tint(Hues.slipInk)),
-                  Text('${Fmt.plural(g.credits, 'credit')}, ${g.marks} marks', style: T.small.tint(Hues.slipInkSoft)),
-                ]),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(g.name, style: T.body.weight(620).tint(Hues.slipInk)),
+                    Text(
+                      '${Fmt.plural(g.credits, 'credit')}, ${g.marks} marks',
+                      style: T.small.tint(Hues.slipInkSoft),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(width: 12),
               // Not in the narrow figures, where an O is a zero.
-              SizedBox(width: 48, child: Text(g.letter, textAlign: TextAlign.right, style: T.title.size(24).tint(Hues.slipInk))),
-            ]),
+              SizedBox(
+                width: 48,
+                child: Text(
+                  g.letter,
+                  textAlign: TextAlign.right,
+                  style: T.title.size(24).tint(Hues.slipInk),
+                ),
+              ),
+            ],
           ),
-        ]),
-      );
+        ),
+      ],
+    ),
+  );
 }
 
 class _Printed extends CustomClipper<Rect> {

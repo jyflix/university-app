@@ -16,7 +16,11 @@ class BoardView extends StatefulWidget {
 
 class _BoardViewState extends State<BoardView> with TickerProviderStateMixin, InView, InSight {
   late Drawing _drawing = Drawing(widget.board.marks);
-  late final _way = AnimationController(vsync: this, duration: _drawing.time, value: widget.wiped ? 1 : 0);
+  late final _way = AnimationController(
+    vsync: this,
+    duration: _drawing.time,
+    value: widget.wiped ? 1 : 0,
+  );
   late final _wipe = AnimationController(vsync: this, duration: const Duration(milliseconds: 1350));
 
   @override
@@ -66,18 +70,30 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin, In
         look: look,
         heading: AnimatedBuilder(
           animation: Listenable.merge([_way, _wipe]),
-          builder: (_, child) => _wipe.isAnimating ? child! : ClipRect(clipper: _Written((_way.value * _drawing.time.inMilliseconds / 620).clamp(0, 1)), child: child),
+          builder: (_, child) => _wipe.isAnimating
+              ? child!
+              : ClipRect(
+                  clipper: _Written((_way.value * _drawing.time.inMilliseconds / 620).clamp(0, 1)),
+                  child: child,
+                ),
           child: BoardHeading(widget.board.title),
         ),
         corner: const Icon(Icons.replay_rounded, size: 21, color: Color(0xB3FFF4E2)),
         over: AnimatedBuilder(
           animation: _wipe,
-          builder: (_, _) => _wipe.isAnimating ? CustomPaint(painter: DusterPainter(_wipe.value, rows: 3, scale: 1.7)) : const SizedBox(),
+          builder: (_, _) => _wipe.isAnimating
+              ? CustomPaint(painter: DusterPainter(_wipe.value, rows: 3, scale: 1.7))
+              : const SizedBox(),
         ),
         child: AnimatedBuilder(
           animation: _wipe,
-          builder: (_, child) => ClipPath(clipper: _wipe.isAnimating ? NotWiped(_wipe.value, rows: 3) : null, child: child),
-          child: RepaintBoundary(child: CustomPaint(painter: _DrawingPainter(_drawing, _way), size: Size.infinite)),
+          builder: (_, child) => ClipPath(
+            clipper: _wipe.isAnimating ? NotWiped(_wipe.value, rows: 3) : null,
+            child: child,
+          ),
+          child: RepaintBoundary(
+            child: CustomPaint(painter: _DrawingPainter(_drawing, _way), size: Size.infinite),
+          ),
         ),
       ),
     );
@@ -122,13 +138,22 @@ class BoardHeading extends StatelessWidget {
   static final style = T.style(20, 660, width: 100, height: 1.12).tint(ChalkColor.white.ink);
 
   @override
-  Widget build(BuildContext context) => Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+  Widget build(BuildContext context) =>
+      Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
 }
 
 /// The wood around a board, a line for the heading, room for the drawing, and
 /// the ledge below.
 class BoardFrame extends StatelessWidget {
-  const BoardFrame({super.key, required this.look, required this.heading, required this.child, this.corner, this.over, this.ledge});
+  const BoardFrame({
+    super.key,
+    required this.look,
+    required this.heading,
+    required this.child,
+    this.corner,
+    this.over,
+    this.ledge,
+  });
   final BoardLook look;
   final Widget heading;
   final Widget child;
@@ -144,9 +169,14 @@ class BoardFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.2,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Stack(clipBehavior: Clip.none, children: [
+    maxScaleFactor: 1.2,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
             DecoratedBox(
               position: DecorationPosition.foreground,
               decoration: BoxDecoration(
@@ -162,22 +192,34 @@ class BoardFrame extends StatelessWidget {
                   board: look.slate,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(7, 7, 7, 0),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 9, 10, 0),
-                        child: Row(children: [Expanded(child: Align(alignment: Alignment.centerLeft, child: heading)), if (corner != null) ...[const SizedBox(width: 10), corner!]]),
-                      ),
-                      AspectRatio(aspectRatio: Blackboard.wide / Blackboard.high, child: child),
-                    ]),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 9, 10, 0),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Align(alignment: Alignment.centerLeft, child: heading),
+                              ),
+                              if (corner != null) ...[const SizedBox(width: 10), corner!],
+                            ],
+                          ),
+                        ),
+                        AspectRatio(aspectRatio: Blackboard.wide / Blackboard.high, child: child),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
             if (over != null) Positioned.fill(child: IgnorePointer(child: over)),
-          ]),
-          ledge ?? SizedBox(height: 17, child: CustomPaint(painter: _LedgePainter(look))),
-        ]),
-      );
+          ],
+        ),
+        ledge ?? SizedBox(height: 17, child: CustomPaint(painter: _LedgePainter(look))),
+      ],
+    ),
+  );
 }
 
 /// The narrow ledge with what is left of the chalk.
@@ -190,11 +232,20 @@ class _LedgePainter extends CustomPainter {
     final p = Paint(), w = size.width;
     canvas
       ..drawRRect(RRect.fromLTRBR(-3, 2, w + 3, 13, const Radius.circular(3)), p..color = look.wood)
-      ..drawRRect(RRect.fromLTRBR(-3, 2, w + 3, 5.5, const Radius.circular(2)), p..color = look.woodLight)
-      ..drawRRect(RRect.fromLTRBR(-3, 10, w + 3, 15, const Radius.circular(3)), p..color = look.woodDark);
+      ..drawRRect(
+        RRect.fromLTRBR(-3, 2, w + 3, 5.5, const Radius.circular(2)),
+        p..color = look.woodLight,
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(-3, 10, w + 3, 15, const Radius.circular(3)),
+        p..color = look.woodDark,
+      );
     for (final (i, c) in ChalkColor.values.indexed) {
       final x = 26.0 + i * 27;
-      canvas.drawRRect(RRect.fromLTRBR(x, -3, x + const [20, 14, 17, 11][i], 3, const Radius.circular(2.5)), p..color = c.ink);
+      canvas.drawRRect(
+        RRect.fromLTRBR(x, -3, x + const [20, 14, 17, 11][i], 3, const Radius.circular(2.5)),
+        p..color = c.ink,
+      );
     }
     paintDuster(canvas, Offset(w - 46, -4), held: 0, scale: .62);
   }

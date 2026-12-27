@@ -21,7 +21,10 @@ class FigureSheet {
       _at[p.id] = i;
     }
     final picture = r.endRecording();
-    image = picture.toImageSync((_across * _wide * _scale).ceil(), ((people.length / _across).ceil() * _tall * _scale).ceil());
+    image = picture.toImageSync(
+      (_across * _wide * _scale).ceil(),
+      ((people.length / _across).ceil() * _tall * _scale).ceil(),
+    );
     picture.dispose();
   }
 
@@ -33,14 +36,24 @@ class FigureSheet {
   static const _wide = 90.0, _tall = 122.0;
   static const _across = 10;
 
-  Rect _cell(int i) => Rect.fromLTWH(i % _across * _wide * _scale, i ~/ _across * _tall * _scale, _wide * _scale, _tall * _scale);
+  Rect _cell(int i) => Rect.fromLTWH(
+    i % _across * _wide * _scale,
+    i ~/ _across * _tall * _scale,
+    _wide * _scale,
+    _tall * _scale,
+  );
 
   /// Draws somebody [height] tall whose hair begins at [top].
   void paint(Canvas canvas, Person p, Offset top, double height, Paint paint) {
     final i = _at[p.id];
     if (i == null) return;
     final k = height / (_tall - 14);
-    canvas.drawImageRect(image, _cell(i), Rect.fromLTWH(top.dx - _wide * k / 2, top.dy - 11 * k, _wide * k, _tall * k), paint);
+    canvas.drawImageRect(
+      image,
+      _cell(i),
+      Rect.fromLTWH(top.dx - _wide * k / 2, top.dy - 11 * k, _wide * k, _tall * k),
+      paint,
+    );
   }
 
   void dispose() => image.dispose();

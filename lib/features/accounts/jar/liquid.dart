@@ -33,7 +33,9 @@ class Drop {
 /// spring and tied to its neighbours, so it sloshes, ripples and calms down as
 /// a liquid does. It runs only while something moves.
 class Liquid extends ChangeNotifier {
-  Liquid(TickerProvider vsync, {required double share, required this.onSplash}) : level = share, _goal = share {
+  Liquid(TickerProvider vsync, {required double share, required this.onSplash})
+    : level = share,
+      _goal = share {
     _ticker = vsync.createTicker(_tick);
   }
 
@@ -101,7 +103,10 @@ class Liquid extends ChangeNotifier {
       row++;
     }
     final gap = plan.wide * .155;
-    return Offset((i - (n - 1) / 2) * gap + (row.isOdd ? 2 : -2), plan.floor - 3 - row * plan.tall * .034);
+    return Offset(
+      (i - (n - 1) / 2) * gap + (row.isOdd ? 2 : -2),
+      plan.floor - 3 - row * plan.tall * .034,
+    );
   }
 
   /// A payment: a coin falls in and the level goes up as it goes under.
@@ -213,7 +218,13 @@ class Liquid extends ChangeNotifier {
 
   bool get _atRest {
     if (held || _queued > 0 || drops.isNotEmpty || coins.any((c) => !c.lies)) return false;
-    if (shift.abs() > .2 || tilt.abs() > .002 || _shiftV.abs() > 2 || _tiltV.abs() > .01 || (level - _goal).abs() > .0005) return false;
+    if (shift.abs() > .2 ||
+        tilt.abs() > .002 ||
+        _shiftV.abs() > 2 ||
+        _tiltV.abs() > .01 ||
+        (level - _goal).abs() > .0005) {
+      return false;
+    }
     for (var i = 0; i < columns; i++) {
       if (heights[i].abs() > .25 || _speeds[i].abs() > 2) return false;
     }
@@ -242,7 +253,11 @@ class Liquid extends ChangeNotifier {
     var sum = 0.0, wild = 0.0;
     for (var i = 0; i < columns; i++) {
       final left = heights[i == 0 ? 0 : i - 1], right = heights[i == columns - 1 ? i : i + 1];
-      _speeds[i] += (tie * (left + right - 2 * heights[i]) + spring * (slope * _x(i) - heights[i]) - drag * _speeds[i]) * dt;
+      _speeds[i] +=
+          (tie * (left + right - 2 * heights[i]) +
+              spring * (slope * _x(i) - heights[i]) -
+              drag * _speeds[i]) *
+          dt;
     }
     for (var i = 0; i < columns; i++) {
       heights[i] = (heights[i] + _speeds[i] * dt).clamp(-plan.tall * .24, plan.tall * .24);
@@ -264,9 +279,23 @@ class Liquid extends ChangeNotifier {
   /// Throws drops out of the mouth when a wave runs up the glass.
   void _spill(double dt) {
     for (final (i, side) in const [(1, -1.0), (columns - 2, 1.0)]) {
-      if (_speeds[i] < 150 || heights[i] < plan.tall * .045 || _dice.nextDouble() > dt * 34 || drops.length > 26) continue;
+      if (_speeds[i] < 150 ||
+          heights[i] < plan.tall * .045 ||
+          _dice.nextDouble() > dt * 34 ||
+          drops.length > 26) {
+        continue;
+      }
       final from = plan.foot + Offset(shift + side * plan.neck * .5, plan.mouth + 3);
-      drops.add(Drop(from, Offset(side * (20 + _dice.nextDouble() * 120) + _shiftV * .1, -110 - _dice.nextDouble() * 150), 1.8 + _dice.nextDouble() * 2.6));
+      drops.add(
+        Drop(
+          from,
+          Offset(
+            side * (20 + _dice.nextDouble() * 120) + _shiftV * .1,
+            -110 - _dice.nextDouble() * 150,
+          ),
+          1.8 + _dice.nextDouble() * 2.6,
+        ),
+      );
     }
   }
 
@@ -279,7 +308,13 @@ class Liquid extends ChangeNotifier {
         _queued--;
         _wait = .42;
         if (coins.length >= most) coins.removeAt(0);
-        coins.add(Coin((_dice.nextDouble() - .5) * plan.neck * .7, plan.mouth - plan.tall * .95, slot: coins.length));
+        coins.add(
+          Coin(
+            (_dice.nextDouble() - .5) * plan.neck * .7,
+            plan.mouth - plan.tall * .95,
+            slot: coins.length,
+          ),
+        );
       }
     }
     for (final c in coins) {
@@ -296,7 +331,13 @@ class Liquid extends ChangeNotifier {
           poke(c.x, 330);
           for (var i = 0; i < 9; i++) {
             final a = (i / 8 - .5) * 1.5;
-            drops.add(Drop(plan.foot + Offset(shift + c.x + a * 14, surface - 4), Offset(a * 120, -230 - _dice.nextDouble() * 130), 1.6 + _dice.nextDouble() * 2.4));
+            drops.add(
+              Drop(
+                plan.foot + Offset(shift + c.x + a * 14, surface - 4),
+                Offset(a * 120, -230 - _dice.nextDouble() * 130),
+                1.6 + _dice.nextDouble() * 2.4,
+              ),
+            );
           }
           onSplash();
         }

@@ -9,7 +9,16 @@ import 'ambient.dart';
 /// would build it again on every frame, and inside a [LayoutBuilder] that lays
 /// out and paints the whole scene around it.
 class Sway extends StatelessWidget {
-  const Sway({super.key, this.turn, this.slide, this.scale, this.fade, this.pivot = Alignment.center, this.also, required this.child});
+  const Sway({
+    super.key,
+    this.turn,
+    this.slide,
+    this.scale,
+    this.fade,
+    this.pivot = Alignment.center,
+    this.also,
+    required this.child,
+  });
 
   /// How far it is turned around [pivot] at a second of [Ambient], in radians.
   final double Function(double time)? turn;
@@ -27,7 +36,9 @@ class Sway extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(child: _Swayed(this, Ambient.of(context), child: RepaintBoundary(child: child)));
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: _Swayed(this, Ambient.of(context), child: RepaintBoundary(child: child)),
+  );
 }
 
 class _Swayed extends SingleChildRenderObjectWidget {
@@ -43,7 +54,8 @@ class _Swayed extends SingleChildRenderObjectWidget {
 }
 
 class _RenderSway extends RenderTransform {
-  _RenderSway(this._sway, this._time) : super(transform: Matrix4.identity(), alignment: _sway.pivot) {
+  _RenderSway(this._sway, this._time)
+    : super(transform: Matrix4.identity(), alignment: _sway.pivot) {
     _move();
   }
 

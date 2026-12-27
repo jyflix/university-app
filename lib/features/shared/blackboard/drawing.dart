@@ -12,8 +12,18 @@ class BoardLook {
   final Color woodLight;
   final Color woodDark;
 
-  static const _day = BoardLook._(Color(0xFF2C5A4A), Color(0xFFD9975B), Color(0xFFF6C88F), Color(0xFFB87446));
-  static const _night = BoardLook._(Color(0xFF1D4038), Color(0xFF8F5D4C), Color(0xFFBC8968), Color(0xFF6A4338));
+  static const _day = BoardLook._(
+    Color(0xFF2C5A4A),
+    Color(0xFFD9975B),
+    Color(0xFFF6C88F),
+    Color(0xFFB87446),
+  );
+  static const _night = BoardLook._(
+    Color(0xFF1D4038),
+    Color(0xFF8F5D4C),
+    Color(0xFFBC8968),
+    Color(0xFF6A4338),
+  );
 }
 
 /// A drawing made ready to be painted, and how far the chalk goes for it.
@@ -35,7 +45,9 @@ class Drawing {
     for (final p in _pieces) {
       if (left <= 0) return;
       p.paint(canvas, left / p.length);
-      if (left < p.length) return paintChalk(canvas, p.tip(left / p.length), p.mark.chalk, dust: left);
+      if (left < p.length) {
+        return paintChalk(canvas, p.tip(left / p.length), p.mark.chalk, dust: left);
+      }
       left -= p.length + _lift;
     }
   }
@@ -46,15 +58,25 @@ void paintChalk(Canvas canvas, Offset tip, ChalkColor chalk, {double dust = 0}) 
   final p = Paint();
   for (var i = 0; i < 4; i++) {
     final fall = (dust / 130 + i * .25) % 1;
-    canvas.drawCircle(tip + Offset((i * 13 % 26) - 13, 16 + fall * 74), 3.4, p..color = chalk.ink.withValues(alpha: .5 * (1 - fall)));
+    canvas.drawCircle(
+      tip + Offset((i * 13 % 26) - 13, 16 + fall * 74),
+      3.4,
+      p..color = chalk.ink.withValues(alpha: .5 * (1 - fall)),
+    );
   }
   canvas
     ..save()
     ..translate(tip.dx, tip.dy)
     ..rotate(.62)
-    ..drawRRect(RRect.fromLTRBR(-5, -112, 23, 8, const Radius.circular(10)), p..color = const Color(0x33000000))
+    ..drawRRect(
+      RRect.fromLTRBR(-5, -112, 23, 8, const Radius.circular(10)),
+      p..color = const Color(0x33000000),
+    )
     ..drawRRect(RRect.fromLTRBR(-13, -116, 13, 2, const Radius.circular(9)), p..color = chalk.ink)
-    ..drawRRect(RRect.fromLTRBR(4, -112, 13, -2, const Radius.circular(5)), p..color = const Color(0x1F000000))
+    ..drawRRect(
+      RRect.fromLTRBR(4, -112, 13, -2, const Radius.circular(5)),
+      p..color = const Color(0x1F000000),
+    )
     ..restore();
 }
 
@@ -67,7 +89,13 @@ class _Piece {
         metrics = path!.computeMetrics().toList();
         length = math.max(12, metrics.fold(0.0, (sum, m) => sum + m.length));
       case BoardWord(:final text, :final size, :final chalk):
-        this.text = TextPainter(text: TextSpan(text: text, style: T.style(size.toDouble(), 600, width: 96, height: 1).tint(chalk.ink)), textDirection: TextDirection.ltr)..layout();
+        this.text = TextPainter(
+          text: TextSpan(
+            text: text,
+            style: T.style(size.toDouble(), 600, width: 96, height: 1).tint(chalk.ink),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
         length = this.text!.width * 1.25;
     }
   }
@@ -82,16 +110,23 @@ class _Piece {
   late final double length;
 
   Offset get _corner => switch (mark) {
-        BoardWord(:final x, :final y) => Offset(x - text!.width / 2, y - text!.height / 2),
-        _ => Offset.zero,
-      };
+    BoardWord(:final x, :final y) => Offset(x - text!.width / 2, y - text!.height / 2),
+    _ => Offset.zero,
+  };
 
   void paint(Canvas canvas, double share) {
     if (text case final text?) {
       if (share >= 1) return text.paint(canvas, _corner);
       canvas
         ..save()
-        ..clipRect(Rect.fromLTWH(_corner.dx - 6, _corner.dy - 10, (text.width + 12) * share, text.height + 20));
+        ..clipRect(
+          Rect.fromLTWH(
+            _corner.dx - 6,
+            _corner.dy - 10,
+            (text.width + 12) * share,
+            text.height + 20,
+          ),
+        );
       text.paint(canvas, _corner);
       canvas.restore();
       return;
@@ -116,8 +151,16 @@ class _Piece {
 
   /// Where the chalk is when so much of the mark is done.
   Offset tip(double share) {
-    if (text case final text?) return _corner + Offset(text.width * share, text.height * (.62 - .3 * math.sin(share * length / 16).abs()));
-    if (metrics.isEmpty) return Offset((mark as BoardLine).points[0] + .0, (mark as BoardLine).points[1] + .0);
+    if (text case final text?) {
+      return _corner +
+          Offset(
+            text.width * share,
+            text.height * (.62 - .3 * math.sin(share * length / 16).abs()),
+          );
+    }
+    if (metrics.isEmpty) {
+      return Offset((mark as BoardLine).points[0] + .0, (mark as BoardLine).points[1] + .0);
+    }
     var left = length * share;
     for (final m in metrics) {
       if (left <= m.length) return m.getTangentForOffset(left)!.position;
@@ -128,7 +171,11 @@ class _Piece {
 }
 
 /// The room a word takes, a finger's breadth and all.
-Rect roomOf(BoardWord word) => Rect.fromCenter(center: Offset(word.x + .0, word.y + .0), width: _Piece.of(word).text!.width + 36, height: word.size + 34);
+Rect roomOf(BoardWord word) => Rect.fromCenter(
+  center: Offset(word.x + .0, word.y + .0),
+  width: _Piece.of(word).text!.width + 36,
+  height: word.size + 34,
+);
 
 /// A line through all points, round where it was drawn round.
 Path smooth(List<int> points) {
@@ -141,7 +188,9 @@ Path smooth(List<int> points) {
     final a = at(i - 1), b = at(i), c = at(i + 1);
     final into = b - a, out = c - b;
     // A corner stays a corner.
-    final turn = into.distance == 0 || out.distance == 0 ? 1.0 : (into.dx * out.dx + into.dy * out.dy) / into.distance / out.distance;
+    final turn = into.distance == 0 || out.distance == 0
+        ? 1.0
+        : (into.dx * out.dx + into.dy * out.dy) / into.distance / out.distance;
     if (turn < .5) {
       path.lineTo(b.dx, b.dy);
       continue;
@@ -162,15 +211,17 @@ void paintStroke(Canvas canvas, Path path, ChalkColor chalk) {
     ..strokeJoin = StrokeJoin.round;
   canvas
     ..drawPath(
-        path,
-        p
-          ..strokeWidth = 17
-          ..color = chalk.ink.withValues(alpha: .13))
+      path,
+      p
+        ..strokeWidth = 17
+        ..color = chalk.ink.withValues(alpha: .13),
+    )
     ..drawPath(
-        path,
-        p
-          ..strokeWidth = 9
-          ..color = chalk.ink);
+      path,
+      p
+        ..strokeWidth = 9
+        ..color = chalk.ink,
+    );
 }
 
 /// The board itself, with the pale smears of everything wiped off it before.
@@ -188,12 +239,17 @@ class SlatePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..color = const Color(0xFFFFF4E2).withValues(alpha: .035);
     final w = size.width, h = size.height;
-    for (final (a, b, c, wide) in [(const Offset(.08, .3), const Offset(.5, .12), const Offset(.95, .34), .16), (const Offset(.05, .62), const Offset(.4, .8), const Offset(.72, .55), .2), (const Offset(.5, .92), const Offset(.8, .74), const Offset(1.02, .86), .13)]) {
+    for (final (a, b, c, wide) in [
+      (const Offset(.08, .3), const Offset(.5, .12), const Offset(.95, .34), .16),
+      (const Offset(.05, .62), const Offset(.4, .8), const Offset(.72, .55), .2),
+      (const Offset(.5, .92), const Offset(.8, .74), const Offset(1.02, .86), .13),
+    ]) {
       canvas.drawPath(
-          Path()
-            ..moveTo(a.dx * w, a.dy * h)
-            ..quadraticBezierTo(b.dx * w, b.dy * h, c.dx * w, c.dy * h),
-          p..strokeWidth = h * wide);
+        Path()
+          ..moveTo(a.dx * w, a.dy * h)
+          ..quadraticBezierTo(b.dx * w, b.dy * h, c.dx * w, c.dy * h),
+        p..strokeWidth = h * wide,
+      );
     }
   }
 

@@ -6,7 +6,15 @@ import 'spine_maker.dart';
 
 /// A book that has been written up but does not stand on a shelf yet.
 class BookDraft {
-  const BookDraft({required this.title, required this.author, required this.shelf, required this.copies, required this.tone, required this.height, required this.thick});
+  const BookDraft({
+    required this.title,
+    required this.author,
+    required this.shelf,
+    required this.copies,
+    required this.tone,
+    required this.height,
+    required this.thick,
+  });
   final String title;
   final String author;
   final String shelf;
@@ -16,7 +24,15 @@ class BookDraft {
   final double thick;
 
   /// Puts it in the catalogue.
-  Book shelve(LibraryStore library) => library.addBook(title: title, author: author, shelf: shelf, copies: copies, tone: tone, height: height, thick: thick);
+  Book shelve(LibraryStore library) => library.addBook(
+    title: title,
+    author: author,
+    shelf: shelf,
+    copies: copies,
+    tone: tone,
+    height: height,
+    thick: thick,
+  );
 }
 
 /// Adds a book from elsewhere in the app and opens it.
@@ -41,7 +57,8 @@ class AddBookPage extends StatefulWidget {
 }
 
 class _AddBookPageState extends State<AddBookPage> {
-  late final _title = TextEditingController(text: widget.title), _author = TextEditingController(text: widget.author);
+  late final _title = TextEditingController(text: widget.title),
+      _author = TextEditingController(text: widget.author);
   String? _section;
   int _copies = 1;
   SpineLook _look = const SpineLook(tone: 4, height: .82, thick: .5);
@@ -56,7 +73,10 @@ class _AddBookPageState extends State<AddBookPage> {
 
   /// The next free number on the shelf.
   String _mark(LibraryStore library, String section) {
-    final last = [for (final b in library.books) if (b.section == section) int.tryParse(b.shelf.split(' ').last) ?? 0].fold(0, (m, n) => n > m ? n : m);
+    final last = [
+      for (final b in library.books)
+        if (b.section == section) int.tryParse(b.shelf.split(' ').last) ?? 0,
+    ].fold(0, (m, n) => n > m ? n : m);
     return '$section ${'${last + 1}'.padLeft(2, '0')}';
   }
 
@@ -78,8 +98,32 @@ class _AddBookPageState extends State<AddBookPage> {
       send: 'Put it on the shelf',
       skipKnown: true,
       steps: [
-        SlipStep(label: 'Title', question: 'What is it called?', value: title, ask: (_) => CampusField(label: 'Title', controller: _title, hint: 'The Guide', capitals: TextCapitalization.words, formatters: short, onChanged: (_) => setState(() {}))),
-        SlipStep(label: 'Written by', question: 'Who wrote it?', value: author, ask: (_) => CampusField(label: 'Author', controller: _author, hint: 'R. K. Narayan', capitals: TextCapitalization.words, formatters: short, onChanged: (_) => setState(() {}))),
+        SlipStep(
+          label: 'Title',
+          question: 'What is it called?',
+          value: title,
+          ask: (_) => CampusField(
+            label: 'Title',
+            controller: _title,
+            hint: 'The Guide',
+            capitals: TextCapitalization.words,
+            formatters: short,
+            onChanged: (_) => setState(() {}),
+          ),
+        ),
+        SlipStep(
+          label: 'Written by',
+          question: 'Who wrote it?',
+          value: author,
+          ask: (_) => CampusField(
+            label: 'Author',
+            controller: _author,
+            hint: 'R. K. Narayan',
+            capitals: TextCapitalization.words,
+            formatters: short,
+            onChanged: (_) => setState(() {}),
+          ),
+        ),
         SlipStep(
           label: 'Shelf',
           question: 'Where does it belong?',
@@ -87,13 +131,26 @@ class _AddBookPageState extends State<AddBookPage> {
           half: true,
           value: shelf,
           auto: true,
-          ask: (_) => ChoiceWrap<String>(options: {for (final s in sections) s: LibraryStore.sectionName(s)}, isOn: (s) => s == section, onTap: (s) => setState(() => _section = s)),
+          ask: (_) => ChoiceWrap<String>(
+            options: {for (final s in sections) s: LibraryStore.sectionName(s)},
+            isOn: (s) => s == section,
+            onTap: (s) => setState(() => _section = s),
+          ),
         ),
         SlipStep(
           label: 'Copies',
           question: 'How many copies?',
           value: '$_copies',
-          ask: (_) => Align(alignment: Alignment.centerLeft, child: Counter(value: _copies, min: 1, max: 12, what: 'copies', onChanged: (n) => setState(() => _copies = n))),
+          ask: (_) => Align(
+            alignment: Alignment.centerLeft,
+            child: Counter(
+              value: _copies,
+              min: 1,
+              max: 12,
+              what: 'copies',
+              onChanged: (n) => setState(() => _copies = n),
+            ),
+          ),
         ),
         SlipStep(
           label: 'Spine',
@@ -112,8 +169,22 @@ class _AddBookPageState extends State<AddBookPage> {
           ),
         ),
       ],
-      ready: (context) => Text('It goes to ${LibraryStore.sectionName(section!)}, shelf mark $shelf.', style: T.body.size(16.5).tint(context.hues.inkSoft)),
-      onSend: (context) => Navigator.pop(context, BookDraft(title: title!, author: author!, shelf: shelf!, copies: _copies, tone: _look.tone, height: _look.height, thick: _look.thick)),
+      ready: (context) => Text(
+        'It goes to ${LibraryStore.sectionName(section!)}, shelf mark $shelf.',
+        style: T.body.size(16.5).tint(context.hues.inkSoft),
+      ),
+      onSend: (context) => Navigator.pop(
+        context,
+        BookDraft(
+          title: title!,
+          author: author!,
+          shelf: shelf!,
+          copies: _copies,
+          tone: _look.tone,
+          height: _look.height,
+          thick: _look.thick,
+        ),
+      ),
     );
   }
 }

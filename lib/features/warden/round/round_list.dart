@@ -16,11 +16,13 @@ class RoundList extends StatelessWidget {
       data: campusTheme(Role.warden, Brightness.dark),
       child: CampusPage(
         title: 'Roll call',
-        lead: '${roll.counted} of ${roll.total} counted. Tap a name when you see them, and once more if they are not in.',
+        lead:
+            '${roll.counted} of ${roll.total} counted. Tap a name when you see them, and once more if they are not in.',
         children: [
           for (var f = 1; f <= HostelStore.floors; f++) ...[
             SectionHead(HostelStore.floorName(f), top: f == 1 ? 6 : Gap.section),
-            for (final p in people) if (p.room!.startsWith('$f')) _Name(p, key: ValueKey(p.id)),
+            for (final p in people)
+              if (p.room!.startsWith('$f')) _Name(p, key: ValueKey(p.id)),
           ],
         ],
       ),

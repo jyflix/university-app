@@ -46,7 +46,16 @@ class _FlapBoardState extends State<FlapBoard> with SingleTickerProviderStateMix
     _painted = widget.height;
     _digits = [
       for (var i = 0; i < 10; i++)
-        TextPainter(text: TextSpan(text: '$i', style: T.figureLarge.size(widget.height * .72).weight(760).tint(const Color(0xFFFFF1CF))), textDirection: TextDirection.ltr)..layout(),
+        TextPainter(
+          text: TextSpan(
+            text: '$i',
+            style: T.figureLarge
+                .size(widget.height * .72)
+                .weight(760)
+                .tint(const Color(0xFFFFF1CF)),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout(),
     ];
   }
 
@@ -67,20 +76,34 @@ class _FlapBoardState extends State<FlapBoard> with SingleTickerProviderStateMix
   Widget build(BuildContext context) {
     _print();
     final to = _show(widget.number);
-    final size = Size(to.length * widget.height * .66 + (to.length - 1) * widget.height * .06, widget.height);
+    final size = Size(
+      to.length * widget.height * .66 + (to.length - 1) * widget.height * .06,
+      widget.height,
+    );
     return Semantics(
       liveRegion: true,
       label: 'Now serving number ${widget.number}',
       excludeSemantics: true,
       child: RepaintBoundary(
-        child: CustomPaint(size: size, painter: _FlapPainter(_c, _digits, _show(_from).padLeft(to.length, '0'), to, math.max(1, _turns), widget.light)),
+        child: CustomPaint(
+          size: size,
+          painter: _FlapPainter(
+            _c,
+            _digits,
+            _show(_from).padLeft(to.length, '0'),
+            to,
+            math.max(1, _turns),
+            widget.light,
+          ),
+        ),
       ),
     );
   }
 }
 
 class _FlapPainter extends CustomPainter {
-  _FlapPainter(this.run, this.digits, this.from, this.to, this.turns, this.light) : super(repaint: run);
+  _FlapPainter(this.run, this.digits, this.from, this.to, this.turns, this.light)
+    : super(repaint: run);
   final Animation<double> run;
   final List<TextPainter> digits;
   final String from;
@@ -91,7 +114,10 @@ class _FlapPainter extends CustomPainter {
   /// Leaves only ever fall forwards, so a nine goes on to nought.
   static List<int> turnsOf(String from, String to) {
     final a = from.padLeft(to.length, '0');
-    return [for (var i = 0; i < to.length; i++) (int.parse(to[i]) - int.parse(a[a.length - to.length + i])) % 10];
+    return [
+      for (var i = 0; i < to.length; i++)
+        (int.parse(to[i]) - int.parse(a[a.length - to.length + i])) % 10,
+    ];
   }
 
   @override
@@ -123,18 +149,29 @@ class _FlapPainter extends CustomPainter {
       canvas
         ..save()
         ..translate(0, h / 2)
-        ..transform((Matrix4.identity()
-              ..setEntry(3, 2, .9 / h)
-              ..rotateX(front ? -a : math.pi - a))
-            .storage)
+        ..transform(
+          (Matrix4.identity()
+                ..setEntry(3, 2, .9 / h)
+                ..rotateX(front ? -a : math.pi - a))
+              .storage,
+        )
         ..translate(0, -h / 2);
       _half(canvas, size, front ? now : next, front ? up : low, 1 - .35 * math.sin(a));
       canvas.restore();
     }
     canvas
-      ..drawRect(Rect.fromLTRB(0, h / 2 - h * .012, size.width, h / 2 + h * .012), Paint()..color = const Color(0xFF0F0B16))
-      ..drawRect(Rect.fromLTRB(-h * .012, h * .44, h * .03, h * .56), Paint()..color = light.on(const Color(0xFFB98A3C)))
-      ..drawRect(Rect.fromLTRB(size.width - h * .03, h * .44, size.width + h * .012, h * .56), Paint()..color = light.on(const Color(0xFFB98A3C)));
+      ..drawRect(
+        Rect.fromLTRB(0, h / 2 - h * .012, size.width, h / 2 + h * .012),
+        Paint()..color = const Color(0xFF0F0B16),
+      )
+      ..drawRect(
+        Rect.fromLTRB(-h * .012, h * .44, h * .03, h * .56),
+        Paint()..color = light.on(const Color(0xFFB98A3C)),
+      )
+      ..drawRect(
+        Rect.fromLTRB(size.width - h * .03, h * .44, size.width + h * .012, h * .56),
+        Paint()..color = light.on(const Color(0xFFB98A3C)),
+      );
   }
 
   void _half(Canvas canvas, Size size, int digit, Rect part, double bright) {
@@ -143,11 +180,23 @@ class _FlapPainter extends CustomPainter {
       ..save()
       ..clipRect(part);
     final leaf = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(size.height * .09));
-    canvas.drawRRect(leaf, Paint()..color = Color.lerp(const Color(0xFF0F0B16), part.top == 0 ? const Color(0xFF342B45) : const Color(0xFF2B2339), bright)!);
-    d.paint(canvas, Offset((size.width - d.width) / 2, (size.height - d.height) / 2 + size.height * .02));
+    canvas.drawRRect(
+      leaf,
+      Paint()
+        ..color = Color.lerp(
+          const Color(0xFF0F0B16),
+          part.top == 0 ? const Color(0xFF342B45) : const Color(0xFF2B2339),
+          bright,
+        )!,
+    );
+    d.paint(
+      canvas,
+      Offset((size.width - d.width) / 2, (size.height - d.height) / 2 + size.height * .02),
+    );
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_FlapPainter old) => old.from != from || old.to != to || old.digits != digits || old.light != light;
+  bool shouldRepaint(_FlapPainter old) =>
+      old.from != from || old.to != to || old.digits != digits || old.light != light;
 }

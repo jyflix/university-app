@@ -5,14 +5,20 @@ import '../../../core/core.dart';
 /// The slate in the kitchen passage and the chalks that lie under it.
 abstract final class Chalk {
   static Color board(bool dark) => dark ? const Color(0xFF15211F) : const Color(0xFF243B36);
-  static const white = Color(0xFFF6F2E6), soft = Color(0xFFB9CBC3), yellow = Color(0xFFFFD76A), pink = Color(0xFFFFA9B8), blue = Color(0xFF9FD3F2), green = Color(0xFFA9E08F), red = Color(0xFFFF9C86);
+  static const white = Color(0xFFF6F2E6),
+      soft = Color(0xFFB9CBC3),
+      yellow = Color(0xFFFFD76A),
+      pink = Color(0xFFFFA9B8),
+      blue = Color(0xFF9FD3F2),
+      green = Color(0xFFA9E08F),
+      red = Color(0xFFFF9C86);
 
   static Color of(MenuSection s) => switch (s) {
-        MenuSection.breakfast => yellow,
-        MenuSection.meals => pink,
-        MenuSection.snacks => green,
-        MenuSection.drinks => blue,
-      };
+    MenuSection.breakfast => yellow,
+    MenuSection.meals => pink,
+    MenuSection.snacks => green,
+    MenuSection.drinks => blue,
+  };
 }
 
 /// A line drawn by hand: never quite straight, a little rough.
@@ -34,10 +40,18 @@ void drawChalk(Canvas canvas, Path path, Color color, double wide) {
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round;
   canvas
-    ..drawPath(path, p..strokeWidth = wide
-      ..color = color.withValues(alpha: .5))
-    ..drawPath(path, p..strokeWidth = wide * .55
-      ..color = color);
+    ..drawPath(
+      path,
+      p
+        ..strokeWidth = wide
+        ..color = color.withValues(alpha: .5),
+    )
+    ..drawPath(
+      path,
+      p
+        ..strokeWidth = wide * .55
+        ..color = color,
+    );
 }
 
 /// A frame drawn round something important.
@@ -67,7 +81,12 @@ class ChalkFrame extends CustomPainter {
       dashes(r.bottomLeft, r.topLeft);
       return;
     }
-    for (final (i, (a, b)) in [(r.topLeft + const Offset(-3, 0), r.topRight + const Offset(2, 1)), (r.topRight + const Offset(0, -3), r.bottomRight + const Offset(-1, 2)), (r.bottomRight + const Offset(3, 0), r.bottomLeft + const Offset(-2, -1)), (r.bottomLeft + const Offset(1, 3), r.topLeft + const Offset(0, -2))].indexed) {
+    for (final (i, (a, b)) in [
+      (r.topLeft + const Offset(-3, 0), r.topRight + const Offset(2, 1)),
+      (r.topRight + const Offset(0, -3), r.bottomRight + const Offset(-1, 2)),
+      (r.bottomRight + const Offset(3, 0), r.bottomLeft + const Offset(-2, -1)),
+      (r.bottomLeft + const Offset(1, 3), r.topLeft + const Offset(0, -2)),
+    ].indexed) {
       drawChalk(canvas, chalkLine(a, b, seed: i + 3), color, 3.4);
     }
   }
@@ -87,19 +106,40 @@ class ChalkTray extends CustomPainter {
       ..save()
       ..translate(x, y - 5)
       ..rotate(turn)
-      ..drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(0, -4, w, 8), const Radius.circular(3)), Paint()..color = c)
-      ..drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(0, 1, w, 3), const Radius.circular(2)), Paint()..color = const Color(0x22000000))
+      ..drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(0, -4, w, 8), const Radius.circular(3)),
+        Paint()..color = c,
+      )
+      ..drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(0, 1, w, 3), const Radius.circular(2)),
+        Paint()..color = const Color(0x22000000),
+      )
       ..restore();
     piece(26, 34, Chalk.white, 0);
     piece(72, 22, Chalk.pink, -.05);
     piece(108, 28, Chalk.yellow, .03);
     final d = size.width - 92;
     canvas
-      ..drawRRect(RRect.fromLTRBR(d, y - 12, d + 62, y - 1, const Radius.circular(2)), Paint()..color = const Color(0xFFD9C9B0))
-      ..drawRRect(RRect.fromLTRBR(d - 2, y - 26, d + 64, y - 11, const Radius.circular(5)), Paint()..color = const Color(0xFFB5683C))
-      ..drawRRect(RRect.fromLTRBR(d + 4, y - 23, d + 58, y - 20, const Radius.circular(2)), Paint()..color = const Color(0xFFD08853))
-      ..drawRRect(RRect.fromLTRBR(0, y, size.width, y + 12, const Radius.circular(4)), Paint()..color = const Color(0xFF9A5A35))
-      ..drawRRect(RRect.fromLTRBR(0, y, size.width, y + 4, const Radius.circular(3)), Paint()..color = const Color(0xFFC47C4B));
+      ..drawRRect(
+        RRect.fromLTRBR(d, y - 12, d + 62, y - 1, const Radius.circular(2)),
+        Paint()..color = const Color(0xFFD9C9B0),
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(d - 2, y - 26, d + 64, y - 11, const Radius.circular(5)),
+        Paint()..color = const Color(0xFFB5683C),
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(d + 4, y - 23, d + 58, y - 20, const Radius.circular(2)),
+        Paint()..color = const Color(0xFFD08853),
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(0, y, size.width, y + 12, const Radius.circular(4)),
+        Paint()..color = const Color(0xFF9A5A35),
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(0, y, size.width, y + 4, const Radius.circular(3)),
+        Paint()..color = const Color(0xFFC47C4B),
+      );
   }
 
   @override

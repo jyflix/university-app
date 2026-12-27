@@ -53,7 +53,8 @@ class RoomLook {
   bool get asleep => hour >= 23 || hour < 6.5;
 
   /// Everything the still layer shows. It repaints only when this changes.
-  Object get still => (hour, dark, order != null, Object.hashAll(books), bills, parcels, roommateIn);
+  Object get still =>
+      (hour, dark, order != null, Object.hashAll(books), bills, parcels, roommateIn);
 
   @override
   bool operator ==(Object other) =>
@@ -75,7 +76,8 @@ class RoomLook {
 /// after dark.
 @immutable
 class RoomLight {
-  RoomLight(double hour, {required this.dark, required this.lamp}) : sky = SkyTone.at(hour, dim: dark ? .2 : 0);
+  RoomLight(double hour, {required this.dark, required this.lamp})
+    : sky = SkyTone.at(hour, dim: dark ? .2 : 0);
 
   final SkyTone sky;
   final bool dark;
@@ -102,7 +104,8 @@ class RoomLight {
   Color get ink => wall.computeLuminance() > .2 ? const Color(0xFF241A20) : const Color(0xFFFFF8EC);
 
   @override
-  bool operator ==(Object other) => other is RoomLight && other.sky == sky && other.lamp == lamp && other.dark == dark;
+  bool operator ==(Object other) =>
+      other is RoomLight && other.sky == sky && other.lamp == lamp && other.dark == dark;
 
   @override
   int get hashCode => Object.hash(sky, lamp, dark);
@@ -130,7 +133,8 @@ class RoomPlan {
   /// Where the wall meets the floor.
   double get floor => size.height - (size.height * .1).clamp(34, 44);
 
-  Rect _box(double left, double bottom, double width, double height) => Rect.fromLTWH(left, floor - (bottom + height) * u, width, height * u);
+  Rect _box(double left, double bottom, double width, double height) =>
+      Rect.fromLTWH(left, floor - (bottom + height) * u, width, height * u);
 
   Offset get fan => Offset(w / 2, inset + 27);
 
@@ -158,7 +162,13 @@ class RoomPlan {
 
   /// A point on the string of lights, which runs from the bunk (0) to the
   /// curtain rail (1).
-  Offset wire(double k) => Offset.lerp(Offset(-8, upperBed - 62 * u), Offset(window.left - 15 * u, window.top - 7 * u), k)! + Offset(0, math.sin(k * math.pi * 2).abs() * 13 * u);
+  Offset wire(double k) =>
+      Offset.lerp(
+        Offset(-8, upperBed - 62 * u),
+        Offset(window.left - 15 * u, window.top - 7 * u),
+        k,
+      )! +
+      Offset(0, math.sin(k * math.pi * 2).abs() * 13 * u);
 
   /// Foot of the desk lamp, and its shade.
   Offset get lampFoot => Offset(w * .425, deskTop);
@@ -176,19 +186,40 @@ class RoomPlan {
   /// Where a finger lands for each thing, at least 44 across.
   Rect target(RoomThing t) {
     final r = switch (t) {
-      RoomThing.fan => Rect.fromCenter(center: fan + const Offset(0, 14), width: fanReach * 2, height: 68),
-      RoomThing.gullak => Rect.fromCenter(center: gullak - Offset(0, 24 * u), width: 50 * u, height: 62 * u),
-      RoomThing.tiffin => Rect.fromCenter(center: tiffin - Offset(0, 20 * u), width: 42 * u, height: 54 * u),
+      RoomThing.fan => Rect.fromCenter(
+        center: fan + const Offset(0, 14),
+        width: fanReach * 2,
+        height: 68,
+      ),
+      RoomThing.gullak => Rect.fromCenter(
+        center: gullak - Offset(0, 24 * u),
+        width: 50 * u,
+        height: 62 * u,
+      ),
+      RoomThing.tiffin => Rect.fromCenter(
+        center: tiffin - Offset(0, 20 * u),
+        width: 42 * u,
+        height: 54 * u,
+      ),
       RoomThing.books => Rect.fromLTRB(shelf.left, shelf.top - 46 * u, shelf.right, shelf.bottom),
       RoomThing.bill => Rect.fromCenter(center: pin + Offset(0, 20 * u), width: 82, height: 46 * u),
-      RoomThing.parcel => Rect.fromCenter(center: parcel - const Offset(0, 18), width: 70, height: 48),
+      RoomThing.parcel => Rect.fromCenter(
+        center: parcel - const Offset(0, 18),
+        width: 70,
+        height: 48,
+      ),
       RoomThing.roommate => Rect.fromLTRB(0, upperBed - 62 * u, post, upperBed + 14 * u),
     };
-    return Rect.fromCenter(center: r.center, width: math.max(44, r.width), height: math.max(44, r.height));
+    return Rect.fromCenter(
+      center: r.center,
+      width: math.max(44, r.width),
+      height: math.max(44, r.height),
+    );
   }
 
   @override
-  bool operator ==(Object other) => other is RoomPlan && other.size == size && other.inset == inset && other.clear == clear;
+  bool operator ==(Object other) =>
+      other is RoomPlan && other.size == size && other.inset == inset && other.clear == clear;
 
   @override
   int get hashCode => Object.hash(size, inset, clear);

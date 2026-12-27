@@ -36,17 +36,19 @@ class _EnquiryFormState extends State<EnquiryForm> {
 
   /// Marks out of a hundred, or null for anything else.
   int? get _marks => switch (int.tryParse(_score.text.trim())) {
-        final m? when m > 0 && m <= 100 => m,
-        _ => null,
-      };
+    final m? when m > 0 && m <= 100 => m,
+    _ => null,
+  };
 
   String get _first => (_tidy(_name) ?? 'them').split(' ').first;
 
   /// Files begin with a full name in capitals, however quickly it was typed.
   static String? _tidy(TextEditingController c) => switch (_text(c)) {
-        final text? => [for (final w in text.split(RegExp(r'\s+'))) w[0].toUpperCase() + w.substring(1)].join(' '),
-        _ => null,
-      };
+    final text? => [
+      for (final w in text.split(RegExp(r'\s+'))) w[0].toUpperCase() + w.substring(1),
+    ].join(' '),
+    _ => null,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -60,57 +62,104 @@ class _EnquiryFormState extends State<EnquiryForm> {
       onSend: (context) {
         // Whoever asked at the counter has what they came for.
         final asked = store.errand == Errand.enquiry.label;
-        final a = store.enquire(name: _tidy(_name)!, programmeId: _programme!, city: _tidy(_city)!, phone: _phone.text.trim(), source: _source!, score: _marks ?? 0, face: asked ? faceOf(store.serving) : null);
+        final a = store.enquire(
+          name: _tidy(_name)!,
+          programmeId: _programme!,
+          city: _tidy(_city)!,
+          phone: _phone.text.trim(),
+          source: _source!,
+          score: _marks ?? 0,
+          face: asked ? faceOf(store.serving) : null,
+        );
         if (asked) store.counterFree();
         context.goOn(AppLink(LinkKind.applicant, a.id), FilePage(a.id, fresh: true));
       },
-      ready: (context) => Row(children: [
-        Icon(Icons.local_florist_rounded, size: 34, color: _programme == null ? null : Species.of(_programme!).color),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('A seed for $_first', style: T.title.size(23)),
-            const SizedBox(height: 4),
-            Text('It gets its own pot in the greenhouse, and a file in the drawer.', style: T.body.tint(context.hues.inkSoft)),
-          ]),
-        ),
-      ]),
+      ready: (context) => Row(
+        children: [
+          Icon(
+            Icons.local_florist_rounded,
+            size: 34,
+            color: _programme == null ? null : Species.of(_programme!).color,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('A seed for $_first', style: T.title.size(23)),
+                const SizedBox(height: 4),
+                Text(
+                  'It gets its own pot in the greenhouse, and a file in the drawer.',
+                  style: T.body.tint(context.hues.inkSoft),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
       steps: [
         SlipStep(
           label: 'Name',
           question: 'Who is asking?',
           value: _tidy(_name),
-          ask: (_) => CampusField(label: 'Name', controller: _name, capitals: TextCapitalization.words, hint: 'First and last name', maxLength: 40, onChanged: (_) => setState(() {})),
+          ask: (_) => CampusField(
+            label: 'Name',
+            controller: _name,
+            capitals: TextCapitalization.words,
+            hint: 'First and last name',
+            maxLength: 40,
+            onChanged: (_) => setState(() {}),
+          ),
         ),
         SlipStep(
           label: 'Programme',
           question: 'What would they like to study?',
           value: _programme == null ? null : store.programme(_programme!).name,
           auto: true,
-          ask: (context) => Column(children: [
-            for (final (i, p) in AdmissionStore.programmes.indexed)
-              CampusRow(
-                leading: Icon(Icons.local_florist_rounded, color: Species.of(p.id).color),
-                title: p.name,
-                sub: store.left(p.id) > 0 ? '${Fmt.plural(store.left(p.id), 'seat')} left' : 'Full this year',
-                trailing: p.id == _programme ? Icon(Icons.check_circle_rounded, color: context.hues.bloomText) : null,
-                rule: i < AdmissionStore.programmes.length - 1,
-                onTap: () => setState(() => _programme = p.id),
-              ),
-          ]),
+          ask: (context) => Column(
+            children: [
+              for (final (i, p) in AdmissionStore.programmes.indexed)
+                CampusRow(
+                  leading: Icon(Icons.local_florist_rounded, color: Species.of(p.id).color),
+                  title: p.name,
+                  sub: store.left(p.id) > 0
+                      ? '${Fmt.plural(store.left(p.id), 'seat')} left'
+                      : 'Full this year',
+                  trailing: p.id == _programme
+                      ? Icon(Icons.check_circle_rounded, color: context.hues.bloomText)
+                      : null,
+                  rule: i < AdmissionStore.programmes.length - 1,
+                  onTap: () => setState(() => _programme = p.id),
+                ),
+            ],
+          ),
         ),
         SlipStep(
           label: 'From',
           half: true,
           question: 'Where do they live?',
           value: _tidy(_city),
-          ask: (_) => CampusField(label: 'Town or city', controller: _city, capitals: TextCapitalization.words, hint: 'Shillong', maxLength: 30, onChanged: (_) => setState(() {})),
+          ask: (_) => CampusField(
+            label: 'Town or city',
+            controller: _city,
+            capitals: TextCapitalization.words,
+            hint: 'Shillong',
+            maxLength: 30,
+            onChanged: (_) => setState(() {}),
+          ),
         ),
         SlipStep(
           label: 'Phone',
           question: 'How can we reach them?',
           value: _text(_phone),
-          ask: (_) => CampusField(label: 'Phone', controller: _phone, hint: '98200 55510', keyboard: TextInputType.phone, maxLength: 16, onChanged: (_) => setState(() {})),
+          ask: (_) => CampusField(
+            label: 'Phone',
+            controller: _phone,
+            hint: '12200 55510',
+            keyboard: TextInputType.phone,
+            maxLength: 16,
+            onChanged: (_) => setState(() {}),
+          ),
         ),
         SlipStep(
           label: 'Found us through',
@@ -118,7 +167,11 @@ class _EnquiryFormState extends State<EnquiryForm> {
           question: 'How did they find us?',
           value: _source,
           auto: true,
-          ask: (_) => ChoiceWrap(options: {for (final s in _sources) s: s}, isOn: (s) => s == _source, onTap: (s) => setState(() => _source = s)),
+          ask: (_) => ChoiceWrap(
+            options: {for (final s in _sources) s: s},
+            isOn: (s) => s == _source,
+            onTap: (s) => setState(() => _source = s),
+          ),
         ),
         SlipStep(
           label: 'Entrance score',
@@ -126,7 +179,14 @@ class _EnquiryFormState extends State<EnquiryForm> {
           hint: 'Out of 100. Leave it empty if the exam is still ahead.',
           value: _marks == null ? null : '$_marks of 100',
           optional: true,
-          ask: (_) => CampusField(label: 'Score', controller: _score, hint: '82', keyboard: TextInputType.number, maxLength: 3, onChanged: (_) => setState(() {})),
+          ask: (_) => CampusField(
+            label: 'Score',
+            controller: _score,
+            hint: '82',
+            keyboard: TextInputType.number,
+            maxLength: 3,
+            onChanged: (_) => setState(() {}),
+          ),
         ),
       ],
     );

@@ -65,7 +65,8 @@ class _AmbientState extends State<Ambient> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => _AmbientScope(time: _time, covered: _covered, child: widget.child);
+  Widget build(BuildContext context) =>
+      _AmbientScope(time: _time, covered: _covered, child: widget.child);
 }
 
 /// Keeps what is below still while nobody can see it. Unlike with a
@@ -79,7 +80,11 @@ class AmbientRest extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<_AmbientScope>();
     final covered = scope?.covered ?? Ambient._still;
-    return _AmbientScope(time: resting ? covered : scope?.time ?? covered, covered: covered, child: child);
+    return _AmbientScope(
+      time: resting ? covered : scope?.time ?? covered,
+      covered: covered,
+      child: child,
+    );
   }
 }
 

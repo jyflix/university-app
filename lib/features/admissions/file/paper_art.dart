@@ -11,7 +11,13 @@ class PaperArt extends CustomPainter {
 
   static const size = Size(78, 108);
 
-  static const _tones = [Color(0xFFFFFFFF), Color(0xFFCFE4FB), Color(0xFFE2D8FA), Color(0xFFFFF0C9), Color(0xFFFFFFFF)];
+  static const _tones = [
+    Color(0xFFFFFFFF),
+    Color(0xFFCFE4FB),
+    Color(0xFFE2D8FA),
+    Color(0xFFFFF0C9),
+    Color(0xFFFFFFFF),
+  ];
   static const _ink = Color(0xFF6E6480);
 
   @override
@@ -21,7 +27,10 @@ class PaperArt extends CustomPainter {
     canvas
       ..drawRRect(sheet.shift(const Offset(0, 1.6)), fill..color = const Color(0x332A1038))
       ..drawRRect(sheet, fill..color = _tones[kind]);
-    void bar(double x, double y, double w, [Color c = _ink, double h = 3]) => canvas.drawRRect(RRect.fromLTRBR(x, y, x + w, y + h, const Radius.circular(1.5)), fill..color = c);
+    void bar(double x, double y, double w, [Color c = _ink, double h = 3]) => canvas.drawRRect(
+      RRect.fromLTRBR(x, y, x + w, y + h, const Radius.circular(1.5)),
+      fill..color = c,
+    );
     void face(Rect box, Color back) {
       canvas
         ..save()
@@ -44,7 +53,13 @@ class PaperArt extends CustomPainter {
       case 1:
         bar(9, 10, 34, const Color(0xFF2448C8), 5);
         canvas.drawCircle(const Offset(39, 46), 21, fill..color = const Color(0xFFFFFFFF));
-        final score = TextPainter(text: TextSpan(text: '${a.score}', style: T.figure.size(24).tint(const Color(0xFF2448C8))), textDirection: TextDirection.ltr)..layout();
+        final score = TextPainter(
+          text: TextSpan(
+            text: '${a.score}',
+            style: T.figure.size(24).tint(const Color(0xFF2448C8)),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
         score.paint(canvas, Offset(39 - score.width / 2, 46 - score.height / 2));
         score.dispose();
       case 2:
@@ -56,11 +71,12 @@ class PaperArt extends CustomPainter {
         bar(9, 62, 58, const Color(0xFFA596DA), 5);
       case 3:
         canvas.drawRect(
-            Rect.fromLTRB(5, 5, size.width - 5, size.height - 5),
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 1.4
-              ..color = const Color(0xFFC6841B));
+          Rect.fromLTRB(5, 5, size.width - 5, size.height - 5),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.4
+            ..color = const Color(0xFFC6841B),
+        );
         bar(17, 13, 44, const Color(0xFF8F560F), 5);
         bar(13, 25, 52, const Color(0xFFCDB585));
         bar(13, 33, 46, const Color(0xFFCDB585));
@@ -69,7 +85,12 @@ class PaperArt extends CustomPainter {
           ..drawCircle(const Offset(54, 60), 10, fill..color = const Color(0xFFDB3515))
           ..drawCircle(const Offset(54, 60), 6, fill..color = const Color(0xFFB3261A));
       default:
-        for (final (i, back) in const [Color(0xFFBFE3F5), Color(0xFFBFE3F5), Color(0xFFBFE3F5), Color(0xFFBFE3F5)].indexed) {
+        for (final (i, back) in const [
+          Color(0xFFBFE3F5),
+          Color(0xFFBFE3F5),
+          Color(0xFFBFE3F5),
+          Color(0xFFBFE3F5),
+        ].indexed) {
           face(Rect.fromLTWH(7 + (i % 2) * 34, 8 + (i ~/ 2) * 36, 30, 32), back);
         }
     }
@@ -90,7 +111,8 @@ class MissingPaper extends CustomPainter {
       ..strokeWidth = 1.6
       ..strokeCap = StrokeCap.round
       ..color = const Color(0x8A5A3A14);
-    final edge = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(3)));
+    final edge = Path()
+      ..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(3)));
     canvas.drawPath(edge, Paint()..color = const Color(0x1F5A3A14));
     for (final m in edge.computeMetrics()) {
       for (var at = 0.0; at < m.length; at += 9) {

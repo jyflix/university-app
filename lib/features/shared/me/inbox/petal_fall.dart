@@ -13,7 +13,10 @@ class PetalMark extends StatelessWidget {
   const PetalMark({super.key});
 
   @override
-  Widget build(BuildContext context) => CustomPaint(size: const Size(16, 20), painter: _MarkPainter(RoleLook.of(context.me.role).flower));
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size(16, 20),
+    painter: _MarkPainter(RoleLook.of(context.me.role).flower),
+  );
 }
 
 class _MarkPainter extends CustomPainter {
@@ -40,11 +43,12 @@ void _paintPetal(Canvas canvas, BlossomSpec flower, [double alpha = 1]) {
   canvas.drawPath(path, Paint()..color = flower.edge.withValues(alpha: alpha));
   if (pale) {
     canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4
-          ..color = Color.lerp(flower.edge, const Color(0xFF5A3A10), .5)!.withValues(alpha: alpha));
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..color = Color.lerp(flower.edge, const Color(0xFF5A3A10), .5)!.withValues(alpha: alpha),
+    );
   }
 }
 
@@ -58,7 +62,9 @@ class PetalFall extends StatefulWidget {
     if (context.calm) return;
     final box = context.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
-    context.findAncestorStateOfType<_PetalFallState>()?._add(box.localToGlobal(box.size.center(Offset.zero)));
+    context.findAncestorStateOfType<_PetalFallState>()?._add(
+      box.localToGlobal(box.size.center(Offset.zero)),
+    );
   }
 
   @override
@@ -93,14 +99,20 @@ class _PetalFallState extends State<PetalFall> with SingleTickerProviderStateMix
   }
 
   @override
-  Widget build(BuildContext context) => Stack(children: [
-        widget.child,
-        Positioned.fill(
-          child: IgnorePointer(
-            child: RepaintBoundary(child: CustomPaint(painter: _FallPainter(_petals, _time, RoleLook.of(context.me.role).flower))),
+  Widget build(BuildContext context) => Stack(
+    children: [
+      widget.child,
+      Positioned.fill(
+        child: IgnorePointer(
+          child: RepaintBoundary(
+            child: CustomPaint(
+              painter: _FallPainter(_petals, _time, RoleLook.of(context.me.role).flower),
+            ),
           ),
         ),
-      ]);
+      ),
+    ],
+  );
 }
 
 class _FallPainter extends CustomPainter {

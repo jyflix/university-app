@@ -29,7 +29,8 @@ class CameraMover extends ChangeNotifier {
   double get zoom => _zoom;
   Camera get camera => Camera(size.center(Offset.zero) - _eye * _zoom, _zoom);
 
-  Offset _kept(Offset eye) => Offset(eye.dx.clamp(_land.left, _land.right), eye.dy.clamp(_land.top, _land.bottom));
+  Offset _kept(Offset eye) =>
+      Offset(eye.dx.clamp(_land.left, _land.right), eye.dy.clamp(_land.top, _land.bottom));
 
   /// Puts the camera somewhere without moving there.
   void place(Offset eye, double zoom) {
@@ -108,7 +109,11 @@ class CameraMover extends ChangeNotifier {
       _speed *= math.exp(-(back == Offset.zero ? 3.4 : 14) * dt);
       _eye += _speed * dt + back * (1 - math.exp(-11 * dt));
       _zoom += (target - _zoom) * (1 - math.exp(-11 * dt));
-      if (_speed.distance * _zoom < 4 && back.distance * _zoom < .4 && (target - _zoom).abs() < .002) _ticker.stop();
+      if (_speed.distance * _zoom < 4 &&
+          back.distance * _zoom < .4 &&
+          (target - _zoom).abs() < .002) {
+        _ticker.stop();
+      }
     }
     notifyListeners();
   }

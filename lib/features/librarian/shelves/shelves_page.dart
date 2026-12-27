@@ -49,11 +49,24 @@ class _ShelvesPageState extends State<ShelvesPage> {
     final box = _case.currentContext?.findRenderObject() as RenderBox?;
     if (!mounted || box == null || !_scroll.hasClients) return;
     final library = context.campus.library;
-    final spot = ShelfFlow(library, library.books, width: box.size.width, scale: BookCase.scaleOf(context)).of(_arriving!);
+    final spot = ShelfFlow(
+      library,
+      library.books,
+      width: box.size.width,
+      scale: BookCase.scaleOf(context),
+    ).of(_arriving!);
     if (spot == null) return;
-    final y = box.localToGlobal(Offset.zero).dy + _scroll.offset + spot.box.center.dy - MediaQuery.sizeOf(context).height * .45;
+    final y =
+        box.localToGlobal(Offset.zero).dy +
+        _scroll.offset +
+        spot.box.center.dy -
+        MediaQuery.sizeOf(context).height * .45;
     final to = y.clamp(0.0, _scroll.position.maxScrollExtent);
-    context.calm ? _scroll.jumpTo(to) : unawaited(_scroll.animateTo(to, duration: const Duration(milliseconds: 420), curve: Moves.ease));
+    context.calm
+        ? _scroll.jumpTo(to)
+        : unawaited(
+            _scroll.animateTo(to, duration: const Duration(milliseconds: 420), curve: Moves.ease),
+          );
   }
 
   @override
@@ -76,37 +89,67 @@ class _ShelvesPageState extends State<ShelvesPage> {
     return CampusPage(
       title: 'Shelves',
       controller: _scroll,
-      actions: [RoundButton(Icons.add_rounded, label: 'Add a book', onTap: () => unawaited(_add()))],
+      actions: [
+        RoundButton(Icons.add_rounded, label: 'Add a book', onTap: () => unawaited(_add())),
+      ],
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-          sliver: SliverList.list(children: [
-            Text('${copies - out.length} of $copies books are in, ${out.length} are with readers.', style: T.body.size(16).tint(h.inkSoft)),
-            const SizedBox(height: 14),
-            SearchField(controller: _search, hint: 'Title, author or shelf', onChanged: (_) => setState(() {})),
-            const SizedBox(height: 12),
-            ChoiceWrap<_Show>(
-              scroll: true,
-              options: const {_Show.all: 'All', _Show.out: 'Out', _Show.late: 'Late', _Show.wanted: 'Waited for'},
-              isOn: (s) => s == _show,
-              onTap: (s) => setState(() => _show = s),
-            ),
-            const SizedBox(height: 16),
-          ]),
+          sliver: SliverList.list(
+            children: [
+              Text(
+                '${copies - out.length} of $copies books are in, ${out.length} are with readers.',
+                style: T.body.size(16).tint(h.inkSoft),
+              ),
+              const SizedBox(height: 14),
+              SearchField(
+                controller: _search,
+                hint: 'Title, author or shelf',
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 12),
+              ChoiceWrap<_Show>(
+                scroll: true,
+                options: const {
+                  _Show.all: 'All',
+                  _Show.out: 'Out',
+                  _Show.late: 'Late',
+                  _Show.wanted: 'Waited for',
+                },
+                isOn: (s) => s == _show,
+                onTap: (s) => setState(() => _show = s),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
         SliverToBoxAdapter(
           child: books.isEmpty
               ? Padding(
                   padding: const EdgeInsets.fromLTRB(Gap.page, 30, Gap.page, 0),
-                  child: EmptyState(title: 'An empty shelf', line: _search.text.trim().isEmpty ? 'No book is in that state now.' : 'Nothing here is called that. Try a word from the title.', compact: true),
+                  child: EmptyState(
+                    title: 'An empty shelf',
+                    line: _search.text.trim().isEmpty
+                        ? 'No book is in that state now.'
+                        : 'Nothing here is called that. Try a word from the title.',
+                    compact: true,
+                  ),
                 )
-              : BookCase(books, key: _case, arriving: _arriving, onOpen: (b) => unawaited(context.push(BookPage(b.id)))),
+              : BookCase(
+                  books,
+                  key: _case,
+                  arriving: _arriving,
+                  onOpen: (b) => unawaited(context.push(BookPage(b.id))),
+                ),
         ),
         if (books.isNotEmpty)
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(Gap.page, 14, Gap.page, 0),
             sliver: SliverToBoxAdapter(
-              child: Text('A light dot is a copy in the library, a dark one is out. A mint card shows who brings the next one back.', style: T.small.tint(h.inkSoft)),
+              child: Text(
+                'A light dot is a copy in the library, a dark one is out. A mint card shows who brings the next one back.',
+                style: T.small.tint(h.inkSoft),
+              ),
             ),
           ),
       ],

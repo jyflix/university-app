@@ -162,8 +162,11 @@ class _RoadViewState extends State<RoadView> with SingleTickerProviderStateMixin
     int? best;
     var near = 34.0;
     for (var i = 0; i < _land!.stops.length; i++) {
-      final box = _land!.sign(i).expandToInclude(Rect.fromCircle(center: _land!.stops[i], radius: 16));
-      final gap = (Offset(p.dx.clamp(box.left, box.right), p.dy.clamp(box.top, box.bottom)) - p).distance;
+      final box = _land!
+          .sign(i)
+          .expandToInclude(Rect.fromCircle(center: _land!.stops[i], radius: 16));
+      final gap =
+          (Offset(p.dx.clamp(box.left, box.right), p.dy.clamp(box.top, box.bottom)) - p).distance;
       if (gap < near) (best, near) = (i, gap);
     }
     if (best == null) return;
@@ -177,44 +180,69 @@ class _RoadViewState extends State<RoadView> with SingleTickerProviderStateMixin
     final dim = context.hues.dark ? .22 : 0.0;
     // Ten minutes make no difference to the light.
     final hour = (widget.hour * 6).round() / 6;
-    return LayoutBuilder(builder: (context, box) {
-      final fresh = _land?.route.id != widget.route.id;
-      final size = box.biggest;
-      if (_land?.route.id != widget.route.id || _land?.width != size.width || _land?.hour != hour || _land?.dim != dim) {
-        final old = _land;
-        _land = RoadLand(widget.route, size.width, hour, dim);
-        if (old != null) SchedulerBinding.instance.addPostFrameCallback((_) => old.dispose());
-      }
-      final moved = size != _size;
-      _size = size;
-      if (fresh || moved && !_ticker.isActive) _view.top = _astray ? _limit(_view.top) : _aim();
-      return Stack(fit: StackFit.expand, children: [
-        Sky(hour: hour, dim: dim, sun: false, clouds: 0),
-        RepaintBoundary(
-          child: Semantics(
-            container: true,
-            explicitChildNodes: true,
-            label: '${widget.route.name} route, ${(widget.progress * 100).round()} percent driven',
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              excludeFromSemantics: true,
-              onTapUp: widget.onStop == null ? null : _tap,
-              onVerticalDragUpdate: _push,
-              onVerticalDragEnd: (d) {
-                _slide = context.calm ? 0 : -d.velocity.pixelsPerSecond.dy;
-                _wake();
-              },
-              child: CustomPaint(painter: RoadPainter(_land!, _view, time, horizon: widget.inset.top, stop: widget.stop, rider: widget.rider, onStop: widget.onStop)),
+    return LayoutBuilder(
+      builder: (context, box) {
+        final fresh = _land?.route.id != widget.route.id;
+        final size = box.biggest;
+        if (_land?.route.id != widget.route.id ||
+            _land?.width != size.width ||
+            _land?.hour != hour ||
+            _land?.dim != dim) {
+          final old = _land;
+          _land = RoadLand(widget.route, size.width, hour, dim);
+          if (old != null) SchedulerBinding.instance.addPostFrameCallback((_) => old.dispose());
+        }
+        final moved = size != _size;
+        _size = size;
+        if (fresh || moved && !_ticker.isActive) _view.top = _astray ? _limit(_view.top) : _aim();
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Sky(hour: hour, dim: dim, sun: false, clouds: 0),
+            RepaintBoundary(
+              child: Semantics(
+                container: true,
+                explicitChildNodes: true,
+                label:
+                    '${widget.route.name} route, ${(widget.progress * 100).round()} percent driven',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  excludeFromSemantics: true,
+                  onTapUp: widget.onStop == null ? null : _tap,
+                  onVerticalDragUpdate: _push,
+                  onVerticalDragEnd: (d) {
+                    _slide = context.calm ? 0 : -d.velocity.pixelsPerSecond.dy;
+                    _wake();
+                  },
+                  child: CustomPaint(
+                    painter: RoadPainter(
+                      _land!,
+                      _view,
+                      time,
+                      horizon: widget.inset.top,
+                      stop: widget.stop,
+                      rider: widget.rider,
+                      onStop: widget.onStop,
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
-        if (_astray)
-          Positioned(
-            right: 16,
-            bottom: widget.inset.bottom + 14,
-            child: RoundButton(Icons.directions_bus_rounded, label: 'Back to the bus', onTap: _follow, fill: const Color(0xFFFFF4E2), ink: Hues.slipInk),
-          ),
-      ]);
-    });
+            if (_astray)
+              Positioned(
+                right: 16,
+                bottom: widget.inset.bottom + 14,
+                child: RoundButton(
+                  Icons.directions_bus_rounded,
+                  label: 'Back to the bus',
+                  onTap: _follow,
+                  fill: const Color(0xFFFFF4E2),
+                  ink: Hues.slipInk,
+                ),
+              ),
+          ],
+        );
+      },
+    );
   }
 }

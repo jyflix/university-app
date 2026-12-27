@@ -14,22 +14,25 @@ class ResultWaiting extends StatelessWidget {
     final exams = context.watch<ExamStore>();
     final term = ExamStore.terms.where((t) => !exams.opened(t.id)).firstOrNull;
     if (term == null) return const SizedBox.shrink();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHead('Your ${term.name} result is in'),
-      const SizedBox(height: 4),
-      Builder(
-        builder: (envelope) => Press(
-          onTap: () => envelope.push(ResultPage(term.id)),
-          give: .97,
-          tilt: true,
-          label: 'Sealed envelope, ${term.name} result',
-          hint: 'Opens it',
-          child: const SealedEnvelope(),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHead('Your ${term.name} result is in'),
+        const SizedBox(height: 4),
+        Builder(
+          builder: (envelope) => Press(
+            onTap: () => envelope.push(ResultPage(term.id)),
+            give: .97,
+            tilt: true,
+            label: 'Sealed envelope, ${term.name} result',
+            hint: 'Opens it',
+            child: const SealedEnvelope(),
+          ),
         ),
-      ),
-      const SizedBox(height: 14),
-      Text('Break the seal when you feel ready.', style: T.body.tint(context.hues.inkSoft)),
-    ]);
+        const SizedBox(height: 14),
+        Text('Break the seal when you feel ready.', style: T.body.tint(context.hues.inkSoft)),
+      ],
+    );
   }
 }
 
@@ -41,37 +44,71 @@ class StudyLinks extends StatelessWidget {
   Widget build(BuildContext context) {
     final h = context.hues;
     final exams = context.watch<ExamStore>();
-    final days = [for (var d = 1; d <= 6; d++) [for (final s in TimetableStore.slots) if (s.section == context.me.section && s.weekday == d) s]];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionHead('Look something up', top: 34),
-      CampusRow(
-        leading: CustomPaint(size: const Size(52, 44), painter: _MiniWeave(days, [for (final c in TimetableStore.courses) (c.code, h.tone(c.tone))], h.line)),
-        title: 'Your week',
-        sub: 'Every class from Monday to Saturday',
-        trailing: Icon(Icons.chevron_right_rounded, color: h.inkFaint),
-        onTap: () => context.openLink(const AppLink(LinkKind.register)),
-      ),
-      if (context.watch<BlackboardStore>().forSection(context.me.section!).firstOrNull case (final board, final c)?)
+    final days = [
+      for (var d = 1; d <= 6; d++)
+        [
+          for (final s in TimetableStore.slots)
+            if (s.section == context.me.section && s.weekday == d) s,
+        ],
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHead('Look something up', top: 34),
         CampusRow(
-          leading: DecoratedBox(
-            position: DecorationPosition.foreground,
-            decoration: BoxDecoration(border: Border.all(color: BoardLook.of(context).wood, width: 3), borderRadius: BorderRadius.circular(4)),
-            child: ClipRRect(borderRadius: BorderRadius.circular(4), child: CustomPaint(size: const Size(52, 43), painter: SlatePainter(BoardLook.of(context)), foregroundPainter: SmallDrawing(board))),
+          leading: CustomPaint(
+            size: const Size(52, 44),
+            painter: _MiniWeave(days, [
+              for (final c in TimetableStore.courses) (c.code, h.tone(c.tone)),
+            ], h.line),
           ),
-          title: 'Blackboards',
-          sub: '${board.title}, from ${c.course.name}',
+          title: 'Your week',
+          sub: 'Every class from Monday to Saturday',
           trailing: Icon(Icons.chevron_right_rounded, color: h.inkFaint),
-          onTap: () => context.push(const BlackboardsPage()),
+          onTap: () => context.openLink(const AppLink(LinkKind.register)),
         ),
-      CampusRow(
-        leading: SizedBox(width: 52, child: FittedBox(fit: BoxFit.scaleDown, child: Text(exams.cgpa.toStringAsFixed(2), style: T.figure.size(27).tint(h.bloomText)))),
-        title: 'Grades',
-        sub: 'Every semester, and what this one could be',
-        trailing: Icon(Icons.chevron_right_rounded, color: h.inkFaint),
-        onTap: () => context.push(const GradesPage()),
-        rule: false,
-      ),
-    ]);
+        if (context.watch<BlackboardStore>().forSection(context.me.section!).firstOrNull
+            case (final board, final c)?)
+          CampusRow(
+            leading: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                border: Border.all(color: BoardLook.of(context).wood, width: 3),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: CustomPaint(
+                  size: const Size(52, 43),
+                  painter: SlatePainter(BoardLook.of(context)),
+                  foregroundPainter: SmallDrawing(board),
+                ),
+              ),
+            ),
+            title: 'Blackboards',
+            sub: '${board.title}, from ${c.course.name}',
+            trailing: Icon(Icons.chevron_right_rounded, color: h.inkFaint),
+            onTap: () => context.push(const BlackboardsPage()),
+          ),
+        CampusRow(
+          leading: SizedBox(
+            width: 52,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                exams.cgpa.toStringAsFixed(2),
+                style: T.figure.size(27).tint(h.bloomText),
+              ),
+            ),
+          ),
+          title: 'Grades',
+          sub: 'Every semester, and what this one could be',
+          trailing: Icon(Icons.chevron_right_rounded, color: h.inkFaint),
+          onTap: () => context.push(const GradesPage()),
+          rule: false,
+        ),
+      ],
+    );
   }
 }
 
@@ -93,7 +130,13 @@ class _MiniWeave extends CustomPainter {
       canvas.drawLine(Offset(x + w / 2, 0), Offset(x + w / 2, size.height), line);
       for (final s in day) {
         double y(int m) => (m - 530) / 440 * size.height;
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(x + 1, y(s.start), x + w - 1, y(s.end)), const Radius.circular(1.5)), Paint()..color = tones.firstWhere((t) => t.$1 == s.code).$2);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTRB(x + 1, y(s.start), x + w - 1, y(s.end)),
+            const Radius.circular(1.5),
+          ),
+          Paint()..color = tones.firstWhere((t) => t.$1 == s.code).$2,
+        );
       }
     }
   }

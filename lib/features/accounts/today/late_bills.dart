@@ -26,11 +26,18 @@ class _LateBillsState extends State<LateBills> {
   void _remind(Invoice bill) {
     setState(() => _air.add(bill.id));
     context.campus.finance.remind(bill.id);
-    Letters.of(context).send(_slips[bill.id]!.currentContext!, _faces[bill.id]!.currentContext!, onDone: () => _landed([bill.id]));
+    Letters.of(context).send(
+      _slips[bill.id]!.currentContext!,
+      _faces[bill.id]!.currentContext!,
+      onDone: () => _landed([bill.id]),
+    );
   }
 
   void _remindAll(List<Invoice> bills) {
-    final here = [for (final b in bills) if (_faces[b.id]?.currentContext != null) b];
+    final here = [
+      for (final b in bills)
+        if (_faces[b.id]?.currentContext != null) b,
+    ];
     setState(() => _air.addAll([for (final b in here) b.id]));
     for (final b in bills) {
       context.campus.finance.remind(b.id);
@@ -52,42 +59,77 @@ class _LateBillsState extends State<LateBills> {
     final late = context.watch<FinanceStore>().overdue;
     final now = context.watchNow();
     if (late.isEmpty) {
-      return const Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SectionHead('Late'),
-        EmptyState(title: 'Nobody is late', line: 'Bills land here the day after they were due.', compact: true),
-      ]);
+      return const Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHead('Late'),
+          EmptyState(
+            title: 'Nobody is late',
+            line: 'Bills land here the day after they were due.',
+            compact: true,
+          ),
+        ],
+      );
     }
-    final rest = [for (final b in late) if (!b.remindedToday(now)) b];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHead('Late', top: 20, action: late.length > _shown ? 'All ${late.length}' : null, onAction: widget.onAll),
-      for (final b in late.take(_shown))
-        Padding(
-          key: ValueKey(b.id),
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Row(children: [
-            Expanded(
-              child: Press(
-                onTap: () => context.openLink(AppLink(LinkKind.invoice, b.id)),
-                give: .98,
-                child: SlipHero(key: _key(_slips, b.id), id: '${LinkKind.invoice}-${b.id}', child: _LateSlip(b, now)),
-              ),
-            ),
-            const SizedBox(width: 12),
-            _Payer(key: _key(_faces, b.id), who: payerOf(context.campus, b), sent: b.remindedToday(now) && !_air.contains(b.id), onTap: b.remindedToday(now) ? null : () => _remind(b)),
-          ]),
+    final rest = [
+      for (final b in late)
+        if (!b.remindedToday(now)) b,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHead(
+          'Late',
+          top: 20,
+          action: late.length > _shown ? 'All ${late.length}' : null,
+          onAction: widget.onAll,
         ),
-      const SizedBox(height: 6),
-      Swap(
-        child: rest.isEmpty
-            ? Text('Everyone who is late has a letter from today.', key: const ValueKey('sent'), style: T.body.tint(context.hues.inkSoft))
-            : CampusButton(
-                key: _button,
-                rest.length == 1 ? 'Remind ${payerOf(context.campus, rest.first).first}' : 'Remind ${rest.length == late.length ? 'all ${rest.length}' : 'the other ${rest.length}'}',
-                icon: Icons.send_rounded,
-                onTap: () => _remindAll(rest),
-              ),
-      ),
-    ]);
+        for (final b in late.take(_shown))
+          Padding(
+            key: ValueKey(b.id),
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Press(
+                    onTap: () => context.openLink(AppLink(LinkKind.invoice, b.id)),
+                    give: .98,
+                    child: SlipHero(
+                      key: _key(_slips, b.id),
+                      id: '${LinkKind.invoice}-${b.id}',
+                      child: _LateSlip(b, now),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                _Payer(
+                  key: _key(_faces, b.id),
+                  who: payerOf(context.campus, b),
+                  sent: b.remindedToday(now) && !_air.contains(b.id),
+                  onTap: b.remindedToday(now) ? null : () => _remind(b),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 6),
+        Swap(
+          child: rest.isEmpty
+              ? Text(
+                  'Everyone who is late has a letter from today.',
+                  key: const ValueKey('sent'),
+                  style: T.body.tint(context.hues.inkSoft),
+                )
+              : CampusButton(
+                  key: _button,
+                  rest.length == 1
+                      ? 'Remind ${payerOf(context.campus, rest.first).first}'
+                      : 'Remind ${rest.length == late.length ? 'all ${rest.length}' : 'the other ${rest.length}'}',
+                  icon: Icons.send_rounded,
+                  onTap: () => _remindAll(rest),
+                ),
+        ),
+      ],
+    );
   }
 }
 
@@ -99,19 +141,38 @@ class _LateSlip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Slip(
-        paper: Paper.sky,
-        lift: .6,
-        padding: const EdgeInsets.fromLTRB(15, 13, 15, 15),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-            Expanded(child: Text(context.campus.people.byId(bill.studentId).name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead.weight(680).tint(Hues.slipInk))),
+    paper: Paper.sky,
+    lift: .6,
+    padding: const EdgeInsets.fromLTRB(15, 13, 15, 15),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(
+              child: Text(
+                context.campus.people.byId(bill.studentId).name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: T.lead.weight(680).tint(Hues.slipInk),
+              ),
+            ),
             const SizedBox(width: 8),
             Text(Fmt.rupees(bill.amount), style: T.figure.size(21).tint(Hues.slipInk)),
-          ]),
-          const SizedBox(height: 2),
-          Text('${sentence(dueLine(bill, now))}. ${bill.title}', maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.weight(560).tint(Hues.stampRed)),
-        ]),
-      );
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          '${sentence(dueLine(bill, now))}. ${bill.title}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: T.small.weight(560).tint(Hues.stampRed),
+        ),
+      ],
+    ),
+  );
 }
 
 /// The face a letter goes to, with a word on whether it has gone.
@@ -132,24 +193,41 @@ class _Payer extends StatelessWidget {
         width: 58,
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.1,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Stack(clipBehavior: Clip.none, children: [
-              FaceAvatar.of(who, size: 44),
-              Positioned(
-                right: -7,
-                bottom: -4,
-                child: AnimatedContainer(
-                  duration: context.motion(Moves.brisk),
-                  width: 23,
-                  height: 23,
-                  decoration: BoxDecoration(color: sent ? h.good : h.bloom, shape: BoxShape.circle, border: Border.all(color: h.ground, width: 2)),
-                  child: Icon(sent ? Icons.check_rounded : Icons.mail_rounded, size: 12.5, color: sent ? h.ground : h.onBloom),
-                ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  FaceAvatar.of(who, size: 44),
+                  Positioned(
+                    right: -7,
+                    bottom: -4,
+                    child: AnimatedContainer(
+                      duration: context.motion(Moves.brisk),
+                      width: 23,
+                      height: 23,
+                      decoration: BoxDecoration(
+                        color: sent ? h.good : h.bloom,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: h.ground, width: 2),
+                      ),
+                      child: Icon(
+                        sent ? Icons.check_rounded : Icons.mail_rounded,
+                        size: 12.5,
+                        color: sent ? h.ground : h.onBloom,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ]),
-            const SizedBox(height: 6),
-            Text(sent ? 'Sent' : 'Remind', style: T.tiny.weight(640).tint(sent ? h.inkSoft : h.bloomText)),
-          ]),
+              const SizedBox(height: 6),
+              Text(
+                sent ? 'Sent' : 'Remind',
+                style: T.tiny.weight(640).tint(sent ? h.inkSoft : h.bloomText),
+              ),
+            ],
+          ),
         ),
       ),
     );

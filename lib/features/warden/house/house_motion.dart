@@ -110,9 +110,19 @@ class HouseMotion extends ChangeNotifier {
   /// Sets what every room should look like. [wait] gives the seconds before a
   /// room reacts, so that lights can go out floor by floor.
   void aim(List<RoomSight> next, {required bool calm, double Function(RoomSight s)? wait}) {
-    final fresh = rooms.length != next.length || [for (final (i, r) in rooms.indexed) r._up.length == next[i].people.length].contains(false);
+    final fresh =
+        rooms.length != next.length ||
+        [for (final (i, r) in rooms.indexed) r._up.length == next[i].people.length].contains(false);
     if (fresh) rooms = [for (final s in next) RoomMotion(s.people.length)];
-    final many = !fresh && wait == null && [for (final (i, r) in rooms.indexed) if ((next[i].open ? 1 : 0) != r._open.goal || (next[i].lit ? 1 : 0) != r._lit.goal) i].length > 5;
+    final many =
+        !fresh &&
+        wait == null &&
+        [
+              for (final (i, r) in rooms.indexed)
+                if ((next[i].open ? 1 : 0) != r._open.goal || (next[i].lit ? 1 : 0) != r._lit.goal)
+                  i,
+            ].length >
+            5;
     sights = next;
     for (final (i, r) in rooms.indexed) {
       r._aim(next[i]);

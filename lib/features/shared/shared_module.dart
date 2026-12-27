@@ -14,4 +14,5 @@ final campusTab = RoleTab(
 );
 
 /// The page every role sees for [link], unless its module has its own.
-Widget? sharedPage(BuildContext context, AppLink link) => placesPage(context, link) ?? mePage(context, link) ?? requestsPage(context, link);
+Widget? sharedPage(BuildContext context, AppLink link) =>
+    placesPage(context, link) ?? mePage(context, link) ?? requestsPage(context, link);

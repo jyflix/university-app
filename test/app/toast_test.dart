@@ -17,7 +17,13 @@ void main() {
 
     final pass = campus.outpass.all.firstWhere((p) => p.studentId == session.me.id);
     final link = AppLink(LinkKind.outpass, pass.id);
-    void news(String title) => campus.inbox.send(to: session.me.id, title: title, body: 'Now', glyph: InboxGlyph.pass, link: link);
+    void news(String title) => campus.inbox.send(
+      to: session.me.id,
+      title: title,
+      body: 'Now',
+      glyph: InboxGlyph.pass,
+      link: link,
+    );
 
     news('First');
     await settle(tester, const Duration(milliseconds: 600));
@@ -64,7 +70,11 @@ void main() {
     await finger.up();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 40));
-    expect(top('Cooked'), inExclusiveRange(rest - 12, rest), reason: 'it goes back, it does not jump');
+    expect(
+      top('Cooked'),
+      inExclusiveRange(rest - 12, rest),
+      reason: 'it goes back, it does not jump',
+    );
     await settle(tester, const Duration(milliseconds: 300));
     expect(top('Cooked'), rest);
 

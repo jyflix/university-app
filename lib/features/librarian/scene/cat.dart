@@ -5,7 +5,8 @@ import '../../../core/core.dart';
 /// The library's cat. It sleeps on the returns, and lifts its head when a book
 /// drops in underneath it.
 class CatPainter extends CustomPainter {
-  CatPainter(this.at, this.unit, this.light, this.time, {required this.awakeUntil}) : super(repaint: time);
+  CatPainter(this.at, this.unit, this.light, this.time, {required this.awakeUntil})
+    : super(repaint: time);
 
   /// The middle of what it lies on, in pixels, and the pixels in one unit.
   final Offset at;
@@ -49,20 +50,27 @@ class CatPainter extends CustomPainter {
     final flick = math.sin(t * 3.1) * (math.sin(t * .37) > .55 ? 7.0 : 1.4);
     canvas
       ..drawPath(
-          Path()
-            ..moveTo(-32, -5)
-            ..cubicTo(-46, -2, -40, 14, -34 + flick * .4, 24)
-            ..quadraticBezierTo(-31 + flick * .7, 30, -25 + flick, 29),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 8
-            ..strokeCap = StrokeCap.round
-            ..color = light.on(const Color(0xFFD37F33)))
-      ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(4, -7, 25, 8), const Radius.circular(4)), cream)
+        Path()
+          ..moveTo(-32, -5)
+          ..cubicTo(-46, -2, -40, 14, -34 + flick * .4, 24)
+          ..quadraticBezierTo(-31 + flick * .7, 30, -25 + flick, 29),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 8
+          ..strokeCap = StrokeCap.round
+          ..color = light.on(const Color(0xFFD37F33)),
+      )
+      ..drawRRect(
+        RRect.fromRectAndRadius(const Rect.fromLTWH(4, -7, 25, 8), const Radius.circular(4)),
+        cream,
+      )
       ..translate(23, -14 - (awake ? 7 : 0))
       ..rotate(awake ? .02 : .13);
     for (final s in const [-1.0, 1.0]) {
-      canvas.drawPath(Path()..addPolygon([Offset(s * 3, -10), Offset(s * 12, -5), Offset(s * 12.5, -18)], true), coat);
+      canvas.drawPath(
+        Path()..addPolygon([Offset(s * 3, -10), Offset(s * 12, -5), Offset(s * 12.5, -18)], true),
+        coat,
+      );
     }
     canvas
       ..drawOval(const Rect.fromLTWH(-15, -13, 30, 25), coat)
@@ -77,24 +85,32 @@ class CatPainter extends CustomPainter {
       final eye = Offset(s * 6.4, -1.4);
       if (awake) {
         canvas
-          ..drawOval(Rect.fromCenter(center: eye, width: 6, height: 6.6), Paint()..color = const Color(0xFFD9E86B))
-          ..drawOval(Rect.fromCenter(center: eye, width: 2, height: 5.6), Paint()..color = const Color(0xFF2A1A1C));
+          ..drawOval(
+            Rect.fromCenter(center: eye, width: 6, height: 6.6),
+            Paint()..color = const Color(0xFFD9E86B),
+          )
+          ..drawOval(
+            Rect.fromCenter(center: eye, width: 2, height: 5.6),
+            Paint()..color = const Color(0xFF2A1A1C),
+          );
       } else {
         canvas.drawArc(
-            Rect.fromCenter(center: eye, width: 6.4, height: 4.6),
-            .35,
-            2.4,
-            false,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 1.5
-              ..strokeCap = StrokeCap.round
-              ..color = const Color(0xFF3A2420));
+          Rect.fromCenter(center: eye, width: 6.4, height: 4.6),
+          .35,
+          2.4,
+          false,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5
+            ..strokeCap = StrokeCap.round
+            ..color = const Color(0xFF3A2420),
+        );
       }
     }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(CatPainter old) => old.at != at || old.unit != unit || old.light != light || old.awakeUntil != awakeUntil;
+  bool shouldRepaint(CatPainter old) =>
+      old.at != at || old.unit != unit || old.light != light || old.awakeUntil != awakeUntil;
 }

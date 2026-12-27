@@ -65,12 +65,19 @@ class PlaceSprings extends ChangeNotifier {
     }
     _lift.removeWhere((_, s) => s.x.abs() < .05 && s.v.abs() < .6);
     _flag.removeWhere((id, s) => id != _chosen && s.x < .01 && s.v.abs() < .4);
-    final settled = _lift.isEmpty && _flag.values.every((s) => (s.x - 1).abs() < .002 && s.v.abs() < .02);
+    final settled =
+        _lift.isEmpty && _flag.values.every((s) => (s.x - 1).abs() < .002 && s.v.abs() < .02);
     if (settled) _ticker.stop();
     notifyListeners();
   }
 
-  static void _step(Map<String, ({double x, double v})> springs, double dt, double pull, double drag, double Function(String id) rest) {
+  static void _step(
+    Map<String, ({double x, double v})> springs,
+    double dt,
+    double pull,
+    double drag,
+    double Function(String id) rest,
+  ) {
     for (final id in springs.keys.toList()) {
       final s = springs[id]!;
       final v = s.v + ((rest(id) - s.x) * pull - s.v * drag) * dt;

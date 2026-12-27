@@ -61,21 +61,36 @@ class IsoBrush {
 
   /// Draws on the south wall of a box. The origin is the top left corner of
   /// the wall, x runs along it, y down.
-  void south(Rect r, double top, void Function(double w) paint) => _within(1, .5, 0, 1, iso(r.left, r.bottom, top), () => paint(r.width));
+  void south(Rect r, double top, void Function(double w) paint) =>
+      _within(1, .5, 0, 1, iso(r.left, r.bottom, top), () => paint(r.width));
 
   /// The same on the east wall.
-  void east(Rect r, double top, void Function(double w) paint) => _within(1, -.5, 0, 1, iso(r.right, r.bottom, top), () => paint(r.height));
+  void east(Rect r, double top, void Function(double w) paint) =>
+      _within(1, -.5, 0, 1, iso(r.right, r.bottom, top), () => paint(r.height));
 
   /// The shadow a box throws to the right.
   void shadow(Rect r, double h, {double strength = .17}) {
     final d = h * .34;
-    final pts = [iso(r.left, r.top), iso(r.left + d, r.top - d), iso(r.right + d, r.top - d), iso(r.right + d, r.bottom - d), iso(r.right, r.bottom), iso(r.left, r.bottom)];
-    canvas.drawPath(Path()..addPolygon(pts, true), glow(const Color(0xFF16143A), strength * (1 - tone.night * .4)));
+    final pts = [
+      iso(r.left, r.top),
+      iso(r.left + d, r.top - d),
+      iso(r.right + d, r.top - d),
+      iso(r.right + d, r.bottom - d),
+      iso(r.right, r.bottom),
+      iso(r.left, r.bottom),
+    ];
+    canvas.drawPath(
+      Path()..addPolygon(pts, true),
+      glow(const Color(0xFF16143A), strength * (1 - tone.night * .4)),
+    );
   }
 
   void box(Rect r, double h, Color wall, {double z = 0, Color? roof, Color? side}) {
     final t = z + h;
-    final a = iso(r.left, r.bottom, t), b = iso(r.right, r.bottom, t), c = iso(r.right, r.top, t), d = iso(r.left, r.top, t);
+    final a = iso(r.left, r.bottom, t),
+        b = iso(r.right, r.bottom, t),
+        c = iso(r.right, r.top, t),
+        d = iso(r.left, r.top, t);
     final down = Offset(0, h);
     // The whole silhouette first, so no light leaks between the faces.
     poly([a, d, c, c + down, b + down, a + down], wall);
@@ -84,11 +99,23 @@ class IsoBrush {
   }
 
   /// A flat roof with a low wall around it.
-  void terrace(Rect r, double z, Color wall, {Color floor = const Color(0xFFE5D3BC), double rim = 2.4}) {
+  void terrace(
+    Rect r,
+    double z,
+    Color wall, {
+    Color floor = const Color(0xFFE5D3BC),
+    double rim = 2.4,
+  }) {
     box(r.inflate(1), 2.4, light(wall, .75), z: z, roof: light(wall, .85));
     flat(z + 2.4, () => canvas.drawRect(r.deflate(rim), fill(floor)));
     // The shadow of the parapet on the floor.
-    flat(z + 2.4, () => canvas.drawRect(Rect.fromLTRB(r.left + rim, r.top + rim, r.left + rim + 2.2, r.bottom - rim), fill(shade(floor, .2))));
+    flat(
+      z + 2.4,
+      () => canvas.drawRect(
+        Rect.fromLTRB(r.left + rim, r.top + rim, r.left + rim + 2.2, r.bottom - rim),
+        fill(shade(floor, .2)),
+      ),
+    );
   }
 
   /// A pitched roof with its ridge running from west to east.
@@ -122,9 +149,15 @@ class IsoBrush {
       ..drawPath(body, fill(c))
       ..save()
       ..clipPath(body)
-      ..drawRect(Rect.fromLTRB(o.dx + rx * .25, o.dy - h - 1, o.dx + rx + 1, o.dy + ry + 1), fill(shade(c)))
+      ..drawRect(
+        Rect.fromLTRB(o.dx + rx * .25, o.dy - h - 1, o.dx + rx + 1, o.dy + ry + 1),
+        fill(shade(c)),
+      )
       ..restore()
-      ..drawOval(Rect.fromCenter(center: o - Offset(0, h), width: rx * 2, height: ry * 2), fill(lid ?? light(c)));
+      ..drawOval(
+        Rect.fromCenter(center: o - Offset(0, h), width: rx * 2, height: ry * 2),
+        fill(lid ?? light(c)),
+      );
   }
 
   void dome(Offset at, double r, double rise, Color c, {double z = 0}) {
@@ -140,19 +173,46 @@ class IsoBrush {
       ..drawPath(body, fill(c))
       ..save()
       ..clipPath(body)
-      ..drawOval(Rect.fromLTRB(o.dx + rx * .1, o.dy - rise * 1.1, o.dx + rx * 2, o.dy + ry * 1.6), fill(shade(c, .16)))
-      ..drawOval(Rect.fromCenter(center: Offset(o.dx - rx * .42, o.dy - rise * .62), width: rx * .3, height: rise * .34), fill(light(c, .5)))
+      ..drawOval(
+        Rect.fromLTRB(o.dx + rx * .1, o.dy - rise * 1.1, o.dx + rx * 2, o.dy + ry * 1.6),
+        fill(shade(c, .16)),
+      )
+      ..drawOval(
+        Rect.fromCenter(
+          center: Offset(o.dx - rx * .42, o.dy - rise * .62),
+          width: rx * .3,
+          height: rise * .34,
+        ),
+        fill(light(c, .5)),
+      )
       ..restore();
   }
 
   /// Rows of windows on the wall being drawn. [lit] gives each one's light from
   /// 0 to 1, counted from the top left.
-  void windows(double w, double top, double h, int rows, int cols, double Function(int row, int col) lit, {double fillX = .56, double fillY = .58, bool arch = false, bool east = false, bool byDay = false}) {
+  void windows(
+    double w,
+    double top,
+    double h,
+    int rows,
+    int cols,
+    double Function(int row, int col) lit, {
+    double fillX = .56,
+    double fillY = .58,
+    bool arch = false,
+    bool east = false,
+    bool byDay = false,
+  }) {
     final cw = w / cols, ch = h / rows;
     final glass = east ? const Color(0xFF6F97B4) : const Color(0xFFA9D3E4);
     for (var r = 0; r < rows; r++) {
       for (var c = 0; c < cols; c++) {
-        final box = Rect.fromLTWH(cw * (c + (1 - fillX) / 2), top + ch * (r + (1 - fillY) / 2), cw * fillX, ch * fillY);
+        final box = Rect.fromLTWH(
+          cw * (c + (1 - fillX) / 2),
+          top + ch * (r + (1 - fillY) / 2),
+          cw * fillX,
+          ch * fillY,
+        );
         final curve = Radius.circular(arch ? cw * fillX / 2 : .7);
         final pane = RRect.fromRectAndCorners(box, topLeft: curve, topRight: curve);
         canvas
@@ -173,10 +233,16 @@ class IsoBrush {
       ..translate(o.dx, o.dy)
       ..scale(1, .5)
       ..drawCircle(
-          Offset.zero,
-          r,
-          Paint()
-            ..shader = RadialGradient(colors: [const Color(0xFFFFDC94).withValues(alpha: strength * lamps), const Color(0x00FFDC94)]).createShader(Rect.fromCircle(center: Offset.zero, radius: r)))
+        Offset.zero,
+        r,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              const Color(0xFFFFDC94).withValues(alpha: strength * lamps),
+              const Color(0x00FFDC94),
+            ],
+          ).createShader(Rect.fromCircle(center: Offset.zero, radius: r)),
+      )
       ..restore();
   }
 }

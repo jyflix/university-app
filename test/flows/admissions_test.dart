@@ -16,7 +16,12 @@ import '../support/stage.dart';
 void main() {
   setUpAll(loadFonts);
 
-  Future<Campus> open(WidgetTester tester, Widget page, {bool calm = false, Size size = const Size(390, 2600)}) async {
+  Future<Campus> open(
+    WidgetTester tester,
+    Widget page, {
+    bool calm = false,
+    Size size = const Size(390, 2600),
+  }) async {
     usePhone(tester, size: size);
     final t = testCampus(role: Role.admissions);
     await tester.pumpWidget(stage(campus: t.campus, session: t.session, calm: calm, child: page));
@@ -24,13 +29,19 @@ void main() {
     return t.campus;
   }
 
-  Future<void> tap(WidgetTester tester, Finder what, [Duration wait = const Duration(seconds: 2)]) async {
+  Future<void> tap(
+    WidgetTester tester,
+    Finder what, [
+    Duration wait = const Duration(seconds: 2),
+  ]) async {
     await tester.tap(what);
     await settle(tester, wait);
   }
 
   Future<void> pull(WidgetTester tester, String who) async {
-    final g = await tester.startGesture(tester.getCenter(find.bySemanticsLabel(RegExp('^$who')).first));
+    final g = await tester.startGesture(
+      tester.getCenter(find.bySemanticsLabel(RegExp('^$who')).first),
+    );
     for (var i = 0; i < 24; i++) {
       await g.moveBy(const Offset(0, -6));
       await tester.pump(const Duration(milliseconds: 16));
@@ -39,7 +50,9 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('a plant pulled up moves its file on, one that lacks something stays', (tester) async {
+  testWidgets('a plant pulled up moves its file on, one that lacks something stays', (
+    tester,
+  ) async {
     final campus = await open(tester, const GardenPage(), size: const Size(390, 844));
     final store = campus.admissions;
     await pull(tester, 'Wasim');
@@ -146,7 +159,10 @@ void main() {
     expect(find.byType(DrawerFolder), findsNWidgets(26));
     expect(tester.widgetList<DrawerFolder>(find.byType(DrawerFolder)).first.a.need, isNotNull);
     await tap(tester, find.text('Stuck'));
-    expect(tester.widgetList<DrawerFolder>(find.byType(DrawerFolder)).every((f) => f.a.need != null), isTrue);
+    expect(
+      tester.widgetList<DrawerFolder>(find.byType(DrawerFolder)).every((f) => f.a.need != null),
+      isTrue,
+    );
     await tap(tester, find.text('Stuck'));
     await tester.enterText(find.byType(TextField), 'gurl');
     await settle(tester);
@@ -189,22 +205,30 @@ void main() {
     await write('asmi rana');
     await tap(tester, find.text('B.Des Product Design'));
     await write('leh');
-    await write('98200 55510');
+    await write('12200 55510');
     await tap(tester, find.text('Friend'));
     await write('82', then: 'Done');
     await tap(tester, find.text('Plant the seed'), const Duration(seconds: 5));
     final a = campus.admissions.all.first;
-    expect((a.name, a.programmeId, a.city, a.source, a.score, a.stage), ('Asmi Rana', 'des', 'Leh', 'Friend', 82, Stage.enquiry));
+    expect(
+      (a.name, a.programmeId, a.city, a.source, a.score, a.stage),
+      ('Asmi Rana', 'des', 'Leh', 'Friend', 82, Stage.enquiry),
+    );
     expect(find.byType(FilePage), findsOneWidget);
     expect(find.text('Take the application'), findsOneWidget);
   });
 
   testWidgets('links open files, and nothing else', (tester) async {
     late BuildContext here;
-    await open(tester, Builder(builder: (context) {
-      here = context;
-      return const SizedBox();
-    }));
+    await open(
+      tester,
+      Builder(
+        builder: (context) {
+          here = context;
+          return const SizedBox();
+        },
+      ),
+    );
     Widget? page(AppLink link) => admissionsModule.pageFor!(here, link);
     expect(page(const AppLink(LinkKind.applicant)), isA<FilesPage>());
     expect(page(const AppLink(LinkKind.applicant, 'ap-s3')), isA<FilePage>());

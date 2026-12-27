@@ -80,7 +80,10 @@ class Job {
 
   /// `Used 2 tap washers and 1 door hinge.` Nothing when it took no parts.
   String get usedLine {
-    final all = [for (final MapEntry(key: part, value: n) in used.entries) if (n > 0) partCount(n, part)];
+    final all = [
+      for (final MapEntry(key: part, value: n) in used.entries)
+        if (n > 0) partCount(n, part),
+    ];
     return all.isEmpty ? '' : 'Used ${Fmt.list(all)}.';
   }
 
@@ -106,10 +109,22 @@ class JobStore extends CampusStore {
   final Map<String, int> parts = {};
 
   Job byId(String id) => all.firstWhere((j) => j.id == id);
-  List<Job> raisedBy(String personId) => [for (final j in all) if (j.raisedBy == personId) j];
-  List<Job> assignedTo(String personId) => [for (final j in all) if (j.assigneeId == personId) j];
-  List<Job> withStatus(JobStatus s) => [for (final j in all) if (j.status == s) j];
-  List<Job> get openJobs => [for (final j in all) if (j.open) j];
+  List<Job> raisedBy(String personId) => [
+    for (final j in all)
+      if (j.raisedBy == personId) j,
+  ];
+  List<Job> assignedTo(String personId) => [
+    for (final j in all)
+      if (j.assigneeId == personId) j,
+  ];
+  List<Job> withStatus(JobStatus s) => [
+    for (final j in all)
+      if (j.status == s) j,
+  ];
+  List<Job> get openJobs => [
+    for (final j in all)
+      if (j.open) j,
+  ];
 
   /// `Urgent: leaking tap`.
   static String _named(Job j) => j.urgent ? 'Urgent: ${Fmt.inside(j.title)}' : j.title;
@@ -135,8 +150,13 @@ class JobStore extends CampusStore {
       urgent: urgent,
     );
     all.insert(0, j);
-    campus.inbox.sendRole(Role.warden,
-        glyph: InboxGlyph.job, title: '${_named(j)}, $place', body: 'From ${campus.people.byId(by).name}.${detail.isEmpty ? '' : ' $detail'}', link: AppLink(LinkKind.job, j.id));
+    campus.inbox.sendRole(
+      Role.warden,
+      glyph: InboxGlyph.job,
+      title: '${_named(j)}, $place',
+      body: 'From ${campus.people.byId(by).name}.${detail.isEmpty ? '' : ' $detail'}',
+      link: AppLink(LinkKind.job, j.id),
+    );
     commit();
     return j;
   }
@@ -150,9 +170,21 @@ class JobStore extends CampusStore {
     if (urgent != null) j.urgent = urgent;
     final link = AppLink(LinkKind.job, id);
     if (before != null && before != personId) {
-      campus.inbox.send(to: before, glyph: InboxGlyph.job, title: '${j.title} is off your list', body: '${campus.people.byId(personId).first} has the card now.', link: link);
+      campus.inbox.send(
+        to: before,
+        glyph: InboxGlyph.job,
+        title: '${j.title} is off your list',
+        body: '${campus.people.byId(personId).first} has the card now.',
+        link: link,
+      );
     }
-    campus.inbox.send(to: personId, glyph: InboxGlyph.job, title: _named(j), body: j.place, link: link);
+    campus.inbox.send(
+      to: personId,
+      glyph: InboxGlyph.job,
+      title: _named(j),
+      body: j.place,
+      link: link,
+    );
     _give(j, personId);
   }
 
@@ -194,11 +226,12 @@ class JobStore extends CampusStore {
       j.used[part] = (j.used[part] ?? 0) + n;
     });
     campus.inbox.send(
-        to: j.raisedBy,
-        glyph: InboxGlyph.job,
-        title: 'Fixed: ${Fmt.inside(j.title)}',
-        body: 'Tell us how it went.',
-        link: AppLink(LinkKind.job, id));
+      to: j.raisedBy,
+      glyph: InboxGlyph.job,
+      title: 'Fixed: ${Fmt.inside(j.title)}',
+      body: 'Tell us how it went.',
+      link: AppLink(LinkKind.job, id),
+    );
     commit();
   }
 
@@ -212,11 +245,13 @@ class JobStore extends CampusStore {
       ..rating = rating;
     if (j.assigneeId != null) {
       campus.inbox.send(
-          to: j.assigneeId!,
-          glyph: InboxGlyph.job,
-          title: 'It works again: ${Fmt.inside(j.title)}',
-          body: '${campus.people.byId(j.raisedBy).first} gave it $rating ${rating == 1 ? 'petal' : 'petals'} out of 5.',
-          link: AppLink(LinkKind.job, id));
+        to: j.assigneeId!,
+        glyph: InboxGlyph.job,
+        title: 'It works again: ${Fmt.inside(j.title)}',
+        body:
+            '${campus.people.byId(j.raisedBy).first} gave it $rating ${rating == 1 ? 'petal' : 'petals'} out of 5.',
+        link: AppLink(LinkKind.job, id),
+      );
     }
     campus.transit.mended(id);
     commit();
@@ -233,11 +268,12 @@ class JobStore extends CampusStore {
       ..doneAt = null;
     if (j.assigneeId != null) {
       campus.inbox.send(
-          to: j.assigneeId!,
-          glyph: InboxGlyph.job,
-          title: 'Still broken: ${Fmt.inside(j.title)}',
-          body: '${campus.people.byId(j.raisedBy).first} tried it in ${j.place}.',
-          link: AppLink(LinkKind.job, id));
+        to: j.assigneeId!,
+        glyph: InboxGlyph.job,
+        title: 'Still broken: ${Fmt.inside(j.title)}',
+        body: '${campus.people.byId(j.raisedBy).first} tried it in ${j.place}.',
+        link: AppLink(LinkKind.job, id),
+      );
     }
     commit();
   }
@@ -252,49 +288,159 @@ class JobStore extends CampusStore {
     all
       ..clear()
       ..addAll([
-        Job(id: 'jb-1', kind: JobKind.water, title: 'Leaking tap', detail: 'Drips all night and the drain is slow.', place: 'Kaveri 304', raisedBy: 's-39', raisedAt: ago(70)),
-        Job(id: 'jb-2', kind: JobKind.network, title: 'No Wi-Fi in the corner room', detail: 'Signal drops every few minutes near the window.', place: 'Kaveri 508', raisedBy: 's-79', raisedAt: ago(200)),
-        Job(id: 'jb-3', kind: JobKind.power, title: 'Fan makes a grinding noise', detail: 'Worse at speed 4 and 5.', place: 'Kaveri 206', raisedBy: Cast.student, raisedAt: ago(1500), status: JobStatus.assigned, assigneeId: Cast.fixer, assignedAt: ago(1380)),
-        Job(id: 'jb-4', kind: JobKind.water, title: 'Water cooler not cooling', detail: 'Second floor, next to the stairs.', place: 'Banyan Block', placeId: 'banyan', raisedBy: Cast.teacher, raisedAt: ago(400), urgent: true, status: JobStatus.assigned, assigneeId: Cast.fixer, assignedAt: ago(390)),
-        Job(id: 'jb-5', kind: JobKind.power, title: 'Reading lamp out', detail: 'Desk 14 by the window.', place: 'Peepal Library', placeId: 'library', raisedBy: Cast.librarian, raisedAt: ago(600), status: JobStatus.started, assigneeId: Cast.fixer, assignedAt: ago(520), startedAt: ago(35)),
-        Job(id: 'jb-6', kind: JobKind.furniture, title: 'Broken bench', detail: 'One leg is loose near the serving counter.', place: 'Annapurna Canteen', placeId: 'canteen', raisedBy: Cast.cook, raisedAt: ago(2600), status: JobStatus.done, assigneeId: Cast.fixer, assignedAt: ago(2400), startedAt: ago(1500), doneAt: ago(1420), fixNote: 'New bolt and bracket.', used: {'Bolts, box': 1}),
-        Job(id: 'jb-7', kind: JobKind.water, title: 'Geyser not heating', detail: 'Third floor bathroom.', place: 'Kaveri 3rd floor', raisedBy: 's-44', raisedAt: ago(5200), status: JobStatus.confirmed, assigneeId: 'p-vinay', assignedAt: ago(4900), startedAt: ago(4300), doneAt: ago(4100), confirmedAt: ago(3900), fixNote: 'Replaced the element.', used: {'Geyser element': 1}, rating: 5),
-        Job(id: 'jb-8', kind: JobKind.cleaning, title: 'Pigeon nest above the stairs', detail: 'Moved with care, please.', place: 'Kaveri 5th floor', raisedBy: 's-71', raisedAt: ago(8800), status: JobStatus.confirmed, assigneeId: Cast.fixer, assignedAt: ago(8500), startedAt: ago(7600), doneAt: ago(7300), confirmedAt: ago(7200), fixNote: 'Nest moved to the neem tree.', rating: 4),
+        Job(
+          id: 'jb-1',
+          kind: JobKind.water,
+          title: 'Leaking tap',
+          detail: 'Drips all night and the drain is slow.',
+          place: 'Kaveri 304',
+          raisedBy: 's-39',
+          raisedAt: ago(70),
+        ),
+        Job(
+          id: 'jb-2',
+          kind: JobKind.network,
+          title: 'No Wi-Fi in the corner room',
+          detail: 'Signal drops every few minutes near the window.',
+          place: 'Kaveri 508',
+          raisedBy: 's-79',
+          raisedAt: ago(200),
+        ),
+        Job(
+          id: 'jb-3',
+          kind: JobKind.power,
+          title: 'Fan makes a grinding noise',
+          detail: 'Worse at speed 4 and 5.',
+          place: 'Kaveri 206',
+          raisedBy: Cast.student,
+          raisedAt: ago(1500),
+          status: JobStatus.assigned,
+          assigneeId: Cast.fixer,
+          assignedAt: ago(1380),
+        ),
+        Job(
+          id: 'jb-4',
+          kind: JobKind.water,
+          title: 'Water cooler not cooling',
+          detail: 'Second floor, next to the stairs.',
+          place: 'Banyan Block',
+          placeId: 'banyan',
+          raisedBy: Cast.teacher,
+          raisedAt: ago(400),
+          urgent: true,
+          status: JobStatus.assigned,
+          assigneeId: Cast.fixer,
+          assignedAt: ago(390),
+        ),
+        Job(
+          id: 'jb-5',
+          kind: JobKind.power,
+          title: 'Reading lamp out',
+          detail: 'Desk 14 by the window.',
+          place: 'Peepal Library',
+          placeId: 'library',
+          raisedBy: Cast.librarian,
+          raisedAt: ago(600),
+          status: JobStatus.started,
+          assigneeId: Cast.fixer,
+          assignedAt: ago(520),
+          startedAt: ago(35),
+        ),
+        Job(
+          id: 'jb-6',
+          kind: JobKind.furniture,
+          title: 'Broken bench',
+          detail: 'One leg is loose near the serving counter.',
+          place: 'Annapurna Canteen',
+          placeId: 'canteen',
+          raisedBy: Cast.cook,
+          raisedAt: ago(2600),
+          status: JobStatus.done,
+          assigneeId: Cast.fixer,
+          assignedAt: ago(2400),
+          startedAt: ago(1500),
+          doneAt: ago(1420),
+          fixNote: 'New bolt and bracket.',
+          used: {'Bolts, box': 1},
+        ),
+        Job(
+          id: 'jb-7',
+          kind: JobKind.water,
+          title: 'Geyser not heating',
+          detail: 'Third floor bathroom.',
+          place: 'Kaveri 3rd floor',
+          raisedBy: 's-44',
+          raisedAt: ago(5200),
+          status: JobStatus.confirmed,
+          assigneeId: 'p-vinay',
+          assignedAt: ago(4900),
+          startedAt: ago(4300),
+          doneAt: ago(4100),
+          confirmedAt: ago(3900),
+          fixNote: 'Replaced the element.',
+          used: {'Geyser element': 1},
+          rating: 5,
+        ),
+        Job(
+          id: 'jb-8',
+          kind: JobKind.cleaning,
+          title: 'Pigeon nest above the stairs',
+          detail: 'Moved with care, please.',
+          place: 'Kaveri 5th floor',
+          raisedBy: 's-71',
+          raisedAt: ago(8800),
+          status: JobStatus.confirmed,
+          assigneeId: Cast.fixer,
+          assignedAt: ago(8500),
+          startedAt: ago(7600),
+          doneAt: ago(7300),
+          confirmedAt: ago(7200),
+          fixNote: 'Nest moved to the neem tree.',
+          rating: 4,
+        ),
       ]);
     parts
       ..clear()
-      ..addAll({'Tap washer': 24, 'LED tube': 11, 'Fan capacitor': 3, 'Door hinge': 16, 'Network cable, 5 m': 7, 'Geyser element': 2, 'Bolts, box': 9});
+      ..addAll({
+        'Tap washer': 24,
+        'LED tube': 11,
+        'Fan capacitor': 3,
+        'Door hinge': 16,
+        'Network cable, 5 m': 7,
+        'Geyser element': 2,
+        'Bolts, box': 9,
+      });
     notifyListeners();
   }
 
   @override
   Json toJson() => {
-        'parts': parts,
-        'all': [
-          for (final j in all)
-            {
-              'id': j.id,
-              'k': j.kind.name,
-              't': j.title,
-              'd': j.detail,
-              'p': j.place,
-              'pid': j.placeId,
-              'by': j.raisedBy,
-              'at': toMs(j.raisedAt),
-              'u': j.urgent,
-              's': j.status.name,
-              'a': j.assigneeId,
-              'tk': j.took,
-              'as': toMs(j.assignedAt),
-              'st': toMs(j.startedAt),
-              'dn': toMs(j.doneAt),
-              'cf': toMs(j.confirmedAt),
-              'n': j.fixNote,
-              'ps': j.used,
-              'r': j.rating,
-            },
-        ],
-      };
+    'parts': parts,
+    'all': [
+      for (final j in all)
+        {
+          'id': j.id,
+          'k': j.kind.name,
+          't': j.title,
+          'd': j.detail,
+          'p': j.place,
+          'pid': j.placeId,
+          'by': j.raisedBy,
+          'at': toMs(j.raisedAt),
+          'u': j.urgent,
+          's': j.status.name,
+          'a': j.assigneeId,
+          'tk': j.took,
+          'as': toMs(j.assignedAt),
+          'st': toMs(j.startedAt),
+          'dn': toMs(j.doneAt),
+          'cf': toMs(j.confirmedAt),
+          'n': j.fixNote,
+          'ps': j.used,
+          'r': j.rating,
+        },
+    ],
+  };
 
   @override
   void fromJson(Json json) {
@@ -303,29 +449,32 @@ class JobStore extends CampusStore {
       ..addAll((json['parts'] as Map).cast<String, int>());
     all
       ..clear()
-      ..addAll(listOf(
+      ..addAll(
+        listOf(
           json['all'],
           (j) => Job(
-                id: j['id'] as String,
-                kind: enumOf(JobKind.values, j['k'], JobKind.other),
-                title: j['t'] as String,
-                detail: j['d'] as String,
-                place: j['p'] as String,
-                placeId: j['pid'] as String,
-                raisedBy: j['by'] as String,
-                raisedAt: fromMs(j['at'])!,
-                urgent: j['u'] as bool,
-                status: enumOf(JobStatus.values, j['s'], JobStatus.raised),
-                assigneeId: j['a'] as String?,
-                took: j['tk'] == true,
-                assignedAt: fromMs(j['as']),
-                startedAt: fromMs(j['st']),
-                doneAt: fromMs(j['dn']),
-                confirmedAt: fromMs(j['cf']),
-                fixNote: j['n'] as String?,
-                used: {...?(j['ps'] as Map?)?.cast<String, int>()},
-                rating: j['r'] as int?,
-              )));
+            id: j['id'] as String,
+            kind: enumOf(JobKind.values, j['k'], JobKind.other),
+            title: j['t'] as String,
+            detail: j['d'] as String,
+            place: j['p'] as String,
+            placeId: j['pid'] as String,
+            raisedBy: j['by'] as String,
+            raisedAt: fromMs(j['at'])!,
+            urgent: j['u'] as bool,
+            status: enumOf(JobStatus.values, j['s'], JobStatus.raised),
+            assigneeId: j['a'] as String?,
+            took: j['tk'] == true,
+            assignedAt: fromMs(j['as']),
+            startedAt: fromMs(j['st']),
+            doneAt: fromMs(j['dn']),
+            confirmedAt: fromMs(j['cf']),
+            fixNote: j['n'] as String?,
+            used: {...?(j['ps'] as Map?)?.cast<String, int>()},
+            rating: j['r'] as int?,
+          ),
+        ),
+      );
     notifyListeners();
   }
 }

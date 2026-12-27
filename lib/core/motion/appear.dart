@@ -7,7 +7,15 @@ import 'motion.dart';
 /// spring. Give rows in a list increasing [index] values and they follow each
 /// other. Those that come later are brought in by a [Glide].
 class Appear extends StatefulWidget {
-  const Appear({super.key, required this.child, this.index = 0, this.from = const Offset(0, 22), this.scale = 1, this.turn = 0, this.curve = Moves.spring});
+  const Appear({
+    super.key,
+    required this.child,
+    this.index = 0,
+    this.from = const Offset(0, 22),
+    this.scale = 1,
+    this.turn = 0,
+    this.curve = Moves.spring,
+  });
 
   final Widget child;
   final int index;
@@ -29,11 +37,22 @@ class Appear extends StatefulWidget {
 class _AppearState extends State<Appear> with SingleTickerProviderStateMixin {
   static const _step = 55;
   late final int _wait = widget.index.clamp(0, 9) * _step;
-  late final _c = AnimationController(vsync: this, duration: Moves.settle + Duration(milliseconds: _wait));
-  late final _move = CurvedAnimation(parent: _c, curve: Interval(_wait / _c.duration!.inMilliseconds, 1, curve: widget.curve));
+  late final _c = AnimationController(
+    vsync: this,
+    duration: Moves.settle + Duration(milliseconds: _wait),
+  );
+  late final _move = CurvedAnimation(
+    parent: _c,
+    curve: Interval(_wait / _c.duration!.inMilliseconds, 1, curve: widget.curve),
+  );
   late final _fade = CurvedAnimation(
-      parent: _c,
-      curve: Interval(_wait / _c.duration!.inMilliseconds, (_wait + 260) / _c.duration!.inMilliseconds, curve: Curves.easeOut));
+    parent: _c,
+    curve: Interval(
+      _wait / _c.duration!.inMilliseconds,
+      (_wait + 260) / _c.duration!.inMilliseconds,
+      curve: Curves.easeOut,
+    ),
+  );
   bool _begun = false;
 
   @override
@@ -80,7 +99,13 @@ class _AppearState extends State<Appear> with SingleTickerProviderStateMixin {
 /// the new one is readable, so two texts never lie over each other. Give each
 /// child a key.
 class Swap extends StatelessWidget {
-  const Swap({super.key, required this.child, this.up = 14, this.alignment = Alignment.topLeft, this.duration = Moves.brisk});
+  const Swap({
+    super.key,
+    required this.child,
+    this.up = 14,
+    this.alignment = Alignment.topLeft,
+    this.duration = Moves.brisk,
+  });
   final Widget child;
   final double up;
   final AlignmentGeometry alignment;
@@ -88,23 +113,24 @@ class Swap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-        duration: context.motion(duration),
-        switchInCurve: const Interval(.28, 1, curve: Moves.ease),
-        switchOutCurve: const Interval(.6, 1, curve: Curves.easeInQuad),
-        layoutBuilder: (current, previous) => Stack(alignment: alignment, children: [...previous, ?current]),
-        transitionBuilder: (child, a) => FadeTransition(
-          opacity: a,
-          child: AnimatedBuilder(
-            animation: a,
-            builder: (_, c) => Transform.translate(
-              offset: Offset(0, (a.status == AnimationStatus.reverse ? -up : up) * (1 - a.value)),
-              child: c,
-            ),
-            child: child,
-          ),
+    duration: context.motion(duration),
+    switchInCurve: const Interval(.28, 1, curve: Moves.ease),
+    switchOutCurve: const Interval(.6, 1, curve: Curves.easeInQuad),
+    layoutBuilder: (current, previous) =>
+        Stack(alignment: alignment, children: [...previous, ?current]),
+    transitionBuilder: (child, a) => FadeTransition(
+      opacity: a,
+      child: AnimatedBuilder(
+        animation: a,
+        builder: (_, c) => Transform.translate(
+          offset: Offset(0, (a.status == AnimationStatus.reverse ? -up : up) * (1 - a.value)),
+          child: c,
         ),
         child: child,
-      );
+      ),
+    ),
+    child: child,
+  );
 }
 
 /// Changes one whole page for another in place. The old page stays solid until
@@ -118,46 +144,72 @@ class PageSwap extends StatelessWidget {
   final Widget child;
   final Color? ground;
 
-  Widget _over(Widget page, Animation<double> t) => Stack(fit: StackFit.passthrough, children: [
-        Positioned.fill(child: FadeTransition(opacity: CurveTween(curve: const Interval(0, .45)).animate(t), child: ColoredBox(color: ground!))),
-        FadeTransition(opacity: CurveTween(curve: const Interval(.45, 1)).animate(t), alwaysIncludeSemantics: true, child: page),
-      ]);
+  Widget _over(Widget page, Animation<double> t) => Stack(
+    fit: StackFit.passthrough,
+    children: [
+      Positioned.fill(
+        child: FadeTransition(
+          opacity: CurveTween(curve: const Interval(0, .45)).animate(t),
+          child: ColoredBox(color: ground!),
+        ),
+      ),
+      FadeTransition(
+        opacity: CurveTween(curve: const Interval(.45, 1)).animate(t),
+        alwaysIncludeSemantics: true,
+        child: page,
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-        duration: context.motion(ground == null ? Moves.brisk : const Duration(milliseconds: 420)),
-        switchInCurve: ground == null ? Moves.ease : Curves.linear,
-        switchOutCurve: const Threshold(0),
-        transitionBuilder: ground == null ? AnimatedSwitcher.defaultTransitionBuilder : _over,
-        // Both may show the same slip. When somebody goes back meanwhile, only
-        // the one that stays flies home.
-        layoutBuilder: (now, before) => Stack(alignment: Alignment.center, children: [
-          for (final page in before) HeroMode(key: page.key, enabled: false, child: page),
-          if (now != null) HeroMode(key: now.key, child: now),
-        ]),
-        child: child,
-      );
+    duration: context.motion(ground == null ? Moves.brisk : const Duration(milliseconds: 420)),
+    switchInCurve: ground == null ? Moves.ease : Curves.linear,
+    switchOutCurve: const Threshold(0),
+    transitionBuilder: ground == null ? AnimatedSwitcher.defaultTransitionBuilder : _over,
+    // Both may show the same slip. When somebody goes back meanwhile, only
+    // the one that stays flies home.
+    layoutBuilder: (now, before) => Stack(
+      alignment: Alignment.center,
+      children: [
+        for (final page in before) HeroMode(key: page.key, enabled: false, child: page),
+        if (now != null) HeroMode(key: now.key, child: now),
+      ],
+    ),
+    child: child,
+  );
 }
 
 /// Opens and closes its child by height.
 class Fold extends StatelessWidget {
-  const Fold({super.key, required this.open, required this.child, this.alignment = Alignment.topCenter});
+  const Fold({
+    super.key,
+    required this.open,
+    required this.child,
+    this.alignment = Alignment.topCenter,
+  });
   final bool open;
   final Widget child;
   final Alignment alignment;
 
   @override
   Widget build(BuildContext context) => ClipRect(
-        child: AnimatedAlign(
-          alignment: alignment,
-          duration: context.motion(const Duration(milliseconds: 420)),
-          curve: Moves.inOut,
-          heightFactor: open ? 1 : 0,
-          child: AnimatedOpacity(
-            opacity: open ? 1 : 0,
-            duration: context.motion(Moves.brisk),
-            child: ExcludeFocus(excluding: !open, child: ExcludeSemantics(excluding: !open, child: IgnorePointer(ignoring: !open, child: child))),
+    child: AnimatedAlign(
+      alignment: alignment,
+      duration: context.motion(const Duration(milliseconds: 420)),
+      curve: Moves.inOut,
+      heightFactor: open ? 1 : 0,
+      child: AnimatedOpacity(
+        opacity: open ? 1 : 0,
+        duration: context.motion(Moves.brisk),
+        child: ExcludeFocus(
+          excluding: !open,
+          child: ExcludeSemantics(
+            excluding: !open,
+            child: IgnorePointer(ignoring: !open, child: child),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }

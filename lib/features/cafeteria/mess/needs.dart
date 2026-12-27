@@ -28,10 +28,10 @@ class Need {
 
   /// The sum behind it: `100 g of dry rice a plate`.
   String get sum => switch (unit) {
-        'kg' => '${(perPlate * 1000).round()} g ${of.isEmpty ? '' : '$of '}a plate',
-        'litres' => '${(perPlate * 1000).round()} ml a plate',
-        _ => '${perPlate.round()} each',
-      };
+    'kg' => '${(perPlate * 1000).round()} g ${of.isEmpty ? '' : '$of '}a plate',
+    'litres' => '${(perPlate * 1000).round()} ml a plate',
+    _ => '${perPlate.round()} each',
+  };
 }
 
 /// The rule of thumb for a dish of the mess, by its name.
@@ -41,17 +41,95 @@ Need needOf(String dish) {
   const bread = Color(0xFFE3B26A);
   if (has(['phulka'])) return const Need(3, '', '', 1050, Fills.pieces, bread);
   if (has(['puri', 'idli'])) return const Need(3, '', '', 1050, Fills.pieces, Color(0xFFF0DDB4));
-  if (has(['bhature', 'paratha', 'kulche', 'dosa'])) return const Need(2, '', '', 700, Fills.pieces, bread);
-  if (has(['samosa', 'vada pav', 'kachori', 'pakora', 'eggs', 'jamun', 'rasgulla', 'jalebi']) && !has(['kadhi'])) return Need(2, '', '', 700, Fills.pieces, has(['eggs', 'rasgulla']) ? const Color(0xFFFFF4E2) : const Color(0xFFC9772E));
-  if (has(['banana', 'orange', 'papad', 'brownie'])) return Need(1, '', '', 400, Fills.pieces, has(['banana']) ? const Color(0xFFF7D038) : const Color(0xFFE08A2C));
-  if (has(['rice', 'pulao', 'biryani', 'khichdi'])) return Need(.1, 'kg', 'of dry rice', 34, Fills.grain, has(['steamed']) ? const Color(0xFFFFFBF2) : const Color(0xFFF6D67A));
-  if (has(['poha', 'upma', 'noodles'])) return const Need(.08, 'kg', 'dry', 28, Fills.grain, Color(0xFFF2C84E));
-  if (has(['tea', 'chai', 'coffee', 'lassi'])) return Need(.15, 'litres', '', 56, Fills.liquid, has(['lassi']) ? const Color(0xFFFFE3A6) : const Color(0xFFB77A48));
-  if (has(['chutney', 'pickle', 'salad', 'onion', 'raita', 'curd'])) return Need(.05, 'kg', '', 21, Fills.liquid, has(['pickle', 'onion', 'salad']) ? const Color(0xFFD0563A) : const Color(0xFFF6F1E4));
-  if (has(['dal', 'sambar', 'rajma', 'kadhi', 'chole', 'curry', 'soup', 'salan', 'kheer', 'custard', 'cream'])) {
-    return Need(.15, 'litres', '', 60, Fills.liquid, has(['kheer', 'custard', 'cream']) ? const Color(0xFFFBE6B0) : (has(['kadhi', 'dal']) ? const Color(0xFFEDB02E) : const Color(0xFFC2522B)));
+  if (has(['bhature', 'paratha', 'kulche', 'dosa'])) {
+    return const Need(2, '', '', 700, Fills.pieces, bread);
   }
-  return Need(.12, 'kg', '', 45, Fills.grain, has(['aloo', 'gobi', 'veg']) ? const Color(0xFFE3A93A) : const Color(0xFF7FA83A));
+  if (has(['samosa', 'vada pav', 'kachori', 'pakora', 'eggs', 'jamun', 'rasgulla', 'jalebi']) &&
+      !has(['kadhi'])) {
+    return Need(
+      2,
+      '',
+      '',
+      700,
+      Fills.pieces,
+      has(['eggs', 'rasgulla']) ? const Color(0xFFFFF4E2) : const Color(0xFFC9772E),
+    );
+  }
+  if (has(['banana', 'orange', 'papad', 'brownie'])) {
+    return Need(
+      1,
+      '',
+      '',
+      400,
+      Fills.pieces,
+      has(['banana']) ? const Color(0xFFF7D038) : const Color(0xFFE08A2C),
+    );
+  }
+  if (has(['rice', 'pulao', 'biryani', 'khichdi'])) {
+    return Need(
+      .1,
+      'kg',
+      'of dry rice',
+      34,
+      Fills.grain,
+      has(['steamed']) ? const Color(0xFFFFFBF2) : const Color(0xFFF6D67A),
+    );
+  }
+  if (has(['poha', 'upma', 'noodles'])) {
+    return const Need(.08, 'kg', 'dry', 28, Fills.grain, Color(0xFFF2C84E));
+  }
+  if (has(['tea', 'chai', 'coffee', 'lassi'])) {
+    return Need(
+      .15,
+      'litres',
+      '',
+      56,
+      Fills.liquid,
+      has(['lassi']) ? const Color(0xFFFFE3A6) : const Color(0xFFB77A48),
+    );
+  }
+  if (has(['chutney', 'pickle', 'salad', 'onion', 'raita', 'curd'])) {
+    return Need(
+      .05,
+      'kg',
+      '',
+      21,
+      Fills.liquid,
+      has(['pickle', 'onion', 'salad']) ? const Color(0xFFD0563A) : const Color(0xFFF6F1E4),
+    );
+  }
+  if (has([
+    'dal',
+    'sambar',
+    'rajma',
+    'kadhi',
+    'chole',
+    'curry',
+    'soup',
+    'salan',
+    'kheer',
+    'custard',
+    'cream',
+  ])) {
+    return Need(
+      .15,
+      'litres',
+      '',
+      60,
+      Fills.liquid,
+      has(['kheer', 'custard', 'cream'])
+          ? const Color(0xFFFBE6B0)
+          : (has(['kadhi', 'dal']) ? const Color(0xFFEDB02E) : const Color(0xFFC2522B)),
+    );
+  }
+  return Need(
+    .12,
+    'kg',
+    '',
+    45,
+    Fills.grain,
+    has(['aloo', 'gobi', 'veg']) ? const Color(0xFFE3A93A) : const Color(0xFF7FA83A),
+  );
 }
 
 /// One meal of the mess on one day.
@@ -64,7 +142,11 @@ List<Sitting> nextSittings(DateTime now) {
   final late = hour >= Meal.dinner.to;
   return [
     for (var i = 0; i < 4; i++)
-      if (first.index + i case final n) (meal: Meal.values[n % 4], day: DateTime(now.year, now.month, now.day + (late ? 1 : 0) + n ~/ 4)),
+      if (first.index + i case final n)
+        (
+          meal: Meal.values[n % 4],
+          day: DateTime(now.year, now.month, now.day + (late ? 1 : 0) + n ~/ 4),
+        ),
   ];
 }
 

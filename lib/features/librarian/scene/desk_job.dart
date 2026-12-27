@@ -11,7 +11,12 @@ sealed class DeskJob {
   bool get ready => who != null && book != null;
 
   @override
-  bool operator ==(Object other) => other is DeskJob && other.runtimeType == runtimeType && other.who?.id == who?.id && other.book?.id == book?.id && other.ready == ready;
+  bool operator ==(Object other) =>
+      other is DeskJob &&
+      other.runtimeType == runtimeType &&
+      other.who?.id == who?.id &&
+      other.book?.id == book?.id &&
+      other.ready == ready;
 
   @override
   int get hashCode => Object.hash(runtimeType, who?.id, book?.id, ready);
@@ -42,9 +47,11 @@ List<DeskJob> deskQueue(Campus campus, DateTime now) {
   final seen = <String>{};
   return [
     for (final h in library.holds)
-      if (library.kept(h) && seen.add(h.personId)) LendJob(campus.people.byId(h.personId), library.book(h.bookId)),
+      if (library.kept(h) && seen.add(h.personId))
+        LendJob(campus.people.byId(h.personId), library.book(h.bookId)),
     for (final l in library.openLoans)
-      if (daysLeft(l, now) case 0 || 1 when seen.add(l.personId)) BackJob(l, campus.people.byId(l.personId), library.book(l.bookId)),
+      if (daysLeft(l, now) case 0 || 1 when seen.add(l.personId))
+        BackJob(l, campus.people.byId(l.personId), library.book(l.bookId)),
   ];
 }
 
@@ -54,14 +61,23 @@ int daysLeft(Loan l, DateTime now) => daysBetween(now, l.dueAt);
 /// Why [book] cannot go to [who] now, and what to do instead. Null when it can.
 String? whyNot(Campus campus, Person? who, Book book) {
   final library = campus.library;
-  if (who != null && !who.active) return '${who.first}’s card is paused. The registrar can open it again.';
-  if (who != null && library.openLoansOf(who.id).any((l) => l.bookId == book.id)) return '${who.first} has a copy already.';
+  if (who != null && !who.active) {
+    return '${who.first}’s card is paused. The registrar can open it again.';
+  }
+  if (who != null && library.openLoansOf(who.id).any((l) => l.bookId == book.id)) {
+    return '${who.first} has a copy already.';
+  }
   final free = library.available(book.id);
   if (free <= 0) {
     final back = library.openLoans.where((l) => l.bookId == book.id).firstOrNull;
     return 'Every copy is out${back == null ? '' : '. The next one is due ${Fmt.dayMonth(back.dueAt)}'}.';
   }
-  final kept = [for (final h in library.holds) if (h.bookId == book.id && h.personId != who?.id) h];
-  if (kept.length >= free) return '${free == 1 ? 'The last copy is' : 'The last $free copies are'} kept for ${kept.take(2).map((h) => campus.people.byId(h.personId).first).join(' and ')}.';
+  final kept = [
+    for (final h in library.holds)
+      if (h.bookId == book.id && h.personId != who?.id) h,
+  ];
+  if (kept.length >= free) {
+    return '${free == 1 ? 'The last copy is' : 'The last $free copies are'} kept for ${kept.take(2).map((h) => campus.people.byId(h.personId).first).join(' and ')}.';
+  }
   return null;
 }

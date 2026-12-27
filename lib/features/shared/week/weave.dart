@@ -4,7 +4,14 @@ import '../../../core/core.dart';
 
 /// Six days of classes on a loom. Time runs down, and a red thread marks now.
 class Weave extends StatefulWidget {
-  const Weave({super.key, required this.monday, required this.days, required this.now, required this.words, required this.onTap});
+  const Weave({
+    super.key,
+    required this.monday,
+    required this.days,
+    required this.now,
+    required this.words,
+    required this.onTap,
+  });
   final DateTime monday;
   final List<List<ClassSession>> days;
   final DateTime now;
@@ -28,7 +35,10 @@ class _WeaveState extends State<Weave> with SingleTickerProviderStateMixin, InVi
 
   static double _y(num minutes) => _head + (minutes - _from) * _perMinute;
 
-  static List<(int, ClassSession)> _bands(List<List<ClassSession>> days) => [for (final (d, day) in days.indexed) for (final c in day) (d, c)];
+  static List<(int, ClassSession)> _bands(List<List<ClassSession>> days) => [
+    for (final (d, day) in days.indexed)
+      for (final c in day) (d, c),
+  ];
 
   @override
   void arrived() => context.calm ? _c.value = 1 : _c.forward();
@@ -58,68 +68,146 @@ class _WeaveState extends State<Weave> with SingleTickerProviderStateMixin, InVi
     final line = _y(minute.clamp(_from, _to)), fade = context.motion(Moves.brisk);
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.1,
-      child: LayoutBuilder(builder: (context, box) {
-        final slot = (box.maxWidth - _rail + _gap) / 6;
-        final all = _bands(widget.days);
-        Widget band(int d, ClassSession c, _Shuttle Function() clip, {required bool gone}) => Positioned(
-              left: _rail + slot * d,
-              width: slot - _gap,
-              top: _y(c.slot.start),
-              height: c.minutes * _perMinute,
-              child: AnimatedBuilder(
-                animation: _c,
-                builder: (context, child) => gone && _c.isCompleted ? const SizedBox() : ClipRect(clipper: clip(), child: child),
-                child: gone ? ExcludeSemantics(child: IgnorePointer(child: _Band(c, now, words: widget.words(c)))) : _Band(c, now, words: widget.words(c), onTap: () => widget.onTap(c)),
-              ),
-            );
-        return SizedBox(
-          height: _y(_to) + 16,
-          child: Stack(clipBehavior: Clip.none, children: [
-            Positioned.fill(
-              child: AnimatedSwitcher(
-                duration: fade,
-                child: RepaintBoundary(
-                  key: ValueKey(here ? today : -1),
-                  child: CustomPaint(size: Size.infinite, painter: _LoomPainter(slot, h.dark ? const Color(0xFF6A6078) : const Color(0xFFBDB3C9), h.line, here ? today : -1, h.bloomText)),
-                ),
-              ),
-            ),
-            for (var t = 9; t <= 16; t++)
-              Positioned(left: 0, top: _y(t * 60) - 9, width: _rail - 6, child: Text('${t > 12 ? t - 12 : t}', style: T.figureSmall.weight(560).tint(h.inkSoft))),
-            for (var d = 0; d < 6; d++)
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final slot = (box.maxWidth - _rail + _gap) / 6;
+          final all = _bands(widget.days);
+          Widget band(int d, ClassSession c, _Shuttle Function() clip, {required bool gone}) =>
               Positioned(
                 left: _rail + slot * d,
                 width: slot - _gap,
-                top: 0,
-                child: Column(children: [
-                  Text(Fmt.weekdayShort(DateTime(widget.monday.year, widget.monday.month, widget.monday.day + d)), style: T.tiny.weight(here && d == today ? 740 : 540).tint(here && d == today ? h.bloomText : h.inkSoft)),
-                  RollingNumber(DateTime(widget.monday.year, widget.monday.month, widget.monday.day + d).day, style: T.figure.size(19).tint(here && d == today ? h.bloomText : h.ink), duration: Moves.brisk),
-                ]),
-              ),
-            // Behind the bands, so it never crosses out a name.
-            AnimatedPositioned(
-              duration: context.motion(Moves.settle),
-              left: 0,
-              right: 0,
-              top: line - 1,
-              height: 2,
-              child: AnimatedOpacity(duration: fade, opacity: showNow ? 1 : 0, child: ColoredBox(color: h.bad.withValues(alpha: .6))),
+                top: _y(c.slot.start),
+                height: c.minutes * _perMinute,
+                child: AnimatedBuilder(
+                  animation: _c,
+                  builder: (context, child) => gone && _c.isCompleted
+                      ? const SizedBox()
+                      : ClipRect(clipper: clip(), child: child),
+                  child: gone
+                      ? ExcludeSemantics(
+                          child: IgnorePointer(child: _Band(c, now, words: widget.words(c))),
+                        )
+                      : _Band(c, now, words: widget.words(c), onTap: () => widget.onTap(c)),
+                ),
+              );
+          return SizedBox(
+            height: _y(_to) + 16,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: AnimatedSwitcher(
+                    duration: fade,
+                    child: RepaintBoundary(
+                      key: ValueKey(here ? today : -1),
+                      child: CustomPaint(
+                        size: Size.infinite,
+                        painter: _LoomPainter(
+                          slot,
+                          h.dark ? const Color(0xFF6A6078) : const Color(0xFFBDB3C9),
+                          h.line,
+                          here ? today : -1,
+                          h.bloomText,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                for (var t = 9; t <= 16; t++)
+                  Positioned(
+                    left: 0,
+                    top: _y(t * 60) - 9,
+                    width: _rail - 6,
+                    child: Text(
+                      '${t > 12 ? t - 12 : t}',
+                      style: T.figureSmall.weight(560).tint(h.inkSoft),
+                    ),
+                  ),
+                for (var d = 0; d < 6; d++)
+                  Positioned(
+                    left: _rail + slot * d,
+                    width: slot - _gap,
+                    top: 0,
+                    child: Column(
+                      children: [
+                        Text(
+                          Fmt.weekdayShort(
+                            DateTime(
+                              widget.monday.year,
+                              widget.monday.month,
+                              widget.monday.day + d,
+                            ),
+                          ),
+                          style: T.tiny
+                              .weight(here && d == today ? 740 : 540)
+                              .tint(here && d == today ? h.bloomText : h.inkSoft),
+                        ),
+                        RollingNumber(
+                          DateTime(
+                            widget.monday.year,
+                            widget.monday.month,
+                            widget.monday.day + d,
+                          ).day,
+                          style: T.figure.size(19).tint(here && d == today ? h.bloomText : h.ink),
+                          duration: Moves.brisk,
+                        ),
+                      ],
+                    ),
+                  ),
+                // Behind the bands, so it never crosses out a name.
+                AnimatedPositioned(
+                  duration: context.motion(Moves.settle),
+                  left: 0,
+                  right: 0,
+                  top: line - 1,
+                  height: 2,
+                  child: AnimatedOpacity(
+                    duration: fade,
+                    opacity: showNow ? 1 : 0,
+                    child: ColoredBox(color: h.bad.withValues(alpha: .6)),
+                  ),
+                ),
+                // The old bands leave to the one side while the new ones follow
+                // from the other.
+                for (final (i, (d, c)) in _old.indexed)
+                  band(
+                    d,
+                    c,
+                    () => _Shuttle(
+                      1 - Curves.easeIn.transform((_c.value / .3).clamp(0, 1)),
+                      i.isEven,
+                    ),
+                    gone: true,
+                  ),
+                for (final (i, (d, c)) in all.indexed)
+                  band(
+                    d,
+                    c,
+                    () => _Shuttle(
+                      Moves.ease.transform(((_c.value * 1.8) - i / all.length * .8).clamp(0, 1)),
+                      i.isOdd,
+                    ),
+                    gone: false,
+                  ),
+                AnimatedPositioned(
+                  duration: context.motion(Moves.settle),
+                  left: _rail + slot * today.clamp(0, 5) - 7,
+                  width: slot - _gap + 14,
+                  top: line - 7,
+                  height: 14,
+                  child: IgnorePointer(
+                    child: AnimatedOpacity(
+                      duration: fade,
+                      opacity: showNow ? 1 : 0,
+                      child: CustomPaint(painter: _NowPainter(h.bad, h.ground)),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            // The old bands leave to the one side while the new ones follow
-            // from the other.
-            for (final (i, (d, c)) in _old.indexed) band(d, c, () => _Shuttle(1 - Curves.easeIn.transform((_c.value / .3).clamp(0, 1)), i.isEven), gone: true),
-            for (final (i, (d, c)) in all.indexed) band(d, c, () => _Shuttle(Moves.ease.transform(((_c.value * 1.8) - i / all.length * .8).clamp(0, 1)), i.isOdd), gone: false),
-            AnimatedPositioned(
-              duration: context.motion(Moves.settle),
-              left: _rail + slot * today.clamp(0, 5) - 7,
-              width: slot - _gap + 14,
-              top: line - 7,
-              height: 14,
-              child: IgnorePointer(child: AnimatedOpacity(duration: fade, opacity: showNow ? 1 : 0, child: CustomPaint(painter: _NowPainter(h.bad, h.ground)))),
-            ),
-          ]),
-        );
-      }),
+          );
+        },
+      ),
     );
   }
 }
@@ -133,7 +221,9 @@ class _Shuttle extends CustomClipper<Rect> {
   @override
   Rect getClip(Size size) {
     final w = (size.width + 12) * t;
-    return fromRight ? Rect.fromLTWH(size.width + 6 - w, -4, w, size.height + 8) : Rect.fromLTWH(-6, -4, w, size.height + 8);
+    return fromRight
+        ? Rect.fromLTWH(size.width + 6 - w, -4, w, size.height + 8)
+        : Rect.fromLTWH(-6, -4, w, size.height + 8);
   }
 
   @override
@@ -157,20 +247,33 @@ class _Band extends StatelessWidget {
     return Press(
       onTap: onTap,
       give: .94,
-      label: '${c.course.name}, ${c.slot.section}, ${Fmt.weekday(c.start)} ${Fmt.time(c.start)}, ${c.cancelled ? 'cancelled' : c.room}',
+      label:
+          '${c.course.name}, ${c.slot.section}, ${Fmt.weekday(c.start)} ${Fmt.time(c.start)}, ${c.cancelled ? 'cancelled' : c.room}',
       child: ExcludeSemantics(
         child: CustomPaint(
-          painter: _BandPainter(color, h.dark ? const Color(0xFFCFC5DE) : const Color(0xFFFFFFFF), cancelled: c.cancelled, line: h.inkFaint),
+          painter: _BandPainter(
+            color,
+            h.dark ? const Color(0xFFCFC5DE) : const Color(0xFFFFFFFF),
+            cancelled: c.cancelled,
+            line: h.inkFaint,
+          ),
           child: Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  if (changed && !c.cancelled) Icon(Icons.edit_calendar_rounded, size: 14, color: ink),
-                  Text(words.$1, style: T.tiny.size(13).weight(700).width(86).tint(ink)),
-                  Text(c.cancelled ? 'off' : words.$2, style: T.tiny.weight(560).width(86).tint(ink)),
-                ]),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (changed && !c.cancelled)
+                      Icon(Icons.edit_calendar_rounded, size: 14, color: ink),
+                    Text(words.$1, style: T.tiny.size(13).weight(700).width(86).tint(ink)),
+                    Text(
+                      c.cancelled ? 'off' : words.$2,
+                      style: T.tiny.weight(560).width(86).tint(ink),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -209,7 +312,10 @@ class _BandPainter extends CustomPainter {
       return;
     }
     final deep = Color.lerp(color, const Color(0xFF1C1030), .2)!;
-    canvas.drawRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(3)), Paint()..color = color);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(3)),
+      Paint()..color = color,
+    );
     // Rows of weft.
     final row = Paint()
       ..strokeWidth = 1
@@ -239,7 +345,8 @@ class _BandPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BandPainter old) => old.color != color || old.cancelled != cancelled || old.warp != warp;
+  bool shouldRepaint(_BandPainter old) =>
+      old.color != color || old.cancelled != cancelled || old.warp != warp;
 }
 
 /// The bare warp behind everything, knotted at the bottom.
@@ -276,23 +383,26 @@ class _LoomPainter extends CustomPainter {
         // Tassels: neighbours tied together.
         final knot = left + w * ((i ~/ 2) * 2 + 1).clamp(0, 6.5) / 7;
         canvas.drawPath(
-            Path()
-              ..moveTo(x, foot)
-              ..quadraticBezierTo(knot, foot + 4, knot + (i.isEven ? -2 : 2), foot + 14),
-            p);
+          Path()
+            ..moveTo(x, foot)
+            ..quadraticBezierTo(knot, foot + 4, knot + (i.isEven ? -2 : 2), foot + 14),
+          p,
+        );
       }
       canvas.drawLine(
-          Offset(left, head - 3),
-          Offset(left + w, head - 3),
-          Paint()
-            ..strokeWidth = 2.6
-            ..strokeCap = StrokeCap.round
-            ..color = p.color);
+        Offset(left, head - 3),
+        Offset(left + w, head - 3),
+        Paint()
+          ..strokeWidth = 2.6
+          ..strokeCap = StrokeCap.round
+          ..color = p.color,
+      );
     }
   }
 
   @override
-  bool shouldRepaint(_LoomPainter old) => old.slot != slot || old.thread != thread || old.today != today || old.accent != accent;
+  bool shouldRepaint(_LoomPainter old) =>
+      old.slot != slot || old.thread != thread || old.today != today || old.accent != accent;
 }
 
 /// Two pins that hold the thread of now against today's column.
@@ -305,7 +415,12 @@ class _NowPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final y = size.height / 2;
     for (final (x, s) in [(7.0, 1.0), (size.width - 7, -1.0)]) {
-      Path pin(double r) => Path()..addPolygon([Offset(x + s * (r - 1), y), Offset(x - s * r * .8, y - r), Offset(x - s * r * .8, y + r)], true);
+      Path pin(double r) => Path()
+        ..addPolygon([
+          Offset(x + s * (r - 1), y),
+          Offset(x - s * r * .8, y - r),
+          Offset(x - s * r * .8, y + r),
+        ], true);
       canvas
         ..drawPath(pin(9), Paint()..color = halo)
         ..drawPath(pin(6.5), Paint()..color = color);

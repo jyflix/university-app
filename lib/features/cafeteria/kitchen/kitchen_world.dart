@@ -66,8 +66,12 @@ class KitchenWorld extends ChangeNotifier {
   /// throw the paper up whenever a neighbour leaves.
   static const _eased = .5;
 
-  List<Ticket> get _hanging => [for (final t in tickets) if (t.hangs) t]..sort((a, b) => oldestFirst(a.order, b.order));
-  int _most(int Function(Ticket) of, bool Function(Ticket) here) => tickets.where(here).fold(_layout?.least ?? 3, (n, t) => math.max(n, of(t) + 1));
+  List<Ticket> get _hanging => [
+    for (final t in tickets)
+      if (t.hangs) t,
+  ]..sort((a, b) => oldestFirst(a.order, b.order));
+  int _most(int Function(Ticket) of, bool Function(Ticket) here) =>
+      tickets.where(here).fold(_layout?.least ?? 3, (n, t) => math.max(n, of(t) + 1));
   int get burners => _most((t) => t.burner, _usesBurner);
   int get places => _most((t) => t.place, _usesPlace);
   static bool _usesBurner(Ticket t) => t.at == OrderStatus.cooking || t.pan > .02;
@@ -77,8 +81,14 @@ class KitchenWorld extends ChangeNotifier {
   /// made when all are taken. Without an [x] they fill up from [from].
   int _free(Ticket who, {required bool stove, double? x, int from = 0}) {
     final n = stove ? burners : places, l = _layout;
-    final taken = {for (final t in tickets) if (t != who && (stove ? _usesBurner(t) : _usesPlace(t))) stove ? t.burner : t.place};
-    final free = [for (var i = 0; i < n; i++) if (!taken.contains((from + i) % n)) (from + i) % n];
+    final taken = {
+      for (final t in tickets)
+        if (t != who && (stove ? _usesBurner(t) : _usesPlace(t))) stove ? t.burner : t.place,
+    };
+    final free = [
+      for (var i = 0; i < n; i++)
+        if (!taken.contains((from + i) % n)) (from + i) % n,
+    ];
     if (free.isEmpty) return n;
     if (x == null || l == null) return free.first;
     double off(int i) => ((stove ? l.burner(i, n) : l.place(i, n)) - x).abs();
@@ -94,15 +104,22 @@ class KitchenWorld extends ChangeNotifier {
 
   /// How far burner [i], or place [i] on the counter, is lit for the ticket
   /// that hangs over it.
-  double lit(int i, {required bool stove}) => _calm ? (_aim == (stove, i) ? 1 : 0) : _lit[(stove, i)] ?? 0;
+  double lit(int i, {required bool stove}) =>
+      _calm ? (_aim == (stove, i) ? 1 : 0) : _lit[(stove, i)] ?? 0;
 
   /// How many tickets hang mostly beyond the left and the right edge.
   ({int left, int right}) get beyond {
     final l = _layout;
     if (l == null) return (left: 0, right: 0);
     final all = _hanging, give = l.ticket.width * .1;
-    final at = [for (var i = 0; i < all.length; i++) if (all[i] != held) l.slot(i, all.length) + push];
-    return (left: at.where((x) => x < give).length, right: at.where((x) => x > l.size.width - give).length);
+    final at = [
+      for (var i = 0; i < all.length; i++)
+        if (all[i] != held) l.slot(i, all.length) + push,
+    ];
+    return (
+      left: at.where((x) => x < give).length,
+      right: at.where((x) => x > l.size.width - give).length,
+    );
   }
 
   /// Brings the signs and the towel [much] closer to where they belong now.
@@ -126,8 +143,16 @@ class KitchenWorld extends ChangeNotifier {
     final l = _layout!;
     return switch (t.at) {
       OrderStatus.placed => _home(t) - Offset(l.ticket.width / 2, 0) & l.ticket,
-      OrderStatus.cooking => Rect.fromCenter(center: Offset(l.burner(t.burner, burners), l.stove), width: 56, height: 56),
-      _ => Rect.fromCenter(center: Offset(l.place(t.place, places), l.counter + 12), width: 56, height: 48),
+      OrderStatus.cooking => Rect.fromCenter(
+        center: Offset(l.burner(t.burner, burners), l.stove),
+        width: 56,
+        height: 56,
+      ),
+      _ => Rect.fromCenter(
+        center: Offset(l.place(t.place, places), l.counter + 12),
+        width: 56,
+        height: 48,
+      ),
     };
   }
 
@@ -140,7 +165,10 @@ class KitchenWorld extends ChangeNotifier {
       case OrderStatus.cooking:
         return Offset(l.burner(t.burner, burners), l.stove + 3);
       case OrderStatus.ready || OrderStatus.collected || OrderStatus.cancelled:
-        return Offset(l.place(t.place, places) + l.plate(places) * .95, l.counter + l.plateDrop(places) * .7);
+        return Offset(
+          l.place(t.place, places) + l.plate(places) * .95,
+          l.counter + l.plateDrop(places) * .7,
+        );
     }
   }
 
@@ -257,12 +285,23 @@ class KitchenWorld extends ChangeNotifier {
     for (final t in tickets) {
       if (t.goes) continue;
       final (Offset middle, Size reach) = switch (t.at) {
-        OrderStatus.placed => (t.p + Offset(0, l.ticket.height / 2), Size(l.pitch, l.ticket.height + 14)),
-        OrderStatus.cooking => (Offset(t.p.dx, l.stove - l.panHeight * .3), Size(math.max(44, l.panWidth(burners)), l.panHeight + l.stub.height + 24)),
-        _ => (Offset(l.place(t.place, places) + 8, l.counter + 10), Size(math.max(44, l.plate(places) * 2 + 34), 60)),
+        OrderStatus.placed => (
+          t.p + Offset(0, l.ticket.height / 2),
+          Size(l.pitch, l.ticket.height + 14),
+        ),
+        OrderStatus.cooking => (
+          Offset(t.p.dx, l.stove - l.panHeight * .3),
+          Size(math.max(44, l.panWidth(burners)), l.panHeight + l.stub.height + 24),
+        ),
+        _ => (
+          Offset(l.place(t.place, places) + 8, l.counter + 10),
+          Size(math.max(44, l.plate(places) * 2 + 34), 60),
+        ),
       };
       final d = at - middle;
-      if (d.dx.abs() > reach.width / 2 || d.dy.abs() > reach.height / 2 || d.distance >= near) continue;
+      if (d.dx.abs() > reach.width / 2 || d.dy.abs() > reach.height / 2 || d.distance >= near) {
+        continue;
+      }
       best = t;
       near = d.distance;
     }
@@ -316,7 +355,9 @@ class KitchenWorld extends ChangeNotifier {
     final over = l.overhang(_hanging.length);
     push += push > 0 || push < -over ? dx * .35 : dx;
     for (final t in _hanging) {
-      if ((t.p.dx - finger.dx).abs() < l.ticket.width / 2 && finger.dy > l.rail + 12) t.spin -= dx * .045;
+      if ((t.p.dx - finger.dx).abs() < l.ticket.width / 2 && finger.dy > l.rail + 12) {
+        t.spin -= dx * .045;
+      }
     }
     wake();
   }
@@ -398,7 +439,12 @@ class KitchenWorld extends ChangeNotifier {
       final (stiff, damp) = t == held ? (2500.0, 100.0) : (t.hangs ? (150.0, 15.0) : (120.0, 17.0));
       final (stiffX, dampX) = t.hangs && t != held ? (76.0, 16.0) : (stiff, damp);
       t
-        ..v += Offset((goal.dx - t.p.dx) * stiffX - t.v.dx * dampX, (goal.dy - t.p.dy) * stiff - t.v.dy * damp) * dt
+        ..v +=
+            Offset(
+              (goal.dx - t.p.dx) * stiffX - t.v.dx * dampX,
+              (goal.dy - t.p.dy) * stiff - t.v.dy * damp,
+            ) *
+            dt
         ..p += t.v * dt;
       final off = (goal - t.p).distance;
 
@@ -406,8 +452,14 @@ class KitchenWorld extends ChangeNotifier {
       if (swings) {
         // The clip gives the paper what it gets: its own speed-up and the rail's.
         final own = (t.v.dx - before.dx) / dt * (t == held ? 1 : _eased);
-        final pull = own.clamp(-6500.0, 6500.0) + (t.hangs ? (_pushSpeed - _lastPush) / dt : 0).clamp(-6500.0, 6500.0);
-        t.spin += (-_gravity / long * math.sin(t.angle) + pull / long * math.cos(t.angle) - 2.7 * t.spin) * dt;
+        final pull =
+            own.clamp(-6500.0, 6500.0) +
+            (t.hangs ? (_pushSpeed - _lastPush) / dt : 0).clamp(-6500.0, 6500.0);
+        t.spin +=
+            (-_gravity / long * math.sin(t.angle) +
+                pull / long * math.cos(t.angle) -
+                2.7 * t.spin) *
+            dt;
       } else {
         t.spin += (260 * (_lean(t) - t.angle) - 20 * t.spin) * dt;
       }
@@ -428,7 +480,17 @@ class KitchenWorld extends ChangeNotifier {
           ..knock = 1;
         onLand(t);
       }
-      busy = busy || !t.landed || off > .4 || t.v.distance > 3 || (swings ? t.angle.abs() > .004 || t.spin.abs() > .02 : (t.angle - _lean(t)).abs() > .004) || t.knock > 0 || (t.whole - (t.hangs ? 1 : 0)).abs() > .01 || (t.heat - (cooking ? 1 : 0)).abs() > .01;
+      busy =
+          busy ||
+          !t.landed ||
+          off > .4 ||
+          t.v.distance > 3 ||
+          (swings
+              ? t.angle.abs() > .004 || t.spin.abs() > .02
+              : (t.angle - _lean(t)).abs() > .004) ||
+          t.knock > 0 ||
+          (t.whole - (t.hangs ? 1 : 0)).abs() > .01 ||
+          (t.heat - (cooking ? 1 : 0)).abs() > .01;
     }
     _lastPush = _pushSpeed;
     tickets.removeWhere((t) => t.leaving >= 1);
@@ -436,7 +498,8 @@ class KitchenWorld extends ChangeNotifier {
     // The spot under the held ticket lights up, and the one before goes out.
     final aim = _aim;
     for (final spot in {..._lit.keys, ?aim}) {
-      final v = (_lit[spot] ?? 0) + ((spot == aim ? 1 : 0) - (_lit[spot] ?? 0)) * math.min(1, 13 * dt);
+      final v =
+          (_lit[spot] ?? 0) + ((spot == aim ? 1 : 0) - (_lit[spot] ?? 0)) * math.min(1, 13 * dt);
       _lit[spot] = v;
     }
     _lit.removeWhere((spot, v) => spot != aim && v < .02);
@@ -446,7 +509,11 @@ class KitchenWorld extends ChangeNotifier {
     for (var i = 0; i + 1 < hanging.length; i++) {
       final a = hanging[i], b = hanging[i + 1];
       if (a == held || b == held) continue;
-      final gap = b.p.dx - a.p.dx - l.ticket.width - (math.sin(b.angle) - math.sin(a.angle)) * l.ticket.height;
+      final gap =
+          b.p.dx -
+          a.p.dx -
+          l.ticket.width -
+          (math.sin(b.angle) - math.sin(a.angle)) * l.ticket.height;
       if (gap >= 0) continue;
       // Paper is soft: it gives way and takes the speed out of the knock.
       final shove = (math.min(12.0, -gap) * 12 - (a.spin - b.spin) * 14) * dt;

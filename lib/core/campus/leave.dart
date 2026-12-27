@@ -46,8 +46,14 @@ class LeaveStore extends CampusStore {
 
   final List<Leave> all = [];
 
-  List<Leave> get pending => [for (final l in all) if (l.status == LeaveStatus.pending) l];
-  List<Leave> of(String personId) => [for (final l in all) if (l.personId == personId) l];
+  List<Leave> get pending => [
+    for (final l in all)
+      if (l.status == LeaveStatus.pending) l,
+  ];
+  List<Leave> of(String personId) => [
+    for (final l in all)
+      if (l.personId == personId) l,
+  ];
   Leave byId(String id) => all.firstWhere((l) => l.id == id);
 
   /// Days of casual leave left this year, out of twelve.
@@ -58,25 +64,32 @@ class LeaveStore extends CampusStore {
           .fold(0, (sum, l) => sum + l.days);
 
   /// Whether somebody is away on [day] with the registrar's leave.
-  bool away(String personId, DateTime day) => all.any((l) => l.personId == personId && l.status == LeaveStatus.approved && !day.isBefore(l.from) && !day.isAfter(l.to));
+  bool away(String personId, DateTime day) => all.any(
+    (l) =>
+        l.personId == personId &&
+        l.status == LeaveStatus.approved &&
+        !day.isBefore(l.from) &&
+        !day.isAfter(l.to),
+  );
 
   /// Whether [personId] could take [s] for somebody else.
-  bool free(String personId, ClassSession s) => !away(personId, s.date) && campus.timetable.clash(personId, s) == null;
+  bool free(String personId, ClassSession s) =>
+      !away(personId, s.date) && campus.timetable.clash(personId, s) == null;
 
   /// What somebody would teach between two days, for themselves or for a
   /// colleague, as far as it has not begun.
   List<ClassSession> classesBetween(String personId, DateTime from, DateTime to) => [
-        for (var d = from; !d.isAfter(to); d = DateTime(d.year, d.month, d.day + 1))
-          for (final s in campus.timetable.teacherDay(personId, d))
-            if (!s.cancelled && s.teacherId == personId && s.start.isAfter(now)) s,
-      ];
+    for (var d = from; !d.isAfter(to); d = DateTime(d.year, d.month, d.day + 1))
+      for (final s in campus.timetable.teacherDay(personId, d))
+        if (!s.cancelled && s.teacherId == personId && s.start.isAfter(now)) s,
+  ];
 
   /// The classes a leave is about: those it would touch, or those it changed.
   List<ClassSession> classesOf(Leave l) => switch (l.status) {
-        LeaveStatus.pending => classesBetween(l.personId, l.from, l.to),
-        LeaveStatus.approved => [for (final id in l.classIds) ?campus.timetable.sessionById(id)],
-        LeaveStatus.declined => const [],
-      };
+    LeaveStatus.pending => classesBetween(l.personId, l.from, l.to),
+    LeaveStatus.approved => [for (final id in l.classIds) ?campus.timetable.sessionById(id)],
+    LeaveStatus.declined => const [],
+  };
 
   Leave ask({
     required String personId,
@@ -125,11 +138,17 @@ class LeaveStore extends CampusStore {
       ..decidedAt = now;
     if (approve) {
       final cover = leave.coverId;
-      final taken = [for (final s in classes) if (cover != null && free(cover, s)) s];
+      final taken = [
+        for (final s in classes)
+          if (cover != null && free(cover, s)) s,
+      ];
       leave.classIds = [for (final s in classes) s.id];
       if (classes.isNotEmpty && taken.isEmpty) leave.coverId = null;
       campus.timetable
-        ..handOver([for (final s in classes) if (!taken.contains(s)) s], null)
+        ..handOver([
+          for (final s in classes)
+            if (!taken.contains(s)) s,
+        ], null)
         ..handOver(taken, cover);
     }
     campus.inbox.send(
@@ -189,43 +208,46 @@ class LeaveStore extends CampusStore {
 
   @override
   Json toJson() => {
-        'all': [
-          for (final l in all)
-            {
-              'id': l.id,
-              'who': l.personId,
-              'from': toMs(l.from),
-              'to': toMs(l.to),
-              'why': l.reason,
-              'at': toMs(l.askedAt),
-              'st': l.status.name,
-              'dec': toMs(l.decidedAt),
-              'no': l.declineReason,
-              'cover': l.coverId,
-              'cls': l.classIds,
-            },
-        ],
-      };
+    'all': [
+      for (final l in all)
+        {
+          'id': l.id,
+          'who': l.personId,
+          'from': toMs(l.from),
+          'to': toMs(l.to),
+          'why': l.reason,
+          'at': toMs(l.askedAt),
+          'st': l.status.name,
+          'dec': toMs(l.decidedAt),
+          'no': l.declineReason,
+          'cover': l.coverId,
+          'cls': l.classIds,
+        },
+    ],
+  };
 
   @override
   void fromJson(Json json) {
     all
       ..clear()
-      ..addAll(listOf(
+      ..addAll(
+        listOf(
           json['all'],
           (j) => Leave(
-                id: j['id'] as String,
-                personId: j['who'] as String,
-                from: fromMs(j['from'])!,
-                to: fromMs(j['to'])!,
-                reason: j['why'] as String,
-                askedAt: fromMs(j['at'])!,
-                status: enumOf(LeaveStatus.values, j['st'], LeaveStatus.pending),
-                decidedAt: fromMs(j['dec']),
-                declineReason: j['no'] as String?,
-                coverId: j['cover'] as String?,
-                classIds: [for (final id in j['cls'] as List? ?? const []) id as String],
-              )));
+            id: j['id'] as String,
+            personId: j['who'] as String,
+            from: fromMs(j['from'])!,
+            to: fromMs(j['to'])!,
+            reason: j['why'] as String,
+            askedAt: fromMs(j['at'])!,
+            status: enumOf(LeaveStatus.values, j['st'], LeaveStatus.pending),
+            decidedAt: fromMs(j['dec']),
+            declineReason: j['no'] as String?,
+            coverId: j['cover'] as String?,
+            classIds: [for (final id in j['cls'] as List? ?? const []) id as String],
+          ),
+        ),
+      );
     notifyListeners();
   }
 }

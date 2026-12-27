@@ -28,7 +28,10 @@ class _WhoAnsweredState extends State<WhoAnswered> with SingleTickerProviderStat
   void _aim() {
     _motion.aim(
       widget.people,
-      (i) => switch (widget.done.contains(widget.people[i].id)) { true => const Seat(mark: Mark.present), _ => const Seat(lit: false) },
+      (i) => switch (widget.done.contains(widget.people[i].id)) {
+        true => const Seat(mark: Mark.present),
+        _ => const Seat(lit: false),
+      },
       calm: context.calm || !_begun,
       across: (i) => i / widget.people.length,
     );
@@ -39,7 +42,11 @@ class _WhoAnsweredState extends State<WhoAnswered> with SingleTickerProviderStat
   void didChangeDependencies() {
     super.didChangeDependencies();
     _sheet?.dispose();
-    _sheet = FaceSheet(widget.people, (widget.pitch * 1.4 * MediaQuery.devicePixelRatioOf(context)).round(), grey: HallPalette.of(context).board);
+    _sheet = FaceSheet(
+      widget.people,
+      (widget.pitch * 1.4 * MediaQuery.devicePixelRatioOf(context)).round(),
+      grey: HallPalette.of(context).board,
+    );
     _aim();
   }
 
@@ -58,14 +65,17 @@ class _WhoAnsweredState extends State<WhoAnswered> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, box) {
-          final across = math.max(1, (box.maxWidth / widget.pitch).floor());
-          final rows = (widget.people.length / across).ceil();
-          return RepaintBoundary(
-            child: CustomPaint(size: Size(box.maxWidth, rows * widget.pitch * 1.22 + 8), painter: _BenchesPainter(_motion, _sheet!, across, rows)),
-          );
-        },
+    builder: (context, box) {
+      final across = math.max(1, (box.maxWidth / widget.pitch).floor());
+      final rows = (widget.people.length / across).ceil();
+      return RepaintBoundary(
+        child: CustomPaint(
+          size: Size(box.maxWidth, rows * widget.pitch * 1.22 + 8),
+          painter: _BenchesPainter(_motion, _sheet!, across, rows),
+        ),
       );
+    },
+  );
 }
 
 class _BenchesPainter extends CustomPainter {
@@ -90,12 +100,24 @@ class _BenchesPainter extends CustomPainter {
       for (var i = r * across; i < math.min((r + 1) * across, motion.sitters.length); i++) {
         final who = motion.sitters[i];
         final up = who.hop * face * .2;
-        final at = Rect.fromLTWH(pitch * (i % across + .5) - face / 2, y - face * .94 - up, face, face * .94);
+        final at = Rect.fromLTWH(
+          pitch * (i % across + .5) - face / 2,
+          y - face * .94 - up,
+          face,
+          face * .94,
+        );
         void draw(ui.Image faces, double alpha) {
           final from = sheet.cellOf(i);
           image.color = Color.fromRGBO(255, 255, 255, alpha);
           canvas.drawImageRect(faces, from, at, image);
-          if (up > .5) canvas.drawImageRect(faces, Rect.fromLTRB(from.left, from.bottom - 4, from.right, from.bottom - 2), Rect.fromLTRB(at.left, at.bottom - 1, at.right, y), image);
+          if (up > .5) {
+            canvas.drawImageRect(
+              faces,
+              Rect.fromLTRB(from.left, from.bottom - 4, from.right, from.bottom - 2),
+              Rect.fromLTRB(at.left, at.bottom - 1, at.right, y),
+              image,
+            );
+          }
         }
 
         if (who.lit < 1) draw(sheet.pencil, 1);
@@ -107,5 +129,6 @@ class _BenchesPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BenchesPainter old) => old.sheet != sheet || old.across != across || old.rows != rows;
+  bool shouldRepaint(_BenchesPainter old) =>
+      old.sheet != sheet || old.across != across || old.rows != rows;
 }

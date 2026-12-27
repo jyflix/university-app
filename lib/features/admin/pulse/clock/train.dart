@@ -7,7 +7,11 @@ import '../parts.dart';
 class Wheel {
   Wheel(this.part, this.teeth, this.hub, this.radius, this.module, this.rest, this.way) {
     outline = _outline();
-    rim = Path.combine(PathOperation.difference, outline, Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: radius * .8)));
+    rim = Path.combine(
+      PathOperation.difference,
+      outline,
+      Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: radius * .8)),
+    );
     body = Path.combine(PathOperation.difference, outline, _holes());
   }
   final Part part;
@@ -37,7 +41,14 @@ class Wheel {
     final p = Path();
     for (var i = 0; i < teeth; i++) {
       final a = i * pitch;
-      for (final (at, r) in [(-.29, root), (-.23, radius - module * .3), (-.14, tip), (.14, tip), (.23, radius - module * .3), (.29, root)]) {
+      for (final (at, r) in [
+        (-.29, root),
+        (-.23, radius - module * .3),
+        (-.14, tip),
+        (.14, tip),
+        (.23, radius - module * .3),
+        (.29, root),
+      ]) {
         final o = Offset.fromDirection(a + at * pitch, r);
         i == 0 && at == -.29 ? p.moveTo(o.dx, o.dy) : p.lineTo(o.dx, o.dy);
       }
@@ -50,7 +61,10 @@ class Wheel {
     final p = Path(), inner = radius * .32, outer = radius * .72;
     void ring(int n, Path Function() hole, [double from = 0]) {
       for (var i = 0; i < n; i++) {
-        p.addPath(hole().transform(Matrix4.rotationZ(from + i * 2 * math.pi / n).storage), Offset.zero);
+        p.addPath(
+          hole().transform(Matrix4.rotationZ(from + i * 2 * math.pi / n).storage),
+          Offset.zero,
+        );
       }
     }
 
@@ -60,11 +74,28 @@ class Wheel {
       return Path()
         ..moveTo(inner * math.cos(-b), inner * math.sin(-b))
         ..lineTo(outer * .95 * math.cos(-a), outer * .95 * math.sin(-a))
-        ..quadraticBezierTo(outer * math.cos(-a), outer * math.sin(-a), outer * math.cos(-a * .9), outer * math.sin(-a * .9))
-        ..arcToPoint(Offset(outer * math.cos(a * .9), outer * math.sin(a * .9)), radius: Radius.circular(outer))
-        ..quadraticBezierTo(outer * math.cos(a), outer * math.sin(a), outer * .95 * math.cos(a), outer * .95 * math.sin(a))
+        ..quadraticBezierTo(
+          outer * math.cos(-a),
+          outer * math.sin(-a),
+          outer * math.cos(-a * .9),
+          outer * math.sin(-a * .9),
+        )
+        ..arcToPoint(
+          Offset(outer * math.cos(a * .9), outer * math.sin(a * .9)),
+          radius: Radius.circular(outer),
+        )
+        ..quadraticBezierTo(
+          outer * math.cos(a),
+          outer * math.sin(a),
+          outer * .95 * math.cos(a),
+          outer * .95 * math.sin(a),
+        )
         ..lineTo(inner * math.cos(b), inner * math.sin(b))
-        ..arcToPoint(Offset(inner * math.cos(-b), inner * math.sin(-b)), radius: Radius.circular(inner), clockwise: false)
+        ..arcToPoint(
+          Offset(inner * math.cos(-b), inner * math.sin(-b)),
+          radius: Radius.circular(inner),
+          clockwise: false,
+        )
         ..close();
     }
 
@@ -72,7 +103,12 @@ class Wheel {
       case Part.classes:
         ring(6, () => spoke(6, radius * .055));
       case Part.hostel:
-        ring(6, () => Path()..addOval(Rect.fromCircle(center: Offset(radius * .54, 0), radius: radius * .17)));
+        ring(
+          6,
+          () =>
+              Path()
+                ..addOval(Rect.fromCircle(center: Offset(radius * .54, 0), radius: radius * .17)),
+        );
       case Part.library:
         ring(5, () => spoke(5, radius * .06));
       case Part.kitchen:
@@ -80,12 +116,13 @@ class Wheel {
       case Part.fees:
         // The petals of the registrar's lotus.
         ring(
-            8,
-            () => Path()
-              ..moveTo(inner * 1.02, 0)
-              ..cubicTo(radius * .44, -radius * .2, radius * .62, -radius * .17, outer, 0)
-              ..cubicTo(radius * .62, radius * .17, radius * .44, radius * .2, inner * 1.02, 0)
-              ..close());
+          8,
+          () => Path()
+            ..moveTo(inner * 1.02, 0)
+            ..cubicTo(radius * .44, -radius * .2, radius * .62, -radius * .17, outer, 0)
+            ..cubicTo(radius * .62, radius * .17, radius * .44, radius * .2, inner * 1.02, 0)
+            ..close(),
+        );
       case Part.repairs:
         ring(3, () => spoke(3, radius * .09), .4);
     }
@@ -103,7 +140,17 @@ class TrainPlan {
     // reach into the headline, and the inner ones apart, or their plates would
     // lie on each other.
     final flat = ((232 - field) / 60).clamp(0.0, 1.0);
-    final rows = [for (final (tall, low) in const [(.48, .5), (.87, .88), (.63, .42), (.9, .38), (.65, .82), (.4, .54)]) top + field * (tall + (low - tall) * flat)];
+    final rows = [
+      for (final (tall, low) in const [
+        (.48, .5),
+        (.87, .88),
+        (.63, .42),
+        (.9, .38),
+        (.65, .82),
+        (.4, .54),
+      ])
+        top + field * (tall + (low - tall) * flat),
+    ];
     const first = 38.0;
     final last = w - 38;
 
@@ -134,7 +181,9 @@ class TrainPlan {
         rest = toward + math.pi - math.pi / _teeth[i] + (toward - rest) * _teeth[i - 1] / _teeth[i];
         hub = next;
       }
-      wheels.add(Wheel(Part.values[i], _teeth[i], hub, m * _teeth[i] / 2, m, rest, i.isEven ? 1 : -1));
+      wheels.add(
+        Wheel(Part.values[i], _teeth[i], hub, m * _teeth[i] / 2, m, rest, i.isEven ? 1 : -1),
+      );
     }
   }
 

@@ -19,7 +19,8 @@ abstract class ThingBrush {
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round;
 
-  void box(double l, double t, double r, double b, double radius, Color color) => c.drawRRect(RRect.fromLTRBR(l, t, r, b, Radius.circular(radius)), fill(color));
+  void box(double l, double t, double r, double b, double radius, Color color) =>
+      c.drawRRect(RRect.fromLTRBR(l, t, r, b, Radius.circular(radius)), fill(color));
 
   /// A slow beat from 0 to 1 for things that come and go.
   double beat(double seconds, [double shift = 0]) => ((t + shift) % seconds) / seconds;

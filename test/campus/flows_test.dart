@@ -143,7 +143,11 @@ void main() {
       for (var d = 0; d < 7; d++) {
         for (final hour in [1, 8, 13, 22]) {
           final c = campusAt(DateTime(2026, 7, 13 + d, hour));
-          expect(c.attendance.openRegisters(Cast.teacher), isNotEmpty, reason: 'day $d, hour $hour');
+          expect(
+            c.attendance.openRegisters(Cast.teacher),
+            isNotEmpty,
+            reason: 'day $d, hour $hour',
+          );
         }
       }
     });
@@ -151,7 +155,12 @@ void main() {
 
   test('approved leave cancels classes, or hands them to a colleague', () {
     final c = campusAt(tuesday);
-    final l = c.leave.ask(personId: Cast.teacher, from: tuesday.add(const Duration(days: 1)), to: tuesday.add(const Duration(days: 1)), reason: 'Travel');
+    final l = c.leave.ask(
+      personId: Cast.teacher,
+      from: tuesday.add(const Duration(days: 1)),
+      to: tuesday.add(const Duration(days: 1)),
+      reason: 'Travel',
+    );
     c.leave.decide(l.id, approve: true);
     final wed = c.timetable.teacherDay(Cast.teacher, tuesday.add(const Duration(days: 1)));
     expect(wed.every((s) => s.cancelled), isTrue);
@@ -166,7 +175,10 @@ void main() {
     c.leave.decide('lv-1', approve: false, reason: 'It is an exam week');
     expect(c.leave.byId('lv-1').declineReason, 'It is an exam week');
     expect(c.inbox.of('p-nusrat').first.body, 'It is an exam week');
-    expect(c.timetable.teacherDay('p-nusrat', c.leave.byId('lv-1').from).every((s) => s.change == null), isTrue);
+    expect(
+      c.timetable.teacherDay('p-nusrat', c.leave.byId('lv-1').from).every((s) => s.change == null),
+      isTrue,
+    );
 
     final p = c.papers.ask(Cast.student, PaperKind.idCard, 'Lost it');
     c.papers.decide(p.id, seal: false, reason: 'A bill is still open');
@@ -180,7 +192,10 @@ void main() {
     expect(lecture().teacherId, Cast.teacher);
     c.timetable.substitute(lecture(), 'p-thomas', by: Cast.admin);
     c.timetable.moveRoom(lecture(), 'Seminar 1', by: Cast.admin);
-    expect((lecture().teacherId, lecture().room, lecture().cancelled), ('p-thomas', 'Seminar 1', false));
+    expect(
+      (lecture().teacherId, lecture().room, lecture().cancelled),
+      ('p-thomas', 'Seminar 1', false),
+    );
     expect(c.inbox.of(Cast.student).first.title, 'Data Structures moved to Seminar 1');
     expect(c.inbox.of(Cast.student).first.body, startsWith('Tomorrow, 11:10\u00A0am'));
     expect(c.inbox.of(Cast.teacher).first.body, startsWith('CS-2A. Tomorrow'));
@@ -194,7 +209,11 @@ void main() {
     expect(c.inbox.of(Cast.student), hasLength(told), reason: 'nothing to put back');
 
     c.timetable.cancel(lecture());
-    expect(c.inbox.of(Cast.teacher).first.title, isNot(contains('is cancelled')), reason: 'they did it themselves');
+    expect(
+      c.inbox.of(Cast.teacher).first.title,
+      isNot(contains('is cancelled')),
+      reason: 'they did it themselves',
+    );
   });
 
   test('lost things: the wrong person is told, and the thing can be asked for again', () {
@@ -229,7 +248,13 @@ void main() {
 
   test('admissions: a file cannot skip papers or the interview', () {
     final c = campusAt(tuesday);
-    final a = c.admissions.enquire(name: 'Test Person', programmeId: 'cse', city: 'Pune', phone: '', source: 'Website');
+    final a = c.admissions.enquire(
+      name: 'Test Person',
+      programmeId: 'cse',
+      city: 'Pune',
+      phone: '',
+      source: 'Website',
+    );
     expect(c.admissions.advance(a.id), isTrue);
     expect(c.admissions.advance(a.id), isFalse);
     for (final p in AdmissionStore.paperNames) {
@@ -247,11 +272,17 @@ void main() {
     c.admissions.signOffer(a.id);
     expect(c.inbox.of(Cast.admin).first.title, 'An offer for Test Person');
     c.admissions.returnOffer(a.id, 'How did the interview go?');
-    expect((a.atRegistrar, c.inbox.of(Cast.admissions).first.title), (false, 'The offer for Test Person came back'));
+    expect(
+      (a.atRegistrar, c.inbox.of(Cast.admissions).first.title),
+      (false, 'The offer for Test Person came back'),
+    );
     c.admissions
       ..signOffer(a.id)
       ..sealOffer(a.id);
-    expect((a.stage, c.inbox.of(Cast.admissions).first.title), (Stage.offered, 'The offer for Test Person is out'));
+    expect(
+      (a.stage, c.inbox.of(Cast.admissions).first.title),
+      (Stage.offered, 'The offer for Test Person is out'),
+    );
     final people = c.people.all.length;
     expect(c.admissions.advance(a.id), isTrue);
     expect(a.stage, Stage.enrolled);
@@ -264,7 +295,11 @@ void main() {
       for (final hour in [1, 8, 13, 22]) {
         final c = campusAt(DateTime(2026, 7, 13 + d, hour));
         final waiting = c.admissions.at(Stage.verified);
-        expect(waiting.where((a) => c.admissions.blocker(a) == null), isNotEmpty, reason: 'day $d, hour $hour');
+        expect(
+          waiting.where((a) => c.admissions.blocker(a) == null),
+          isNotEmpty,
+          reason: 'day $d, hour $hour',
+        );
         expect(waiting.where((a) => a.interviewAt?.isAfter(c.clock.now) ?? false), isNotEmpty);
         expect(waiting.where((a) => a.interviewAt == null), isNotEmpty);
         expect(waiting.where((a) => a.interviewAt?.weekday == DateTime.sunday), isEmpty);
@@ -296,7 +331,12 @@ void main() {
     final first = c.health.callNext()!;
     expect(first.token, 7);
     expect(c.health.callNext(), isNull);
-    c.health.finish(first.id, note: 'Rest.', restDays: 2, medicines: {'Paracetamol 500': 'when needed'});
+    c.health.finish(
+      first.id,
+      note: 'Rest.',
+      restDays: 2,
+      medicines: {'Paracetamol 500': 'when needed'},
+    );
     expect(c.inbox.of(Cast.teacher).first.title, contains('rests for 2 days'));
     expect(c.health.shelf['Paracetamol 500'], 63);
     expect(c.health.callNext()!.token, 8);
@@ -333,7 +373,10 @@ void main() {
     final c = campusAt(tuesday);
     final before = c.inbox.of(Cast.fixer).length;
     c.jobs.take('jb-1', Cast.fixer);
-    expect((c.jobs.byId('jb-1').status, c.jobs.byId('jb-1').assigneeId), (JobStatus.assigned, Cast.fixer));
+    expect(
+      (c.jobs.byId('jb-1').status, c.jobs.byId('jb-1').assigneeId),
+      (JobStatus.assigned, Cast.fixer),
+    );
     expect(c.inbox.of(Cast.fixer), hasLength(before));
     c.jobs.assign('jb-2', Cast.fixer, urgent: true);
     expect(c.inbox.of(Cast.fixer).first.title, startsWith('Urgent: '));
@@ -341,7 +384,13 @@ void main() {
 
   test('jobs go from complaint to stars', () {
     final c = campusAt(tuesday);
-    final j = c.jobs.raise(kind: JobKind.power, title: 'Dead socket', detail: '', place: 'Kaveri 206', by: Cast.student);
+    final j = c.jobs.raise(
+      kind: JobKind.power,
+      title: 'Dead socket',
+      detail: '',
+      place: 'Kaveri 206',
+      by: Cast.student,
+    );
     c.jobs.assign(j.id, Cast.fixer);
     c.jobs.start(j.id);
     c.jobs.finish(j.id, used: {'Bolts, box': 1});
@@ -388,7 +437,11 @@ void main() {
       final c = campusAt(DateTime(2026, 7, 14, hour, 25)), now = c.clock.now;
       void awake(DateTime? d, String what) {
         if (d == null || now.difference(d).inMinutes < 180) return;
-        expect(d.hour, allOf(greaterThanOrEqualTo(6), lessThan(23)), reason: '$what at $d, opened at $hour');
+        expect(
+          d.hour,
+          allOf(greaterThanOrEqualTo(6), lessThan(23)),
+          reason: '$what at $d, opened at $hour',
+        );
         expect(d.isAfter(now), isFalse, reason: '$what at $d, opened at $hour');
       }
 
@@ -398,7 +451,11 @@ void main() {
         }
         final order = [j.raisedAt, ?j.assignedAt, ?j.startedAt, ?j.doneAt, ?j.confirmedAt];
         for (var i = 1; i < order.length; i++) {
-          expect(order[i].isBefore(order[i - 1]), isFalse, reason: '${j.title} goes back in time, opened at $hour');
+          expect(
+            order[i].isBefore(order[i - 1]),
+            isFalse,
+            reason: '${j.title} goes back in time, opened at $hour',
+          );
         }
       }
       for (final p in c.outpass.all) {
@@ -407,9 +464,15 @@ void main() {
         }
         final order = [p.requestedAt, ?p.consentAt, ?p.approvedAt, ?p.outAt, ?p.inAt];
         for (var i = 1; i < order.length; i++) {
-          expect(order[i].isBefore(order[i - 1]), isFalse, reason: '${p.reason} goes back in time, opened at $hour');
+          expect(
+            order[i].isBefore(order[i - 1]),
+            isFalse,
+            reason: '${p.reason} goes back in time, opened at $hour',
+          );
         }
-        if (p.status == PassStatus.out) expect(p.backBy.isAfter(p.outAt!), isTrue, reason: '${p.reason}, opened at $hour');
+        if (p.status == PassStatus.out) {
+          expect(p.backBy.isAfter(p.outAt!), isTrue, reason: '${p.reason}, opened at $hour');
+        }
       }
       for (final n in c.board.notices) {
         awake(n.at, n.title);
@@ -420,7 +483,9 @@ void main() {
       for (final t in c.chat.threads) {
         for (final (i, l) in t.lines.indexed) {
           awake(l.at, l.text);
-          if (i > 0) expect(l.at.isBefore(t.lines[i - 1].at), isFalse, reason: '${l.text} opened at $hour');
+          if (i > 0) {
+            expect(l.at.isBefore(t.lines[i - 1].at), isFalse, reason: '${l.text} opened at $hour');
+          }
         }
       }
       for (final p in c.gate.parcels) {
@@ -453,19 +518,39 @@ void main() {
     c.papers.decide('pp-1', seal: false, reason: 'A bill is still open');
     c.gate.turnAway('vs-2');
     c.timetable.substitute(c.timetable.sessionById('a11@2026-7-15')!, 'p-thomas');
-    c.admissions.enquire(name: 'A B', programmeId: 'des', city: 'Leh', phone: '1', source: 'Friend');
+    c.admissions.enquire(
+      name: 'A B',
+      programmeId: 'des',
+      city: 'Leh',
+      phone: '1',
+      source: 'Friend',
+    );
     final offered = c.admissions.at(Stage.offered).first;
     c.admissions.advance(offered.id);
-    c.library.addBook(title: 'Riyaz', author: 'A. Teacher', shelf: 'LT 40', copies: 1, tone: 3, height: .8, thick: .4);
+    c.library.addBook(
+      title: 'Riyaz',
+      author: 'A. Teacher',
+      shelf: 'LT 40',
+      copies: 1,
+      tone: 3,
+      height: .8,
+      thick: .4,
+    );
     final raw = c.encode();
     final d = Campus(clock: CampusClock.fixed(tuesday), persist: false);
     expect(d.decode(raw), isTrue);
     expect(jsonDecode(d.encode()), jsonDecode(raw));
     expect(d.nextId('x'), c.nextId('x'));
     final student = d.people.byId(d.admissions.byId(offered.id).studentId!);
-    expect([student.name, student.phone, ...student.face.toJson()], [offered.name, offered.phone, ...offered.face.toJson()]);
+    expect(
+      [student.name, student.phone, ...student.face.toJson()],
+      [offered.name, offered.phone, ...offered.face.toJson()],
+    );
     expect(d.library.books.first.tone, 3);
-    final tomorrow = Campus(clock: CampusClock.fixed(tuesday.add(const Duration(days: 1))), persist: false);
+    final tomorrow = Campus(
+      clock: CampusClock.fixed(tuesday.add(const Duration(days: 1))),
+      persist: false,
+    );
     expect(tomorrow.decode(raw), isFalse, reason: 'every day starts fresh');
   });
 
@@ -498,9 +583,25 @@ void main() {
     expect(Fmt.day(tuesday.add(const Duration(days: 1)), tuesday), 'Tomorrow');
     expect(Fmt.ago(tuesday.subtract(const Duration(minutes: 12)), tuesday), '12 min ago');
     expect(Fmt.until(tuesday.add(const Duration(minutes: 90)), tuesday), 'in 1 h 30 min');
-    expect([Fmt.list(const []), Fmt.list(const ['Ira']), Fmt.list(const ['Ira', 'Kabir']), Fmt.list(const ['Ira', 'Kabir', 'Meera'])], ['', 'Ira', 'Ira and Kabir', 'Ira, Kabir and Meera']);
-    expect([for (final s in ['New ID card', 'LED tube', 'Wi-Fi is down', '']) Fmt.inside(s)], ['new ID card', 'LED tube', 'Wi-Fi is down', '']);
-    expect(listFood(const ['Hakka noodles', 'Manchurian', 'Fried rice']), 'Hakka noodles, Manchurian and fried rice');
+    expect(
+      [
+        Fmt.list(const []),
+        Fmt.list(const ['Ira']),
+        Fmt.list(const ['Ira', 'Kabir']),
+        Fmt.list(const ['Ira', 'Kabir', 'Meera']),
+      ],
+      ['', 'Ira', 'Ira and Kabir', 'Ira, Kabir and Meera'],
+    );
+    expect(
+      [
+        for (final s in ['New ID card', 'LED tube', 'Wi-Fi is down', '']) Fmt.inside(s),
+      ],
+      ['new ID card', 'LED tube', 'Wi-Fi is down', ''],
+    );
+    expect(
+      listFood(const ['Hakka noodles', 'Manchurian', 'Fried rice']),
+      'Hakka noodles, Manchurian and fried rice',
+    );
     expect(listFood(const ['Idli', 'Sambar'], inside: true), 'idli and sambar');
   });
 

@@ -15,25 +15,32 @@ import '../support/shots.dart';
 import '../support/stage.dart';
 
 /// Opens [child] as [role]. Links that leave the area are only written down.
-Future<({Campus campus, Session session, List<AppLink> left})> _open(WidgetTester tester, Widget child, {Role role = Role.student}) async {
+Future<({Campus campus, Session session, List<AppLink> left})> _open(
+  WidgetTester tester,
+  Widget child, {
+  Role role = Role.student,
+}) async {
   usePhone(tester);
   final t = testCampus(role: role);
   final left = <AppLink>[];
-  await tester.pumpWidget(stage(
-    campus: t.campus,
-    session: t.session,
-    calm: true,
-    onLink: (context, link) {
-      final page = placesPage(context, link);
-      page == null ? left.add(link) : context.push(page);
-    },
-    child: child,
-  ));
+  await tester.pumpWidget(
+    stage(
+      campus: t.campus,
+      session: t.session,
+      calm: true,
+      onLink: (context, link) {
+        final page = placesPage(context, link);
+        page == null ? left.add(link) : context.push(page);
+      },
+      child: child,
+    ),
+  );
   await settle(tester, const Duration(milliseconds: 800));
   return (campus: t.campus, session: t.session, left: left);
 }
 
-Widget _page(String kind, [String? id]) => Builder(builder: (context) => placesPage(context, AppLink(kind, id))!);
+Widget _page(String kind, [String? id]) =>
+    Builder(builder: (context) => placesPage(context, AppLink(kind, id))!);
 
 Future<void> _tap(WidgetTester tester, String text) async {
   final it = find.text(text).hitTestable().last;
@@ -58,7 +65,9 @@ Offset _building(WidgetTester tester, String id) {
 void main() {
   setUpAll(loadFonts);
 
-  testWidgets('a building tells what goes on there, and a second tap opens the map', (tester) async {
+  testWidgets('a building tells what goes on there, and a second tap opens the map', (
+    tester,
+  ) async {
     final t = await _open(tester, const CampusTab());
     final free = t.campus.library.seatsTotal - t.campus.library.seatsTaken;
     await tester.tapAt(_building(tester, 'library'));
@@ -116,7 +125,13 @@ void main() {
     usePhone(tester);
     final t = testCampus(role: Role.student);
     // Not where the walk of the test before has ended.
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: const MapPage(open: 'library')));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        child: const MapPage(open: 'library'),
+      ),
+    );
     await settle(tester);
     await tester.fling(find.text('Walk there'), const Offset(0, 60), 1400);
     await tester.pump(const Duration(milliseconds: 40));
@@ -129,32 +144,74 @@ void main() {
     usePhone(tester, size: const Size(360, 640), inset: const EdgeInsets.only(top: 24));
     final t = testCampus(role: Role.student);
     for (final place in University.places) {
-      await tester.pumpWidget(stage(campus: t.campus, session: t.session, calm: true, textScale: 1.3, child: MapPage(key: ValueKey(place.id), open: place.id)));
+      await tester.pumpWidget(
+        stage(
+          campus: t.campus,
+          session: t.session,
+          calm: true,
+          textScale: 1.3,
+          child: MapPage(key: ValueKey(place.id), open: place.id),
+        ),
+      );
       await settle(tester, const Duration(milliseconds: 600));
       final view = tester.widget<CampusView>(find.byType(CampusView));
       expect(view.springs.chosen, place.id);
       expect(view.covered, hasLength(2));
-      for (final button in [for (final r in view.covered) ...[r.centerLeft + const Offset(22, 0), r.centerRight - const Offset(22, 0)]]) {
-        expect(flagHit(button, const Size(360, 640), view.camera.value, view.springs, covered: view.covered), isFalse, reason: '${place.name} at $button');
+      for (final button in [
+        for (final r in view.covered) ...[
+          r.centerLeft + const Offset(22, 0),
+          r.centerRight - const Offset(22, 0),
+        ],
+      ]) {
+        expect(
+          flagHit(
+            button,
+            const Size(360, 640),
+            view.camera.value,
+            view.springs,
+            covered: view.covered,
+          ),
+          isFalse,
+          reason: '${place.name} at $button',
+        );
       }
     }
   });
 
   test('what a place says fits the hour and the day', () {
-    PlaceNow at(String place, int day, int hour, [int minute = 0]) => placeNow(testCampus(at: DateTime(2026, 7, day, hour, minute)).campus, University.place(place));
+    PlaceNow at(String place, int day, int hour, [int minute = 0]) => placeNow(
+      testCampus(at: DateTime(2026, 7, day, hour, minute)).campus,
+      University.place(place),
+    );
     // The 14th is a Tuesday, the 18th a Saturday.
-    expect((at('admin', 14, 10).line, at('admin', 14, 10).below), ('4 in line', 'At the admissions counter'));
-    expect((at('admin', 14, 7).line, at('admin', 14, 7).below), ('Counters are closed', 'They open today at 9:00\u00A0am'));
-    expect((at('admin', 14, 8).line, at('admin', 14, 8).below), ('4 in line', 'The counter opens at 9:00\u00A0am'));
-    expect((at('admin', 14, 23).line, at('admin', 14, 23).below), ('Counters are closed', 'They open tomorrow at 9:00\u00A0am'));
+    expect(
+      (at('admin', 14, 10).line, at('admin', 14, 10).below),
+      ('4 in line', 'At the admissions counter'),
+    );
+    expect(
+      (at('admin', 14, 7).line, at('admin', 14, 7).below),
+      ('Counters are closed', 'They open today at 9:00\u00A0am'),
+    );
+    expect(
+      (at('admin', 14, 8).line, at('admin', 14, 8).below),
+      ('4 in line', 'The counter opens at 9:00\u00A0am'),
+    );
+    expect(
+      (at('admin', 14, 23).line, at('admin', 14, 23).below),
+      ('Counters are closed', 'They open tomorrow at 9:00\u00A0am'),
+    );
     final saturday = testCampus(at: DateTime(2026, 7, 18, 18)).campus..admissions.counter.clear();
     expect(placeNow(saturday, University.place('admin')).below, 'They open Monday at 9:00\u00A0am');
     expect(at('banyan', 14, 18).line, 'Classes are over');
     expect(at('banyan', 19, 18).line, 'No classes today');
     expect(at('bus', 14, 10, 20).line, 'Old Town bus at 11:50\u00A0am');
     expect(at('bus', 14, 23).below, 'The next bus out. All three are in the bay');
-    expect([for (final (_, fact) in at('canteen', 14, 23).facts) fact], contains('The night counter is open'));
-    expect([for (final (_, fact) in at('canteen', 14, 13).facts) fact], isNot(contains('The night counter is open')));
+    expect([
+      for (final (_, fact) in at('canteen', 14, 23).facts) fact,
+    ], contains('The night counter is open'));
+    expect([
+      for (final (_, fact) in at('canteen', 14, 13).facts) fact,
+    ], isNot(contains('The night counter is open')));
   });
 
   test('where people are fits the hour too', () {
@@ -201,7 +258,10 @@ void main() {
     await tester.enterText(find.byType(EditableText), 'Roof is closed tonight');
     await tester.pump();
     await _tap(tester, 'Next');
-    await tester.enterText(find.byType(EditableText), 'The tiles are wet. It opens again tomorrow.');
+    await tester.enterText(
+      find.byType(EditableText),
+      'The tiles are wet. It opens again tomorrow.',
+    );
     await tester.pump();
     await _tap(tester, 'Next');
     await _tap(tester, 'Hostel');
@@ -274,7 +334,13 @@ void main() {
     expect(find.text('Call'), findsNothing);
     // A guardian finds their own child and nobody else's.
     final guardian = t.campus.people.persona(Role.guardian);
-    expect([for (final p in t.campus.people.students) if (mayFind(guardian, p)) p.id], [guardian.wardId]);
+    expect(
+      [
+        for (final p in t.campus.people.students)
+          if (mayFind(guardian, p)) p.id,
+      ],
+      [guardian.wardId],
+    );
   });
 
   testWidgets('every page fits a small phone with large text', (tester) async {
@@ -283,12 +349,25 @@ void main() {
         const CampusTab(),
         const PeoplePage(),
         const SearchPage(),
-        for (final (kind, id) in const [(LinkKind.map, 'bus'), (LinkKind.map, 'gone'), (LinkKind.event, 'ev-5'), (LinkKind.event, 'gone'), (LinkKind.notice, 'nt-3'), (LinkKind.notice, 'gone'), (LinkKind.found, 'fd-4'), (LinkKind.found, 'gone')]) _page(kind, id),
-        for (final kind in const [LinkKind.map, LinkKind.event, LinkKind.notice, LinkKind.found]) _page(kind),
+        for (final (kind, id) in const [
+          (LinkKind.map, 'bus'),
+          (LinkKind.map, 'gone'),
+          (LinkKind.event, 'ev-5'),
+          (LinkKind.event, 'gone'),
+          (LinkKind.notice, 'nt-3'),
+          (LinkKind.notice, 'gone'),
+          (LinkKind.found, 'fd-4'),
+          (LinkKind.found, 'gone'),
+        ])
+          _page(kind, id),
+        for (final kind in const [LinkKind.map, LinkKind.event, LinkKind.notice, LinkKind.found])
+          _page(kind),
       ]) {
         usePhone(tester, size: const Size(360, 690), dpr: 1);
         final t = testCampus(role: role);
-        await tester.pumpWidget(stage(campus: t.campus, session: t.session, textScale: 1.3, child: page));
+        await tester.pumpWidget(
+          stage(campus: t.campus, session: t.session, textScale: 1.3, child: page),
+        );
         await settle(tester, const Duration(milliseconds: 300));
         await tester.dragFrom(const Offset(180, 560), const Offset(0, -500));
         await tester.pump(const Duration(milliseconds: 100));
@@ -317,12 +396,21 @@ void main() {
   testWidgets('whatever the search suggests can be found', (tester) async {
     for (final role in Role.values) {
       final t = await _open(tester, const SearchPage(), role: role);
-      final ideas = [for (final p in tester.widgetList<ChoicePill>(find.descendant(of: find.byType(ChoiceWrap<String>), matching: find.byType(ChoicePill)))) p.label];
+      final ideas = [
+        for (final p in tester.widgetList<ChoicePill>(
+          find.descendant(of: find.byType(ChoiceWrap<String>), matching: find.byType(ChoicePill)),
+        ))
+          p.label,
+      ];
       expect(ideas, isNotEmpty, reason: '$role');
       for (final idea in ideas) {
         await tester.enterText(find.byType(EditableText), idea);
         await settle(tester, const Duration(milliseconds: 200));
-        expect(find.text('Nothing on campus matches'), findsNothing, reason: '$role looks for $idea');
+        expect(
+          find.text('Nothing on campus matches'),
+          findsNothing,
+          reason: '$role looks for $idea',
+        );
         expect(find.byType(SectionHead), findsWidgets, reason: '$role looks for $idea');
       }
       expect(t.left, isEmpty);
@@ -373,7 +461,10 @@ void main() {
     Navigator.of(tester.element(find.byType(MapPage))).pop();
     await settle(tester, const Duration(seconds: 1));
     expect(find.byType(MapPage), findsNothing);
-    expect(find.descendant(of: find.byType(SceneHome), matching: find.text(University.library)), findsWidgets);
+    expect(
+      find.descendant(of: find.byType(SceneHome), matching: find.text(University.library)),
+      findsWidgets,
+    );
   });
 
   testWidgets('the wrong owner is told, and the thing goes back on the shelf', (tester) async {

@@ -9,14 +9,25 @@ import '../support/stage.dart';
 void main() {
   setUpAll(loadFonts);
 
-  Future<Session> open(WidgetTester tester, {Size size = const Size(390, 844), EdgeInsets inset = const EdgeInsets.only(top: 47, bottom: 34), double text = 1, bool dark = false}) async {
+  Future<Session> open(
+    WidgetTester tester, {
+    Size size = const Size(390, 844),
+    EdgeInsets inset = const EdgeInsets.only(top: 47, bottom: 34),
+    double text = 1,
+    bool dark = false,
+  }) async {
     usePhone(tester, size: size, inset: inset);
     tester.platformDispatcher
       ..textScaleFactorTestValue = text
       ..platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light;
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     final t = testCampus();
-    await tester.pumpWidget(RepaintBoundary(key: shotKey, child: CampusApp(campus: t.campus, session: t.session, alive: false)));
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: shotKey,
+        child: CampusApp(campus: t.campus, session: t.session, alive: false),
+      ),
+    );
     return t.session;
   }
 
@@ -33,7 +44,18 @@ void main() {
   for (final dark in [false, true]) {
     testWidgets('start${dark ? ' at night' : ''}', (tester) async {
       await open(tester, dark: dark);
-      await film(tester, dark ? 'start_night' : 'start', [0, 140, 300, 480, 600, 700, 800, 900, 1000, 1300]);
+      await film(tester, dark ? 'start_night' : 'start', [
+        0,
+        140,
+        300,
+        480,
+        600,
+        700,
+        800,
+        900,
+        1000,
+        1300,
+      ]);
     });
   }
 
@@ -48,7 +70,12 @@ void main() {
   });
 
   testWidgets('small phone, large text', (tester) async {
-    await open(tester, size: const Size(360, 640), inset: const EdgeInsets.only(top: 24), text: 1.3);
+    await open(
+      tester,
+      size: const Size(360, 640),
+      inset: const EdgeInsets.only(top: 24),
+      text: 1.3,
+    );
     await settle(tester);
     await shoot(tester, 'roles_small');
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -1200));
@@ -60,7 +87,14 @@ void main() {
     testWidgets('switch ${brightness.name}', (tester) async {
       usePhone(tester);
       final t = testCampus(role: Role.librarian);
-      await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: brightness, child: const SwitchPage()));
+      await tester.pumpWidget(
+        stage(
+          campus: t.campus,
+          session: t.session,
+          brightness: brightness,
+          child: const SwitchPage(),
+        ),
+      );
       await settle(tester);
       await shoot(tester, 'switch_${brightness.name}');
     });

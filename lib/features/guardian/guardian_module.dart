@@ -20,9 +20,18 @@ final guardianModule = RoleModule(
       icon: Icons.near_me_outlined,
       activeIcon: Icons.near_me_rounded,
       builder: (_) => const IraPage(),
-      badge: (context) => context.watch<OutpassStore>().openOf(context.ward.id).where((p) => p.status == PassStatus.requested).length,
+      badge: (context) => context
+          .watch<OutpassStore>()
+          .openOf(context.ward.id)
+          .where((p) => p.status == PassStatus.requested)
+          .length,
     ),
-    RoleTab(label: 'Studies', icon: Icons.school_outlined, activeIcon: Icons.school_rounded, builder: (_) => const StudiesPage()),
+    RoleTab(
+      label: 'Studies',
+      icon: Icons.school_outlined,
+      activeIcon: Icons.school_rounded,
+      builder: (_) => const StudiesPage(),
+    ),
     RoleTab(
       label: 'Money',
       icon: Icons.savings_outlined,
@@ -46,12 +55,47 @@ final guardianModule = RoleModule(
     _ => null,
   },
   deeds: [
-    Deed('Sign an outpass', icon: Icons.draw_rounded, words: 'pass consent allow leave home out permission sign', go: (row) => row.openLink(const AppLink(LinkKind.outpass))),
-    Deed('Send pocket money', icon: Icons.savings_rounded, words: 'money wallet pot coins top up send cash limit spend', go: (row) => row.openLink(const AppLink(LinkKind.wallet))),
-    Deed('Pay a bill', icon: Icons.receipt_long_rounded, words: 'fee fees tuition mess pay payment due receipt', go: (row) => row.openLink(const AppLink(LinkKind.invoice))),
-    Deed('Visit Ira', icon: Icons.directions_car_rounded, words: 'visit visitor visiting see gate car pass drive meet', go: (row) => row.pushPaper(const VisitorForm(), paper: Paper.lilac)),
-    Deed('See the attendance', icon: Icons.event_available_rounded, words: 'attendance missed absent class classes late bunk', go: (row) => row.openLink(const AppLink(LinkKind.register))),
-    Deed('Look at the results', icon: Icons.school_rounded, words: 'marks grades exam report result score', go: (row) => row.openLink(const AppLink(LinkKind.result))),
-    Deed('Read the doctor’s notes', icon: Icons.medical_services_rounded, words: 'sick ill health clinic doctor fever medicine rest', go: (row) => row.openLink(const AppLink(LinkKind.visit))),
+    Deed(
+      'Sign an outpass',
+      icon: Icons.draw_rounded,
+      words: 'pass consent allow leave home out permission sign',
+      go: (row) => row.openLink(const AppLink(LinkKind.outpass)),
+    ),
+    Deed(
+      'Send pocket money',
+      icon: Icons.savings_rounded,
+      words: 'money wallet pot coins top up send cash limit spend',
+      go: (row) => row.openLink(const AppLink(LinkKind.wallet)),
+    ),
+    Deed(
+      'Pay a bill',
+      icon: Icons.receipt_long_rounded,
+      words: 'fee fees tuition mess pay payment due receipt',
+      go: (row) => row.openLink(const AppLink(LinkKind.invoice)),
+    ),
+    Deed(
+      'Visit Ira',
+      icon: Icons.directions_car_rounded,
+      words: 'visit visitor visiting see gate car pass drive meet',
+      go: (row) => row.pushPaper(const VisitorForm(), paper: Paper.lilac),
+    ),
+    Deed(
+      'See the attendance',
+      icon: Icons.event_available_rounded,
+      words: 'attendance missed absent class classes late bunk',
+      go: (row) => row.openLink(const AppLink(LinkKind.register)),
+    ),
+    Deed(
+      'Look at the results',
+      icon: Icons.school_rounded,
+      words: 'marks grades exam report result score',
+      go: (row) => row.openLink(const AppLink(LinkKind.result)),
+    ),
+    Deed(
+      'Read the doctor’s notes',
+      icon: Icons.medical_services_rounded,
+      words: 'sick ill health clinic doctor fever medicine rest',
+      go: (row) => row.openLink(const AppLink(LinkKind.visit)),
+    ),
   ],
 );

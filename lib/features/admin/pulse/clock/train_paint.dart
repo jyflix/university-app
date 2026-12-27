@@ -15,7 +15,17 @@ enum TrainLayer { wheels, grip, front }
 
 /// Everything needed to draw the works at any moment.
 class TrainLook {
-  const TrainLook({required this.plan, required this.light, required this.readings, required this.ink, required this.works, required this.flips, required this.shown, required this.help, required this.caught});
+  const TrainLook({
+    required this.plan,
+    required this.light,
+    required this.readings,
+    required this.ink,
+    required this.works,
+    required this.flips,
+    required this.shown,
+    required this.help,
+    required this.caught,
+  });
   final TrainPlan plan;
   final RoomLight light;
   final Map<Part, Reading> readings;
@@ -36,7 +46,9 @@ class TrainLook {
 (Offset, double) placeOf(TrainPlan plan, Wheel w, double t) {
   if (t == 0) return (w.hub, 1);
   final way = plan.front - w.hub;
-  final side = Offset(-way.dy, way.dx) * (.22 * math.sin(t.clamp(0, 1) * math.pi) * (w.hub.dx < plan.front.dx ? 1 : -1));
+  final side =
+      Offset(-way.dy, way.dx) *
+      (.22 * math.sin(t.clamp(0, 1) * math.pi) * (w.hub.dx < plan.front.dx ? 1 : -1));
   return (w.hub + way * t + side, 1 + (plan.frontRadius / w.radius - 1) * t);
 }
 
@@ -57,7 +69,10 @@ class TrainPainter extends CustomPainter {
     if (layer == TrainLayer.front) {
       final near = works.fronts.fold(0.0, math.max).clamp(0.0, 1.0);
       if (near > 0) {
-        canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFF160B20).withValues(alpha: .7 * near));
+        canvas.drawRect(
+          Offset.zero & size,
+          Paint()..color = const Color(0xFF160B20).withValues(alpha: .7 * near),
+        );
       }
     }
     switch (layer) {
@@ -94,32 +109,71 @@ class TrainPainter extends CustomPainter {
     final toward = (at - w.hub).direction, half = w.module * 4.2 / w.radius;
     return Path()
       ..moveTo(w.hub.dx, w.hub.dy)
-      ..lineTo(w.hub.dx + math.cos(toward - half) * w.reach * 1.2, w.hub.dy + math.sin(toward - half) * w.reach * 1.2)
-      ..lineTo(w.hub.dx + math.cos(toward + half) * w.reach * 1.2, w.hub.dy + math.sin(toward + half) * w.reach * 1.2)
+      ..lineTo(
+        w.hub.dx + math.cos(toward - half) * w.reach * 1.2,
+        w.hub.dy + math.sin(toward - half) * w.reach * 1.2,
+      )
+      ..lineTo(
+        w.hub.dx + math.cos(toward + half) * w.reach * 1.2,
+        w.hub.dy + math.sin(toward + half) * w.reach * 1.2,
+      )
       ..close();
   }
 
   void _wheel(Canvas canvas, Wheel w, double travel, double t) {
     final (at, scale) = placeOf(look.plan, w, t);
-    paintWheel(canvas, w, at, w.turned(travel), look.readings[w.part]!.polished(w.teeth), look.light, scale: scale, lift: t);
+    paintWheel(
+      canvas,
+      w,
+      at,
+      w.turned(travel),
+      look.readings[w.part]!.polished(w.teeth),
+      look.light,
+      scale: scale,
+      lift: t,
+    );
     if (t > 0) {
-      _plate(canvas, w, at - Offset(0, w.radius * scale * .24 * t), look.plan.plates * (1 + .7 * t));
+      _plate(
+        canvas,
+        w,
+        at - Offset(0, w.radius * scale * .24 * t),
+        look.plan.plates * (1 + .7 * t),
+      );
     }
   }
 
   void _plate(Canvas canvas, Wheel w, Offset at, double k) {
-    final reading = look.readings[w.part]!, figure = look.shown[w.part] ?? reading.figure, name = reading.of ?? w.part.label;
+    final reading = look.readings[w.part]!,
+        figure = look.shown[w.part] ?? reading.figure,
+        name = reading.of ?? w.part.label;
     // On a wheel that is cut off by the edge the plate stays on the screen.
     final half = plateSize(look.ink, figure, name, k).width / 2 + 5;
     final x = at.dx.clamp(half, math.max(half, look.plan.size.width - half)).toDouble();
-    paintPlate(canvas, Offset(x, at.dy), look.ink, figure, name, look.light, k: k, flip: look.flips[w.part] ?? 0);
+    paintPlate(
+      canvas,
+      Offset(x, at.dy),
+      look.ink,
+      figure,
+      name,
+      look.light,
+      k: k,
+      flip: look.flips[w.part] ?? 0,
+    );
   }
 
   /// Far too fast, and red.
   void _alarm(Canvas canvas) {
     final plan = look.plan, t = time.value, at = plan.alarm, r = plan.alarmRadius;
     final glow = .5 + .5 * math.sin(t * 7);
-    canvas.drawCircle(at, r * 3, Paint()..shader = ui.Gradient.radial(at, r * 3, [const Color(0xFFFF3B28).withValues(alpha: .3 + .4 * glow), const Color(0x00FF3B28)]));
+    canvas.drawCircle(
+      at,
+      r * 3,
+      Paint()
+        ..shader = ui.Gradient.radial(at, r * 3, [
+          const Color(0xFFFF3B28).withValues(alpha: .3 + .4 * glow),
+          const Color(0x00FF3B28),
+        ]),
+    );
     final wheel = _red ??= Wheel(Part.kitchen, 16, Offset.zero, 40, 5, 0, 1);
     paintWheel(canvas, wheel, at, t * 9, glow, look.light, scale: r / 40, metal: alarmMetal);
     paintPlate(canvas, at, look.ink, look.help!, 'Help', look.light, rim: const Color(0xFFB3190F));

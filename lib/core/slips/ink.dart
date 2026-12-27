@@ -46,7 +46,9 @@ class InkMark extends StatelessWidget {
   final Handwriting ink;
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(child: CustomPaint(size: const Size(132, 44), painter: _InkPainter(ink)));
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(size: const Size(132, 44), painter: _InkPainter(ink)),
+  );
 }
 
 class _InkPainter extends CustomPainter {
@@ -54,7 +56,10 @@ class _InkPainter extends CustomPainter {
   final Handwriting ink;
 
   Rect _bounds() {
-    var left = double.infinity, top = double.infinity, right = -double.infinity, bottom = -double.infinity;
+    var left = double.infinity,
+        top = double.infinity,
+        right = -double.infinity,
+        bottom = -double.infinity;
     for (final s in ink) {
       for (final (x, y, _) in s) {
         left = math.min(left, x - 2);

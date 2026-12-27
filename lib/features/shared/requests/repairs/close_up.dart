@@ -12,32 +12,71 @@ class ThingGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final light = IndoorLight.of(context);
     Widget tile(JobKind kind) => Expanded(
-          child: Press(
-            onTap: () {
-              Buzz.tap(context);
-              onPick(kind);
-            },
-            tilt: true,
-            label: kind.thing,
-            child: Column(children: [
-              AspectRatio(aspectRatio: 1.06, child: _Wall(light, child: LivePaint(of: (kind, light), (canvas, size, time) => _draw(canvas, _place(size, kind, size.width * .08, size.width * .08), kind, light, time)))),
-              const SizedBox(height: 7),
-              Text(kind == JobKind.other ? 'Door or other' : kind.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.tint(context.hues.ink)),
-            ]),
-          ),
-        );
-    const k = JobKind.values;
-    return Column(children: [
-      for (var r = 0; r < 2; r++)
-        Padding(
-          padding: EdgeInsets.only(top: r == 0 ? 0 : 14),
-          child: Row(children: [tile(k[r * 3]), const SizedBox(width: 12), tile(k[r * 3 + 1]), const SizedBox(width: 12), tile(k[r * 3 + 2])]),
+      child: Press(
+        onTap: () {
+          Buzz.tap(context);
+          onPick(kind);
+        },
+        tilt: true,
+        label: kind.thing,
+        child: Column(
+          children: [
+            AspectRatio(
+              aspectRatio: 1.06,
+              child: _Wall(
+                light,
+                child: LivePaint(
+                  of: (kind, light),
+                  (canvas, size, time) => _draw(
+                    canvas,
+                    _place(size, kind, size.width * .08, size.width * .08),
+                    kind,
+                    light,
+                    time,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 7),
+            Text(
+              kind == JobKind.other ? 'Door or other' : kind.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: T.label.tint(context.hues.ink),
+            ),
+          ],
         ),
-    ]);
+      ),
+    );
+    const k = JobKind.values;
+    return Column(
+      children: [
+        for (var r = 0; r < 2; r++)
+          Padding(
+            padding: EdgeInsets.only(top: r == 0 ? 0 : 14),
+            child: Row(
+              children: [
+                tile(k[r * 3]),
+                const SizedBox(width: 12),
+                tile(k[r * 3 + 1]),
+                const SizedBox(width: 12),
+                tile(k[r * 3 + 2]),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 }
 
-void _draw(Canvas canvas, Placement at, JobKind kind, IndoorLight light, double time, {Fault? fault}) {
+void _draw(
+  Canvas canvas,
+  Placement at,
+  JobKind kind,
+  IndoorLight light,
+  double time, {
+  Fault? fault,
+}) {
   canvas.save();
   at.apply(canvas);
   paintThing(canvas, kind, light, time, fault: fault);
@@ -47,13 +86,15 @@ void _draw(Canvas canvas, Placement at, JobKind kind, IndoorLight light, double 
 /// On the floor of [_Wall], as large as the room between the names allows. The
 /// router hangs on its shelf, so its cable may end above the floor.
 Placement _place(Size size, JobKind kind, double left, double right) => Placement.fit(
-      size,
-      kind == JobKind.power ? const Rect.fromLTRB(8, 0, 98, 100) : Rect.fromLTRB(0, 0, kind.wide, kind == JobKind.network ? 86 : 100),
-      left: left,
-      right: right,
-      foot: size.height * .92,
-      tallest: size.height * .84,
-    );
+  size,
+  kind == JobKind.power
+      ? const Rect.fromLTRB(8, 0, 98, 100)
+      : Rect.fromLTRB(0, 0, kind.wide, kind == JobKind.network ? 86 : 100),
+  left: left,
+  right: right,
+  foot: size.height * .92,
+  tallest: size.height * .84,
+);
 
 class _Wall extends StatelessWidget {
   const _Wall(this.light, {required this.child});
@@ -62,9 +103,9 @@ class _Wall extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipPath(
-        clipper: ShapeBorderClipper(shape: Corners.soft()),
-        child: CustomPaint(painter: _PatchPainter(light), child: child),
-      );
+    clipper: ShapeBorderClipper(shape: Corners.soft()),
+    child: CustomPaint(painter: _PatchPainter(light), child: child),
+  );
 }
 
 class _PatchPainter extends CustomPainter {
@@ -76,8 +117,14 @@ class _PatchPainter extends CustomPainter {
     final p = Paint();
     canvas
       ..drawRect(Offset.zero & size, p..color = light.wall(const Color(0xFFFBDDB6)))
-      ..drawRect(Rect.fromLTRB(0, size.height * .84, size.width, size.height), p..color = light.wall(const Color(0xFFC96F55)))
-      ..drawRect(Rect.fromLTRB(0, size.height * .84 - 3, size.width, size.height * .84), p..color = light.wall(const Color(0xFFFFF4E2)));
+      ..drawRect(
+        Rect.fromLTRB(0, size.height * .84, size.width, size.height),
+        p..color = light.wall(const Color(0xFFC96F55)),
+      )
+      ..drawRect(
+        Rect.fromLTRB(0, size.height * .84 - 3, size.width, size.height * .84),
+        p..color = light.wall(const Color(0xFFFFF4E2)),
+      );
   }
 
   @override
@@ -103,11 +150,17 @@ class PartPicker extends StatelessWidget {
       child: _Wall(
         light,
         child: PointAt<Fault>(
-          parts: [for (final f in Fault.of(kind)) (value: f, name: f.short, at: f.at, left: _left.contains(f))],
+          parts: [
+            for (final f in Fault.of(kind))
+              (value: f, name: f.short, at: f.at, left: _left.contains(f)),
+          ],
           picked: fault,
           onPick: onPick,
           place: (size, left, right) => _place(size, kind, left, right),
-          picture: (at) => LivePaint(of: (kind, light, fault, at), (canvas, size, time) => _draw(canvas, at, kind, light, time, fault: fault)),
+          picture: (at) => LivePaint(
+            of: (kind, light, fault, at),
+            (canvas, size, time) => _draw(canvas, at, kind, light, time, fault: fault),
+          ),
         ),
       ),
     );

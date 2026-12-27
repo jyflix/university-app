@@ -6,16 +6,19 @@ import 'store.dart';
 /// Section, course, heading and drawing of the boards of the example day. Two
 /// of one course are its last class and the one before.
 List<(String, String, String, List<BoardMark>)> exampleBoards() => [
-      ('CS-2A', 'CS201', 'Stacks: last in, first out', _stack()),
-      ('CS-2A', 'CS201', 'Turning a list round', _list()),
-      ('CS-2A', 'CS205', 'Four colours are enough', _colours()),
-      ('CS-2A', 'MA202', 'Bayes, drawn as a tree', _bayes()),
-      ('CS-2A', 'CS203', 'Five stages, one tick each', _pipeline()),
-      ('CS-2A', 'HS204', 'What a thali should cost', _thali()),
-      ('CS-4A', 'CS401', 'Take what ends first', _greedy()),
-    ];
+  ('CS-2A', 'CS201', 'Stacks: last in, first out', _stack()),
+  ('CS-2A', 'CS201', 'Turning a list round', _list()),
+  ('CS-2A', 'CS205', 'Four colours are enough', _colours()),
+  ('CS-2A', 'MA202', 'Bayes, drawn as a tree', _bayes()),
+  ('CS-2A', 'CS203', 'Five stages, one tick each', _pipeline()),
+  ('CS-2A', 'HS204', 'What a thali should cost', _thali()),
+  ('CS-4A', 'CS401', 'Take what ends first', _greedy()),
+];
 
-const _white = ChalkColor.white, _yellow = ChalkColor.yellow, _pink = ChalkColor.pink, _blue = ChalkColor.blue;
+const _white = ChalkColor.white,
+    _yellow = ChalkColor.yellow,
+    _pink = ChalkColor.pink,
+    _blue = ChalkColor.blue;
 
 typedef _At = (num, num);
 
@@ -47,7 +50,8 @@ class _Hand {
     final (ax, ay) = a;
     final (bx, by2) = b;
     final d = math.sqrt(math.pow(bx - ax, 2) + math.pow(by2 - ay, 2));
-    final mx = (ax + bx) / 2 + (by2 - ay) / d * by * 2, my = (ay + by2) / 2 - (bx - ax) / d * by * 2;
+    final mx = (ax + bx) / 2 + (by2 - ay) / d * by * 2,
+        my = (ay + by2) / 2 - (bx - ax) / d * by * 2;
     final p = <int>[];
     for (var k = 0; k <= 9; k++) {
       final t = k / 9, u = 1 - t;
@@ -71,7 +75,8 @@ class _Hand {
     line(c, [back(.5), tip, back(-.5)]);
   }
 
-  void box(ChalkColor c, num x, num y, num w, num h) => line(c, [(x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y - 4)]);
+  void box(ChalkColor c, num x, num y, num w, num h) =>
+      line(c, [(x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y - 4)]);
 
   /// Goes round a little farther than once.
   void ring(ChalkColor c, num x, num y, num r) {
@@ -85,7 +90,8 @@ class _Hand {
     marks.add(BoardLine(c, p));
   }
 
-  void word(ChalkColor c, String text, num x, num y, [int size = 62]) => marks.add(BoardWord(c, text, x.round(), y.round(), size));
+  void word(ChalkColor c, String text, num x, num y, [int size = 62]) =>
+      marks.add(BoardWord(c, text, x.round(), y.round(), size));
 }
 
 List<BoardMark> _stack() {
@@ -109,14 +115,19 @@ List<BoardMark> _stack() {
 
 List<BoardMark> _list() {
   final h = _Hand(9)..word(_white, 'before', 118, 118, 54);
-  for (final (row, c, words) in const [(200, _white, ['3', '7', '1', '9']), (536, _yellow, ['3', '7', '1', '9'])]) {
+  for (final (row, c, words) in const [
+    (200, _white, ['3', '7', '1', '9']),
+    (536, _yellow, ['3', '7', '1', '9']),
+  ]) {
     for (var i = 0; i < 4; i++) {
       final x = 70 + 232.0 * i;
       h
         ..box(c, x, row, 146, 106)
         ..word(c, words[i], x + 73, row + 55, 68);
       if (i == 3) continue;
-      row == 200 ? h.arrow(_white, (x + 152, row + 53), (x + 226, row + 53)) : h.arrow(_yellow, (x + 226, row + 53), (x + 152, row + 53));
+      row == 200
+          ? h.arrow(_white, (x + 152, row + 53), (x + 226, row + 53))
+          : h.arrow(_yellow, (x + 226, row + 53), (x + 152, row + 53));
     }
   }
   h
@@ -129,8 +140,29 @@ List<BoardMark> _list() {
 
 List<BoardMark> _colours() {
   final h = _Hand(13);
-  const at = <(num, num, ChalkColor)>[(210, 210, _yellow), (500, 130, _blue), (800, 240, _pink), (300, 510, _pink), (560, 390, _white), (830, 570, _blue), (520, 670, _yellow)];
-  const edges = [(0, 1), (1, 2), (0, 3), (0, 4), (1, 4), (2, 4), (3, 4), (3, 6), (4, 6), (4, 5), (2, 5), (5, 6)];
+  const at = <(num, num, ChalkColor)>[
+    (210, 210, _yellow),
+    (500, 130, _blue),
+    (800, 240, _pink),
+    (300, 510, _pink),
+    (560, 390, _white),
+    (830, 570, _blue),
+    (520, 670, _yellow),
+  ];
+  const edges = [
+    (0, 1),
+    (1, 2),
+    (0, 3),
+    (0, 4),
+    (1, 4),
+    (2, 4),
+    (3, 4),
+    (3, 6),
+    (4, 6),
+    (4, 5),
+    (2, 5),
+    (5, 6),
+  ];
   for (final (a, b) in edges) {
     final (ax, ay, _) = at[a];
     final (bx, by, _) = at[b];
@@ -175,7 +207,11 @@ List<BoardMark> _pipeline() {
     h.word(_white, '${t + 1}', 246 + 108 * t, 112, 48);
   }
   h.line(_white, [(186, 152), (950, 150)]);
-  for (final (r, (name, c)) in const [('load', _yellow), ('add', _white), ('store', _blue)].indexed) {
+  for (final (r, (name, c)) in const [
+    ('load', _yellow),
+    ('add', _white),
+    ('store', _blue),
+  ].indexed) {
     final y = 196.0 + 142 * r;
     h.word(c, name, 98, y + 48, 54);
     for (var i = 0; i < 5; i++) {
@@ -220,12 +256,21 @@ List<BoardMark> _greedy() {
   final h = _Hand(89)
     ..arrow(_white, (80, 700), (930, 700))
     ..word(_white, 'time', 890, 752, 52);
-  for (final (x, w, y, c) in const [(110, 210, 150, _yellow), (180, 330, 240, _white), (90, 520, 330, _white), (350, 200, 420, _yellow), (470, 330, 510, _white), (590, 230, 600, _yellow)]) {
+  for (final (x, w, y, c) in const [
+    (110, 210, 150, _yellow),
+    (180, 330, 240, _white),
+    (90, 520, 330, _white),
+    (350, 200, 420, _yellow),
+    (470, 330, 510, _white),
+    (590, 230, 600, _yellow),
+  ]) {
     h
       ..line(c, [(x, y), (x + w, y)])
       ..line(c, [(x, y - 24), (x, y + 24)])
       ..line(c, [(x + w, y - 24), (x + w, y + 24)]);
-    if (c == _yellow) h.line(_yellow, [(x + w + 26, y - 4), (x + w + 44, y + 18), (x + w + 84, y - 34)]);
+    if (c == _yellow) {
+      h.line(_yellow, [(x + w + 26, y - 4), (x + w + 44, y + 18), (x + w + 84, y - 34)]);
+    }
   }
   return (h
         ..word(_pink, 'why is it best?', 786, 176, 56)

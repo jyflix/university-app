@@ -21,9 +21,15 @@ void main() {
     await settle(tester);
   }
 
-  Future<void> everyTab(WidgetTester tester, Role role, [Future<void> Function(String tab)? then]) async {
+  Future<void> everyTab(
+    WidgetTester tester,
+    Role role, [
+    Future<void> Function(String tab)? then,
+  ]) async {
     for (final tab in [...moduleFor(role).tabs, campusTab]) {
-      await tester.tap(find.descendant(of: find.byType(BloomNavBar), matching: find.text(tab.label)));
+      await tester.tap(
+        find.descendant(of: find.byType(BloomNavBar), matching: find.text(tab.label)),
+      );
       await settle(tester, const Duration(seconds: 4));
       await then?.call(tab.label);
     }
@@ -33,7 +39,9 @@ void main() {
   Future<bool> stops(WidgetTester tester) async {
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 100));
-      if (tester.binding.transientCallbackCount == 0 && !tester.binding.hasScheduledFrame) return true;
+      if (tester.binding.transientCallbackCount == 0 && !tester.binding.hasScheduledFrame) {
+        return true;
+      }
     }
     return false;
   }
@@ -42,7 +50,10 @@ void main() {
   Future<int> builtByNews(WidgetTester tester, Campus campus) async {
     var built = 0;
     debugOnRebuildDirtyWidget = (e, _) {
-      if (e.findAncestorWidgetOfExactType<SceneHome>() != null || e.findAncestorWidgetOfExactType<CampusPage>() != null) built++;
+      if (e.findAncestorWidgetOfExactType<SceneHome>() != null ||
+          e.findAncestorWidgetOfExactType<CampusPage>() != null) {
+        built++;
+      }
     };
     for (final store in <ChangeNotifier>[campus.clock, ...campus.stores]) {
       // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
@@ -58,13 +69,26 @@ void main() {
       await open(tester, role);
       await everyTab(tester, role);
       final shell = tester.element(find.byType(RoleShell));
-      expect(await builtByNews(tester, shell.campus), greaterThan(0), reason: 'the tab on the screen hears them');
+      expect(
+        await builtByNews(tester, shell.campus),
+        greaterThan(0),
+        reason: 'the tab on the screen hears them',
+      );
       await settle(tester);
       await everyTab(tester, role, (tab) async {
-        Navigator.of(shell).push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('A page'))));
+        Navigator.of(shell)
+            .push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('A page'))));
         await settle(tester);
-        expect((tester.binding.transientCallbackCount, tester.binding.hasScheduledFrame), (0, false), reason: 'under a page on top of $tab');
-        expect(await builtByNews(tester, shell.campus), 0, reason: 'news for $tab while nobody sees it');
+        expect(
+          (tester.binding.transientCallbackCount, tester.binding.hasScheduledFrame),
+          (0, false),
+          reason: 'under a page on top of $tab',
+        );
+        expect(
+          await builtByNews(tester, shell.campus),
+          0,
+          reason: 'news for $tab while nobody sees it',
+        );
         Navigator.of(shell).pop();
         await settle(tester, const Duration(milliseconds: 600));
       });
@@ -78,7 +102,8 @@ void main() {
 
   testWidgets('nothing happens in the background', (tester) async {
     await open(tester, Role.student, alive: true);
-    void turn(List<AppLifecycleState> states) => states.forEach(tester.binding.handleAppLifecycleStateChanged);
+    void turn(List<AppLifecycleState> states) =>
+        states.forEach(tester.binding.handleAppLifecycleStateChanged);
     turn([AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]);
     final campus = tester.element(find.byType(RoleShell)).campus;
     var heard = 0;

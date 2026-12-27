@@ -17,14 +17,16 @@ class _GlidingHourState extends State<GlidingHour> {
   @override
   void didUpdateWidget(GlidingHour old) {
     super.didUpdateWidget(old);
-    _time = (old.hour - widget.hour).abs() > .3 ? const Duration(milliseconds: 2600) : Duration.zero;
+    _time = (old.hour - widget.hour).abs() > .3
+        ? const Duration(milliseconds: 2600)
+        : Duration.zero;
   }
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(end: widget.hour),
-        duration: context.motion(_time),
-        curve: Curves.easeInOutCubic,
-        builder: (_, hour, _) => widget.builder(hour),
-      );
+    tween: Tween(end: widget.hour),
+    duration: context.motion(_time),
+    curve: Curves.easeInOutCubic,
+    builder: (_, hour, _) => widget.builder(hour),
+  );
 }

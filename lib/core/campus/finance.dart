@@ -13,7 +13,19 @@ class InvoiceLine {
 }
 
 class Invoice {
-  Invoice({required this.id, required this.studentId, required this.title, required this.lines, required this.due, this.status = InvoiceStatus.due, this.paidAt, this.method, this.concession = 0, this.concessionReason, this.remindedAt});
+  Invoice({
+    required this.id,
+    required this.studentId,
+    required this.title,
+    required this.lines,
+    required this.due,
+    this.status = InvoiceStatus.due,
+    this.paidAt,
+    this.method,
+    this.concession = 0,
+    this.concessionReason,
+    this.remindedAt,
+  });
   final String id;
   final String studentId;
   final String title;
@@ -32,13 +44,14 @@ class Invoice {
   /// How it was paid, to follow a word: ` by UPI`, ` in cash`. Empty when
   /// nobody wrote it down.
   String get how => switch (method) {
-        null => '',
-        'UPI' => ' by UPI',
-        'Cash' => ' in cash',
-        final m => ' by ${m.toLowerCase()}',
-      };
+    null => '',
+    'UPI' => ' by UPI',
+    'Cash' => ' in cash',
+    final m => ' by ${m.toLowerCase()}',
+  };
   String get receiptNo => 'R-${100000 + stableHash(id) % 900000}';
-  bool overdue(DateTime now) => status == InvoiceStatus.due && dateOnly(due).isBefore(dateOnly(now));
+  bool overdue(DateTime now) =>
+      status == InvoiceStatus.due && dateOnly(due).isBefore(dateOnly(now));
   bool remindedToday(DateTime now) => remindedAt != null && sameDay(remindedAt!, now);
 }
 
@@ -54,15 +67,30 @@ class FinanceStore extends CampusStore {
   final List<int> daily = [];
 
   Invoice byId(String id) => all.firstWhere((i) => i.id == id);
-  List<Invoice> of(String studentId) =>
-      [for (final i in all) if (i.studentId == studentId) i]..sort((a, b) => a.due.compareTo(b.due));
-  List<Invoice> dueFor(String studentId) => [for (final i in of(studentId)) if (i.status == InvoiceStatus.due) i];
-  List<Invoice> get outstanding => [for (final i in all) if (i.status == InvoiceStatus.due) i]..sort((a, b) => a.due.compareTo(b.due));
-  List<Invoice> get overdue => [for (final i in outstanding) if (i.overdue(now)) i];
-  List<Invoice> get paid => [for (final i in all) if (i.status == InvoiceStatus.paid) i]..sort((a, b) => b.paidAt!.compareTo(a.paidAt!));
+  List<Invoice> of(String studentId) => [
+    for (final i in all)
+      if (i.studentId == studentId) i,
+  ]..sort((a, b) => a.due.compareTo(b.due));
+  List<Invoice> dueFor(String studentId) => [
+    for (final i in of(studentId))
+      if (i.status == InvoiceStatus.due) i,
+  ];
+  List<Invoice> get outstanding => [
+    for (final i in all)
+      if (i.status == InvoiceStatus.due) i,
+  ]..sort((a, b) => a.due.compareTo(b.due));
+  List<Invoice> get overdue => [
+    for (final i in outstanding)
+      if (i.overdue(now)) i,
+  ];
+  List<Invoice> get paid => [
+    for (final i in all)
+      if (i.status == InvoiceStatus.paid) i,
+  ]..sort((a, b) => b.paidAt!.compareTo(a.paidAt!));
 
   int get billed => all.fold(0, (s, i) => s + i.amount);
-  int get collected => all.where((i) => i.status == InvoiceStatus.paid).fold(0, (s, i) => s + i.amount);
+  int get collected =>
+      all.where((i) => i.status == InvoiceStatus.paid).fold(0, (s, i) => s + i.amount);
   double get collectedShare => billed == 0 ? 0 : collected / billed;
   int get collectedToday => daily.last + _paidInApp.fold(0, (s, id) => s + byId(id).amount);
   final Set<String> _paidInApp = {};
@@ -71,7 +99,10 @@ class FinanceStore extends CampusStore {
   final List<DateTime> rolls = [];
 
   /// Rolls signed today.
-  List<DateTime> get rollsToday => [for (final r in rolls) if (sameDay(r, now)) r];
+  List<DateTime> get rollsToday => [
+    for (final r in rolls)
+      if (sameDay(r, now)) r,
+  ];
 
   /// When today was closed. Null again as soon as more money has come in.
   DateTime? get closedAt {
@@ -81,13 +112,19 @@ class FinanceStore extends CampusStore {
 
   /// Closes the day. The registrar gets a copy of the roll.
   void closeDay(String byId) {
-    final today = [for (final i in paid) if (sameDay(i.paidAt!, now)) i];
+    final today = [
+      for (final i in paid)
+        if (sameDay(i.paidAt!, now)) i,
+    ];
     rolls.insert(0, now);
-    campus.inbox.sendRole(Role.admin,
-        glyph: InboxGlyph.money,
-        title: 'The day is closed',
-        body: '${today.isEmpty ? 'No payments today.' : '${Fmt.rupees(today.fold(0, (s, i) => s + i.amount))} from ${Fmt.plural(today.length, 'payment')}.'} ${campus.people.byId(byId).name} signed the roll.',
-        link: const AppLink(LinkKind.invoice));
+    campus.inbox.sendRole(
+      Role.admin,
+      glyph: InboxGlyph.money,
+      title: 'The day is closed',
+      body:
+          '${today.isEmpty ? 'No payments today.' : '${Fmt.rupees(today.fold(0, (s, i) => s + i.amount))} from ${Fmt.plural(today.length, 'payment')}.'} ${campus.people.byId(byId).name} signed the roll.',
+      link: const AppLink(LinkKind.invoice),
+    );
     commit();
   }
 
@@ -103,25 +140,29 @@ class FinanceStore extends CampusStore {
     // Whoever took it at the counter knows already.
     if (byId != Cast.accounts) {
       final payer = campus.people.find(byId) ?? s;
-      campus.inbox.sendRole(Role.accounts,
-          glyph: InboxGlyph.money,
-          title: '${payer.name} paid ${Fmt.rupees(i.amount)}',
-          body: '${i.title}${payer.id == s.id ? '' : ' for ${s.name}'},${i.how}.',
-          link: AppLink(LinkKind.invoice, id));
+      campus.inbox.sendRole(
+        Role.accounts,
+        glyph: InboxGlyph.money,
+        title: '${payer.name} paid ${Fmt.rupees(i.amount)}',
+        body: '${i.title}${payer.id == s.id ? '' : ' for ${s.name}'},${i.how}.',
+        link: AppLink(LinkKind.invoice, id),
+      );
     }
     campus.inbox.send(
-        to: i.studentId,
-        glyph: InboxGlyph.money,
-        title: '${i.title} is paid',
-        body: 'Receipt ${i.receiptNo} is with your bills.',
-        link: AppLink(LinkKind.invoice, id));
+      to: i.studentId,
+      glyph: InboxGlyph.money,
+      title: '${i.title} is paid',
+      body: 'Receipt ${i.receiptNo} is with your bills.',
+      link: AppLink(LinkKind.invoice, id),
+    );
     if (s.guardianId != null && s.guardianId != byId) {
       campus.inbox.send(
-          to: s.guardianId!,
-          glyph: InboxGlyph.money,
-          title: '${i.title} is paid',
-          body: 'Receipt ${i.receiptNo}.',
-          link: AppLink(LinkKind.invoice, id));
+        to: s.guardianId!,
+        glyph: InboxGlyph.money,
+        title: '${i.title} is paid',
+        body: 'Receipt ${i.receiptNo}.',
+        link: AppLink(LinkKind.invoice, id),
+      );
     }
     commit();
   }
@@ -133,11 +174,12 @@ class FinanceStore extends CampusStore {
     i.remindedAt = now;
     final s = campus.people.byId(i.studentId);
     campus.inbox.send(
-        to: s.guardianId ?? i.studentId,
-        glyph: InboxGlyph.money,
-        title: i.overdue(now) ? '${i.title} is overdue' : '${i.title} is due soon',
-        body: '${Fmt.rupees(i.amount)} for ${s.first}.',
-        link: AppLink(LinkKind.invoice, id));
+      to: s.guardianId ?? i.studentId,
+      glyph: InboxGlyph.money,
+      title: i.overdue(now) ? '${i.title} is overdue' : '${i.title} is due soon',
+      body: '${Fmt.rupees(i.amount)} for ${s.first}.',
+      link: AppLink(LinkKind.invoice, id),
+    );
     commit();
   }
 
@@ -145,29 +187,45 @@ class FinanceStore extends CampusStore {
   void concede(String id, int off, String reason) {
     final i = byId(id), amount = off.clamp(0, i.gross);
     // It may have been paid meanwhile.
-    if (i.status != InvoiceStatus.due || i.concession == amount && i.concessionReason == reason) return;
+    if (i.status != InvoiceStatus.due || i.concession == amount && i.concessionReason == reason) {
+      return;
+    }
     i
       ..concession = amount
       ..concessionReason = reason;
     if (i.amount <= 0) i.status = InvoiceStatus.waived;
     campus.inbox.send(
-        to: campus.people.byId(i.studentId).guardianId ?? i.studentId,
-        glyph: InboxGlyph.money,
-        title: '${Fmt.rupees(amount)} taken off ${i.title}',
-        body: '$reason. ${i.amount <= 0 ? 'Nothing is left to pay.' : '${Fmt.rupees(i.amount)} is left to pay.'}',
-        link: AppLink(LinkKind.invoice, id));
+      to: campus.people.byId(i.studentId).guardianId ?? i.studentId,
+      glyph: InboxGlyph.money,
+      title: '${Fmt.rupees(amount)} taken off ${i.title}',
+      body:
+          '$reason. ${i.amount <= 0 ? 'Nothing is left to pay.' : '${Fmt.rupees(i.amount)} is left to pay.'}',
+      link: AppLink(LinkKind.invoice, id),
+    );
     commit();
   }
 
-  Invoice raise({required String studentId, required String title, required List<InvoiceLine> lines, required DateTime due}) {
-    final i = Invoice(id: campus.nextId('iv'), studentId: studentId, title: title, lines: lines, due: due);
+  Invoice raise({
+    required String studentId,
+    required String title,
+    required List<InvoiceLine> lines,
+    required DateTime due,
+  }) {
+    final i = Invoice(
+      id: campus.nextId('iv'),
+      studentId: studentId,
+      title: title,
+      lines: lines,
+      due: due,
+    );
     all.insert(0, i);
     campus.inbox.send(
-        to: campus.people.byId(studentId).guardianId ?? studentId,
-        glyph: InboxGlyph.money,
-        title: 'New bill: $title',
-        body: '${Fmt.rupees(i.amount)}, due ${Fmt.onDay(i.due, now)}.',
-        link: AppLink(LinkKind.invoice, i.id));
+      to: campus.people.byId(studentId).guardianId ?? studentId,
+      glyph: InboxGlyph.money,
+      title: 'New bill: $title',
+      body: '${Fmt.rupees(i.amount)}, due ${Fmt.onDay(i.due, now)}.',
+      link: AppLink(LinkKind.invoice, i.id),
+    );
     commit();
     return i;
   }
@@ -179,9 +237,34 @@ class FinanceStore extends CampusStore {
     all
       ..clear()
       ..addAll([
-        Invoice(id: 'iv-1', studentId: Cast.student, title: 'Tuition, this semester', due: day(-46), lines: const [InvoiceLine('Tuition', 84000), InvoiceLine('Laboratory', 6500), InvoiceLine('Library', 2000)], status: InvoiceStatus.paid, paidAt: day(-52).add(const Duration(hours: 19, minutes: 14)), method: 'UPI'),
-        Invoice(id: 'iv-2', studentId: Cast.student, title: 'Mess fee, this quarter', due: day(6), lines: const [InvoiceLine('Meals, 90 days', 9200), InvoiceLine('Steam and gas', 600)]),
-        Invoice(id: 'iv-3', studentId: Cast.student, title: 'Exam fee', due: day(12), lines: const [InvoiceLine('Five papers', 2500)]),
+        Invoice(
+          id: 'iv-1',
+          studentId: Cast.student,
+          title: 'Tuition, this semester',
+          due: day(-46),
+          lines: const [
+            InvoiceLine('Tuition', 84000),
+            InvoiceLine('Laboratory', 6500),
+            InvoiceLine('Library', 2000),
+          ],
+          status: InvoiceStatus.paid,
+          paidAt: day(-52).add(const Duration(hours: 19, minutes: 14)),
+          method: 'UPI',
+        ),
+        Invoice(
+          id: 'iv-2',
+          studentId: Cast.student,
+          title: 'Mess fee, this quarter',
+          due: day(6),
+          lines: const [InvoiceLine('Meals, 90 days', 9200), InvoiceLine('Steam and gas', 600)],
+        ),
+        Invoice(
+          id: 'iv-3',
+          studentId: Cast.student,
+          title: 'Exam fee',
+          due: day(12),
+          lines: const [InvoiceLine('Five papers', 2500)],
+        ),
       ]);
     final d = Dice(211);
     var n = 10;
@@ -190,18 +273,20 @@ class FinanceStore extends CampusStore {
       final hosteller = p.room != null;
       final due = d.between(-12, 16);
       final settled = d.chance(.58);
-      all.add(Invoice(
-        id: 'iv-${n++}',
-        studentId: p.id,
-        title: hosteller ? 'Mess fee, this quarter' : 'Tuition, second half',
-        due: day(due),
-        lines: hosteller
-            ? const [InvoiceLine('Meals, 90 days', 9200), InvoiceLine('Steam and gas', 600)]
-            : const [InvoiceLine('Tuition', 42000), InvoiceLine('Laboratory', 3200)],
-        status: settled ? InvoiceStatus.paid : InvoiceStatus.due,
-        paidAt: settled ? day(-d.between(0, 13)).add(Duration(minutes: 540 + d.next(560))) : null,
-        method: settled ? d.pick(const ['UPI', 'Card', 'Net banking', 'Cash']) : null,
-      ));
+      all.add(
+        Invoice(
+          id: 'iv-${n++}',
+          studentId: p.id,
+          title: hosteller ? 'Mess fee, this quarter' : 'Tuition, second half',
+          due: day(due),
+          lines: hosteller
+              ? const [InvoiceLine('Meals, 90 days', 9200), InvoiceLine('Steam and gas', 600)]
+              : const [InvoiceLine('Tuition', 42000), InvoiceLine('Laboratory', 3200)],
+          status: settled ? InvoiceStatus.paid : InvoiceStatus.due,
+          paidAt: settled ? day(-d.between(0, 13)).add(Duration(minutes: 540 + d.next(560))) : null,
+          method: settled ? d.pick(const ['UPI', 'Card', 'Net banking', 'Cash']) : null,
+        ),
+      );
     }
     _paidInApp.clear();
     rolls.clear();
@@ -209,33 +294,38 @@ class FinanceStore extends CampusStore {
       ..clear()
       ..addAll([
         for (var i = 13; i >= 0; i--)
-          all.where((v) => v.paidAt != null && sameDay(v.paidAt!, day(-i))).fold(0, (s, v) => s + v.amount) + (i == 0 ? 0 : d.between(2, 9) * 4100),
+          all
+                  .where((v) => v.paidAt != null && sameDay(v.paidAt!, day(-i)))
+                  .fold(0, (s, v) => s + v.amount) +
+              (i == 0 ? 0 : d.between(2, 9) * 4100),
       ]);
     notifyListeners();
   }
 
   @override
   Json toJson() => {
-        'daily': daily,
-        'inapp': _paidInApp.toList(),
-        'rolls': [for (final r in rolls) toMs(r)],
-        'all': [
-          for (final i in all)
-            {
-              'id': i.id,
-              'who': i.studentId,
-              't': i.title,
-              'l': [for (final l in i.lines) [l.what, l.amount]],
-              'd': toMs(i.due),
-              's': i.status.name,
-              'p': toMs(i.paidAt),
-              'm': i.method,
-              'c': i.concession,
-              'cr': i.concessionReason,
-              'r': toMs(i.remindedAt),
-            },
-        ],
-      };
+    'daily': daily,
+    'inapp': _paidInApp.toList(),
+    'rolls': [for (final r in rolls) toMs(r)],
+    'all': [
+      for (final i in all)
+        {
+          'id': i.id,
+          'who': i.studentId,
+          't': i.title,
+          'l': [
+            for (final l in i.lines) [l.what, l.amount],
+          ],
+          'd': toMs(i.due),
+          's': i.status.name,
+          'p': toMs(i.paidAt),
+          'm': i.method,
+          'c': i.concession,
+          'cr': i.concessionReason,
+          'r': toMs(i.remindedAt),
+        },
+    ],
+  };
 
   @override
   void fromJson(Json json) {
@@ -250,21 +340,24 @@ class FinanceStore extends CampusStore {
       ..addAll([for (final r in json['rolls'] as List? ?? const []) fromMs(r)!]);
     all
       ..clear()
-      ..addAll(listOf(
+      ..addAll(
+        listOf(
           json['all'],
           (j) => Invoice(
-                id: j['id'] as String,
-                studentId: j['who'] as String,
-                title: j['t'] as String,
-                lines: [for (final l in j['l'] as List) InvoiceLine(l[0] as String, l[1] as int)],
-                due: fromMs(j['d'])!,
-                status: enumOf(InvoiceStatus.values, j['s'], InvoiceStatus.due),
-                paidAt: fromMs(j['p']),
-                method: j['m'] as String?,
-                concession: j['c'] as int,
-                concessionReason: j['cr'] as String?,
-                remindedAt: fromMs(j['r']),
-              )));
+            id: j['id'] as String,
+            studentId: j['who'] as String,
+            title: j['t'] as String,
+            lines: [for (final l in j['l'] as List) InvoiceLine(l[0] as String, l[1] as int)],
+            due: fromMs(j['d'])!,
+            status: enumOf(InvoiceStatus.values, j['s'], InvoiceStatus.due),
+            paidAt: fromMs(j['p']),
+            method: j['m'] as String?,
+            concession: j['c'] as int,
+            concessionReason: j['cr'] as String?,
+            remindedAt: fromMs(j['r']),
+          ),
+        ),
+      );
     notifyListeners();
   }
 }

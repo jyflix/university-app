@@ -26,8 +26,8 @@ class AccountsToday extends StatelessWidget {
       below: closed != null
           ? 'Closed at ${Fmt.time(closed)}'
           : late.isEmpty
-              ? 'Nobody is late'
-              : '${Fmt.plural(late.length, 'bill')} late, ${Fmt.rupees(late.fold(0, (s, i) => s + i.amount))}',
+          ? 'Nobody is late'
+          : '${Fmt.plural(late.length, 'bill')} late, ${Fmt.rupees(late.fold(0, (s, i) => s + i.amount))}',
       ink: ink,
     );
     void bills(BillFilter filter) => context.push(BillsPage(filter: filter));
@@ -42,14 +42,24 @@ class AccountsToday extends StatelessWidget {
         edge: SceneEdge.flat,
         actions: [SceneAction(Icons.post_add_rounded, 'Write a bill', write)],
         headline: headline,
-        scene: JarScene(clear: SceneTitle.clearOf(context, headline), onSpike: () => bills(BillFilter.paid), onCalculator: write, onTill: close),
+        scene: JarScene(
+          clear: SceneTitle.clearOf(context, headline),
+          onSpike: () => bills(BillFilter.paid),
+          onCalculator: write,
+          onTill: close,
+        ),
         children: [
           const OutageLine('admin'),
           LateBills(onAll: () => bills(BillFilter.late)),
           TodaysMoney(onAll: () => bills(BillFilter.paid)),
           const Fortnight(),
           const SizedBox(height: 26),
-          CampusButton(closed == null ? 'Close the day' : 'See the day roll', icon: Icons.receipt_long_rounded, tone: Tone.quiet, onTap: close),
+          CampusButton(
+            closed == null ? 'Close the day' : 'See the day roll',
+            icon: Icons.receipt_long_rounded,
+            tone: Tone.quiet,
+            onTap: close,
+          ),
         ],
       ),
     );

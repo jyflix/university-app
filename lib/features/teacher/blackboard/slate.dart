@@ -46,7 +46,8 @@ class Slate extends ChangeNotifier {
     if (duster) {
       _keep();
       _wipe(at);
-    } else if (_marks.lastIndexWhere((m) => m is BoardWord && roomOf(m).contains(at)) case final i when i >= 0) {
+    } else if (_marks.lastIndexWhere((m) => m is BoardWord && roomOf(m).contains(at)) case final i
+        when i >= 0) {
       _keep();
       final w = _marks[i] as BoardWord;
       _word = i;
@@ -64,9 +65,17 @@ class Slate extends ChangeNotifier {
       _wipe(at);
     } else if (_word case final i?) {
       final w = _marks[i] as BoardWord, to = at - _grip;
-      _marks = [..._marks]..[i] = BoardWord(w.chalk, w.text, to.dx.round().clamp(40, Blackboard.wide - 40), to.dy.round().clamp(30, Blackboard.high - 30), w.size);
+      _marks = [..._marks]
+        ..[i] = BoardWord(
+          w.chalk,
+          w.text,
+          to.dx.round().clamp(40, Blackboard.wide - 40),
+          to.dy.round().clamp(30, Blackboard.high - 30),
+          w.size,
+        );
     } else if (line case final p?) {
-      final x = at.dx.round().clamp(0, Blackboard.wide), y = at.dy.round().clamp(0, Blackboard.high);
+      final x = at.dx.round().clamp(0, Blackboard.wide),
+          y = at.dy.round().clamp(0, Blackboard.high);
       if ((x - p[p.length - 2]).abs() + (y - p.last).abs() < 7) return;
       p
         ..add(x)
@@ -89,9 +98,13 @@ class Slate extends ChangeNotifier {
   /// Writes [text] where there is room for it.
   void write(String text) {
     _keep();
-    final taken = [for (final m in _marks) if (m is BoardWord) roomOf(m)];
+    final taken = [
+      for (final m in _marks)
+        if (m is BoardWord) roomOf(m),
+    ];
     var y = 110;
-    while (y < Blackboard.high - 100 && taken.any((r) => r.overlaps(roomOf(BoardWord(chalk, text, Blackboard.wide ~/ 2, y))))) {
+    while (y < Blackboard.high - 100 &&
+        taken.any((r) => r.overlaps(roomOf(BoardWord(chalk, text, Blackboard.wide ~/ 2, y))))) {
       y += 90;
     }
     _marks = [..._marks, BoardWord(chalk, text, Blackboard.wide ~/ 2, y)];
@@ -138,7 +151,10 @@ class Slate extends ChangeNotifier {
           if (parts.length == 1 && parts.first.length == points.length) {
             left.add(m);
           } else {
-            left.addAll([for (final p in parts) if (p.length > 2) BoardLine(chalk, p)]);
+            left.addAll([
+              for (final p in parts)
+                if (p.length > 2) BoardLine(chalk, p),
+            ]);
           }
       }
     }
@@ -153,21 +169,25 @@ class SlateSurface extends StatelessWidget {
   final Slate slate;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final scale = box.maxWidth / Blackboard.wide;
-        return Semantics(
-          label: 'The blackboard. Draw with a finger, or write a word.',
-          child: EagerDrag(
-            onStart: (at) {
-              final word = slate.down(at / scale);
-              word || slate.duster ? Buzz.tap(context) : Buzz.tick(context);
-            },
-            onMove: (d) => slate.move(d.localPosition / scale),
-            onEnd: (_) => slate.up(),
-            child: ClipRect(child: CustomPaint(painter: _SlatePainter(slate), size: Size.infinite)),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final scale = box.maxWidth / Blackboard.wide;
+      return Semantics(
+        label: 'The blackboard. Draw with a finger, or write a word.',
+        child: EagerDrag(
+          onStart: (at) {
+            final word = slate.down(at / scale);
+            word || slate.duster ? Buzz.tap(context) : Buzz.tick(context);
+          },
+          onMove: (d) => slate.move(d.localPosition / scale),
+          onEnd: (_) => slate.up(),
+          child: ClipRect(
+            child: CustomPaint(painter: _SlatePainter(slate), size: Size.infinite),
           ),
-        );
-      });
+        ),
+      );
+    },
+  );
 }
 
 class _SlatePainter extends CustomPainter {
@@ -179,7 +199,9 @@ class _SlatePainter extends CustomPainter {
     canvas.scale(size.width / Blackboard.wide);
     Drawing(slate.marks).paint(canvas);
     if (slate.line case final p?) {
-      p.length < 4 ? canvas.drawCircle(Offset(p[0] + .0, p[1] + .0), 7, Paint()..color = slate.chalk.ink) : paintStroke(canvas, smooth(p), slate.chalk);
+      p.length < 4
+          ? canvas.drawCircle(Offset(p[0] + .0, p[1] + .0), 7, Paint()..color = slate.chalk.ink)
+          : paintStroke(canvas, smooth(p), slate.chalk);
     }
     final hand = slate.hand;
     if (hand == null) return;

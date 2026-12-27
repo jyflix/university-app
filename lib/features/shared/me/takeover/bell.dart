@@ -13,8 +13,13 @@ class AlarmBell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-        child: RepaintBoundary(child: CustomPaint(size: Size.square(size), painter: _BellPainter(ink, shade, context.calm ? null : Ambient.of(context)))),
-      );
+    child: RepaintBoundary(
+      child: CustomPaint(
+        size: Size.square(size),
+        painter: _BellPainter(ink, shade, context.calm ? null : Ambient.of(context)),
+      ),
+    ),
+  );
 }
 
 class _BellPainter extends CustomPainter {
@@ -62,12 +67,13 @@ class _BellPainter extends CustomPainter {
       ..close();
     canvas
       ..drawCircle(
-          Offset.zero,
-          6,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 4.5
-            ..color = ink)
+        Offset.zero,
+        6,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4.5
+          ..color = ink,
+      )
       ..drawCircle(Offset(-lag * 13, 70), 8.5, Paint()..color = shade)
       ..drawPath(bell, Paint()..color = ink)
       ..save()

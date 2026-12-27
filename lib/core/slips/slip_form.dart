@@ -21,7 +21,17 @@ import 'slip.dart';
 
 /// One blank on a slip and the question that fills it.
 class SlipStep {
-  const SlipStep({required this.label, required this.question, required this.value, required this.ask, this.hint, this.auto = false, this.optional = false, this.half = false, this.onTurn});
+  const SlipStep({
+    required this.label,
+    required this.question,
+    required this.value,
+    required this.ask,
+    this.hint,
+    this.auto = false,
+    this.optional = false,
+    this.half = false,
+    this.onTurn,
+  });
 
   /// Printed above the dotted line: `Where to`.
   final String label;
@@ -56,7 +66,20 @@ class SlipStep {
 /// The page that uses this keeps the answers in its own state and rebuilds
 /// [steps] when they change.
 class SlipForm extends StatefulWidget {
-  const SlipForm({super.key, required this.title, required this.paper, required this.form, required this.issuer, required this.steps, required this.send, required this.onSend, this.to, this.toDoes, this.ready, this.skipKnown = false});
+  const SlipForm({
+    super.key,
+    required this.title,
+    required this.paper,
+    required this.form,
+    required this.issuer,
+    required this.steps,
+    required this.send,
+    required this.onSend,
+    this.to,
+    this.toDoes,
+    this.ready,
+    this.skipKnown = false,
+  });
 
   /// Page title: `New outpass`.
   final String title;
@@ -126,8 +149,17 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
     final box = _ask.currentContext;
     if (!mounted || box == null || !box.mounted) return;
     // One that is taller than the window starts at its top.
-    final tall = _scroll.hasClients && (box.size?.height ?? 0) > _scroll.position.viewportDimension - 70;
-    Scrollable.ensureVisible(box, alignment: tall ? .1 : 0, alignmentPolicy: tall ? ScrollPositionAlignmentPolicy.explicit : ScrollPositionAlignmentPolicy.keepVisibleAtEnd, duration: context.motion(const Duration(milliseconds: 380)), curve: Curves.easeOutCubic);
+    final tall =
+        _scroll.hasClients && (box.size?.height ?? 0) > _scroll.position.viewportDimension - 70;
+    Scrollable.ensureVisible(
+      box,
+      alignment: tall ? .1 : 0,
+      alignmentPolicy: tall
+          ? ScrollPositionAlignmentPolicy.explicit
+          : ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      duration: context.motion(const Duration(milliseconds: 380)),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   bool _filled(SlipStep s) => s.value != null;
@@ -147,7 +179,13 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
       _tear.value = 1;
       return;
     }
-    final sure = await confirm(context, title: 'Leave this slip?', line: 'What you wrote on it is not kept.', yes: 'Throw it away', no: 'Keep writing');
+    final sure = await confirm(
+      context,
+      title: 'Leave this slip?',
+      line: 'What you wrote on it is not kept.',
+      yes: 'Throw it away',
+      no: 'Keep writing',
+    );
     if (sure && mounted) Navigator.of(context).pop();
   }
 
@@ -201,12 +239,21 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
   Future<void> _send() async {
     if (_sent) return;
     FocusScope.of(context).unfocus();
-    final from = _slip.currentContext?.findRenderObject() as RenderBox?, face = _face.currentContext?.findRenderObject() as RenderBox?;
-    if (from != null && face != null) _goal = face.localToGlobal(face.size.center(Offset.zero)) - from.localToGlobal(from.size.center(Offset.zero));
+    final from = _slip.currentContext?.findRenderObject() as RenderBox?,
+        face = _face.currentContext?.findRenderObject() as RenderBox?;
+    if (from != null && face != null) {
+      _goal =
+          face.localToGlobal(face.size.center(Offset.zero)) -
+          from.localToGlobal(from.size.center(Offset.zero));
+    }
     setState(() => _sent = true);
     Buzz.thud(context);
     if (!context.calm) {
-      if (_scroll.hasClients && _scroll.offset > 0) unawaited(_scroll.animateTo(0, duration: const Duration(milliseconds: 260), curve: Curves.easeOut));
+      if (_scroll.hasClients && _scroll.offset > 0) {
+        unawaited(
+          _scroll.animateTo(0, duration: const Duration(milliseconds: 260), curve: Curves.easeOut),
+        );
+      }
       await _tear.forward().orCancel.catchError((_) {});
     }
     if (mounted) widget.onSend(context);
@@ -223,7 +270,10 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
         controller: _scroll,
         footer: _ready
             ? CampusButton(widget.send, icon: Icons.send_rounded, busy: _sent, onTap: _send)
-            : CampusButton(_after == widget.steps.length ? 'Done' : 'Next', onTap: _filled(step!) || step.optional || step.onTurn != null ? _done : null),
+            : CampusButton(
+                _after == widget.steps.length ? 'Done' : 'Next',
+                onTap: _filled(step!) || step.optional || step.onTurn != null ? _done : null,
+              ),
         children: [
           if (widget.to != null) _recipient(context, widget.to!),
           _pad(context),
@@ -233,20 +283,46 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
             child: KeyedSubtree(
               key: ValueKey(_at),
               child: _ready
-                  ? SizedBox(width: double.infinity, child: widget.ready?.call(context) ?? Text('All filled in. Check it, then tear it off.', style: T.body.size(16.5).tint(context.hues.inkSoft)))
-                  : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Semantics(
-                        container: true,
-                        header: true,
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(step!.question, style: T.title.size(23)),
-                          if (step.hint != null) ...[const SizedBox(height: 5), EvenText(step.hint!, style: T.body.tint(context.hues.inkSoft))],
-                        ]),
-                      ),
-                      const SizedBox(height: 16),
-                      step.ask(context),
-                      if (step.optional && !_filled(step)) ...[const SizedBox(height: 10), Semantics(container: true, child: Text('You can leave this blank.', style: T.small.tint(context.hues.inkSoft)))],
-                    ]),
+                  ? SizedBox(
+                      width: double.infinity,
+                      child:
+                          widget.ready?.call(context) ??
+                          Text(
+                            'All filled in. Check it, then tear it off.',
+                            style: T.body.size(16.5).tint(context.hues.inkSoft),
+                          ),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Semantics(
+                          container: true,
+                          header: true,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(step!.question, style: T.title.size(23)),
+                              if (step.hint != null) ...[
+                                const SizedBox(height: 5),
+                                EvenText(step.hint!, style: T.body.tint(context.hues.inkSoft)),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        step.ask(context),
+                        if (step.optional && !_filled(step)) ...[
+                          const SizedBox(height: 10),
+                          Semantics(
+                            container: true,
+                            child: Text(
+                              'You can leave this blank.',
+                              style: T.small.tint(context.hues.inkSoft),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
             ),
           ),
           const SizedBox(height: 12),
@@ -256,21 +332,28 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
   }
 
   Widget _recipient(BuildContext context, Person to) => Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Row(children: [
-          AnimatedBuilder(
-            animation: _tear,
-            builder: (_, child) {
-              // A small jump when the slip lands.
-              final t = ((_tear.value - .88) / .12).clamp(0.0, 1.0);
-              return Transform.scale(scale: 1 + .22 * math.sin(math.pi * t), child: child);
-            },
-            child: FaceAvatar.of(to, key: _face, size: 38),
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Row(
+      children: [
+        AnimatedBuilder(
+          animation: _tear,
+          builder: (_, child) {
+            // A small jump when the slip lands.
+            final t = ((_tear.value - .88) / .12).clamp(0.0, 1.0);
+            return Transform.scale(scale: 1 + .22 * math.sin(math.pi * t), child: child);
+          },
+          child: FaceAvatar.of(to, key: _face, size: 38),
+        ),
+        const SizedBox(width: 11),
+        Expanded(
+          child: Text(
+            '${to.styled} ${widget.toDoes ?? 'gets this'}',
+            style: T.body.weight(540).tint(context.hues.inkSoft),
           ),
-          const SizedBox(width: 11),
-          Expanded(child: Text('${to.styled} ${widget.toDoes ?? 'gets this'}', style: T.body.weight(540).tint(context.hues.inkSoft))),
-        ]),
-      );
+        ),
+      ],
+    ),
+  );
 
   Widget _pad(BuildContext context) {
     final color = widget.paper.of(context);
@@ -281,44 +364,76 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
         final rip = Curves.easeInOut.transform((t / .3).clamp(0, 1));
         final up = Curves.easeOut.transform(((t - .22) / .16).clamp(0, 1));
         final fly = Curves.easeInCubic.transform(((t - .4) / .56).clamp(0, 1));
-        final binding = Positioned(key: const ValueKey('binding'), left: 0, right: 0, top: 0, child: Binding(widget.paper, height: 16));
-        return Stack(clipBehavior: Clip.none, children: [
-          // The next blank sheet, and the ones under it.
-          for (var i = 2; i >= 0; i--)
-            Positioned.fill(
-              top: 8,
-              bottom: -4.0 * i,
-              child: Transform.rotate(
-                angle: i == 0 ? 0 : (i.isOdd ? .006 : -.005),
-                alignment: Alignment.topCenter,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Color.lerp(color, const Color(0xFF2A1A3E), .03 + i * .04),
-                    borderRadius: BorderRadius.circular(5),
-                    boxShadow: i == 2 ? [BoxShadow(color: const Color(0xFF1C1030).withValues(alpha: .14), blurRadius: 18, offset: const Offset(0, 8))] : null,
+        final binding = Positioned(
+          key: const ValueKey('binding'),
+          left: 0,
+          right: 0,
+          top: 0,
+          child: Binding(widget.paper, height: 16),
+        );
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // The next blank sheet, and the ones under it.
+            for (var i = 2; i >= 0; i--)
+              Positioned.fill(
+                top: 8,
+                bottom: -4.0 * i,
+                child: Transform.rotate(
+                  angle: i == 0 ? 0 : (i.isOdd ? .006 : -.005),
+                  alignment: Alignment.topCenter,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Color.lerp(color, const Color(0xFF2A1A3E), .03 + i * .04),
+                      borderRadius: BorderRadius.circular(5),
+                      boxShadow: i == 2
+                          ? [
+                              BoxShadow(
+                                color: const Color(0xFF1C1030).withValues(alpha: .14),
+                                blurRadius: 18,
+                                offset: const Offset(0, 8),
+                              ),
+                            ]
+                          : null,
+                    ),
+                  ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Opacity(
+                opacity: t > 0 ? 1 : 0,
+                child: IgnorePointer(child: _form(context, blank: true)),
+              ),
+            ),
+            if (up > 0) binding,
+            Padding(
+              key: const ValueKey('top'),
+              padding: const EdgeInsets.only(top: 14),
+              child: Transform.translate(
+                offset: Offset(
+                  _goal.dx * fly + math.sin(fly * math.pi) * 46,
+                  5 * rip - 12 * up + _goal.dy * fly,
+                ),
+                child: Transform.rotate(
+                  alignment: Alignment.lerp(Alignment.topRight, Alignment.center, up),
+                  angle: -.055 * rip * (1 - up) + .05 * up + fly * .5,
+                  child: Transform.scale(
+                    scale: lerpDouble(1 + .02 * up, .07, fly),
+                    child: Opacity(
+                      opacity: 1 - ((fly - .86) / .14).clamp(0.0, 1.0),
+                      child: KeyedSubtree(
+                        key: _slip,
+                        child: _form(context, lift: up),
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-          Padding(padding: const EdgeInsets.only(top: 14), child: Opacity(opacity: t > 0 ? 1 : 0, child: IgnorePointer(child: _form(context, blank: true)))),
-          if (up > 0) binding,
-          Padding(
-            key: const ValueKey('top'),
-            padding: const EdgeInsets.only(top: 14),
-            child: Transform.translate(
-              offset: Offset(_goal.dx * fly + math.sin(fly * math.pi) * 46, 5 * rip - 12 * up + _goal.dy * fly),
-              child: Transform.rotate(
-                alignment: Alignment.lerp(Alignment.topRight, Alignment.center, up),
-                angle: -.055 * rip * (1 - up) + .05 * up + fly * .5,
-                child: Transform.scale(
-                  scale: lerpDouble(1 + .02 * up, .07, fly),
-                  child: Opacity(opacity: 1 - ((fly - .86) / .14).clamp(0.0, 1.0), child: KeyedSubtree(key: _slip, child: _form(context, lift: up))),
-                ),
-              ),
-            ),
-          ),
-          if (up <= 0) binding,
-        ]);
+            if (up <= 0) binding,
+          ],
+        );
       },
     );
   }
@@ -328,14 +443,25 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
     for (var i = 0; i < widget.steps.length; i++) {
       final s = widget.steps[i];
       Widget cell(int k) => _Blank(
-            step: widget.steps[k],
-            blank: blank,
-            on: !blank && k == _at && !_sent,
-            mark: widget.paper == Paper.white ? Paper.canary.day.withValues(alpha: .8) : const Color(0xA6FFFFFF),
-            onTap: () => _go(k),
-          );
+        step: widget.steps[k],
+        blank: blank,
+        on: !blank && k == _at && !_sent,
+        mark: widget.paper == Paper.white
+            ? Paper.canary.day.withValues(alpha: .8)
+            : const Color(0xA6FFFFFF),
+        onTap: () => _go(k),
+      );
       if (s.half && i + 1 < widget.steps.length) {
-        rows.add(Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: cell(i)), const SizedBox(width: 16), Expanded(child: cell(i + 1))]));
+        rows.add(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: cell(i)),
+              const SizedBox(width: 16),
+              Expanded(child: cell(i + 1)),
+            ],
+          ),
+        );
         i++;
       } else {
         rows.add(cell(i));
@@ -346,11 +472,14 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
       top: SlipEdge.cut,
       lift: lift * 1.6,
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SlipHead(title: widget.form, issuer: widget.issuer),
-        const SizedBox(height: 8),
-        ...rows,
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SlipHead(title: widget.form, issuer: widget.issuer),
+          const SizedBox(height: 8),
+          ...rows,
+        ],
+      ),
     );
   }
 }
@@ -358,7 +487,13 @@ class _SlipFormState extends State<SlipForm> with SingleTickerProviderStateMixin
 /// A blank on the slip: label, dotted line, and what has been written on it in
 /// blue pen. The one being filled is marked with a highlighter.
 class _Blank extends StatelessWidget {
-  const _Blank({required this.step, required this.blank, required this.on, required this.mark, required this.onTap});
+  const _Blank({
+    required this.step,
+    required this.blank,
+    required this.on,
+    required this.mark,
+    required this.onTap,
+  });
   final SlipStep step;
   final bool blank;
   final bool on;
@@ -379,24 +514,33 @@ class _Blank extends StatelessWidget {
         child: ExcludeSemantics(
           child: Padding(
             padding: const EdgeInsets.only(top: 9),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(step.label, style: T.tiny.tint(Hues.slipInkSoft)),
-              const SizedBox(height: 2),
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: on ? 1 : 0),
-                duration: context.motion(const Duration(milliseconds: 420)),
-                curve: Curves.easeInOutCubic,
-                builder: (context, t, child) => CustomPaint(painter: _MarkerPainter(t, mark), child: child),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 26, minWidth: double.infinity),
-                  child: Row(children: [
-                    if (value != null) Flexible(child: _Written(value, caret: on)) else if (on) const _Caret(),
-                  ]),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(step.label, style: T.tiny.tint(Hues.slipInkSoft)),
+                const SizedBox(height: 2),
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: on ? 1 : 0),
+                  duration: context.motion(const Duration(milliseconds: 420)),
+                  curve: Curves.easeInOutCubic,
+                  builder: (context, t, child) =>
+                      CustomPaint(painter: _MarkerPainter(t, mark), child: child),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 26, minWidth: double.infinity),
+                    child: Row(
+                      children: [
+                        if (value != null)
+                          Flexible(child: _Written(value, caret: on))
+                        else if (on)
+                          const _Caret(),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              const DottedRule(),
-            ]),
+                const SizedBox(height: 2),
+                const DottedRule(),
+              ],
+            ),
           ),
         ),
       ),
@@ -441,13 +585,24 @@ class _WrittenState extends State<_Written> with SingleTickerProviderStateMixin 
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _c,
-        child: Text(widget.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.lead.size(17).weight(560).width(96).tint(_Blank.pen)),
-        builder: (context, text) => Stack(clipBehavior: Clip.none, children: [
-          ClipRect(clipper: _FromLeft(_c.value), child: text),
-          if (widget.caret) Positioned.fill(child: Align(alignment: Alignment(_c.value * 2 - 1, 1), child: const _Caret())),
-        ]),
-      );
+    animation: _c,
+    child: Text(
+      widget.text,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: T.lead.size(17).weight(560).width(96).tint(_Blank.pen),
+    ),
+    builder: (context, text) => Stack(
+      clipBehavior: Clip.none,
+      children: [
+        ClipRect(clipper: _FromLeft(_c.value), child: text),
+        if (widget.caret)
+          Positioned.fill(
+            child: Align(alignment: Alignment(_c.value * 2 - 1, 1), child: const _Caret()),
+          ),
+      ],
+    ),
+  );
 }
 
 class _FromLeft extends CustomClipper<Rect> {
@@ -478,7 +633,12 @@ class _CaretState extends State<_Caret> {
     super.didChangeDependencies();
     _beat?.cancel();
     _shown.value = true;
-    if (!context.calm && TickerMode.valuesOf(context).enabled) _beat = Timer.periodic(const Duration(milliseconds: 500), (_) => _shown.value = !_shown.value);
+    if (!context.calm && TickerMode.valuesOf(context).enabled) {
+      _beat = Timer.periodic(
+        const Duration(milliseconds: 500),
+        (_) => _shown.value = !_shown.value,
+      );
+    }
   }
 
   @override
@@ -489,7 +649,9 @@ class _CaretState extends State<_Caret> {
   }
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(child: CustomPaint(size: const Size(0, 21), painter: _CaretPainter(_shown)));
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(size: const Size(0, 21), painter: _CaretPainter(_shown)),
+  );
 }
 
 class _CaretPainter extends CustomPainter {
@@ -498,7 +660,9 @@ class _CaretPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (shown.value) canvas.drawRect(Rect.fromLTWH(2, 1, 2, size.height - 2), Paint()..color = _Blank.pen);
+    if (shown.value) {
+      canvas.drawRect(Rect.fromLTWH(2, 1, 2, size.height - 2), Paint()..color = _Blank.pen);
+    }
   }
 
   @override
@@ -516,14 +680,15 @@ class _MarkerPainter extends CustomPainter {
     if (t <= 0) return;
     final w = (size.width + 12) * t, h = size.height;
     canvas.drawPath(
-        Path()
-          ..moveTo(-6, 3)
-          ..quadraticBezierTo(w * .4, -1.5, w - 7, 1)
-          ..lineTo(w - 4, h * .5)
-          ..lineTo(w - 9, h + 1)
-          ..quadraticBezierTo(w * .5, h + 2.5, -7, h)
-          ..close(),
-        Paint()..color = color);
+      Path()
+        ..moveTo(-6, 3)
+        ..quadraticBezierTo(w * .4, -1.5, w - 7, 1)
+        ..lineTo(w - 4, h * .5)
+        ..lineTo(w - 9, h + 1)
+        ..quadraticBezierTo(w * .5, h + 2.5, -7, h)
+        ..close(),
+      Paint()..color = color,
+    );
   }
 
   @override

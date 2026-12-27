@@ -15,7 +15,12 @@ void main() {
   }
 
   test('every example day makes sense', () {
-    for (final day in [DateTime(2026, 7, 14), DateTime(2026, 7, 19), DateTime(2026, 2, 28), DateTime(2026, 12, 31)]) {
+    for (final day in [
+      DateTime(2026, 7, 14),
+      DateTime(2026, 7, 19),
+      DateTime(2026, 2, 28),
+      DateTime(2026, 12, 31),
+    ]) {
       for (var minute = 10; minute < 24 * 60; minute += 47) {
         final c = make(dayPlus(day, 0, minute));
         expect(impossible(c), isEmpty, reason: '${c.clock.now}');
@@ -30,7 +35,11 @@ void main() {
       for (var i = 0; i < 300; i++) {
         done.add(anything.any());
         at = at.add(const Duration(seconds: 20));
-        expect(impossible(c), isEmpty, reason: 'seed $seed, after ${done.reversed.take(6).join(', ')}');
+        expect(
+          impossible(c),
+          isEmpty,
+          reason: 'seed $seed, after ${done.reversed.take(6).join(', ')}',
+        );
       }
     }
   });

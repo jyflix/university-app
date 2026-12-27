@@ -34,11 +34,21 @@ class HallCase {
     for (final b in books) {
       final w = wide(b) * scale;
       if (x + w * 2 > from + room + 1 && row == 0) (x, row) = (from, 1);
-      final out = [for (final l in library.openLoans) if (l.bookId == b.id) l];
+      final out = [
+        for (final l in library.openLoans)
+          if (l.bookId == b.id) l,
+      ];
       for (var i = 0; i < 2; i++) {
         final h = math.min(DeskPlan.row - 2, (DeskPlan.row - 3) * (.52 + b.height * .48));
         final loan = i < out.length && (i == 0 || library.available(b.id) == 0) ? out[i] : null;
-        slots.add(Slot(b, Rect.fromLTWH(x, DeskPlan.boards[row] - h, w, h), loan: loan, days: loan?.daysLate(library.now) ?? 0));
+        slots.add(
+          Slot(
+            b,
+            Rect.fromLTWH(x, DeskPlan.boards[row] - h, w, h),
+            loan: loan,
+            days: loan?.daysLate(library.now) ?? 0,
+          ),
+        );
         x += w;
       }
       x += scale;
@@ -63,5 +73,6 @@ class HallCase {
   Slot? home(String bookId) => slots.where((s) => s.book.id == bookId).firstOrNull;
 
   /// Changes when the picture does.
-  late final String key = [for (final s in slots) '${s.book.id}${s.loan?.id ?? ''}${s.days}'].join();
+  late final String key = [for (final s in slots) '${s.book.id}${s.loan?.id ?? ''}${s.days}']
+      .join();
 }

@@ -30,7 +30,11 @@ void main() {
         await settle(tester, const Duration(milliseconds: 600));
       }
       expect(dead, isEmpty, reason: 'These open nothing');
-      expect(deeds.map((d) => d.title).toSet().length, deeds.length, reason: 'Two deeds have one name');
+      expect(
+        deeds.map((d) => d.title).toSet().length,
+        deeds.length,
+        reason: 'Two deeds have one name',
+      );
     });
   }
 
@@ -39,52 +43,64 @@ void main() {
     final t = testCampus(role: Role.student);
     await tester.pumpWidget(CampusApp(campus: t.campus, session: t.session, alive: false));
     await settle(tester);
-    final deeds = [...LinkScope.maybeOf(tester.element(find.byType(RoleShell)))!.deeds, ...sharedDeeds(Role.student)];
+    final deeds = [
+      ...LinkScope.maybeOf(tester.element(find.byType(RoleShell)))!.deeds,
+      ...sharedDeeds(Role.student),
+    ];
     String first(String asked) => answers(deeds, keywords(asked)).first.title;
-    expect({
-      for (final s in [
-        'My fan is broken',
-        'the wifi does not work',
-        'I feel sick',
-        'I have a headache',
-        'want to go home',
-        'I am hungry',
-        'where is the bus',
-        'my parents are coming',
-        'bonafide',
-        'I lost my umbrella',
-        'someone is following me, I am scared',
-        'when is my next class',
-        'pay the mess fee',
-        'dark mode',
-        'renew a book',
-      ])
-        s: first(s),
-    }, {
-      'My fan is broken': 'Ask for a repair',
-      'the wifi does not work': 'Ask for a repair',
-      'I feel sick': 'See the doctor',
-      'I have a headache': 'See the doctor',
-      'want to go home': 'Ask for an outpass',
-      'I am hungry': 'Order food',
-      'where is the bus': 'Find my bus',
-      'my parents are coming': 'Expect a visitor',
-      'bonafide': 'Ask for a certificate',
-      'I lost my umbrella': 'Look for something I lost',
-      'someone is following me, I am scared': 'Get help now',
-      'when is my next class': 'See my week',
-      'pay the mess fee': 'See my bills',
-      'dark mode': 'Change how the app looks',
-      'renew a book': 'Find a book',
-    });
+    expect(
+      {
+        for (final s in [
+          'My fan is broken',
+          'the wifi does not work',
+          'I feel sick',
+          'I have a headache',
+          'want to go home',
+          'I am hungry',
+          'where is the bus',
+          'my parents are coming',
+          'bonafide',
+          'I lost my umbrella',
+          'someone is following me, I am scared',
+          'when is my next class',
+          'pay the mess fee',
+          'dark mode',
+          'renew a book',
+        ])
+          s: first(s),
+      },
+      {
+        'My fan is broken': 'Ask for a repair',
+        'the wifi does not work': 'Ask for a repair',
+        'I feel sick': 'See the doctor',
+        'I have a headache': 'See the doctor',
+        'want to go home': 'Ask for an outpass',
+        'I am hungry': 'Order food',
+        'where is the bus': 'Find my bus',
+        'my parents are coming': 'Expect a visitor',
+        'bonafide': 'Ask for a certificate',
+        'I lost my umbrella': 'Look for something I lost',
+        'someone is following me, I am scared': 'Get help now',
+        'when is my next class': 'See my week',
+        'pay the mess fee': 'See my bills',
+        'dark mode': 'Change how the app looks',
+        'renew a book': 'Find a book',
+      },
+    );
   });
 
   testWidgets('the search does it', (tester) async {
     usePhone(tester);
     final t = testCampus(role: Role.student);
-    await tester.pumpWidget(RepaintBoundary(key: shotKey, child: CampusApp(campus: t.campus, session: t.session, alive: false)));
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: shotKey,
+        child: CampusApp(campus: t.campus, session: t.session, alive: false),
+      ),
+    );
     await settle(tester);
-    Navigator.of(tester.element(find.byType(RoleShell))).push(MaterialPageRoute<void>(builder: (_) => const SearchPage()));
+    Navigator.of(tester.element(find.byType(RoleShell)))
+        .push(MaterialPageRoute<void>(builder: (_) => const SearchPage()));
     await settle(tester);
     await shoot(tester, 'deeds_0', dpr: 2);
     await tester.enterText(find.byType(EditableText), 'my fan is broken');

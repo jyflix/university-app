@@ -9,7 +9,14 @@ class PaperNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final who = context.campus.people.byId(request.studentId);
-    return _Note(paper: Paper.white, who: who, title: request.kind.label, line: '${who.name}. ${request.why}', at: request.at, onTap: onTap);
+    return _Note(
+      paper: Paper.white,
+      who: who,
+      title: request.kind.label,
+      line: '${who.name}. ${request.why}',
+      at: request.at,
+      onTap: onTap,
+    );
   }
 }
 
@@ -27,7 +34,8 @@ class LeaveNote extends StatelessWidget {
       paper: Paper.buff,
       who: who,
       title: who.styled,
-      line: '${leave.days == 1 ? Fmt.day(leave.from, now) : '${Fmt.day(leave.from, now)} to ${Fmt.dayIn(leave.to, now)}'}. ${leave.reason}',
+      line:
+          '${leave.days == 1 ? Fmt.day(leave.from, now) : '${Fmt.day(leave.from, now)} to ${Fmt.dayIn(leave.to, now)}'}. ${leave.reason}',
       at: leave.askedAt,
       onTap: onTap,
     );
@@ -35,7 +43,14 @@ class LeaveNote extends StatelessWidget {
 }
 
 class _Note extends StatelessWidget {
-  const _Note({required this.paper, required this.who, required this.title, required this.line, required this.at, required this.onTap});
+  const _Note({
+    required this.paper,
+    required this.who,
+    required this.title,
+    required this.line,
+    required this.at,
+    required this.onTap,
+  });
   final Paper paper;
   final Person who;
   final String title;
@@ -45,26 +60,36 @@ class _Note extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Builder(
-        builder: (sheet) => Press(
-          onTap: () => onTap(sheet),
-          give: .98,
-          child: Slip(
-            paper: paper,
-            padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
-            child: Row(children: [
-              FaceAvatar.of(who, size: 46),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    builder: (sheet) => Press(
+      onTap: () => onTap(sheet),
+      give: .98,
+      child: Slip(
+        paper: paper,
+        padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+        child: Row(
+          children: [
+            FaceAvatar.of(who, size: 46),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(title, style: T.lead.tint(Hues.slipInk)),
                   const SizedBox(height: 2),
-                  Text(line, maxLines: 3, overflow: TextOverflow.ellipsis, style: T.small.tint(Hues.slipInkSoft)),
-                ]),
+                  Text(
+                    line,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: T.small.tint(Hues.slipInkSoft),
+                  ),
+                ],
               ),
-              const SizedBox(width: 10),
-              Text(Fmt.ago(at, context.watchNow()), style: T.tiny.tint(Hues.slipInkSoft)),
-            ]),
-          ),
+            ),
+            const SizedBox(width: 10),
+            Text(Fmt.ago(at, context.watchNow()), style: T.tiny.tint(Hues.slipInkSoft)),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }

@@ -8,7 +8,8 @@ import 'shelf_painter.dart';
 /// What lives in the room: the cat on the sill, the light through the window
 /// and the dust in it.
 class ShelfLifePainter extends CustomPainter {
-  ShelfLifePainter(this.motion, this.light, this.time, {required this.awakeUntil}) : super(repaint: Listenable.merge([motion, time]));
+  ShelfLifePainter(this.motion, this.light, this.time, {required this.awakeUntil})
+    : super(repaint: Listenable.merge([motion, time]));
   final ShelfMotion motion;
   final LibraryLight light;
   final ValueNotifier<double> time;
@@ -34,18 +35,37 @@ class ShelfLifePainter extends CustomPainter {
     if (strength < .1) return;
     // Low sun reaches further into the room.
     final reach = 150 + 150 * light.sky.glow;
-    final beam = Path()..addPolygon([Offset(ShelfLayout.window + ShelfLayout.upright, f.beam + 26), Offset(ShelfLayout.window + ShelfLayout.upright, f.floor - 10), Offset(ShelfLayout.window + reach * .62, f.height), Offset(ShelfLayout.window + reach * 1.5, f.height)], true);
+    final beam = Path()
+      ..addPolygon([
+        Offset(ShelfLayout.window + ShelfLayout.upright, f.beam + 26),
+        Offset(ShelfLayout.window + ShelfLayout.upright, f.floor - 10),
+        Offset(ShelfLayout.window + reach * .62, f.height),
+        Offset(ShelfLayout.window + reach * 1.5, f.height),
+      ], true);
     canvas.drawPath(
-        beam,
-        Paint()
-          ..shader = ui.Gradient.linear(Offset(ShelfLayout.window + ShelfLayout.upright, f.beam), Offset(ShelfLayout.window + reach, f.height),
-              [const Color(0xFFFFE9B0).withValues(alpha: .34 * strength), const Color(0x00FFE9B0)]));
+      beam,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset(ShelfLayout.window + ShelfLayout.upright, f.beam),
+          Offset(ShelfLayout.window + reach, f.height),
+          [const Color(0xFFFFE9B0).withValues(alpha: .34 * strength), const Color(0x00FFE9B0)],
+        ),
+    );
     final d = Dice(12), t = time.value;
     final mote = Paint();
     for (var i = 0; i < 14; i++) {
       final along = (d.unit() + t * (.008 + d.unit() * .01)) % 1;
-      final at = Offset(ShelfLayout.window - 10 + along * reach * .9, f.beam + 50 + along * f.tall * .8 + (d.unit() - .5) * 60 + math.sin(t * .7 + i) * 6);
-      canvas.drawCircle(at, 1 + d.unit() * .8, mote..color = const Color(0xFFFFF4D8).withValues(alpha: .75 * strength * math.sin(along * math.pi)));
+      final at = Offset(
+        ShelfLayout.window - 10 + along * reach * .9,
+        f.beam + 50 + along * f.tall * .8 + (d.unit() - .5) * 60 + math.sin(t * .7 + i) * 6,
+      );
+      canvas.drawCircle(
+        at,
+        1 + d.unit() * .8,
+        mote
+          ..color = const Color(0xFFFFF4D8)
+              .withValues(alpha: .75 * strength * math.sin(along * math.pi)),
+      );
     }
   }
 
@@ -68,8 +88,14 @@ class ShelfLifePainter extends CustomPainter {
     canvas
       ..save()
       ..translate(at.dx, at.dy)
-      ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-50, -11, 100, 11), const Radius.circular(5.5)), Paint()..color = light.on(const Color(0xFFD65A9E)))
-      ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-50, -5, 100, 5), const Radius.circular(3)), Paint()..color = light.on(const Color(0xFFA83C78)));
+      ..drawRRect(
+        RRect.fromRectAndRadius(const Rect.fromLTWH(-50, -11, 100, 11), const Radius.circular(5.5)),
+        Paint()..color = light.on(const Color(0xFFD65A9E)),
+      )
+      ..drawRRect(
+        RRect.fromRectAndRadius(const Rect.fromLTWH(-50, -5, 100, 5), const Radius.circular(3)),
+        Paint()..color = light.on(const Color(0xFFA83C78)),
+      );
     final back = Path()
       ..moveTo(-34, -10)
       ..cubicTo(-32, -36 - breath, 4, -42 - breath, 26, -30 - breath * .6)
@@ -87,18 +113,22 @@ class ShelfLifePainter extends CustomPainter {
     final flick = math.sin(t * 4) * (math.sin(t * .41) > .72 ? 3.0 : 0);
     canvas
       ..drawPath(
-          Path()
-            ..moveTo(35, -13)
-            ..cubicTo(26, -5, -2, -7, -14, -12 - flick),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 8.5
-            ..strokeCap = StrokeCap.round
-            ..color = light.on(const Color(0xFFD37F33)))
+        Path()
+          ..moveTo(35, -13)
+          ..cubicTo(26, -5, -2, -7, -14, -12 - flick),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 8.5
+          ..strokeCap = StrokeCap.round
+          ..color = light.on(const Color(0xFFD37F33)),
+      )
       ..translate(-27, -21 - (awake ? 7 : 0))
       ..rotate(awake ? .04 : -.16);
     for (final s in const [-1.0, 1.0]) {
-      canvas.drawPath(Path()..addPolygon([Offset(s * 3, -10), Offset(s * 12, -5), Offset(s * 12.5, -18)], true), coat);
+      canvas.drawPath(
+        Path()..addPolygon([Offset(s * 3, -10), Offset(s * 12, -5), Offset(s * 12.5, -18)], true),
+        coat,
+      );
     }
     canvas
       ..drawOval(const Rect.fromLTWH(-15, -13, 30, 25), coat)
@@ -110,10 +140,22 @@ class ShelfLifePainter extends CustomPainter {
     for (final s in const [-1.0, 1.0]) {
       if (awake) {
         canvas
-          ..drawOval(Rect.fromCenter(center: Offset(s * 6.4, -1.4), width: 6, height: 6.6), Paint()..color = const Color(0xFFD9E86B))
-          ..drawOval(Rect.fromCenter(center: Offset(s * 6.4, -1.4), width: 2, height: 5.6), Paint()..color = const Color(0xFF2A1A1C));
+          ..drawOval(
+            Rect.fromCenter(center: Offset(s * 6.4, -1.4), width: 6, height: 6.6),
+            Paint()..color = const Color(0xFFD9E86B),
+          )
+          ..drawOval(
+            Rect.fromCenter(center: Offset(s * 6.4, -1.4), width: 2, height: 5.6),
+            Paint()..color = const Color(0xFF2A1A1C),
+          );
       } else {
-        canvas.drawArc(Rect.fromCenter(center: Offset(s * 6.4, -1.6), width: 6.4, height: 4.6), .35, 2.4, false, ink);
+        canvas.drawArc(
+          Rect.fromCenter(center: Offset(s * 6.4, -1.6), width: 6.4, height: 4.6),
+          .35,
+          2.4,
+          false,
+          ink,
+        );
       }
     }
     canvas.restore();

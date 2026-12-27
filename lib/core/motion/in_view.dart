@@ -80,7 +80,10 @@ mixin InSight<T extends StatefulWidget> on State<T>, InView<T> {
     final box = context.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize || !box.attached) return;
     final top = box.localToGlobal(Offset.zero).dy;
-    if (top + box.size.height * .62 > MediaQuery.sizeOf(context).height || top + box.size.height < 0) return;
+    if (top + box.size.height * .62 > MediaQuery.sizeOf(context).height ||
+        top + box.size.height < 0) {
+      return;
+    }
     _met = true;
     _scroll?.removeListener(_watch);
     sighted();

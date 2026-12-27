@@ -56,7 +56,14 @@ class _RestockPageState extends State<RestockPage> with TickerProviderStateMixin
     if (context.calm) {
       part.value = to;
     } else {
-      part.animateWith(SpringSimulation(SpringDescription(mass: 1, stiffness: stiffness, damping: damping), part.value, to, part.velocity));
+      part.animateWith(
+        SpringSimulation(
+          SpringDescription(mass: 1, stiffness: stiffness, damping: damping),
+          part.value,
+          to,
+          part.velocity,
+        ),
+      );
     }
   }
 
@@ -137,8 +144,12 @@ class _RestockPageState extends State<RestockPage> with TickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     final light = IndoorLight.of(context);
-    final asked = _had == 0 ? 'None on the shelf yet' : '${howMany(_had, widget.name)} on the shelf';
-    final hint = _room == 0 ? 'No more fits' : (_more == 0 ? 'Hold your finger over the glass and it pours.' : 'with the new ones');
+    final asked = _had == 0
+        ? 'None on the shelf yet'
+        : '${howMany(_had, widget.name)} on the shelf';
+    final hint = _room == 0
+        ? 'No more fits'
+        : (_more == 0 ? 'Hold your finger over the glass and it pours.' : 'with the new ones');
     return ScenePage(
       title: widget.name,
       height: 470,
@@ -147,44 +158,89 @@ class _RestockPageState extends State<RestockPage> with TickerProviderStateMixin
       ink: light.ink,
       edge: SceneEdge.flat,
       headline: SceneTitle(widget.name, below: asked, ink: light.ink),
-      scene: (context, clear) => LayoutBuilder(builder: (context, box) {
-        final size = box.biggest;
-        final wide = math.min(size.width * .56, (size.height - clear - 78) * .92);
-        final glass = Rect.fromLTRB(size.width / 2 - wide / 2, clear + 62, size.width / 2 + wide / 2, size.height - 26);
-        final heap = _heap ??= Heap(
-          this,
-          box: glass.deflate(5),
-          radius: math.sqrt(glass.width * glass.height * .76 / _most / math.pi),
-          lying: math.min(_had, _most),
-          onKnock: () => mounted ? Buzz.tick(context) : null,
-        );
-        return EagerDrag(
-          catches: (at) => at.dy > clear,
-          onStart: (at) => _start((at.dx / size.width).clamp(0, 1)),
-          onMove: (d) => _over(d.localPosition.dx / size.width),
-          onEnd: (_) => _letGo(),
-          child: Semantics(
-            label: 'The glass, ${howMany(_had + _more, widget.name)}',
-            onTapHint: 'Add ten',
-            onTap: _room == 0 ? null : _ten,
-            child: RepaintBoundary(child: CustomPaint(size: size, painter: _PourPainter(heap, _hold, _tip, _medicine, glass, light))),
-          ),
-        );
-      }),
-      footer: CampusButton(_more == 0 ? 'Nothing added yet' : 'Put ${howMany(_more, widget.name)} on the shelf', icon: _more == 0 ? null : Icons.check_rounded, onTap: _more == 0 ? null : _save),
+      scene: (context, clear) => LayoutBuilder(
+        builder: (context, box) {
+          final size = box.biggest;
+          final wide = math.min(size.width * .56, (size.height - clear - 78) * .92);
+          final glass = Rect.fromLTRB(
+            size.width / 2 - wide / 2,
+            clear + 62,
+            size.width / 2 + wide / 2,
+            size.height - 26,
+          );
+          final heap = _heap ??= Heap(
+            this,
+            box: glass.deflate(5),
+            radius: math.sqrt(glass.width * glass.height * .76 / _most / math.pi),
+            lying: math.min(_had, _most),
+            onKnock: () => mounted ? Buzz.tick(context) : null,
+          );
+          return EagerDrag(
+            catches: (at) => at.dy > clear,
+            onStart: (at) => _start((at.dx / size.width).clamp(0, 1)),
+            onMove: (d) => _over(d.localPosition.dx / size.width),
+            onEnd: (_) => _letGo(),
+            child: Semantics(
+              label: 'The glass, ${howMany(_had + _more, widget.name)}',
+              onTapHint: 'Add ten',
+              onTap: _room == 0 ? null : _ten,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  size: size,
+                  painter: _PourPainter(heap, _hold, _tip, _medicine, glass, light),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+      footer: CampusButton(
+        _more == 0 ? 'Nothing added yet' : 'Put ${howMany(_more, widget.name)} on the shelf',
+        icon: _more == 0 ? null : Icons.check_rounded,
+        onTap: _more == 0 ? null : _save,
+      ),
       children: [
         const SizedBox(height: 14),
-        Row(children: [
-          RollingNumber(_had + _more, style: T.figureLarge, duration: const Duration(milliseconds: 240)),
-          const SizedBox(width: 12),
-          Expanded(child: Swap(up: 8, alignment: Alignment.centerLeft, child: Text(hint, key: ValueKey(hint), style: T.body.tint(context.hues.inkSoft)))),
-        ]),
+        Row(
+          children: [
+            RollingNumber(
+              _had + _more,
+              style: T.figureLarge,
+              duration: const Duration(milliseconds: 240),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Swap(
+                up: 8,
+                alignment: Alignment.centerLeft,
+                child: Text(hint, key: ValueKey(hint), style: T.body.tint(context.hues.inkSoft)),
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: CampusButton('Add ten', icon: Icons.add_rounded, small: true, tone: Tone.quiet, onTap: _room == 0 ? null : _ten)),
-          const SizedBox(width: 10),
-          Expanded(child: CampusButton('Take them out', small: true, tone: Tone.quiet, onTap: _more == 0 ? null : _out)),
-        ]),
+        Row(
+          children: [
+            Expanded(
+              child: CampusButton(
+                'Add ten',
+                icon: Icons.add_rounded,
+                small: true,
+                tone: Tone.quiet,
+                onTap: _room == 0 ? null : _ten,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: CampusButton(
+                'Take them out',
+                small: true,
+                tone: Tone.quiet,
+                onTap: _more == 0 ? null : _out,
+              ),
+            ),
+          ],
+        ),
         if (_medicine.use.isNotEmpty) ...[
           const SizedBox(height: 18),
           Text('Good for', style: T.small.tint(context.hues.inkSoft)),
@@ -201,7 +257,8 @@ double _across(double x) => .2 + .6 * x;
 
 /// The shelf, the glass and the box that pours into it.
 class _PourPainter extends CustomPainter {
-  _PourPainter(this.heap, this.hold, this.tip, this.medicine, this.glass, this.light) : super(repaint: Listenable.merge([heap, hold, tip]));
+  _PourPainter(this.heap, this.hold, this.tip, this.medicine, this.glass, this.light)
+    : super(repaint: Listenable.merge([heap, hold, tip]));
   final Heap heap;
   final AnimationController hold, tip;
   final Medicine medicine;
@@ -213,11 +270,27 @@ class _PourPainter extends CustomPainter {
     paintTiles(canvas, Offset.zero & size, light);
     final p = Paint(), shelf = glass.bottom;
     canvas
-      ..drawRect(Rect.fromLTRB(0, shelf, size.width, size.height), p..color = light.on(const Color(0xFFB98547)))
-      ..drawRect(Rect.fromLTRB(0, shelf, size.width, shelf + 8), p..color = light.on(const Color(0xFFE8BE84)))
-      ..drawOval(Rect.fromCenter(center: glass.bottomCenter + const Offset(10, 3), width: glass.width * 1.1, height: 10), p..color = const Color(0x33102A20));
+      ..drawRect(
+        Rect.fromLTRB(0, shelf, size.width, size.height),
+        p..color = light.on(const Color(0xFFB98547)),
+      )
+      ..drawRect(
+        Rect.fromLTRB(0, shelf, size.width, shelf + 8),
+        p..color = light.on(const Color(0xFFE8BE84)),
+      )
+      ..drawOval(
+        Rect.fromCenter(
+          center: glass.bottomCenter + const Offset(10, 3),
+          width: glass.width * 1.1,
+          height: 10,
+        ),
+        p..color = const Color(0x33102A20),
+      );
     // An open glass, whatever its shape on the shelf: the lid is off.
-    canvas.drawPath(glassPath(Glass.jar, glass), p..color = light.on(const Color(0xFFE6F6F1)).withValues(alpha: light.night ? .2 : .6));
+    canvas.drawPath(
+      glassPath(Glass.jar, glass),
+      p..color = light.on(const Color(0xFFE6F6F1)).withValues(alpha: light.night ? .2 : .6),
+    );
     void piece(Pill pill) {
       canvas
         ..save()
@@ -235,7 +308,16 @@ class _PourPainter extends CustomPainter {
     canvas.restore();
     heap.pills.where(above).forEach(piece);
     paintGlassFront(canvas, Glass.jar, glass, light);
-    canvas.drawRRect(RRect.fromLTRBR(glass.left - 5, glass.top - 5, glass.right + 5, glass.top + 6, const Radius.circular(6)), p..color = const Color(0xFFFFFFFF).withValues(alpha: light.night ? .4 : .85));
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+        glass.left - 5,
+        glass.top - 5,
+        glass.right + 5,
+        glass.top + 6,
+        const Radius.circular(6),
+      ),
+      p..color = const Color(0xFFFFFFFF).withValues(alpha: light.night ? .4 : .85),
+    );
     _carton(canvas, p);
   }
 
@@ -251,16 +333,27 @@ class _PourPainter extends CustomPainter {
     // It hangs from its open end, which stays over the glass.
     canvas
       ..translate(0, -h * .5)
-      ..drawRRect(RRect.fromLTRBR(0, 0, w, h, const Radius.circular(4)), p..color = light.on(const Color(0xFFFFFBF2)))
+      ..drawRRect(
+        RRect.fromLTRBR(0, 0, w, h, const Radius.circular(4)),
+        p..color = light.on(const Color(0xFFFFFBF2)),
+      )
       ..drawRect(const Rect.fromLTRB(0, h * .62, w, h), p..color = light.on(boxColor(medicine)))
-      ..drawPath(Path()..addPolygon(const [Offset(0, 0), Offset(-12, -7), Offset(-9, 3), Offset(0, 9)], true), p..color = light.on(const Color(0xFFE4DCC8)))
-      ..drawRect(const Rect.fromLTRB(w * .62, 8, w * .8, 12.5), p..color = light.on(const Color(0xFF35A06F)))
+      ..drawPath(
+        Path()
+          ..addPolygon(const [Offset(0, 0), Offset(-12, -7), Offset(-9, 3), Offset(0, 9)], true),
+        p..color = light.on(const Color(0xFFE4DCC8)),
+      )
+      ..drawRect(
+        const Rect.fromLTRB(w * .62, 8, w * .8, 12.5),
+        p..color = light.on(const Color(0xFF35A06F)),
+      )
       ..drawRect(const Rect.fromLTRB(w * .68, 3.5, w * .74, 17), p)
       ..restore();
   }
 
   @override
-  bool shouldRepaint(_PourPainter old) => old.heap != heap || old.glass != glass || old.light != light;
+  bool shouldRepaint(_PourPainter old) =>
+      old.heap != heap || old.glass != glass || old.light != light;
 }
 
 /// The washable tiles behind every shelf here.

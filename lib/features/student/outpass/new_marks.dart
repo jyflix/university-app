@@ -25,7 +25,13 @@ class _NewMarksState extends State<NewMarks> {
   /// A pass that was never opened before only tells what is this new.
   static const _news = Duration(minutes: 10);
 
-  static const _way = [PassStatus.requested, PassStatus.consented, PassStatus.approved, PassStatus.out, PassStatus.returned];
+  static const _way = [
+    PassStatus.requested,
+    PassStatus.consented,
+    PassStatus.approved,
+    PassStatus.out,
+    PassStatus.returned,
+  ];
 
   /// The step being shown, while the story catches up. Then null.
   int? _at;
@@ -35,10 +41,10 @@ class _NewMarksState extends State<NewMarks> {
 
   /// How many steps a pass has behind it. A no is a step as well.
   static int _steps(Outpass p) => switch (p.status) {
-        PassStatus.declined => p.consentAt == null ? 1 : 2,
-        PassStatus.cancelled => p.approvedAt != null ? 2 : (p.consentAt == null ? 0 : 1),
-        final s => _way.indexOf(s),
-      };
+    PassStatus.declined => p.consentAt == null ? 1 : 2,
+    PassStatus.cancelled => p.approvedAt != null ? 2 : (p.consentAt == null ? 0 : 1),
+    final s => _way.indexOf(s),
+  };
 
   static int _old(Outpass p, DateTime now) {
     if (p.status == PassStatus.declined || p.status == PassStatus.cancelled) return _steps(p);
@@ -50,21 +56,21 @@ class _NewMarksState extends State<NewMarks> {
   }
 
   static Outpass _after(Outpass p, int steps) => Outpass(
-        id: p.id,
-        studentId: p.studentId,
-        kind: p.kind,
-        reason: p.reason,
-        destination: p.destination,
-        leaveAt: p.leaveAt,
-        backBy: p.backBy,
-        requestedAt: p.requestedAt,
-        status: _way[steps],
-        consentAt: steps < 1 ? null : p.consentAt,
-        ink: p.ink,
-        approvedAt: steps < 2 ? null : p.approvedAt,
-        stamp: p.stamp,
-        outAt: steps < 3 ? null : p.outAt,
-      );
+    id: p.id,
+    studentId: p.studentId,
+    kind: p.kind,
+    reason: p.reason,
+    destination: p.destination,
+    leaveAt: p.leaveAt,
+    backBy: p.backBy,
+    requestedAt: p.requestedAt,
+    status: _way[steps],
+    consentAt: steps < 1 ? null : p.consentAt,
+    ink: p.ink,
+    approvedAt: steps < 2 ? null : p.approvedAt,
+    stamp: p.stamp,
+    outAt: steps < 3 ? null : p.outAt,
+  );
 
   @override
   void didChangeDependencies() {
@@ -111,5 +117,6 @@ class _NewMarksState extends State<NewMarks> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _at == null ? widget.pass : _after(widget.pass, _at!));
+  Widget build(BuildContext context) =>
+      widget.builder(context, _at == null ? widget.pass : _after(widget.pass, _at!));
 }

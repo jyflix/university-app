@@ -14,9 +14,12 @@ class SteelTrayPainter extends CustomPainter {
     Color tone(int light) => Color.lerp(Color(light), const Color(0xFF2A2440), dark ? .2 : 0)!;
     final body = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(corner));
     canvas
-      ..drawRRect(body.shift(const Offset(0, 7)), Paint()
-        ..color = const Color(0xFF1C1030).withValues(alpha: dark ? .5 : .2)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9))
+      ..drawRRect(
+        body.shift(const Offset(0, 7)),
+        Paint()
+          ..color = const Color(0xFF1C1030).withValues(alpha: dark ? .5 : .2)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
+      )
       ..drawRRect(body.shift(const Offset(0, 3)), Paint()..color = tone(0xFF7F8B99))
       ..drawRRect(body, Paint()..color = tone(0xFFB4BFCA))
       ..drawRRect(body.deflate(2), Paint()..color = tone(0xFFE4E9EE));
@@ -36,5 +39,6 @@ class SteelTrayPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(SteelTrayPainter old) => old.dark != dark || old.corner != corner || !listEquals(old.compartments, compartments);
+  bool shouldRepaint(SteelTrayPainter old) =>
+      old.dark != dark || old.corner != corner || !listEquals(old.compartments, compartments);
 }

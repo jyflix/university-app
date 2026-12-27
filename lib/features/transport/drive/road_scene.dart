@@ -12,7 +12,16 @@ import 'weather.dart';
 /// hour, with whoever is in it. It follows the trip: it leaves when the engine
 /// is started, brakes when a stop comes near, and opens its door there.
 class RoadScene extends StatefulWidget {
-  const RoadScene({super.key, required this.route, required this.trip, required this.hour, required this.clear, this.queue = const [], this.onBoard, this.onHome});
+  const RoadScene({
+    super.key,
+    required this.route,
+    required this.trip,
+    required this.hour,
+    required this.clear,
+    this.queue = const [],
+    this.onBoard,
+    this.onHome,
+  });
   final BusRoute route;
 
   /// Compared by value, because stores change trips in place.
@@ -34,7 +43,14 @@ class RoadScene extends StatefulWidget {
 }
 
 /// The parts of a trip the picture shows.
-typedef TripLook = ({TripStatus status, int leg, bool near, double progress, bool rain, List<Face> riders});
+typedef TripLook = ({
+  TripStatus status,
+  int leg,
+  bool near,
+  double progress,
+  bool rain,
+  List<Face> riders,
+});
 
 TripLook lookOf(TransitStore transit, String routeId) {
   final t = transit.trip(routeId);
@@ -103,7 +119,11 @@ class _RoadSceneState extends State<RoadScene> with TickerProviderStateMixin {
         _motion.pullIn(_stops.last, open: true, stays: true, takes: 1.6 + _off.length * .45);
       case TripStatus.parked when a.status == TripStatus.finished:
         // Far enough that the campus comes into view from the side.
-        _motion.goHome(_stops.first, after: math.max(620, _layout.size.width * 2 / _layout.k), onHome: () => mounted ? widget.onHome?.call() : null);
+        _motion.goHome(
+          _stops.first,
+          after: math.max(620, _layout.size.width * 2 / _layout.k),
+          onHome: () => mounted ? widget.onHome?.call() : null,
+        );
       default:
         _motion.place(widget.route, _trip, still: false);
     }
@@ -118,8 +138,17 @@ class _RoadSceneState extends State<RoadScene> with TickerProviderStateMixin {
       // Others leave because the bus does not go soon any more.
       if (!back && !context.calm && widget.trip.riders.contains(p.face)) _climbing.add(p.id);
     }
-    if (!back) _late.addAll([for (final p in next) if (!_waiting.contains(p)) p.id]);
-    _waiting = [for (final p in _waiting) if (_climbing.contains(p.id)) p, ...next];
+    if (!back) {
+      _late.addAll([
+        for (final p in next)
+          if (!_waiting.contains(p)) p.id,
+      ]);
+    }
+    _waiting = [
+      for (final p in _waiting)
+        if (_climbing.contains(p.id)) p,
+      ...next,
+    ];
   }
 
   /// The faces that are seen getting off at the end of the line.
@@ -150,84 +179,117 @@ class _RoadSceneState extends State<RoadScene> with TickerProviderStateMixin {
     final driver = context.campus.people.byId(widget.route.driverId);
     final time = Ambient.of(context);
     final trip = widget.trip;
-    return LayoutBuilder(builder: (context, box) {
-      final at = _layout = RoadLayout(box.biggest, widget.clear);
-      return Stack(fit: StackFit.expand, children: [
-        // Low in the sky it would sit right behind the headline.
-        Sky(hour: widget.hour, dim: dim, sun: !(widget.hour > sunrise && widget.hour < 9.6 || widget.hour > 15.4 && widget.hour < 17.9), horizon: .6, peak: .06, clouds: 5, seed: 6),
-        Semantics(
-          image: true,
-          label: _spoken,
-          child: RepaintBoundary(
-            child: CustomPaint(
-              painter: _RoadPainter(
-                motion: _motion,
-                country: _country,
-                weather: _weather,
-                art: _art,
-                names: _names,
-                layout: at,
-                tone: tone,
-                hour: widget.hour,
-                land: _land,
-                driver: driver.face,
-                // Whoever is on the step is not in a window yet.
-                riders: trip.status == TripStatus.finished ? _aboard : trip.riders.take(math.max(0, trip.riders.length - _climbing.length)).toList(),
-                off: trip.status == TripStatus.finished ? _off : const [],
-                parked: trip.status == TripStatus.parked,
-                rain: trip.rain,
-                still: context.calm,
-                last: _stops.last,
-                time: time,
+    return LayoutBuilder(
+      builder: (context, box) {
+        final at = _layout = RoadLayout(box.biggest, widget.clear);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            // Low in the sky it would sit right behind the headline.
+            Sky(
+              hour: widget.hour,
+              dim: dim,
+              sun:
+                  !(widget.hour > sunrise && widget.hour < 9.6 ||
+                      widget.hour > 15.4 && widget.hour < 17.9),
+              horizon: .6,
+              peak: .06,
+              clouds: 5,
+              seed: 6,
+            ),
+            Semantics(
+              image: true,
+              label: _spoken,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _RoadPainter(
+                    motion: _motion,
+                    country: _country,
+                    weather: _weather,
+                    art: _art,
+                    names: _names,
+                    layout: at,
+                    tone: tone,
+                    hour: widget.hour,
+                    land: _land,
+                    driver: driver.face,
+                    // Whoever is on the step is not in a window yet.
+                    riders: trip.status == TripStatus.finished
+                        ? _aboard
+                        : trip.riders
+                              .take(math.max(0, trip.riders.length - _climbing.length))
+                              .toList(),
+                    off: trip.status == TripStatus.finished ? _off : const [],
+                    parked: trip.status == TripStatus.parked,
+                    rain: trip.rain,
+                    still: context.calm,
+                    last: _stops.last,
+                    time: time,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-        // The people at the Bus Bay belong to it: they stay where it is.
-        ListenableBuilder(
-          listenable: _motion,
-          builder: (context, queue) {
-            final bay = _motion.bay;
-            final dx = bay == null ? double.infinity : (bay - _motion.s) * at.k;
-            return dx.abs() > box.maxWidth ? const SizedBox() : Transform.translate(offset: Offset(dx, 0), child: queue);
-          },
-          child: Stack(fit: StackFit.expand, children: [
-            for (final p in _waiting.reversed)
-              AtTheBay(
-                p,
-                key: ValueKey(p.id),
-                at: at.queue(_waiting.where((q) => !_climbing.contains(q.id)).toList().indexOf(p)),
-                door: at.step,
-                height: at.k * 66,
-                tone: tone,
-                late: _late.contains(p.id),
-                boards: _climbing.contains(p.id),
-                onIn: () => setState(() {
-                  _climbing.remove(p.id);
-                  _waiting = [for (final q in _waiting) if (q != p) q];
-                }),
-                onTap: widget.onBoard == null || trip.status != TripStatus.parked ? null : () => widget.onBoard!(p),
+            // The people at the Bus Bay belong to it: they stay where it is.
+            ListenableBuilder(
+              listenable: _motion,
+              builder: (context, queue) {
+                final bay = _motion.bay;
+                final dx = bay == null ? double.infinity : (bay - _motion.s) * at.k;
+                return dx.abs() > box.maxWidth
+                    ? const SizedBox()
+                    : Transform.translate(offset: Offset(dx, 0), child: queue);
+              },
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  for (final p in _waiting.reversed)
+                    AtTheBay(
+                      p,
+                      key: ValueKey(p.id),
+                      at: at.queue(
+                        _waiting.where((q) => !_climbing.contains(q.id)).toList().indexOf(p),
+                      ),
+                      door: at.step,
+                      height: at.k * 66,
+                      tone: tone,
+                      late: _late.contains(p.id),
+                      boards: _climbing.contains(p.id),
+                      onIn: () => setState(() {
+                        _climbing.remove(p.id);
+                        _waiting = [
+                          for (final q in _waiting)
+                            if (q != p) q,
+                        ];
+                      }),
+                      onTap: widget.onBoard == null || trip.status != TripStatus.parked
+                          ? null
+                          : () => widget.onBoard!(p),
+                    ),
+                ],
               ),
-          ]),
-        ),
-      ]);
-    });
+            ),
+          ],
+        );
+      },
+    );
   }
 
   String get _spoken => switch (widget.trip.status) {
-        TripStatus.parked => '${widget.route.bus} stands at the Bus Bay with its door open',
-        TripStatus.running when widget.trip.near => '${widget.route.bus} stands at ${_stops[widget.trip.leg + 1].name}',
-        TripStatus.running => '${widget.route.bus} on the way to ${_stops[widget.trip.leg + 1].name}${widget.trip.rain ? ', in the rain' : ''}',
-        TripStatus.finished => '${widget.route.bus} stands at ${_stops.last.name}, the end of the line',
-      };
+    TripStatus.parked => '${widget.route.bus} stands at the Bus Bay with its door open',
+    TripStatus.running when widget.trip.near =>
+      '${widget.route.bus} stands at ${_stops[widget.trip.leg + 1].name}',
+    TripStatus.running =>
+      '${widget.route.bus} on the way to ${_stops[widget.trip.leg + 1].name}${widget.trip.rain ? ', in the rain' : ''}',
+    TripStatus.finished => '${widget.route.bus} stands at ${_stops.last.name}, the end of the line',
+  };
 }
 
 /// Where things stand in a scene of one size. Everything follows from the
 /// size of the bus, which is as large as the room under the headline allows.
 class RoadLayout {
   RoadLayout(this.size, this.clear)
-      : k = math.min(size.width * .8 / busLength, (size.height - 36 - clear) * .76 / 104),
-        near = size.height - 47;
+    : k = math.min(size.width * .8 / busLength, (size.height - 36 - clear) * .76 / 104),
+      near = size.height - 47;
   final Size size;
 
   /// Where the headline ends.
@@ -247,7 +309,10 @@ class RoadLayout {
 
   /// Where people stand while they wait, nearest to the door first. They
   /// stand a finger apart, on both sides of the sign.
-  Offset queue(int i) => Offset(sign - 2 + (i - .5) * math.min((sign - bus.dx - busLength * k) * 1.04, 40 * k), near + 10 * k + i * 3);
+  Offset queue(int i) => Offset(
+    sign - 2 + (i - .5) * math.min((sign - bus.dx - busLength * k) * 1.04, 40 * k),
+    near + 10 * k + i * 3,
+  );
 
   /// In front of the door.
   Offset get step => Offset(door, near + 1 * k);
@@ -258,7 +323,10 @@ class _Names {
   _Names(BusRoute route) {
     for (final s in route.stops) {
       _of[s.name] = TextPainter(
-        text: TextSpan(text: s.name, style: T.style(14.5, 720, width: 88, height: 1.05).tint(const Color(0xFFFFFFFF))),
+        text: TextSpan(
+          text: s.name,
+          style: T.style(14.5, 720, width: 88, height: 1.05).tint(const Color(0xFFFFFFFF)),
+        ),
         textDirection: TextDirection.ltr,
         textAlign: TextAlign.center,
         maxLines: 3,
@@ -324,13 +392,33 @@ class _RoadPainter extends CustomPainter {
     canvas
       ..save()
       ..clipRect(Offset.zero & size);
-    weather.paintSky(canvas, size, tone, clear: at.clear, horizon: Country.horizonOf(size, at.road));
+    weather.paintSky(
+      canvas,
+      size,
+      tone,
+      clear: at.clear,
+      horizon: Country.horizonOf(size, at.road),
+    );
     // Where people wait, the ground is paved: far along at the Bus Bay.
     final paved = [
-      for (final (x, back) in m.stops.map((sign) => (at.sign + sign.at * k - s, sign.at == m.bay ? 480 : 46))) (x - back * k, x + 50 * k),
+      for (final (x, back) in m.stops.map(
+        (sign) => (at.sign + sign.at * k - s, sign.at == m.bay ? 480 : 46),
+      ))
+        (x - back * k, x + 50 * k),
     ];
     country
-      ..paintBehind(canvas, size, light, road: at.road, clear: at.clear, s: s, home: m.bay == null ? null : m.bay! * k, land: land, time: t, hour: hour)
+      ..paintBehind(
+        canvas,
+        size,
+        light,
+        road: at.road,
+        clear: at.clear,
+        s: s,
+        home: m.bay == null ? null : m.bay! * k,
+        land: land,
+        time: t,
+        hour: hour,
+      )
       ..paintRoad(canvas, size, light, road: at.road, near: at.near, s: s, v: m.v, paved: paved);
 
     final running = !parked || m.moving || m.shudder > 0;
@@ -338,7 +426,9 @@ class _RoadPainter extends CustomPainter {
     final shake = math.sin(m.shudder * 70) * m.shudder * 2.6;
     _exhaust(canvas, light, m, k, t, running);
     // At the end of the line they leave one after the other, from the front.
-    final empty = off.isEmpty || m.sign?.stop != last ? 0 : (m.sign!.through * (off.length + 1)).floor();
+    final empty = off.isEmpty || m.sign?.stop != last
+        ? 0
+        : (m.sign!.through * (off.length + 1)).floor();
     canvas
       ..save()
       ..translate(at.bus.dx + shake * k * .5, at.bus.dy)
@@ -357,7 +447,10 @@ class _RoadPainter extends CustomPainter {
         swing: math.sin(t * 2.2) * (.06 + m.v * .0016) + m.pitch * 9 + m.v * .0014,
       ),
       driver: driver,
-      riders: [for (final (i, face) in riders.indexed) i < empty || off.isNotEmpty && empty >= off.length ? null : face],
+      riders: [
+        for (final (i, face) in riders.indexed)
+          i < empty || off.isNotEmpty && empty >= off.length ? null : face,
+      ],
       time: t,
     );
     canvas.restore();
@@ -375,7 +468,11 @@ class _RoadPainter extends CustomPainter {
     final p = Paint();
     for (var i = 0; i < 4; i++) {
       final age = (t * 1.1 + i / 4) % 1;
-      canvas.drawCircle(layout.bus + Offset(-4 - age * 34 - m.v * .1, 84 - age * 13) * k, (2.5 + age * 9) * k, p..color = tone.on(const Color(0xFF8A8496)).withValues(alpha: .34 * (1 - age)));
+      canvas.drawCircle(
+        layout.bus + Offset(-4 - age * 34 - m.v * .1, 84 - age * 13) * k,
+        (2.5 + age * 9) * k,
+        p..color = tone.on(const Color(0xFF8A8496)).withValues(alpha: .34 * (1 - age)),
+      );
     }
   }
 
@@ -386,8 +483,13 @@ class _RoadPainter extends CustomPainter {
       for (var i = 0; i < 5; i++) {
         final age = (t * 2.3 + i / 5) % 1;
         final d = Dice(i * 5 + wheel.round());
-        final far = age * (16 + d.unit() * 16) * m.v / RoadMotion.cruise, high = math.sin(age * math.pi) * (5 + d.unit() * 9);
-        canvas.drawCircle(layout.bus + Offset(wheel - 13 - far, 99 - high) * k, (1 + d.unit() * 1.3) * k, p..color = Color.lerp(tone.low, Colors.white, .6)!.withValues(alpha: .7 * (1 - age)));
+        final far = age * (16 + d.unit() * 16) * m.v / RoadMotion.cruise,
+            high = math.sin(age * math.pi) * (5 + d.unit() * 9);
+        canvas.drawCircle(
+          layout.bus + Offset(wheel - 13 - far, 99 - high) * k,
+          (1 + d.unit() * 1.3) * k,
+          p..color = Color.lerp(tone.low, Colors.white, .6)!.withValues(alpha: .7 * (1 - age)),
+        );
       }
     }
   }
@@ -400,15 +502,35 @@ class _RoadPainter extends CustomPainter {
     final top = layout.bus.dy - 8 * k;
     final p = Paint();
     canvas
-      ..drawRRect(RRect.fromLTRBR(x - 2.6, top + 4, x + 2.6, foot, const Radius.circular(2)), p..color = tone.on(const Color(0xFF4B4260)))
-      ..drawOval(Rect.fromCenter(center: Offset(x, foot), width: 20, height: 5), p..color = const Color(0xFF120C20).withValues(alpha: .25));
-    final plate = RRect.fromRectAndRadius(Rect.fromLTWH(x - w / 2, top, w, h), const Radius.circular(9));
+      ..drawRRect(
+        RRect.fromLTRBR(x - 2.6, top + 4, x + 2.6, foot, const Radius.circular(2)),
+        p..color = tone.on(const Color(0xFF4B4260)),
+      )
+      ..drawOval(
+        Rect.fromCenter(center: Offset(x, foot), width: 20, height: 5),
+        p..color = const Color(0xFF120C20).withValues(alpha: .25),
+      );
+    final plate = RRect.fromRectAndRadius(
+      Rect.fromLTWH(x - w / 2, top, w, h),
+      const Radius.circular(9),
+    );
     canvas
       ..drawRRect(plate, p..color = const Color(0xFFFFF4E2))
-      ..drawRRect(plate.deflate(2.6), p..color = Color.lerp(const Color(0xFF086A96), const Color(0xFF07304A), tone.night * .4)!);
+      ..drawRRect(
+        plate.deflate(2.6),
+        p..color = Color.lerp(const Color(0xFF086A96), const Color(0xFF07304A), tone.night * .4)!,
+      );
     words.paint(canvas, Offset(x - words.width / 2, top + 7.5));
     if (tone.night > .3) {
-      canvas.drawCircle(Offset(x, top + h / 2), w * .9, Paint()..shader = ui.Gradient.radial(Offset(x, top + h / 2), w * .9, [const Color(0x40FFE2A0), const Color(0x00FFE2A0)]));
+      canvas.drawCircle(
+        Offset(x, top + h / 2),
+        w * .9,
+        Paint()
+          ..shader = ui.Gradient.radial(Offset(x, top + h / 2), w * .9, [
+            const Color(0x40FFE2A0),
+            const Color(0x00FFE2A0),
+          ]),
+      );
     }
     final door = Offset(x - (layout.sign - layout.door), layout.near + 1 * k);
     if (sign.stop == last) {
@@ -417,28 +539,72 @@ class _RoadPainter extends CustomPainter {
         final go = sign.through * (off.length + 1) - i;
         if (go <= 0 || go >= 2.6) continue;
         final here = door + Offset(go * 74 * k, math.min(1, go * 2) * (9 + i % 3 * 3) * k);
-        _faint(canvas, here, k, (go / .22).clamp(0, 1), () => paintFigure(canvas, here, 60 * k, face, tone: tone, step: go * 3.4));
+        _faint(
+          canvas,
+          here,
+          k,
+          (go / .22).clamp(0, 1),
+          () => paintFigure(canvas, here, 60 * k, face, tone: tone, step: go * 3.4),
+        );
       }
       return;
     }
     if (sign.at == motion.bay) return;
     // Two people from the neighbourhood get on.
-    for (final (i, wear, bag) in const [(0, Color(0xFFD65A9E), Color(0xFFE0A100)), (1, Color(0xFF1E9E86), null)]) {
+    for (final (i, wear, bag) in const [
+      (0, Color(0xFFD65A9E), Color(0xFFE0A100)),
+      (1, Color(0xFF1E9E86), null),
+    ]) {
       final go = Curves.easeInOut.transform(((sign.through - i * .22) / .78).clamp(0, 1));
       if (go >= 1) continue;
-      final here = Offset.lerp(Offset(x - 19 * k + i * 40 * k, layout.near + (8 + i * 3) * k), door, go)!;
-      _faint(canvas, here, k, ((1 - go) / .16).clamp(0, 1), () => paintWalker(canvas, here, 58 * k, tone, wear: wear, bag: bag, phase: go > 0 ? go * 6 : math.sin(t + i) * .05, right: false));
+      final here = Offset.lerp(
+        Offset(x - 19 * k + i * 40 * k, layout.near + (8 + i * 3) * k),
+        door,
+        go,
+      )!;
+      _faint(
+        canvas,
+        here,
+        k,
+        ((1 - go) / .16).clamp(0, 1),
+        () => paintWalker(
+          canvas,
+          here,
+          58 * k,
+          tone,
+          wear: wear,
+          bag: bag,
+          phase: go > 0 ? go * 6 : math.sin(t + i) * .05,
+          right: false,
+        ),
+      );
     }
   }
 
   /// Somebody in the door, half in and half out.
   static void _faint(Canvas canvas, Offset at, double k, double alpha, VoidCallback figure) {
-    if (alpha < 1) canvas.saveLayer(Rect.fromCircle(center: at, radius: 72 * k), Paint()..color = Colors.white.withValues(alpha: alpha));
+    if (alpha < 1) {
+      canvas.saveLayer(
+        Rect.fromCircle(center: at, radius: 72 * k),
+        Paint()..color = Colors.white.withValues(alpha: alpha),
+      );
+    }
     figure();
     if (alpha < 1) canvas.restore();
   }
 
   @override
   bool shouldRepaint(_RoadPainter old) =>
-      old.tone != tone || old.land != land || old.layout.size != layout.size || old.layout.k != layout.k || old.layout.clear != layout.clear || old.parked != parked || old.rain != rain || old.still != still || old.riders.length != riders.length || old.off.length != off.length || old.driver != driver || old.art != art;
+      old.tone != tone ||
+      old.land != land ||
+      old.layout.size != layout.size ||
+      old.layout.k != layout.k ||
+      old.layout.clear != layout.clear ||
+      old.parked != parked ||
+      old.rain != rain ||
+      old.still != still ||
+      old.riders.length != riders.length ||
+      old.off.length != off.length ||
+      old.driver != driver ||
+      old.art != art;
 }

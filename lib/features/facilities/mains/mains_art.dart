@@ -23,7 +23,10 @@ class _Mains {
   final double on;
   final double t;
 
-  static const _steel = Color(0xFF8E9BB0), _steelLight = Color(0xFFC3CCD8), _iron = Color(0xFF3B3350), _red = Color(0xFFD9482B);
+  static const _steel = Color(0xFF8E9BB0),
+      _steelLight = Color(0xFFC3CCD8),
+      _iron = Color(0xFF3B3350),
+      _red = Color(0xFFD9482B);
 
   Paint _fill(Color color) => Paint()..color = light.on(color);
   Paint _line(Color color, double width) => Paint()
@@ -31,7 +34,8 @@ class _Mains {
     ..style = PaintingStyle.stroke
     ..strokeWidth = width
     ..strokeCap = StrokeCap.round;
-  void _box(double l, double t, double r, double b, double radius, Color color) => c.drawRRect(RRect.fromLTRBR(l, t, r, b, Radius.circular(radius)), _fill(color));
+  void _box(double l, double t, double r, double b, double radius, Color color) =>
+      c.drawRRect(RRect.fromLTRBR(l, t, r, b, Radius.circular(radius)), _fill(color));
 
   /// A pipe with a red wheel on it, and a glass to see whether it runs.
   void valve() {
@@ -51,11 +55,20 @@ class _Mains {
     if (on > .05) {
       for (var i = 0; i < 4; i++) {
         final y = 86 + (t * 46 * on + i * 11) % 44;
-        c.drawLine(Offset(43 + i * 4.6, y), Offset(43 + i * 4.6, y + 7), _line(const Color(0xFFC9E8F7), 2.2));
+        c.drawLine(
+          Offset(43 + i * 4.6, y),
+          Offset(43 + i * 4.6, y + 7),
+          _line(const Color(0xFFC9E8F7), 2.2),
+        );
       }
     } else {
       final fall = (t / 1.9) % 1;
-      if (fall < .5) c.drawOval(Rect.fromCenter(center: Offset(50, 91 + fall * fall * 130), width: 3.6, height: 5.4), _fill(const Color(0xFF7CC4EA)));
+      if (fall < .5) {
+        c.drawOval(
+          Rect.fromCenter(center: Offset(50, 91 + fall * fall * 130), width: 3.6, height: 5.4),
+          _fill(const Color(0xFF7CC4EA)),
+        );
+      }
     }
     c.restore();
     _box(35, 32, 65, 70, 7, const Color(0xFF6E7B90));
@@ -81,9 +94,27 @@ class _Mains {
 
   /// A knife switch with a bulb over it.
   void lever() {
-    if (on > .9) c.drawCircle(const Offset(50, 24), 27, Paint()..color = const Color(0xFFFFE28A).withValues(alpha: .34 + .04 * math.sin(t * 9)));
-    c.drawCircle(const Offset(50, 24), 16, on > .9 ? (Paint()..color = const Color(0xFFFFE28A)) : _fill(const Color(0xFFBDB8C6)));
-    c.drawPath(Path()..moveTo(45, 28)..lineTo(47, 20)..lineTo(50, 26)..lineTo(53, 20)..lineTo(55, 28), _line(on > .9 ? const Color(0xFFE08A1E) : const Color(0xFF7D7790), 2));
+    if (on > .9) {
+      c.drawCircle(
+        const Offset(50, 24),
+        27,
+        Paint()..color = const Color(0xFFFFE28A).withValues(alpha: .34 + .04 * math.sin(t * 9)),
+      );
+    }
+    c.drawCircle(
+      const Offset(50, 24),
+      16,
+      on > .9 ? (Paint()..color = const Color(0xFFFFE28A)) : _fill(const Color(0xFFBDB8C6)),
+    );
+    c.drawPath(
+      Path()
+        ..moveTo(45, 28)
+        ..lineTo(47, 20)
+        ..lineTo(50, 26)
+        ..lineTo(53, 20)
+        ..lineTo(55, 28),
+      _line(on > .9 ? const Color(0xFFE08A1E) : const Color(0xFF7D7790), 2),
+    );
     _box(43, 37, 57, 47, 2, const Color(0xFF6E7B90));
     _box(24, 56, 76, 144, 6, _iron);
     _box(28, 60, 72, 140, 4, const Color(0xFF4A4163));
@@ -110,7 +141,11 @@ class _Mains {
         ..strokeCap = StrokeCap.round;
       for (var i = 0; i < 6; i++) {
         final a = i * math.pi / 3 + on * 9;
-        c.drawLine(Offset(53 + 4 * math.cos(a), 72 + 4 * math.sin(a)), Offset(53 + 12 * math.cos(a), 72 + 12 * math.sin(a)), p);
+        c.drawLine(
+          Offset(53 + 4 * math.cos(a), 72 + 4 * math.sin(a)),
+          Offset(53 + 12 * math.cos(a), 72 + 12 * math.sin(a)),
+          p,
+        );
       }
     }
   }
@@ -125,13 +160,25 @@ class _Mains {
     for (var i = 0; i < 3; i++) {
       final beat = (t * .9 - i * .28) % 1.3;
       final a = on < .5 ? 0.0 : (beat < 1 ? math.sin(beat * math.pi) : 0.0);
-      if (a > .02) c.drawArc(Rect.fromCircle(center: const Offset(50, 54), radius: 13.0 + i * 10), -math.pi * .78, math.pi * .56, false, _line(const Color(0xFF2F8A57), 4)..color = const Color(0xFF3FB97A).withValues(alpha: a));
+      if (a > .02) {
+        c.drawArc(
+          Rect.fromCircle(center: const Offset(50, 54), radius: 13.0 + i * 10),
+          -math.pi * .78,
+          math.pi * .56,
+          false,
+          _line(const Color(0xFF2F8A57), 4)..color = const Color(0xFF3FB97A).withValues(alpha: a),
+        );
+      }
     }
     _box(12, 60, 88, 84, 6, _iron);
     _box(12, 60, 88, 66, 4, const Color(0xFF574D73));
     for (var i = 0; i < 3; i++) {
       final lit = on > .5 && (i != 1 || (t * 3).floor().isEven);
-      c.drawCircle(Offset(26.0 + i * 11, 75), 2.8, lit ? (Paint()..color = const Color(0xFF59D3A2)) : _fill(const Color(0xFF6F6880)));
+      c.drawCircle(
+        Offset(26.0 + i * 11, 75),
+        2.8,
+        lit ? (Paint()..color = const Color(0xFF59D3A2)) : _fill(const Color(0xFF6F6880)),
+      );
     }
     _box(8, 84, 92, 89, 1.5, const Color(0xFFC07F4C));
     // Socket, plug and cable.
@@ -141,14 +188,31 @@ class _Mains {
       c.drawCircle(Offset(x, 125), 2.6, _fill(_iron));
     }
     final out = 1 - on, plug = Offset(50 + 33 * out, 125 + 13 * out);
-    c.drawPath(Path()..moveTo(66, 84)..cubicTo(88 + 8 * out, 96, plug.dx + 4, 100, plug.dx, plug.dy - 8), _line(const Color(0xFF574D73), 3.4));
+    c.drawPath(
+      Path()
+        ..moveTo(66, 84)
+        ..cubicTo(88 + 8 * out, 96, plug.dx + 4, 100, plug.dx, plug.dy - 8),
+      _line(const Color(0xFF574D73), 3.4),
+    );
     if (out > .1) {
       for (final x in [-4.0, 4.0]) {
         c.drawLine(plug + Offset(-10, x), plug + Offset(-17, x), _line(_steelLight, 2.6));
       }
     }
-    c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: plug, width: 21, height: 19), const Radius.circular(6)), _fill(const Color(0xFF574D73)));
-    c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: plug.translate(-2, -2), width: 13, height: 11), const Radius.circular(4)), _fill(const Color(0xFF7A6FB5)));
+    c.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: plug, width: 21, height: 19),
+        const Radius.circular(6),
+      ),
+      _fill(const Color(0xFF574D73)),
+    );
+    c.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: plug.translate(-2, -2), width: 13, height: 11),
+        const Radius.circular(4),
+      ),
+      _fill(const Color(0xFF7A6FB5)),
+    );
   }
 }
 
@@ -166,7 +230,10 @@ class MainsWallPainter extends CustomPainter {
     for (var row = 0; row * 26 < size.height; row++) {
       for (var x = row.isEven ? -20.0 : 24.0; x < size.width; x += 88) {
         if ((row * 7 + x ~/ 88 * 3) % 5 > 1) continue;
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, row * 26 + 6, 60, 13), const Radius.circular(2)), brick);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTWH(x, row * 26 + 6, 60, 13), const Radius.circular(2)),
+          brick,
+        );
       }
     }
     final box = RRect.fromRectAndRadius(cabinet, const Radius.circular(14));
@@ -174,14 +241,23 @@ class MainsWallPainter extends CustomPainter {
       ..drawRRect(box.shift(const Offset(0, 6)), p..color = const Color(0x33101820))
       ..drawRRect(box, p..color = light.on(const Color(0xFFD5DBE2)))
       ..drawRRect(box.deflate(6), p..color = light.on(const Color(0xFFEEF1F4)));
-    for (final o in [cabinet.topLeft + const Offset(13, 13), cabinet.topRight + const Offset(-13, 13), cabinet.bottomLeft + const Offset(13, -13), cabinet.bottomRight + const Offset(-13, -13)]) {
+    for (final o in [
+      cabinet.topLeft + const Offset(13, 13),
+      cabinet.topRight + const Offset(-13, 13),
+      cabinet.bottomLeft + const Offset(13, -13),
+      cabinet.bottomRight + const Offset(-13, -13),
+    ]) {
       canvas.drawCircle(o, 2.6, p..color = light.on(const Color(0xFF8E9BB0)));
     }
     for (var i = 1; i < 3; i++) {
       final x = cabinet.left + cabinet.width * i / 3;
-      canvas.drawLine(Offset(x, cabinet.top + 18), Offset(x, cabinet.bottom - 18), Paint()
-        ..strokeWidth = 1.4
-        ..color = light.on(const Color(0xFFC3CCD8)));
+      canvas.drawLine(
+        Offset(x, cabinet.top + 18),
+        Offset(x, cabinet.bottom - 18),
+        Paint()
+          ..strokeWidth = 1.4
+          ..color = light.on(const Color(0xFFC3CCD8)),
+      );
     }
   }
 

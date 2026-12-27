@@ -30,10 +30,10 @@ class MissedPage extends StatelessWidget {
       Mark.present => ('$name was there', MarkState.good, 'Present'),
       Mark.excused => ('$name was excused', MarkState.plain, 'Excused'),
       null => switch (phase) {
-          SessionPhase.before => ('Still to come', MarkState.ahead, 'Not yet'),
-          SessionPhase.live => ('On right now', MarkState.now, 'Not marked yet'),
-          _ => ('Not marked yet', MarkState.plain, 'Not marked yet'),
-        },
+        SessionPhase.before => ('Still to come', MarkState.ahead, 'Not yet'),
+        SessionPhase.live => ('On right now', MarkState.now, 'Not marked yet'),
+        _ => ('Not marked yet', MarkState.plain, 'Not marked yet'),
+      },
     };
     return CampusPage(
       title: title,
@@ -42,41 +42,67 @@ class MissedPage extends StatelessWidget {
         Slip(
           paper: Paper.buff,
           top: SlipEdge.cut,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: SlipHead(title: s.course.name, issuer: 'Register, ${s.slot.section}')),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                child: Transform.rotate(angle: -.14, child: CustomPaint(size: const Size(40, 30), painter: _BowPainter(state, Hues.toneSolid(s.course.tone)))),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: SlipHead(title: s.course.name, issuer: 'Register, ${s.slot.section}'),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                    child: Transform.rotate(
+                      angle: -.14,
+                      child: CustomPaint(
+                        size: const Size(40, 30),
+                        painter: _BowPainter(state, Hues.toneSolid(s.course.tone)),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ]),
-            const SizedBox(height: 12),
-            SlipField('When', '${Fmt.date(s.date)}, ${Fmt.timeShort(s.start)} to ${Fmt.time(s.end)}'),
-            const SizedBox(height: 8),
-            SlipField('Where', '${s.room}, ${teacher.styled}'),
-            const SizedBox(height: 8),
-            Text('Mark', style: T.tiny.tint(Hues.slipInkSoft)),
-            const SizedBox(height: 2),
-            Text(ink, style: T.lead.size(18).tint(mark == Mark.absent ? Hues.stampRed : Hues.slipInk)),
-          ]),
+              const SizedBox(height: 12),
+              SlipField(
+                'When',
+                '${Fmt.date(s.date)}, ${Fmt.timeShort(s.start)} to ${Fmt.time(s.end)}',
+              ),
+              const SizedBox(height: 8),
+              SlipField('Where', '${s.room}, ${teacher.styled}'),
+              const SizedBox(height: 8),
+              Text('Mark', style: T.tiny.tint(Hues.slipInkSoft)),
+              const SizedBox(height: 2),
+              Text(
+                ink,
+                style: T.lead.size(18).tint(mark == Mark.absent ? Hues.stampRed : Hues.slipInk),
+              ),
+            ],
+          ),
         ),
         if (attendance.registerFor(s).queries[ward.id] case final query?)
           Padding(
             padding: const EdgeInsets.only(top: 16),
-            child: Text(
-              switch (query.changed) {
-                null => '$name says they were there. ${teacher.styled} looks at the register again.',
-                true => '$name said they were there, and ${teacher.styled} changed the mark.',
-                false => '$name says they were there. ${teacher.styled} looked again, and it stays.',
-              },
-              style: T.body.size(16.5),
-            ),
+            child: Text(switch (query.changed) {
+              null => '$name says they were there. ${teacher.styled} looks at the register again.',
+              true => '$name said they were there, and ${teacher.styled} changed the mark.',
+              false => '$name says they were there. ${teacher.styled} looked again, and it stays.',
+            }, style: T.body.size(16.5)),
           ),
         if (tally != null) ...[
           const SectionHead('What it means'),
-          MeterBar(tally.rate, color: tally.rate < University.attendanceBar ? h.bad : h.bloom, goal: University.attendanceBar, goalLabel: '${Fmt.percent(University.attendanceBar)} needed', label: '${s.course.name} attendance'),
+          MeterBar(
+            tally.rate,
+            color: tally.rate < University.attendanceBar ? h.bad : h.bloom,
+            goal: University.attendanceBar,
+            goalLabel: '${Fmt.percent(University.attendanceBar)} needed',
+            label: '${s.course.name} attendance',
+          ),
           const SizedBox(height: 12),
-          Text('${Fmt.percent(tally.rate)} in ${s.course.name}. ${standing(tally, name)}', style: T.body.size(16.5)),
+          Text(
+            '${Fmt.percent(tally.rate)} in ${s.course.name}. ${standing(tally, name)}',
+            style: T.body.size(16.5),
+          ),
         ] else ...[
           const SizedBox(height: 20),
           Text('This course does not count towards sitting an exam.', style: T.body.size(16.5)),
@@ -86,9 +112,18 @@ class MissedPage extends StatelessWidget {
           Text('${Fmt.dayTime(next.start, now)}, ${next.room}.', style: T.body.size(16.5)),
         ],
         const SizedBox(height: 24),
-        CampusButton('Write to $name', tone: mark == Mark.absent || mark == Mark.late ? Tone.bloom : Tone.quiet, icon: Icons.chat_bubble_rounded, onTap: () => context.writeTo(ward)),
+        CampusButton(
+          'Write to $name',
+          tone: mark == Mark.absent || mark == Mark.late ? Tone.bloom : Tone.quiet,
+          icon: Icons.chat_bubble_rounded,
+          onTap: () => context.writeTo(ward),
+        ),
         const SizedBox(height: 10),
-        CampusButton('Write to ${teacher.styled}', tone: Tone.quiet, onTap: () => context.writeTo(teacher)),
+        CampusButton(
+          'Write to ${teacher.styled}',
+          tone: Tone.quiet,
+          onTap: () => context.writeTo(teacher),
+        ),
       ],
     );
   }
@@ -97,7 +132,13 @@ class MissedPage extends StatelessWidget {
     final from = dateOnly(now);
     for (var i = 0; i < 8; i++) {
       for (final x in table.sectionDay(section, DateTime(from.year, from.month, from.day + i))) {
-        if (x.course.code == s.course.code && x.id != s.id && !x.cancelled && x.start.isAfter(now) && x.start.isAfter(s.start)) return x;
+        if (x.course.code == s.course.code &&
+            x.id != s.id &&
+            !x.cancelled &&
+            x.start.isAfter(now) &&
+            x.start.isAfter(s.start)) {
+          return x;
+        }
       }
     }
     return null;
@@ -129,14 +170,25 @@ class AttendancePage extends StatelessWidget {
     final store = context.watch<AttendanceStore>();
     final now = context.watchNow();
     final tallies = store.tallies(ward.id);
-    final held = tallies.values.fold(0, (s, t) => s + t.held), came = tallies.values.fold(0, (s, t) => s + t.present);
-    return CampusPage(title: 'Attendance', lead: '${ward.first} came to $came of $held classes this semester, ${Fmt.percent(store.overall(ward.id))}.', children: [
-      KiteChart(ward.id),
-      const SectionHead('Day by day'),
-      DayGrid(values: store.dayLog(ward.id), end: now, name: 'Days attended', legend: const ('Missed', 'All classes')),
-      const SectionHead('Courses'),
-      for (final e in tallies.entries) _Course(context.campus.timetable.course(e.key), e.value),
-    ]);
+    final held = tallies.values.fold(0, (s, t) => s + t.held),
+        came = tallies.values.fold(0, (s, t) => s + t.present);
+    return CampusPage(
+      title: 'Attendance',
+      lead:
+          '${ward.first} came to $came of $held classes this semester, ${Fmt.percent(store.overall(ward.id))}.',
+      children: [
+        KiteChart(ward.id),
+        const SectionHead('Day by day'),
+        DayGrid(
+          values: store.dayLog(ward.id),
+          end: now,
+          name: 'Days attended',
+          legend: const ('Missed', 'All classes'),
+        ),
+        const SectionHead('Courses'),
+        for (final e in tallies.entries) _Course(context.campus.timetable.course(e.key), e.value),
+      ],
+    );
   }
 }
 
@@ -151,17 +203,31 @@ class _Course extends StatelessWidget {
     final low = tally.rate < University.attendanceBar;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 11),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Expanded(child: Text(course.name, style: T.lead)),
-          const SizedBox(width: 12),
-          Text(Fmt.percent(tally.rate), style: T.figureSmall.size(17).tint(low ? h.bad : h.ink)),
-        ]),
-        const SizedBox(height: 5),
-        MeterBar(tally.rate, color: low ? h.bad : h.bloom, goal: University.attendanceBar, label: course.name),
-        const SizedBox(height: 5),
-        Text(standing(tally, context.ward.first), style: T.small.tint(low ? h.bad : h.inkSoft)),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(child: Text(course.name, style: T.lead)),
+              const SizedBox(width: 12),
+              Text(
+                Fmt.percent(tally.rate),
+                style: T.figureSmall.size(17).tint(low ? h.bad : h.ink),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          MeterBar(
+            tally.rate,
+            color: low ? h.bad : h.bloom,
+            goal: University.attendanceBar,
+            label: course.name,
+          ),
+          const SizedBox(height: 5),
+          Text(standing(tally, context.ward.first), style: T.small.tint(low ? h.bad : h.inkSoft)),
+        ],
+      ),
     );
   }
 }

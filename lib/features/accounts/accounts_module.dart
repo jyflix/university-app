@@ -29,9 +29,29 @@ final accountsModule = RoleModule(
     _ => null,
   },
   deeds: [
-    Deed('Write a bill', icon: Icons.post_add_rounded, words: 'invoice fee charge raise new student', go: (row) => row.pushPaper(const BillForm(), paper: Paper.sky)),
-    Deed('Take cash for a bill', icon: Icons.payments_rounded, words: 'pay money notes counter receipt change', go: (row) => row.push(const BillsPage())),
-    Deed('See who is late', icon: Icons.mail_rounded, words: 'overdue remind reminder letter owe', go: (row) => row.push(const BillsPage(filter: BillFilter.late))),
-    Deed('Close the day', icon: Icons.receipt_long_rounded, words: 'till roll sum total sign evening', go: (row) => row.push(const DayClosePage())),
+    Deed(
+      'Write a bill',
+      icon: Icons.post_add_rounded,
+      words: 'invoice fee charge raise new student',
+      go: (row) => row.pushPaper(const BillForm(), paper: Paper.sky),
+    ),
+    Deed(
+      'Take cash for a bill',
+      icon: Icons.payments_rounded,
+      words: 'pay money notes counter receipt change',
+      go: (row) => row.push(const BillsPage()),
+    ),
+    Deed(
+      'See who is late',
+      icon: Icons.mail_rounded,
+      words: 'overdue remind reminder letter owe',
+      go: (row) => row.push(const BillsPage(filter: BillFilter.late)),
+    ),
+    Deed(
+      'Close the day',
+      icon: Icons.receipt_long_rounded,
+      words: 'till roll sum total sign evening',
+      go: (row) => row.push(const DayClosePage()),
+    ),
   ],
 );

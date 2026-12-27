@@ -6,7 +6,12 @@ import '../motion/motion.dart';
 
 /// Opens like a letter folded in three.
 class Unfold extends StatefulWidget {
-  const Unfold({super.key, required this.child, this.duration = const Duration(milliseconds: 950), this.onDone});
+  const Unfold({
+    super.key,
+    required this.child,
+    this.duration = const Duration(milliseconds: 950),
+    this.onDone,
+  });
   final Widget child;
   final Duration duration;
   final VoidCallback? onDone;
@@ -51,30 +56,47 @@ class _UnfoldState extends State<Unfold> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) {
-          final letter = KeyedSubtree(key: _letter, child: widget.child);
-          if (_c.isCompleted) return letter;
-          final a = Curves.easeOutCubic.transform((_c.value / .55).clamp(0, 1));
-          final b = Curves.easeOutBack.transform(((_c.value - .38) / .62).clamp(0, 1));
-          Widget third(int i) => ClipRect(child: Align(alignment: Alignment(0, -1.0 + i), heightFactor: 1 / 3, child: i == 0 ? letter : widget.child));
-          Widget flap(int i, double open, Widget child) => Align(
-                alignment: Alignment.topCenter,
-                heightFactor: _seen(open),
-                child: Transform(
-                  alignment: Alignment.topCenter,
-                  transform: Matrix4.identity()
-                    ..setEntry(3, 2, .0011)
-                    ..rotateX(-(1 - open) * math.pi / 2),
-                  child: Stack(children: [
-                    child,
-                    Positioned.fill(child: IgnorePointer(child: ColoredBox(color: const Color(0xFF1C1030).withValues(alpha: .3 * (1 - open).clamp(0, 1))))),
-                  ]),
-                ),
-              );
-          return ExcludeSemantics(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [third(0), if (a > 0) flap(1, a, third(1)), if (b > 0) flap(2, b, third(2))]),
-          );
-        },
+    animation: _c,
+    builder: (context, _) {
+      final letter = KeyedSubtree(key: _letter, child: widget.child);
+      if (_c.isCompleted) return letter;
+      final a = Curves.easeOutCubic.transform((_c.value / .55).clamp(0, 1));
+      final b = Curves.easeOutBack.transform(((_c.value - .38) / .62).clamp(0, 1));
+      Widget third(int i) => ClipRect(
+        child: Align(
+          alignment: Alignment(0, -1.0 + i),
+          heightFactor: 1 / 3,
+          child: i == 0 ? letter : widget.child,
+        ),
       );
+      Widget flap(int i, double open, Widget child) => Align(
+        alignment: Alignment.topCenter,
+        heightFactor: _seen(open),
+        child: Transform(
+          alignment: Alignment.topCenter,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, .0011)
+            ..rotateX(-(1 - open) * math.pi / 2),
+          child: Stack(
+            children: [
+              child,
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: ColoredBox(
+                    color: const Color(0xFF1C1030).withValues(alpha: .3 * (1 - open).clamp(0, 1)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      return ExcludeSemantics(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [third(0), if (a > 0) flap(1, a, third(1)), if (b > 0) flap(2, b, third(2))],
+        ),
+      );
+    },
+  );
 }

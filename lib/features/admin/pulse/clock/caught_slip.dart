@@ -10,7 +10,14 @@ import 'works.dart';
 /// A slip that got between two teeth. It shakes with the works. Pull it out
 /// and its page opens from it. Undecided it goes back between the teeth.
 class CaughtSlip extends StatefulWidget {
-  const CaughtSlip(this.decision, {super.key, required this.works, required this.lean, required this.onPull, required this.onFree});
+  const CaughtSlip(
+    this.decision, {
+    super.key,
+    required this.works,
+    required this.lean,
+    required this.onPull,
+    required this.onFree,
+  });
   final Decision decision;
   final Works works;
 
@@ -32,7 +39,8 @@ class CaughtSlip extends StatefulWidget {
 
 class _CaughtSlipState extends State<CaughtSlip> with TickerProviderStateMixin {
   /// On its way back into the teeth.
-  late final _x = AnimationController.unbounded(vsync: this), _y = AnimationController.unbounded(vsync: this);
+  late final _x = AnimationController.unbounded(vsync: this),
+      _y = AnimationController.unbounded(vsync: this);
 
   /// The teeth hold on to it at first. Once it is loose it catches up with the
   /// finger.
@@ -48,7 +56,9 @@ class _CaughtSlipState extends State<CaughtSlip> with TickerProviderStateMixin {
 
   static Duration get _now => SchedulerBinding.instance.currentSystemFrameTimeStamp;
 
-  Offset get _at => Offset(_x.value, _y.value) + _finger.value * (.45 + .55 * Curves.easeOut.transform(_loose.value));
+  Offset get _at =>
+      Offset(_x.value, _y.value) +
+      _finger.value * (.45 + .55 * Curves.easeOut.transform(_loose.value));
 
   @override
   void dispose() {
@@ -81,7 +91,10 @@ class _CaughtSlipState extends State<CaughtSlip> with TickerProviderStateMixin {
     if (_away) return;
     final pulled = _finger.value, tapped = pulled.distance < 5;
     // Someone who only wanted to scroll and happened to start here.
-    final flick = _out && _now - _since < const Duration(milliseconds: 140) && pulled.dy.abs() > pulled.dx.abs() * 1.6;
+    final flick =
+        _out &&
+        _now - _since < const Duration(milliseconds: 140) &&
+        pulled.dy.abs() > pulled.dx.abs() * 1.6;
     if (flick) _scroll(pulled.dy + speed.dy * .25);
     final at = _at;
     final opens = (_out && !flick) || tapped;
@@ -110,7 +123,11 @@ class _CaughtSlipState extends State<CaughtSlip> with TickerProviderStateMixin {
       _x.value = _y.value = 0;
     } else {
       // A long way back has to end between the teeth, not beyond them.
-      final spring = SpringDescription(mass: 1, stiffness: loose ? 260 : 420, damping: loose ? 21 : 13);
+      final spring = SpringDescription(
+        mass: 1,
+        stiffness: loose ? 260 : 420,
+        damping: loose ? 21 : 13,
+      );
       _x.animateWith(SpringSimulation(spring, _x.value, 0, speed.dx));
       _y.animateWith(SpringSimulation(spring, _y.value, 0, speed.dy));
     }
@@ -121,7 +138,9 @@ class _CaughtSlipState extends State<CaughtSlip> with TickerProviderStateMixin {
     final page = Scrollable.maybeOf(context)?.position;
     if (page == null) return;
     final to = (page.pixels - by).clamp(page.minScrollExtent, page.maxScrollExtent);
-    context.calm ? page.jumpTo(to) : page.animateTo(to, duration: Moves.settle, curve: Curves.easeOutCubic);
+    context.calm
+        ? page.jumpTo(to)
+        : page.animateTo(to, duration: Moves.settle, curve: Curves.easeOutCubic);
   }
 
   @override
@@ -141,9 +160,20 @@ class _CaughtSlipState extends State<CaughtSlip> with TickerProviderStateMixin {
           also: _moves,
           pivot: const Alignment(0, .7),
           slide: (_) => _at,
-          turn: (t) => widget.lean * (1 - math.min(1, _at.distance / 90)) + (_out ? 0 : widget.works.travel(t) - widget.works.travel(t.floorToDouble() + .9)) * .16,
+          turn: (t) =>
+              widget.lean * (1 - math.min(1, _at.distance / 90)) +
+              (_out ? 0 : widget.works.travel(t) - widget.works.travel(t.floorToDouble() + .9)) *
+                  .16,
           scale: (_) => 1 + math.min(.12, _at.distance / 500),
-          child: CustomPaint(key: _sheet, size: CaughtSlip.size, painter: _SheetPainter(paper), child: Align(alignment: const Alignment(0, -.62), child: FaceAvatar(widget.decision.face, size: 26))),
+          child: CustomPaint(
+            key: _sheet,
+            size: CaughtSlip.size,
+            painter: _SheetPainter(paper),
+            child: Align(
+              alignment: const Alignment(0, -.62),
+              child: FaceAvatar(widget.decision.face, size: 26),
+            ),
+          ),
         ),
       ),
     );
@@ -180,8 +210,24 @@ class _SheetPainter extends CustomPainter {
     canvas
       ..drawPath(sheet.shift(const Offset(2, 4)), Paint()..color = const Color(0x55150A1E))
       ..drawPath(sheet, Paint()..color = paper)
-      ..drawPath(Path()..addPolygon([Offset(0, h * .72), Offset(w * .15, h * .8), Offset(w * .34, h * .9), Offset(w * .42, h * .76)], true), fold)
-      ..drawPath(Path()..addPolygon([Offset(w, h * .72), Offset(w * .86, h * .8), Offset(w * .68, h * .9), Offset(w * .6, h * .78)], true), fold)
+      ..drawPath(
+        Path()..addPolygon([
+          Offset(0, h * .72),
+          Offset(w * .15, h * .8),
+          Offset(w * .34, h * .9),
+          Offset(w * .42, h * .76),
+        ], true),
+        fold,
+      )
+      ..drawPath(
+        Path()..addPolygon([
+          Offset(w, h * .72),
+          Offset(w * .86, h * .8),
+          Offset(w * .68, h * .9),
+          Offset(w * .6, h * .78),
+        ], true),
+        fold,
+      )
       ..drawLine(Offset(w * .2, h * .6), Offset(w * .8, h * .6), ink)
       ..drawLine(Offset(w * .2, h * .69), Offset(w * .6, h * .69), ink);
   }

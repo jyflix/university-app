@@ -17,7 +17,15 @@ void main() {
     usePhone(tester);
     final t = testCampus(role: Role.student, at: at);
     final opened = <AppLink>[];
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, calm: calm, onLink: (_, link) => opened.add(link), child: const TodayPage()));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        calm: calm,
+        onLink: (_, link) => opened.add(link),
+        child: const TodayPage(),
+      ),
+    );
     await settle(tester);
     return opened;
   }
@@ -42,7 +50,9 @@ void main() {
   });
 
   for (final calm in [false, true]) {
-    testWidgets('a tap on the sky visits a class and comes back${calm ? ' without motion' : ''}', (tester) async {
+    testWidgets('a tap on the sky visits a class and comes back${calm ? ' without motion' : ''}', (
+      tester,
+    ) async {
       final opened = await open(tester, calm: calm);
       await tester.tapAt(sky);
       await settle(tester, const Duration(milliseconds: 1500));
@@ -70,7 +80,10 @@ void main() {
     }
     await g.up();
     await settle(tester);
-    expect(tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!.offset, greaterThan(80));
+    expect(
+      tester.widget<CustomScrollView>(find.byType(CustomScrollView)).controller!.offset,
+      greaterThan(80),
+    );
   });
 
   testWidgets('a cancelled day says so', (tester) async {

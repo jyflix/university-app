@@ -21,7 +21,9 @@ class _GrovePageState extends State<GrovePage> with TickerProviderStateMixin, In
   late final _move = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
 
   /// The tree spoken of, if any, and where its pin is or was.
-  late int? _chosen = widget.latest && context.campus.grove.trees.isNotEmpty ? context.campus.grove.trees.length - 1 : null;
+  late int? _chosen = widget.latest && context.campus.grove.trees.isNotEmpty
+      ? context.campus.grove.trees.length - 1
+      : null;
   GrovePin? _pin;
 
   @override
@@ -52,7 +54,8 @@ class _GrovePageState extends State<GrovePage> with TickerProviderStateMixin, In
 
   /// Sends the pin to the chosen tree, or up and away.
   void _show() {
-    final at = _chosen, before = _move.isDismissed || _move.status == AnimationStatus.reverse ? null : _pin?.tree;
+    final at = _chosen,
+        before = _move.isDismissed || _move.status == AnimationStatus.reverse ? null : _pin?.tree;
     if (at == null) {
       if (_pin != null) _pin = GrovePin(_pin!.tree, _move);
       context.calm ? _move.value = 0 : _move.reverse();
@@ -66,7 +69,11 @@ class _GrovePageState extends State<GrovePage> with TickerProviderStateMixin, In
     int? hit;
     // Front trees last, so they win.
     for (final s in spots) {
-      if ((at.dx - s.base.dx).abs() < s.height * .36 && at.dy < s.base.dy + 14 && at.dy > s.base.dy - s.height * .95) hit = s.index;
+      if ((at.dx - s.base.dx).abs() < s.height * .36 &&
+          at.dy < s.base.dy + 14 &&
+          at.dy > s.base.dy - s.height * .95) {
+        hit = s.index;
+      }
     }
     if (hit != null || _chosen != null) _choose(hit);
   }
@@ -92,89 +99,156 @@ class _GrovePageState extends State<GrovePage> with TickerProviderStateMixin, In
       value: overlayFor(onDark: tone.darkSky),
       child: Scaffold(
         backgroundColor: h.ground,
-        body: Column(children: [
-          Expanded(
-            child: LayoutBuilder(builder: (context, box) {
-              final size = Size(box.maxWidth > trees.length * 46.0 ? box.maxWidth : trees.length * 46.0, box.maxHeight);
-              final ground = size.height * .62;
-              final spots = plantOut(trees, size, ground: ground, scale: (size.height / 560).clamp(.7, 1.25));
-              return Stack(fit: StackFit.expand, children: [
-                Sky(hour: hour, dim: dim, horizon: .62, peak: .4),
-                RepaintBoundary(child: CustomPaint(painter: _FarPainter(tone, .62))),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  // The newest trees stand on the right, so start there.
-                  reverse: true,
-                  physics: const BouncingScrollPhysics(),
-                  child: GestureDetector(
-                    onTapUp: (d) => _tap(d.localPosition, spots),
-                    excludeFromSemantics: true,
-                    child: SizedBox.fromSize(
-                      size: size,
-                      child: Stack(children: [
-                        Positioned.fill(
-                          child: RepaintBoundary(
-                            child: CustomPaint(
-                              painter: GroveField(trees: trees, spots: spots, tone: tone, time: Ambient.of(context), colorOf: (c) => Hues.toneSolid(table.course(c).tone), ground: ground, rise: _rise, pin: _pin),
+        body: Column(
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final size = Size(
+                    box.maxWidth > trees.length * 46.0 ? box.maxWidth : trees.length * 46.0,
+                    box.maxHeight,
+                  );
+                  final ground = size.height * .62;
+                  final spots = plantOut(
+                    trees,
+                    size,
+                    ground: ground,
+                    scale: (size.height / 560).clamp(.7, 1.25),
+                  );
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Sky(hour: hour, dim: dim, horizon: .62, peak: .4),
+                      RepaintBoundary(child: CustomPaint(painter: _FarPainter(tone, .62))),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        // The newest trees stand on the right, so start there.
+                        reverse: true,
+                        physics: const BouncingScrollPhysics(),
+                        child: GestureDetector(
+                          onTapUp: (d) => _tap(d.localPosition, spots),
+                          excludeFromSemantics: true,
+                          child: SizedBox.fromSize(
+                            size: size,
+                            child: Stack(
+                              children: [
+                                Positioned.fill(
+                                  child: RepaintBoundary(
+                                    child: CustomPaint(
+                                      painter: GroveField(
+                                        trees: trees,
+                                        spots: spots,
+                                        tone: tone,
+                                        time: Ambient.of(context),
+                                        colorOf: (c) => Hues.toneSolid(table.course(c).tone),
+                                        ground: ground,
+                                        rise: _rise,
+                                        pin: _pin,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                for (final s in spots)
+                                  Positioned.fromRect(
+                                    rect: Rect.fromLTWH(
+                                      s.base.dx - 24,
+                                      s.base.dy - s.height * .9,
+                                      48,
+                                      s.height * .9,
+                                    ),
+                                    child: Semantics(
+                                      button: true,
+                                      selected: s.index == _chosen,
+                                      label:
+                                          '${table.course(trees[s.index].$3).name}, ${_when(trees[s.index], now)}',
+                                      onTap: () => _choose(s.index),
+                                      child: const SizedBox.expand(),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                         ),
-                        for (final s in spots)
-                          Positioned.fromRect(
-                            rect: Rect.fromLTWH(s.base.dx - 24, s.base.dy - s.height * .9, 48, s.height * .9),
-                            child: Semantics(
-                              button: true,
-                              selected: s.index == _chosen,
-                              label: '${table.course(trees[s.index].$3).name}, ${_when(trees[s.index], now)}',
-                              onTap: () => _choose(s.index),
-                              child: const SizedBox.expand(),
-                            ),
+                      ),
+                      Positioned(
+                        left: 14,
+                        top: pad.top + 8,
+                        child: RoundButton(
+                          Icons.arrow_back_rounded,
+                          label: 'Back',
+                          fill: tone.barInk.withValues(alpha: .14),
+                          ink: tone.barInk,
+                          onTap: () => Navigator.of(context).maybePop(),
+                        ),
+                      ),
+                      Positioned(
+                        left: Gap.page,
+                        right: Gap.page,
+                        top: pad.top + 66,
+                        child: IgnorePointer(
+                          child: SceneTitle(
+                            trees.isEmpty ? 'An empty field' : Fmt.plural(trees.length, 'tree'),
+                            above: 'Focus grove',
+                            below: trees.isEmpty
+                                ? 'The first tree takes 25 minutes'
+                                : '${Fmt.span(Duration(minutes: grove.minutesTotal))} of quiet work${grove.streak < 2 ? '' : ', ${grove.streak} days in a row'}',
+                            ink: tone.ink,
                           ),
-                      ]),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 14,
-                  top: pad.top + 8,
-                  child: RoundButton(Icons.arrow_back_rounded, label: 'Back', fill: tone.barInk.withValues(alpha: .14), ink: tone.barInk, onTap: () => Navigator.of(context).maybePop()),
-                ),
-                Positioned(
-                  left: Gap.page,
-                  right: Gap.page,
-                  top: pad.top + 66,
-                  child: IgnorePointer(
-                    child: SceneTitle(
-                      trees.isEmpty ? 'An empty field' : Fmt.plural(trees.length, 'tree'),
-                      above: 'Focus grove',
-                      below: trees.isEmpty ? 'The first tree takes 25 minutes' : '${Fmt.span(Duration(minutes: grove.minutesTotal))} of quiet work${grove.streak < 2 ? '' : ', ${grove.streak} days in a row'}',
-                      ink: tone.ink,
-                    ),
-                  ),
-                ),
-              ]);
-            }),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(Gap.page, 16, Gap.page, pad.bottom < 14 ? 14 : pad.bottom),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Swap(
-                child: Column(key: ValueKey(_chosen), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead.tint(h.ink)),
-                  const SizedBox(height: 2),
-                  Text(more, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body.tint(h.inkSoft)),
-                ]),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
-              const SizedBox(height: 14),
-              CampusButton('Plant a tree', icon: Icons.park_rounded, onTap: () => context.push(const FocusPage())),
-            ]),
-          ),
-        ]),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                Gap.page,
+                16,
+                Gap.page,
+                pad.bottom < 14 ? 14 : pad.bottom,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Swap(
+                    child: Column(
+                      key: ValueKey(_chosen),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          line,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: T.lead.tint(h.ink),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          more,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: T.body.tint(h.inkSoft),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  CampusButton(
+                    'Plant a tree',
+                    icon: Icons.park_rounded,
+                    onTap: () => context.push(const FocusPage()),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  static String _when((int, DateTime, String) t, DateTime now) => '${t.$1} minutes, ${Fmt.dayTimeIn(t.$2, now)}';
+  static String _when((int, DateTime, String) t, DateTime now) =>
+      '${t.$1} minutes, ${Fmt.dayTimeIn(t.$2, now)}';
 }
 
 /// Hills behind the grove. They stay put while the field scrolls.
@@ -184,7 +258,8 @@ class _FarPainter extends CustomPainter {
   final double y;
 
   @override
-  void paint(Canvas canvas, Size size) => paintHills(canvas, size, tone, y: size.height * (y + .02), seed: 8);
+  void paint(Canvas canvas, Size size) =>
+      paintHills(canvas, size, tone, y: size.height * (y + .02), seed: 8);
 
   @override
   bool shouldRepaint(_FarPainter old) => old.tone != tone || old.y != y;

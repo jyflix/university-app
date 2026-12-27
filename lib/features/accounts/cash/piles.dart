@@ -104,66 +104,82 @@ class _CashPilesState extends State<CashPiles> with SingleTickerProviderStateMix
     if (n != 0) _add(_on!, n);
   }
 
-  int _under(Offset at, _Table table) => CashCount.values[(at.dx / table.slot).floor().clamp(0, CashCount.values.length - 1)];
+  int _under(Offset at, _Table table) =>
+      CashCount.values[(at.dx / table.slot).floor().clamp(0, CashCount.values.length - 1)];
 
   @override
   Widget build(BuildContext context) {
     final now = context.watchNow();
     final light = OfficeLight(now.hour + now.minute / 60, dark: context.hues.dark);
-    return LayoutBuilder(builder: (context, box) {
-      final table = _Table(box.biggest, widget.clear);
-      return EagerDrag(
-        catches: (at) => at.dy > widget.clear,
-        onStart: (at) {
-          _run = null;
-          _on = _under(at, table);
-          _travel = 0;
-          _moved = false;
-        },
-        onMove: (d) {
-          // Faster fingers take more at a time, as with real money.
-          final fast = 1 + (math.max(0, d.delta.dy.abs() - 8) / 10).clamp(0, 2.5);
-          if (d.delta.dy != 0) _moved = true;
-          _riffle(-d.delta.dy * fast);
-        },
-        onEnd: (speed) {
-          if (!_moved) {
-            _add(_on!, 1);
-          } else if (speed.dy.abs() > 260 && !context.calm) {
-            _run = FrictionSimulation(.02, 0, -speed.dy * .9);
-            _ran = _runFor = 0;
-            _wake();
-          }
-        },
-        child: Stack(children: [
-          Positioned.fill(child: CustomPaint(painter: _CounterPainter(table, light))),
-          widget.behind,
-          Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _PilesPainter(widget.count, _fall, table, light, _frame)))),
-          if (widget.count.total == 0 && !context.calm)
-            for (var i = 0; i < 2; i++) Positioned(left: table.slot * (i + .5) - 11, top: table.front - table.deep - 26, child: Nudge(way: const Offset(0, -1), color: light.cream)),
-          for (final (i, v) in CashCount.values.indexed)
-            Positioned(
-              left: table.slot * i,
-              top: widget.clear,
-              width: table.slot,
-              bottom: 0,
-              child: ListenableBuilder(
-                listenable: widget.count,
-                builder: (_, _) => Semantics(
-                  slider: true,
-                  label: '${Fmt.rupees(v)} notes',
-                  value: '${widget.count.of(v)}',
-                  increasedValue: '${widget.count.of(v) + 1}',
-                  decreasedValue: '${math.max(0, widget.count.of(v) - 1)}',
-                  onIncrease: () => _add(v, 1),
-                  onDecrease: () => _add(v, -1),
-                  child: const SizedBox.expand(),
+    return LayoutBuilder(
+      builder: (context, box) {
+        final table = _Table(box.biggest, widget.clear);
+        return EagerDrag(
+          catches: (at) => at.dy > widget.clear,
+          onStart: (at) {
+            _run = null;
+            _on = _under(at, table);
+            _travel = 0;
+            _moved = false;
+          },
+          onMove: (d) {
+            // Faster fingers take more at a time, as with real money.
+            final fast = 1 + (math.max(0, d.delta.dy.abs() - 8) / 10).clamp(0, 2.5);
+            if (d.delta.dy != 0) _moved = true;
+            _riffle(-d.delta.dy * fast);
+          },
+          onEnd: (speed) {
+            if (!_moved) {
+              _add(_on!, 1);
+            } else if (speed.dy.abs() > 260 && !context.calm) {
+              _run = FrictionSimulation(.02, 0, -speed.dy * .9);
+              _ran = _runFor = 0;
+              _wake();
+            }
+          },
+          child: Stack(
+            children: [
+              Positioned.fill(child: CustomPaint(painter: _CounterPainter(table, light))),
+              widget.behind,
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _PilesPainter(widget.count, _fall, table, light, _frame),
+                  ),
                 ),
               ),
-            ),
-        ]),
-      );
-    });
+              if (widget.count.total == 0 && !context.calm)
+                for (var i = 0; i < 2; i++)
+                  Positioned(
+                    left: table.slot * (i + .5) - 11,
+                    top: table.front - table.deep - 26,
+                    child: Nudge(way: const Offset(0, -1), color: light.cream),
+                  ),
+              for (final (i, v) in CashCount.values.indexed)
+                Positioned(
+                  left: table.slot * i,
+                  top: widget.clear,
+                  width: table.slot,
+                  bottom: 0,
+                  child: ListenableBuilder(
+                    listenable: widget.count,
+                    builder: (_, _) => Semantics(
+                      slider: true,
+                      label: '${Fmt.rupees(v)} notes',
+                      value: '${widget.count.of(v)}',
+                      increasedValue: '${widget.count.of(v) + 1}',
+                      decreasedValue: '${math.max(0, widget.count.of(v) - 1)}',
+                      onIncrease: () => _add(v, 1),
+                      onDecrease: () => _add(v, -1),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -196,17 +212,34 @@ class _CounterPainter extends CustomPainter {
     canvas.drawRect(Offset.zero & size, p..color = light.wall);
     _shelf(canvas, size);
     canvas
-      ..drawRect(Rect.fromLTRB(0, table.counter - 22, size.width, table.counter), p..color = light.wallDeep)
-      ..drawRect(Rect.fromLTRB(0, table.counter - 26, size.width, table.counter - 22), p..color = Color.lerp(light.wall, light.cream, .16)!)
+      ..drawRect(
+        Rect.fromLTRB(0, table.counter - 22, size.width, table.counter),
+        p..color = light.wallDeep,
+      )
+      ..drawRect(
+        Rect.fromLTRB(0, table.counter - 26, size.width, table.counter - 22),
+        p..color = Color.lerp(light.wall, light.cream, .16)!,
+      )
       ..drawRect(Rect.fromLTRB(0, table.counter, size.width, size.height), p..color = light.wood)
-      ..drawRect(Rect.fromLTRB(0, table.counter, size.width, table.counter + 3), p..color = light.woodLight)
-      ..drawRect(Rect.fromLTRB(0, size.height - 16, size.width, size.height - 12), p..color = light.woodLight)
-      ..drawRect(Rect.fromLTRB(0, size.height - 12, size.width, size.height), p..color = light.woodDark);
+      ..drawRect(
+        Rect.fromLTRB(0, table.counter, size.width, table.counter + 3),
+        p..color = light.woodLight,
+      )
+      ..drawRect(
+        Rect.fromLTRB(0, size.height - 16, size.width, size.height - 12),
+        p..color = light.woodLight,
+      )
+      ..drawRect(
+        Rect.fromLTRB(0, size.height - 12, size.width, size.height),
+        p..color = light.woodDark,
+      );
   }
 
   /// The ledgers of other years, in the half dark behind the money.
   void _shelf(Canvas canvas, Size size) {
-    final foot = table.clear + (table.counter - 26 - table.clear) * .74, high = math.min(62.0, foot - table.clear - 10), wide = size.width * .53;
+    final foot = table.clear + (table.counter - 26 - table.clear) * .74,
+        high = math.min(62.0, foot - table.clear - 10),
+        wide = size.width * .53;
     if (high < 24) return;
     final p = Paint();
     Color faint(int argb, [double by = .3]) => Color.lerp(light.wall, light.on(Color(argb)), by)!;
@@ -220,8 +253,17 @@ class _CounterPainter extends CustomPainter {
         ..save()
         ..translate(x, foot)
         ..rotate(leans ? -.2 : 0)
-        ..drawRRect(RRect.fromLTRBR(0, -h, w, 0, const Radius.circular(1.5)), p..color = faint(const [0xFFE05A2B, 0xFF2F6DA8, 0xFFE9B949, 0xFF1E7A6C, 0xFFFFF4E2][d.next(5)]))
-        ..drawRect(Rect.fromLTRB(2.6, -h * .78, w - 2.6, -h * .62), p..color = faint(0xFFFFF4E2, .4))
+        ..drawRRect(
+          RRect.fromLTRBR(0, -h, w, 0, const Radius.circular(1.5)),
+          p
+            ..color = faint(
+              const [0xFFE05A2B, 0xFF2F6DA8, 0xFFE9B949, 0xFF1E7A6C, 0xFFFFF4E2][d.next(5)],
+            ),
+        )
+        ..drawRect(
+          Rect.fromLTRB(2.6, -h * .78, w - 2.6, -h * .62),
+          p..color = faint(0xFFFFF4E2, .4),
+        )
         ..drawRect(Rect.fromLTRB(0, -h * .18, w, -h * .14), p..color = faint(0xFF241C30, .3))
         ..restore();
       x += w + (leans ? 12 : 1.6);
@@ -232,11 +274,13 @@ class _CounterPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CounterPainter old) => old.light != light || old.table.size != table.size || old.table.clear != table.clear;
+  bool shouldRepaint(_CounterPainter old) =>
+      old.light != light || old.table.size != table.size || old.table.clear != table.clear;
 }
 
 class _PilesPainter extends CustomPainter {
-  _PilesPainter(this.count, this.fall, this.table, this.light, Listenable frame) : super(repaint: frame);
+  _PilesPainter(this.count, this.fall, this.table, this.light, Listenable frame)
+    : super(repaint: frame);
   final CashCount count;
   final Map<int, double> fall;
   final _Table table;
@@ -259,8 +303,19 @@ class _PilesPainter extends CustomPainter {
       ..translate(x, table.front);
     if (n > 0) {
       canvas
-        ..drawPath(Path()..addPolygon([Offset(-w / 2 + 3, 2), Offset(w / 2 + 9, 2), Offset(w / 2 + 5, -d * .8), Offset(w / 2, -d)], true), p..color = light.woodDark.withValues(alpha: .5))
-        ..drawRect(Rect.fromLTRB(-w / 2, -h, w / 2, 0), p..color = light.on(Color.lerp(color, const Color(0xFFFFFFFF), .5)!));
+        ..drawPath(
+          Path()..addPolygon([
+            Offset(-w / 2 + 3, 2),
+            Offset(w / 2 + 9, 2),
+            Offset(w / 2 + 5, -d * .8),
+            Offset(w / 2, -d),
+          ], true),
+          p..color = light.woodDark.withValues(alpha: .5),
+        )
+        ..drawRect(
+          Rect.fromLTRB(-w / 2, -h, w / 2, 0),
+          p..color = light.on(Color.lerp(color, const Color(0xFFFFFFFF), .5)!),
+        );
       // The edges of the notes.
       final edge = Paint()
         ..strokeWidth = 1.1
@@ -277,9 +332,19 @@ class _PilesPainter extends CustomPainter {
     canvas.restore();
     if (n > 0) {
       // How many, on a tag in front of the pile.
-      final text = TextPainter(text: TextSpan(text: '$n', style: T.figureSmall.size(15.5).weight(740).tint(Hues.slipInk)), textDirection: TextDirection.ltr)..layout();
-      final tag = Rect.fromCenter(center: Offset(x, table.front + 11), width: text.width + 14, height: 19);
-      canvas.drawRRect(RRect.fromRectAndRadius(tag, const Radius.circular(5)), p..color = light.cream);
+      final text = TextPainter(
+        text: TextSpan(text: '$n', style: T.figureSmall.size(15.5).weight(740).tint(Hues.slipInk)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final tag = Rect.fromCenter(
+        center: Offset(x, table.front + 11),
+        width: text.width + 14,
+        height: 19,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(tag, const Radius.circular(5)),
+        p..color = light.cream,
+      );
       text
         ..paint(canvas, Offset(x - text.width / 2, tag.center.dy - text.height / 2))
         ..dispose();
@@ -297,8 +362,14 @@ class _PilesPainter extends CustomPainter {
       ..transform((Matrix4.identity()..setEntry(0, 1, -.16)).storage)
       ..translate(-w / 2 + d * .1, 0);
     if (ghost) {
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, w, d), const Radius.circular(3)), Paint()..color = light.woodDark.withValues(alpha: .34));
-      final text = TextPainter(text: TextSpan(text: '$value', style: T.figureSmall.size(16).weight(720).tint(light.cream)), textDirection: TextDirection.ltr)..layout();
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, w, d), const Radius.circular(3)),
+        Paint()..color = light.woodDark.withValues(alpha: .34),
+      );
+      final text = TextPainter(
+        text: TextSpan(text: '$value', style: T.figureSmall.size(16).weight(720).tint(light.cream)),
+        textDirection: TextDirection.ltr,
+      )..layout();
       text
         ..paint(canvas, Offset((w - text.width) / 2, (d - text.height) / 2))
         ..dispose();
@@ -309,5 +380,9 @@ class _PilesPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PilesPainter old) => old.light != light || old.table.size != table.size || old.table.clear != table.clear || old.count != count;
+  bool shouldRepaint(_PilesPainter old) =>
+      old.light != light ||
+      old.table.size != table.size ||
+      old.table.clear != table.clear ||
+      old.count != count;
 }

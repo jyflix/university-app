@@ -54,10 +54,20 @@ class _RegisterPageState extends State<RegisterPage> {
           : Scaffold(
               key: const ValueKey('hall'),
               backgroundColor: context.hues.ground,
-              body: Column(children: [
-                Expanded(child: _hall(context, lesson, now, flip)),
-                Padding(padding: EdgeInsets.fromLTRB(Gap.page, 12, Gap.page, math.max(14, MediaQuery.paddingOf(context).bottom)), child: foot),
-              ]),
+              body: Column(
+                children: [
+                  Expanded(child: _hall(context, lesson, now, flip)),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      Gap.page,
+                      12,
+                      Gap.page,
+                      math.max(14, MediaQuery.paddingOf(context).bottom),
+                    ),
+                    child: foot,
+                  ),
+                ],
+              ),
             ),
     );
   }
@@ -68,52 +78,67 @@ class _RegisterPageState extends State<RegisterPage> {
     final width = MediaQuery.sizeOf(context).width;
     final top = MediaQuery.paddingOf(context).top;
     final rows = math.max(4, (lesson.total / (width / 54)).ceil());
-    return LayoutBuilder(builder: (context, box) {
-      // On a small screen the board gives its room to the names.
-      final tight = !Hall.fitsNames(context, box.maxHeight, rows);
-      return Stack(children: [
-        Positioned.fill(
-          child: Hall(
-            people: lesson.people,
-            seat: (i) => lesson.seat(i, now),
-            boardBottom: Hall.boardBottomFor(context, lines: tight ? 0 : 99),
-            hour: context.campus.clock.hour,
-            rows: rows,
-            named: true,
-            anyWay: true,
-            low: lesson.stage == LessonStage.quiet,
-            open: taking,
-            hint: taking && lesson.untouched && !_swept,
-            label: 'The hall. ${lesson.marked} of ${lesson.total} marked. The list view has every name.',
-            tag: lesson.register == null ? null : (i) => hands.tag(context, i),
-            onSweep: taking
-                ? (i) {
-                    if (!_swept) setState(() => _swept = true);
-                    hands.sweep(context, i);
-                  }
-                : null,
-            onTap: taking ? (i) => hands.tap(context, i) : (lesson.stage == LessonStage.taken ? (i) => hands.hold(context, i) : null),
-            onHold: lesson.register == null ? null : (i) => hands.hold(context, i),
-          ),
-        ),
-        Positioned(
-          left: tight ? 72 : Gap.page,
-          top: tight ? top + 14 : top + 66,
-          width: width * Hall.boardWide - (tight ? 72 : Gap.page) - 10,
-          child: IgnorePointer(child: LessonBoard(lesson, wide: true, tight: tight)),
-        ),
-        Positioned(
-          left: 14,
-          right: 14,
-          top: top + 8,
-          child: Row(children: [
-            RoundButton(Icons.arrow_back_rounded, label: 'Back', onTap: () => Navigator.maybePop(context), fill: HallPalette.chalk.withValues(alpha: .16), ink: HallPalette.chalk),
-            const Spacer(),
-            flip,
-          ]),
-        ),
-      ]);
-    });
+    return LayoutBuilder(
+      builder: (context, box) {
+        // On a small screen the board gives its room to the names.
+        final tight = !Hall.fitsNames(context, box.maxHeight, rows);
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: Hall(
+                people: lesson.people,
+                seat: (i) => lesson.seat(i, now),
+                boardBottom: Hall.boardBottomFor(context, lines: tight ? 0 : 99),
+                hour: context.campus.clock.hour,
+                rows: rows,
+                named: true,
+                anyWay: true,
+                low: lesson.stage == LessonStage.quiet,
+                open: taking,
+                hint: taking && lesson.untouched && !_swept,
+                label:
+                    'The hall. ${lesson.marked} of ${lesson.total} marked. The list view has every name.',
+                tag: lesson.register == null ? null : (i) => hands.tag(context, i),
+                onSweep: taking
+                    ? (i) {
+                        if (!_swept) setState(() => _swept = true);
+                        hands.sweep(context, i);
+                      }
+                    : null,
+                onTap: taking
+                    ? (i) => hands.tap(context, i)
+                    : (lesson.stage == LessonStage.taken ? (i) => hands.hold(context, i) : null),
+                onHold: lesson.register == null ? null : (i) => hands.hold(context, i),
+              ),
+            ),
+            Positioned(
+              left: tight ? 72 : Gap.page,
+              top: tight ? top + 14 : top + 66,
+              width: width * Hall.boardWide - (tight ? 72 : Gap.page) - 10,
+              child: IgnorePointer(child: LessonBoard(lesson, wide: true, tight: tight)),
+            ),
+            Positioned(
+              left: 14,
+              right: 14,
+              top: top + 8,
+              child: Row(
+                children: [
+                  RoundButton(
+                    Icons.arrow_back_rounded,
+                    label: 'Back',
+                    onTap: () => Navigator.maybePop(context),
+                    fill: HallPalette.chalk.withValues(alpha: .16),
+                    ink: HallPalette.chalk,
+                  ),
+                  const Spacer(),
+                  flip,
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -134,39 +159,56 @@ class _Foot extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: switch (lesson.stage) {
         LessonStage.taking || LessonStage.taken => [
-            for (final (of, who) in context.campus.attendance.questioned(s.teacherId))
-              if (of.id == s.id)
-                CampusRow(
-                  leading: FaceAvatar.of(context.campus.people.byId(who), size: 44),
-                  title: 'Was ${context.campus.people.byId(who).first} ${lesson.register!.marks[who] == Mark.late ? 'on time' : 'there'}?',
-                  sub: '“${lesson.register!.queries[who]!.why}”',
-                  trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
-                  onTap: () => showMark(context, s, context.campus.people.byId(who)),
-                  rule: false,
-                  pad: 4,
-                ),
-            Resize(
-              child: lesson.stage == LessonStage.taking
-                  ? Text(registerLine(lesson, asList: asList), style: soft)
-                  : missed
-                      ? Handoff(to: Role.guardian, doing: 'to see the note', link: AppLink(LinkKind.register, s.id))
-                      : const SizedBox(width: double.infinity),
-            ),
-            const SizedBox(height: 10),
-            RegisterButton(lesson, onDone: () => Navigator.maybePop(context)),
-          ],
+          for (final (of, who) in context.campus.attendance.questioned(s.teacherId))
+            if (of.id == s.id)
+              CampusRow(
+                leading: FaceAvatar.of(context.campus.people.byId(who), size: 44),
+                title:
+                    'Was ${context.campus.people.byId(who).first} ${lesson.register!.marks[who] == Mark.late ? 'on time' : 'there'}?',
+                sub: '“${lesson.register!.queries[who]!.why}”',
+                trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
+                onTap: () => showMark(context, s, context.campus.people.byId(who)),
+                rule: false,
+                pad: 4,
+              ),
+          Resize(
+            child: lesson.stage == LessonStage.taking
+                ? Text(registerLine(lesson, asList: asList), style: soft)
+                : missed
+                ? Handoff(
+                    to: Role.guardian,
+                    doing: 'to see the note',
+                    link: AppLink(LinkKind.register, s.id),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+          const SizedBox(height: 10),
+          RegisterButton(lesson, onDone: () => Navigator.maybePop(context)),
+        ],
         _ when s.cancelled => [
-            Text('Nobody comes to a cancelled class.', style: soft),
-            if (context.campus.timetable.canRestore(s)) ...[
-              const SizedBox(height: 10),
-              CampusButton('Put it back', icon: Icons.undo_rounded, tone: Tone.quiet, onTap: () => putBack(context, s)),
-            ],
-          ],
-        _ => [
-            Text('${standsIn(context, s, after: ' ')}The register opens with the class, ${Fmt.dayTimeIn(s.start, now)}.', style: soft),
+          Text('Nobody comes to a cancelled class.', style: soft),
+          if (context.campus.timetable.canRestore(s)) ...[
             const SizedBox(height: 10),
-            CampusButton('Change this class', tone: Tone.quiet, onTap: () => showClassSheet(context, s.id)),
+            CampusButton(
+              'Put it back',
+              icon: Icons.undo_rounded,
+              tone: Tone.quiet,
+              onTap: () => putBack(context, s),
+            ),
           ],
+        ],
+        _ => [
+          Text(
+            '${standsIn(context, s, after: ' ')}The register opens with the class, ${Fmt.dayTimeIn(s.start, now)}.',
+            style: soft,
+          ),
+          const SizedBox(height: 10),
+          CampusButton(
+            'Change this class',
+            tone: Tone.quiet,
+            onTap: () => showClassSheet(context, s.id),
+          ),
+        ],
       },
     );
   }

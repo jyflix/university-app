@@ -22,7 +22,17 @@ class KitchenMotion {
 /// The hatch of the Annapurna kitchen. The cook, the rail and the stove show
 /// where the order is.
 class KitchenPainter extends CustomPainter {
-  KitchenPainter({required this.status, required this.dishes, required this.rail, required this.cook, required this.dark, required this.motion, required this.time, required this.ink, required Listenable moved}) : super(repaint: Listenable.merge([time, moved]));
+  KitchenPainter({
+    required this.status,
+    required this.dishes,
+    required this.rail,
+    required this.cook,
+    required this.dark,
+    required this.motion,
+    required this.time,
+    required this.ink,
+    required Listenable moved,
+  }) : super(repaint: Listenable.merge([time, moved]));
   final OrderStatus status;
   final List<String> dishes;
   final List<RailToken> rail;
@@ -37,7 +47,10 @@ class KitchenPainter extends CustomPainter {
   /// How much of it is ledge and printer, under the opening.
   static const ledge = 36.0;
 
-  static const _steel = Color(0xFFDDE3EA), _steelMid = Color(0xFFB4BEC9), _steelDeep = Color(0xFF7F8B99), _shine = Color(0xFFF8FBFD);
+  static const _steel = Color(0xFFDDE3EA),
+      _steelMid = Color(0xFFB4BEC9),
+      _steelDeep = Color(0xFF7F8B99),
+      _shine = Color(0xFFF8FBFD);
 
   Color _on(Color c) => dark ? Color.lerp(c, const Color(0xFF1B1533), .16)! : c;
 
@@ -47,7 +60,14 @@ class KitchenPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final t = time.value;
-    final hole = RRect.fromLTRBAndCorners(12, 10, size.width - 12, _sill(size), topLeft: const Radius.circular(30), topRight: const Radius.circular(30));
+    final hole = RRect.fromLTRBAndCorners(
+      12,
+      10,
+      size.width - 12,
+      _sill(size),
+      topLeft: const Radius.circular(30),
+      topRight: const Radius.circular(30),
+    );
     canvas
       ..drawRRect(hole.inflate(9), Paint()..color = _on(_steelDeep))
       ..drawRRect(hole.inflate(7.5), Paint()..color = _on(_steel))
@@ -77,20 +97,51 @@ class KitchenPainter extends CustomPainter {
     }
     // The warm lamp over the pass.
     final c = Offset(s.width * .5, 20);
-    canvas.drawCircle(c, s.width * .62, Paint()..shader = RadialGradient(colors: [const Color(0xFFFFD98A).withValues(alpha: .42), const Color(0x00FFD98A)]).createShader(Rect.fromCircle(center: c, radius: s.width * .62)));
+    canvas.drawCircle(
+      c,
+      s.width * .62,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [const Color(0xFFFFD98A).withValues(alpha: .42), const Color(0x00FFD98A)],
+        ).createShader(Rect.fromCircle(center: c, radius: s.width * .62)),
+    );
   }
 
   /// Jars of spice on the right, above the stove.
   void _shelf(Canvas canvas, Size s) {
     final y = _sill(s) - 104.0, l = s.width * .63;
-    canvas.drawRRect(RRect.fromLTRBR(l, y, s.width, y + 5, const Radius.circular(2)), Paint()..color = _on(const Color(0xFFBE7A4B)));
-    const fills = [Color(0xFFE8A51E), Color(0xFFD8301F), Color(0xFF8E5B2E), Color(0xFF7FA83A), Color(0xFFF6E7C8)];
+    canvas.drawRRect(
+      RRect.fromLTRBR(l, y, s.width, y + 5, const Radius.circular(2)),
+      Paint()..color = _on(const Color(0xFFBE7A4B)),
+    );
+    const fills = [
+      Color(0xFFE8A51E),
+      Color(0xFFD8301F),
+      Color(0xFF8E5B2E),
+      Color(0xFF7FA83A),
+      Color(0xFFF6E7C8),
+    ];
     for (var i = 0; i < 5; i++) {
       final r = Rect.fromLTWH(l + 8 + i * 22.0, y - 23, 17, 23);
       canvas
-        ..drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(3)), Paint()..color = _on(const Color(0xFFE6F1F0)))
-        ..drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(r.left + 1.6, r.top + 7.0 + i % 3 * 2, r.right - 1.6, r.bottom - 1.6), const Radius.circular(2)), Paint()..color = _on(fills[i]))
-        ..drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(r.left - .6, r.top - 3, r.width + 1.2, 5), const Radius.circular(2)), Paint()..color = _on(const Color(0xFFE0452A)));
+        ..drawRRect(
+          RRect.fromRectAndRadius(r, const Radius.circular(3)),
+          Paint()..color = _on(const Color(0xFFE6F1F0)),
+        )
+        ..drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTRB(r.left + 1.6, r.top + 7.0 + i % 3 * 2, r.right - 1.6, r.bottom - 1.6),
+            const Radius.circular(2),
+          ),
+          Paint()..color = _on(fills[i]),
+        )
+        ..drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(r.left - .6, r.top - 3, r.width + 1.2, 5),
+            const Radius.circular(2),
+          ),
+          Paint()..color = _on(const Color(0xFFE0452A)),
+        );
     }
   }
 
@@ -113,14 +164,22 @@ class KitchenPainter extends CustomPainter {
         ..rotate(swing);
       if (o.mine) canvas.scale(fresh.clamp(.01, 1.2));
       final slip = Rect.fromLTWH(-w / 2, -1, w, h);
-      final paper = o.mine ? Paper.pink.day : Color.lerp(Paper.pink.day, const Color(0xFF8E6B8C), .3)!;
+      final paper = o.mine
+          ? Paper.pink.day
+          : Color.lerp(Paper.pink.day, const Color(0xFF8E6B8C), .3)!;
       canvas
         ..drawRect(slip.shift(const Offset(1, 2.5)), Paint()..color = const Color(0x401C1030))
         ..drawRect(slip, Paint()..color = _on(paper));
       final words = ink.of('${o.number}', o.mine ? 22 : 14.5);
       words.paint(canvas, Offset(-words.width / 2, slip.center.dy - words.height / 2 + 1));
       canvas
-        ..drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: const Offset(0, -1), width: 12, height: 8), const Radius.circular(2)), Paint()..color = _on(_steelDeep))
+        ..drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: const Offset(0, -1), width: 12, height: 8),
+            const Radius.circular(2),
+          ),
+          Paint()..color = _on(_steelDeep),
+        )
         ..restore();
       x += w + 9;
     }
@@ -148,7 +207,9 @@ class KitchenPainter extends CustomPainter {
     _stove(canvas, stove, t, cooking);
 
     // The arm with the ladle, over the pan.
-    final stir = cooking ? Offset(math.cos(t * 3.4) * 13, math.sin(t * 3.4) * 4) : const Offset(-34, 6);
+    final stir = cooking
+        ? Offset(math.cos(t * 3.4) * 13, math.sin(t * 3.4) * 4)
+        : const Offset(-34, 6);
     final hand = Offset(stove.dx - 26, counter - 62) + stir;
     final shoulder = Offset(at + 44, counter - 14 + bob);
     final sleeve = Paint()
@@ -161,10 +222,14 @@ class KitchenPainter extends CustomPainter {
       ..moveTo(shoulder.dx, shoulder.dy)
       ..quadraticBezierTo(elbow.dx, elbow.dy, hand.dx, hand.dy);
     canvas
-      ..drawLine(hand + const Offset(-3, -10), hand + const Offset(16, 28), Paint()
-        ..strokeWidth = 4
-        ..strokeCap = StrokeCap.round
-        ..color = _on(_steelMid))
+      ..drawLine(
+        hand + const Offset(-3, -10),
+        hand + const Offset(16, 28),
+        Paint()
+          ..strokeWidth = 4
+          ..strokeCap = StrokeCap.round
+          ..color = _on(_steelMid),
+      )
       ..drawPath(arm, sleeve)
       ..drawCircle(hand, 8.5, Paint()..color = _on(const Color(0xFFA96E45)))
       ..drawRect(Rect.fromLTRB(0, counter, s.width, s.height), Paint()..color = _on(_steelDeep))
@@ -172,19 +237,38 @@ class KitchenPainter extends CustomPainter {
   }
 
   void _stove(Canvas canvas, Offset foot, double t, bool cooking) {
-    canvas.drawRRect(RRect.fromLTRBR(foot.dx - 50, foot.dy - 13, foot.dx + 50, foot.dy + 4, const Radius.circular(4)), Paint()..color = _on(const Color(0xFF3B3350)));
-    canvas.drawCircle(foot + const Offset(-34, -5), 3, Paint()..color = _on(const Color(0xFFF2B21E)));
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+        foot.dx - 50,
+        foot.dy - 13,
+        foot.dx + 50,
+        foot.dy + 4,
+        const Radius.circular(4),
+      ),
+      Paint()..color = _on(const Color(0xFF3B3350)),
+    );
+    canvas.drawCircle(
+      foot + const Offset(-34, -5),
+      3,
+      Paint()..color = _on(const Color(0xFFF2B21E)),
+    );
     if (cooking) {
       for (var i = 0; i < 6; i++) {
         final x = foot.dx - 27 + i * 11;
         final h = 14 + 5 * math.sin(t * 11 + i * 2.3);
         void flame(double k, Color c) => canvas.drawPath(
-            Path()
-              ..moveTo(x - 6 * k, foot.dy - 13)
-              ..quadraticBezierTo(x - 7 * k, foot.dy - 13 - h * .5 * k, x + math.sin(t * 9 + i) * 2, foot.dy - 13 - h * k)
-              ..quadraticBezierTo(x + 7 * k, foot.dy - 13 - h * .5 * k, x + 6 * k, foot.dy - 13)
-              ..close(),
-            Paint()..color = c);
+          Path()
+            ..moveTo(x - 6 * k, foot.dy - 13)
+            ..quadraticBezierTo(
+              x - 7 * k,
+              foot.dy - 13 - h * .5 * k,
+              x + math.sin(t * 9 + i) * 2,
+              foot.dy - 13 - h * k,
+            )
+            ..quadraticBezierTo(x + 7 * k, foot.dy - 13 - h * .5 * k, x + 6 * k, foot.dy - 13)
+            ..close(),
+          Paint()..color = c,
+        );
         flame(1, const Color(0xFFF27A1E));
         flame(.6, const Color(0xFFFFD65C));
       }
@@ -192,7 +276,13 @@ class KitchenPainter extends CustomPainter {
     final rim = foot.dy - 48;
     if (cooking) {
       // Tossed out of the pan and caught again.
-      const bits = [Color(0xFFE59B3B), Color(0xFFD8301F), Color(0xFF5DAE4B), Color(0xFFFFE07A), Color(0xFFC85C94)];
+      const bits = [
+        Color(0xFFE59B3B),
+        Color(0xFFD8301F),
+        Color(0xFF5DAE4B),
+        Color(0xFFFFE07A),
+        Color(0xFFC85C94),
+      ];
       for (var i = 0; i < 9; i++) {
         final life = (t * .95 + i * .137) % 1;
         final x = foot.dx + (i - 4) * 6 + (i.isEven ? 7 : -7) * life;
@@ -201,7 +291,10 @@ class KitchenPainter extends CustomPainter {
           ..save()
           ..translate(x, y)
           ..rotate(life * 7 + i)
-          ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(-4, -3, 4, 3), const Radius.circular(2)), Paint()..color = bits[i % 5])
+          ..drawRRect(
+            RRect.fromRectAndRadius(const Rect.fromLTRB(-4, -3, 4, 3), const Radius.circular(2)),
+            Paint()..color = bits[i % 5],
+          )
           ..restore();
       }
       paintSteam(canvas, Offset(foot.dx, rim - 20), t, 1.9, const Color(0xCCFFFFFF));
@@ -211,34 +304,63 @@ class KitchenPainter extends CustomPainter {
       ..strokeWidth = 5
       ..color = _on(const Color(0xFF2B2438));
     canvas
-      ..drawArc(Rect.fromCircle(center: Offset(foot.dx - 47, rim + 5), radius: 7), 1.2, 4.2, false, handle)
-      ..drawArc(Rect.fromCircle(center: Offset(foot.dx + 47, rim + 5), radius: 7), -2.3, 4.2, false, handle)
+      ..drawArc(
+        Rect.fromCircle(center: Offset(foot.dx - 47, rim + 5), radius: 7),
+        1.2,
+        4.2,
+        false,
+        handle,
+      )
+      ..drawArc(
+        Rect.fromCircle(center: Offset(foot.dx + 47, rim + 5), radius: 7),
+        -2.3,
+        4.2,
+        false,
+        handle,
+      )
       ..drawPath(
-          Path()
-            ..moveTo(foot.dx - 45, rim)
-            ..cubicTo(foot.dx - 40, foot.dy - 14, foot.dx - 18, foot.dy - 16, foot.dx, foot.dy - 16)
-            ..cubicTo(foot.dx + 18, foot.dy - 16, foot.dx + 40, foot.dy - 14, foot.dx + 45, rim)
-            ..close(),
-          Paint()..color = _on(const Color(0xFF453C58)))
+        Path()
+          ..moveTo(foot.dx - 45, rim)
+          ..cubicTo(foot.dx - 40, foot.dy - 14, foot.dx - 18, foot.dy - 16, foot.dx, foot.dy - 16)
+          ..cubicTo(foot.dx + 18, foot.dy - 16, foot.dx + 40, foot.dy - 14, foot.dx + 45, rim)
+          ..close(),
+        Paint()..color = _on(const Color(0xFF453C58)),
+      )
       ..drawPath(
-          Path()
-            ..moveTo(foot.dx - 36, rim + 6)
-            ..quadraticBezierTo(foot.dx - 30, foot.dy - 21, foot.dx - 14, foot.dy - 20),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 3.4
-            ..strokeCap = StrokeCap.round
-            ..color = _on(const Color(0xFF6E6484)))
-      ..drawRRect(RRect.fromLTRBR(foot.dx - 47, rim - 3, foot.dx + 47, rim + 2, const Radius.circular(2.5)), Paint()..color = _on(const Color(0xFF5B5172)));
+        Path()
+          ..moveTo(foot.dx - 36, rim + 6)
+          ..quadraticBezierTo(foot.dx - 30, foot.dy - 21, foot.dx - 14, foot.dy - 20),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.4
+          ..strokeCap = StrokeCap.round
+          ..color = _on(const Color(0xFF6E6484)),
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(foot.dx - 47, rim - 3, foot.dx + 47, rim + 2, const Radius.circular(2.5)),
+        Paint()..color = _on(const Color(0xFF5B5172)),
+      );
   }
 
   void _ledge(Canvas canvas, Size s) {
     final y = _sill(s);
     canvas
-      ..drawRRect(RRect.fromLTRBR(8, y + 14, s.width - 8, s.height, const Radius.circular(6)), Paint()..color = _on(const Color(0xFF3B3350)))
-      ..drawRRect(RRect.fromLTRBR(18, s.height - 12, s.width - 18, s.height - 5, const Radius.circular(3.5)), Paint()..color = const Color(0xFF120D1C))
-      ..drawRRect(RRect.fromLTRBR(-2, y - 3, s.width + 2, y + 17, const Radius.circular(5)), Paint()..color = _on(_steelDeep))
-      ..drawRRect(RRect.fromLTRBR(-2, y - 3, s.width + 2, y + 13, const Radius.circular(5)), Paint()..color = _on(_steel))
+      ..drawRRect(
+        RRect.fromLTRBR(8, y + 14, s.width - 8, s.height, const Radius.circular(6)),
+        Paint()..color = _on(const Color(0xFF3B3350)),
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(18, s.height - 12, s.width - 18, s.height - 5, const Radius.circular(3.5)),
+        Paint()..color = const Color(0xFF120D1C),
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(-2, y - 3, s.width + 2, y + 17, const Radius.circular(5)),
+        Paint()..color = _on(_steelDeep),
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(-2, y - 3, s.width + 2, y + 13, const Radius.circular(5)),
+        Paint()..color = _on(_steel),
+      )
       ..drawRect(Rect.fromLTRB(4, y - .5, s.width - 4, y + 2.5), Paint()..color = _on(_shine));
   }
 
@@ -250,7 +372,10 @@ class KitchenPainter extends CustomPainter {
       final own = ((slide - i * .14) / .72).clamp(0.0, 1.0);
       if (own == 0) continue;
       final x = s.width * .5 + (i - (n - 1) / 2) * 76 - (1 - own) * 120;
-      canvas.drawOval(Rect.fromCenter(center: Offset(x, y + 29), width: 66, height: 9), Paint()..color = const Color(0x331C1030));
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(x, y + 29), width: 66, height: 9),
+        Paint()..color = const Color(0x331C1030),
+      );
       paintDish(canvas, dishes[i], Offset(x, y - (1 - own) * 22), 35 * (.7 + .3 * own));
       if (own == 1) paintSteam(canvas, Offset(x, y - 34), t + i, 1.5, const Color(0xB3FFFFFF));
     }
@@ -271,28 +396,42 @@ class KitchenPainter extends CustomPainter {
         wave.color = const Color(0xFFFFE08A).withValues(alpha: 1 - life);
         final r = 18 + life * 34;
         for (final a in const [-2.5, -1.0]) {
-          canvas.drawArc(Rect.fromCircle(center: foot - const Offset(0, 10), radius: r), a, .75, false, wave);
+          canvas.drawArc(
+            Rect.fromCircle(center: foot - const Offset(0, 10), radius: r),
+            a,
+            .75,
+            false,
+            wave,
+          );
         }
       }
     }
     canvas
       ..save()
       ..translate(foot.dx + shake, foot.dy)
-      ..drawRRect(RRect.fromLTRBR(-17, -4, 17, 0, const Radius.circular(2)), Paint()..color = _on(const Color(0xFF3B3350)))
+      ..drawRRect(
+        RRect.fromLTRBR(-17, -4, 17, 0, const Radius.circular(2)),
+        Paint()..color = _on(const Color(0xFF3B3350)),
+      )
       ..drawPath(
-          Path()
-            ..moveTo(-14, -4)
-            ..cubicTo(-14, -20, 14, -20, 14, -4)
-            ..close(),
-          Paint()..color = _on(const Color(0xFFF2B93B)))
+        Path()
+          ..moveTo(-14, -4)
+          ..cubicTo(-14, -20, 14, -20, 14, -4)
+          ..close(),
+        Paint()..color = _on(const Color(0xFFF2B93B)),
+      )
       ..drawPath(
-          Path()
-            ..moveTo(4, -15)
-            ..cubicTo(11, -13, 14, -10, 14, -4)
-            ..lineTo(5, -4)
-            ..close(),
-          Paint()..color = _on(const Color(0xFFC4830F)))
-      ..drawRRect(RRect.fromLTRBR(-2.4, -21 + (hit < .08 ? 3 : 0), 2.4, -15, const Radius.circular(1.6)), Paint()..color = _on(const Color(0xFFC4830F)))
+        Path()
+          ..moveTo(4, -15)
+          ..cubicTo(11, -13, 14, -10, 14, -4)
+          ..lineTo(5, -4)
+          ..close(),
+        Paint()..color = _on(const Color(0xFFC4830F)),
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(-2.4, -21 + (hit < .08 ? 3 : 0), 2.4, -15, const Radius.circular(1.6)),
+        Paint()..color = _on(const Color(0xFFC4830F)),
+      )
       ..drawCircle(const Offset(-6, -11), 2.2, Paint()..color = _on(const Color(0xFFFFE9A8)))
       ..restore();
   }

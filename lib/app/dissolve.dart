@@ -21,7 +21,10 @@ class Dissolve extends StatefulWidget {
 class _DissolveState extends State<Dissolve> with SingleTickerProviderStateMixin {
   final _shown = GlobalKey();
   late final _c = AnimationController(vsync: this, duration: Moves.brisk);
-  late final _left = Tween<double>(begin: 1, end: 0).chain(CurveTween(curve: Curves.easeInOut)).animate(_c);
+  late final _left = Tween<double>(
+    begin: 1,
+    end: 0,
+  ).chain(CurveTween(curve: Curves.easeInOut)).animate(_c);
   ui.Image? _before;
 
   @override
@@ -29,7 +32,9 @@ class _DissolveState extends State<Dissolve> with SingleTickerProviderStateMixin
     super.didUpdateWidget(old);
     if (old.look == widget.look || context.calm) return;
     _before?.dispose();
-    _before = (_shown.currentContext?.findRenderObject() as _RenderStill?)?.still(MediaQuery.devicePixelRatioOf(context));
+    _before = (_shown.currentContext?.findRenderObject() as _RenderStill?)?.still(
+      MediaQuery.devicePixelRatioOf(context),
+    );
     _c.forward(from: 0).whenComplete(() => setState(_clear));
   }
 
@@ -46,10 +51,16 @@ class _DissolveState extends State<Dissolve> with SingleTickerProviderStateMixin
   }
 
   @override
-  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        _Still(key: _shown, child: widget.child),
-        if (_before case final before?) IgnorePointer(child: RawImage(image: before, fit: BoxFit.fill, opacity: _left)),
-      ]);
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      _Still(key: _shown, child: widget.child),
+      if (_before case final before?)
+        IgnorePointer(
+          child: RawImage(image: before, fit: BoxFit.fill, opacity: _left),
+        ),
+    ],
+  );
 }
 
 /// A layer of its own that can be asked for a picture of what it shows.
@@ -66,5 +77,6 @@ class _RenderStill extends RenderProxyBox {
 
   /// What was on screen in the last frame. `RenderRepaintBoundary` gives none
   /// once something has changed.
-  ui.Image? still(double pixelRatio) => (layer as OffsetLayer?)?.toImageSync(Offset.zero & size, pixelRatio: pixelRatio);
+  ui.Image? still(double pixelRatio) =>
+      (layer as OffsetLayer?)?.toImageSync(Offset.zero & size, pixelRatio: pixelRatio);
 }

@@ -56,14 +56,14 @@ class Face {
   }
 
   factory Face.fromJson(List<Object?> j) => Face(
-        skin: j[0] as int,
-        hair: enumOf(Hair.values, j[1], Hair.crop),
-        hairTone: j[2] as int,
-        wear: j[3] as int,
-        glasses: j[4] as bool,
-        beard: j[5] as bool,
-        bindi: j[6] as bool,
-      );
+    skin: j[0] as int,
+    hair: enumOf(Hair.values, j[1], Hair.crop),
+    hairTone: j[2] as int,
+    wear: j[3] as int,
+    glasses: j[4] as bool,
+    beard: j[5] as bool,
+    bindi: j[6] as bool,
+  );
 
   final int skin;
   final Hair hair;
@@ -168,7 +168,8 @@ abstract final class Cast {
   };
 
   /// The role in which somebody can be played. Null for everyone who cannot.
-  static Role? roleOf(String? personId) => byRole.entries.where((e) => e.value == personId).firstOrNull?.key;
+  static Role? roleOf(String? personId) =>
+      byRole.entries.where((e) => e.value == personId).firstOrNull?.key;
 }
 
 class PeopleStore extends CampusStore {
@@ -178,29 +179,51 @@ class PeopleStore extends CampusStore {
   final Map<String, Person> _byId = {};
 
   Iterable<Person> get all => _byId.values;
-  List<Person> get students => [for (final p in all) if (p.role == Role.student) p];
-  List<Person> get staff =>
-      [for (final p in all) if (p.role != Role.student && p.role != Role.guardian) p];
+  List<Person> get students => [
+    for (final p in all)
+      if (p.role == Role.student) p,
+  ];
+  List<Person> get staff => [
+    for (final p in all)
+      if (p.role != Role.student && p.role != Role.guardian) p,
+  ];
 
   Person byId(String id) => _byId[id]!;
   Person? find(String? id) => id == null ? null : _byId[id];
   Person persona(Role role) => byId(Cast.byRole[role]!);
 
   List<Person> section(String section) => [
-        for (final p in all)
-          if (p.section == section) p,
-      ]..sort((a, b) => a.roll!.compareTo(b.roll!));
+    for (final p in all)
+      if (p.section == section) p,
+  ]..sort((a, b) => a.roll!.compareTo(b.roll!));
 
   /// Whoever goes home in the evening and walks through the gate as they like.
   /// Those who live in the hostel need an outpass.
-  List<Person> get commuters => [for (final p in all) if (p.room == null && !const {Role.guardian, Role.security, Role.transport}.contains(p.role) && !Cast.byRole.containsValue(p.id)) p];
+  List<Person> get commuters => [
+    for (final p in all)
+      if (p.room == null &&
+          !const {Role.guardian, Role.security, Role.transport}.contains(p.role) &&
+          !Cast.byRole.containsValue(p.id))
+        p,
+  ];
 
-  List<Person> inRoom(String room) => [for (final p in all) if (p.room == room) p];
+  List<Person> inRoom(String room) => [
+    for (final p in all)
+      if (p.room == room) p,
+  ];
 
-  List<Person> ofRole(Role role) => [for (final p in all) if (p.role == role) p];
+  List<Person> ofRole(Role role) => [
+    for (final p in all)
+      if (p.role == role) p,
+  ];
 
   /// Whoever is meant by a name, a job, a section or a room.
-  List<Person> search(String query) => query.trim().isEmpty ? const [] : [for (final p in all) if (p.answersTo(query)) p];
+  List<Person> search(String query) => query.trim().isEmpty
+      ? const []
+      : [
+          for (final p in all)
+            if (p.answersTo(query)) p,
+        ];
 
   void setActive(String id, bool active) {
     byId(id).active = active;
@@ -258,7 +281,9 @@ class PeopleStore extends CampusStore {
 
   final List<Person> _enrolled = [];
 
-  static String _phone(int seed) => '98${(seed * 7919 + 10007) % 90 + 10}0 555${(seed * 37) % 90 + 10}';
+  /// A number for [seed] that belongs to nobody: in India none begins with a 1.
+  static String _phone(int seed) =>
+      '12${(seed * 7919 + 10007) % 90 + 10}0 555${(seed * 37) % 90 + 10}';
 
   @override
   void seed() {
@@ -268,159 +293,271 @@ class PeopleStore extends CampusStore {
     _rooms.clear();
     void add(Person p) => _byId[p.id] = p;
 
-    add(Person(
-      id: Cast.student,
-      name: 'Ira Sen',
-      role: Role.student,
-      title: '2nd year, Computer Science',
-      face: const Face(skin: 2, hair: Hair.bob, hairTone: 0, wear: 0),
-      section: 'CS-2A',
-      roll: 14,
-      room: '206',
-      guardianId: Cast.guardian,
-      phone: '98300 55514',
-      blood: 'B+',
-      allergies: const ['Peanuts'],
-      busRouteId: 'r-lake',
-    ));
-    add(Person(
-      id: Cast.teacher,
-      name: 'Kavya Raman',
-      honorific: 'Dr.',
-      role: Role.teacher,
-      title: 'Associate professor, Computer Science',
-      face: const Face(skin: 3, hair: Hair.bun, hairTone: 0, wear: 3, glasses: true, bindi: true),
-      phone: '98840 55521',
-      blood: 'O+',
-    ));
-    add(Person(
-      id: Cast.guardian,
-      name: 'Sunil Sen',
-      role: Role.guardian,
-      title: 'Guardian of Ira Sen',
-      face: const Face(skin: 2, hair: Hair.side, hairTone: 2, wear: 5, glasses: true),
-      wardId: Cast.student,
-      phone: '98310 55508',
-    ));
-    add(Person(
-      id: Cast.cook,
-      name: 'Joseph D’Souza',
-      role: Role.cafeteria,
-      title: 'Head cook, Annapurna Canteen',
-      face: const Face(skin: 3, hair: Hair.cap, hairTone: 0, wear: 7, beard: true),
-      phone: '98220 55533',
-      blood: 'A+',
-    ));
-    add(Person(
-      id: Cast.guard,
-      name: 'Harpreet Singh',
-      role: Role.security,
-      title: 'Shift lead, Banyan Gate',
-      face: const Face(skin: 1, hair: Hair.turban, hairTone: 0, wear: 4, beard: true),
-      phone: '98150 55540',
-      blood: 'O-',
-    ));
-    add(Person(
-      id: Cast.warden,
-      name: 'Meera Kurup',
-      role: Role.warden,
-      title: 'Warden, Kaveri House',
-      face: const Face(skin: 3, hair: Hair.long, hairTone: 0, wear: 2, bindi: true),
-      phone: '98470 55562',
-      blood: 'AB+',
-    ));
-    add(Person(
-      id: Cast.admin,
-      name: 'Farhan Naqvi',
-      honorific: 'Dr.',
-      role: Role.admin,
-      title: 'Registrar',
-      face: const Face(skin: 1, hair: Hair.side, hairTone: 1, wear: 6, beard: true),
-      phone: '98990 55501',
-      blood: 'A-',
-    ));
-    add(Person(
-      id: Cast.admissions,
-      name: 'Tashi Bhutia',
-      role: Role.admissions,
-      title: 'Admissions counsellor',
-      face: const Face(skin: 1, hair: Hair.crop, hairTone: 0, wear: 1),
-      phone: '97330 55575',
-      blood: 'B-',
-    ));
-    add(Person(
-      id: Cast.librarian,
-      name: 'Leela Pinto',
-      role: Role.librarian,
-      title: 'Chief librarian, Peepal Library',
-      face: const Face(skin: 2, hair: Hair.curls, hairTone: 2, wear: 3, glasses: true),
-      phone: '98230 55518',
-      blood: 'O+',
-    ));
-    add(Person(
-      id: Cast.driver,
-      name: 'Ganesh Patil',
-      role: Role.transport,
-      title: 'Driver, Lake Road route',
-      face: const Face(skin: 4, hair: Hair.crop, hairTone: 0, wear: 4, beard: true),
-      phone: '98600 55529',
-      blood: 'B+',
-      busRouteId: 'r-lake',
-    ));
-    add(Person(
-      id: Cast.accounts,
-      name: 'Priya Bansal',
-      role: Role.accounts,
-      title: 'Accounts officer',
-      face: const Face(skin: 1, hair: Hair.braid, hairTone: 1, wear: 6),
-      phone: '98290 55566',
-      blood: 'A+',
-    ));
-    add(Person(
-      id: Cast.doctor,
-      name: 'Samuel Ao',
-      honorific: 'Dr.',
-      role: Role.health,
-      title: 'Resident doctor, Neem House',
-      face: const Face(skin: 1, hair: Hair.side, hairTone: 0, wear: 7, glasses: true),
-      phone: '94360 55537',
-      blood: 'O+',
-    ));
-    add(Person(
-      id: Cast.fixer,
-      name: 'Imran Sheikh',
-      role: Role.facilities,
-      title: 'Facilities technician',
-      face: const Face(skin: 3, hair: Hair.curls, hairTone: 0, wear: 1, beard: true),
-      phone: '98250 55544',
-      blood: 'AB-',
-    ));
+    add(
+      Person(
+        id: Cast.student,
+        name: 'Ira Sen',
+        role: Role.student,
+        title: '2nd year, Computer Science',
+        face: const Face(skin: 2, hair: Hair.bob, hairTone: 0, wear: 0),
+        section: 'CS-2A',
+        roll: 14,
+        room: '206',
+        guardianId: Cast.guardian,
+        phone: '12300 55514',
+        blood: 'B+',
+        allergies: const ['Peanuts'],
+        busRouteId: 'r-lake',
+      ),
+    );
+    add(
+      Person(
+        id: Cast.teacher,
+        name: 'Kavya Raman',
+        honorific: 'Dr.',
+        role: Role.teacher,
+        title: 'Associate professor, Computer Science',
+        face: const Face(skin: 3, hair: Hair.bun, hairTone: 0, wear: 3, glasses: true, bindi: true),
+        phone: '12840 55521',
+        blood: 'O+',
+      ),
+    );
+    add(
+      Person(
+        id: Cast.guardian,
+        name: 'Sunil Sen',
+        role: Role.guardian,
+        title: 'Guardian of Ira Sen',
+        face: const Face(skin: 2, hair: Hair.side, hairTone: 2, wear: 5, glasses: true),
+        wardId: Cast.student,
+        phone: '12310 55508',
+      ),
+    );
+    add(
+      Person(
+        id: Cast.cook,
+        name: 'Joseph D’Souza',
+        role: Role.cafeteria,
+        title: 'Head cook, Annapurna Canteen',
+        face: const Face(skin: 3, hair: Hair.cap, hairTone: 0, wear: 7, beard: true),
+        phone: '12220 55533',
+        blood: 'A+',
+      ),
+    );
+    add(
+      Person(
+        id: Cast.guard,
+        name: 'Harpreet Singh',
+        role: Role.security,
+        title: 'Shift lead, Banyan Gate',
+        face: const Face(skin: 1, hair: Hair.turban, hairTone: 0, wear: 4, beard: true),
+        phone: '12150 55540',
+        blood: 'O-',
+      ),
+    );
+    add(
+      Person(
+        id: Cast.warden,
+        name: 'Meera Kurup',
+        role: Role.warden,
+        title: 'Warden, Kaveri House',
+        face: const Face(skin: 3, hair: Hair.long, hairTone: 0, wear: 2, bindi: true),
+        phone: '12470 55562',
+        blood: 'AB+',
+      ),
+    );
+    add(
+      Person(
+        id: Cast.admin,
+        name: 'Farhan Naqvi',
+        honorific: 'Dr.',
+        role: Role.admin,
+        title: 'Registrar',
+        face: const Face(skin: 1, hair: Hair.side, hairTone: 1, wear: 6, beard: true),
+        phone: '12990 55501',
+        blood: 'A-',
+      ),
+    );
+    add(
+      Person(
+        id: Cast.admissions,
+        name: 'Tashi Bhutia',
+        role: Role.admissions,
+        title: 'Admissions counsellor',
+        face: const Face(skin: 1, hair: Hair.crop, hairTone: 0, wear: 1),
+        phone: '13330 55575',
+        blood: 'B-',
+      ),
+    );
+    add(
+      Person(
+        id: Cast.librarian,
+        name: 'Leela Pinto',
+        role: Role.librarian,
+        title: 'Chief librarian, Peepal Library',
+        face: const Face(skin: 2, hair: Hair.curls, hairTone: 2, wear: 3, glasses: true),
+        phone: '12230 55518',
+        blood: 'O+',
+      ),
+    );
+    add(
+      Person(
+        id: Cast.driver,
+        name: 'Ganesh Patil',
+        role: Role.transport,
+        title: 'Driver, Lake Road route',
+        face: const Face(skin: 4, hair: Hair.crop, hairTone: 0, wear: 4, beard: true),
+        phone: '12600 55529',
+        blood: 'B+',
+        busRouteId: 'r-lake',
+      ),
+    );
+    add(
+      Person(
+        id: Cast.accounts,
+        name: 'Priya Bansal',
+        role: Role.accounts,
+        title: 'Accounts officer',
+        face: const Face(skin: 1, hair: Hair.braid, hairTone: 1, wear: 6),
+        phone: '12290 55566',
+        blood: 'A+',
+      ),
+    );
+    add(
+      Person(
+        id: Cast.doctor,
+        name: 'Samuel Ao',
+        honorific: 'Dr.',
+        role: Role.health,
+        title: 'Resident doctor, Neem House',
+        face: const Face(skin: 1, hair: Hair.side, hairTone: 0, wear: 7, glasses: true),
+        phone: '14360 55537',
+        blood: 'O+',
+      ),
+    );
+    add(
+      Person(
+        id: Cast.fixer,
+        name: 'Imran Sheikh',
+        role: Role.facilities,
+        title: 'Facilities technician',
+        face: const Face(skin: 3, hair: Hair.curls, hairTone: 0, wear: 1, beard: true),
+        phone: '12250 55544',
+        blood: 'AB-',
+      ),
+    );
 
     const more = [
-      ('p-arvind', 'Arvind Bhosale', 'Prof.', Role.teacher, 'Professor, Computer Science', Face(skin: 2, hair: Hair.bald, hairTone: 2, wear: 4, glasses: true, beard: true)),
-      ('p-nusrat', 'Nusrat Alam', 'Dr.', Role.teacher, 'Assistant professor, Mathematics', Face(skin: 1, hair: Hair.scarf, wear: 1, glasses: true)),
-      ('p-thomas', 'Thomas Varghese', 'Prof.', Role.teacher, 'Professor, Economics', Face(skin: 3, hair: Hair.side, hairTone: 2, wear: 5, beard: true)),
-      ('p-anjali', 'Anjali Shenoy', 'Dr.', Role.teacher, 'Assistant professor, English', Face(skin: 2, hair: Hair.bob, hairTone: 1, wear: 6)),
-      ('p-devika', 'Devika Pillai', null, Role.cafeteria, 'Cook, Annapurna Canteen', Face(skin: 3, hair: Hair.cap, wear: 7)),
-      ('p-babu', 'Babu Reddy', null, Role.security, 'Guard, Banyan Gate', Face(skin: 4, hair: Hair.crop, hairTone: 2, wear: 4, beard: true)),
-      ('p-lalita', 'Lalita Kumari', null, Role.security, 'Guard, Palash Gate', Face(skin: 3, hair: Hair.bun, wear: 4)),
-      ('p-roshni', 'Roshni Das', null, Role.health, 'Nurse, Neem House', Face(skin: 2, hair: Hair.bun, hairTone: 1, wear: 7)),
-      ('p-vinay', 'Vinay Solanki', null, Role.facilities, 'Electrician', Face(skin: 3, hair: Hair.crop, wear: 5, beard: true)),
-      ('p-noor', 'Noor Fatima', null, Role.warden, 'Warden, Narmada House', Face(skin: 1, hair: Hair.scarf, wear: 3)),
-      ('p-dilip', 'Dilip Mahato', null, Role.transport, 'Driver, Old Town route', Face(skin: 4, hair: Hair.side, hairTone: 2, wear: 4)),
-      ('p-esther', 'Esther Lalrinpui', null, Role.transport, 'Driver, Station route', Face(skin: 1, hair: Hair.braid, wear: 4)),
+      (
+        'p-arvind',
+        'Arvind Bhosale',
+        'Prof.',
+        Role.teacher,
+        'Professor, Computer Science',
+        Face(skin: 2, hair: Hair.bald, hairTone: 2, wear: 4, glasses: true, beard: true),
+      ),
+      (
+        'p-nusrat',
+        'Nusrat Alam',
+        'Dr.',
+        Role.teacher,
+        'Assistant professor, Mathematics',
+        Face(skin: 1, hair: Hair.scarf, wear: 1, glasses: true),
+      ),
+      (
+        'p-thomas',
+        'Thomas Varghese',
+        'Prof.',
+        Role.teacher,
+        'Professor, Economics',
+        Face(skin: 3, hair: Hair.side, hairTone: 2, wear: 5, beard: true),
+      ),
+      (
+        'p-anjali',
+        'Anjali Shenoy',
+        'Dr.',
+        Role.teacher,
+        'Assistant professor, English',
+        Face(skin: 2, hair: Hair.bob, hairTone: 1, wear: 6),
+      ),
+      (
+        'p-devika',
+        'Devika Pillai',
+        null,
+        Role.cafeteria,
+        'Cook, Annapurna Canteen',
+        Face(skin: 3, hair: Hair.cap, wear: 7),
+      ),
+      (
+        'p-babu',
+        'Babu Reddy',
+        null,
+        Role.security,
+        'Guard, Banyan Gate',
+        Face(skin: 4, hair: Hair.crop, hairTone: 2, wear: 4, beard: true),
+      ),
+      (
+        'p-lalita',
+        'Lalita Kumari',
+        null,
+        Role.security,
+        'Guard, Palash Gate',
+        Face(skin: 3, hair: Hair.bun, wear: 4),
+      ),
+      (
+        'p-roshni',
+        'Roshni Das',
+        null,
+        Role.health,
+        'Nurse, Neem House',
+        Face(skin: 2, hair: Hair.bun, hairTone: 1, wear: 7),
+      ),
+      (
+        'p-vinay',
+        'Vinay Solanki',
+        null,
+        Role.facilities,
+        'Electrician',
+        Face(skin: 3, hair: Hair.crop, wear: 5, beard: true),
+      ),
+      (
+        'p-noor',
+        'Noor Fatima',
+        null,
+        Role.warden,
+        'Warden, Narmada House',
+        Face(skin: 1, hair: Hair.scarf, wear: 3),
+      ),
+      (
+        'p-dilip',
+        'Dilip Mahato',
+        null,
+        Role.transport,
+        'Driver, Old Town route',
+        Face(skin: 4, hair: Hair.side, hairTone: 2, wear: 4),
+      ),
+      (
+        'p-esther',
+        'Esther Lalrinpui',
+        null,
+        Role.transport,
+        'Driver, Station route',
+        Face(skin: 1, hair: Hair.braid, wear: 4),
+      ),
     ];
     for (final (i, m) in more.indexed) {
-      add(Person(
-        id: m.$1,
-        name: m.$2,
-        honorific: m.$3,
-        role: m.$4,
-        title: m.$5,
-        face: m.$6,
-        phone: _phone(500 + i),
-        blood: _bloods[i % _bloods.length],
-      ));
+      add(
+        Person(
+          id: m.$1,
+          name: m.$2,
+          honorific: m.$3,
+          role: m.$4,
+          title: m.$5,
+          face: m.$6,
+          phone: _phone(500 + i),
+          blood: _bloods[i % _bloods.length],
+        ),
+      );
     }
 
     var n = 1;
@@ -434,20 +571,26 @@ class PeopleStore extends CampusStore {
         final d = Dice(n * 97);
         final first = (n * 7) % _firsts.length;
         final name = '${_firsts[first]} ${_lasts[(n * 11 + n ~/ 9) % _lasts.length]}';
-        add(Person(
-          id: 's-$n',
-          name: name,
-          role: Role.student,
-          title: title,
-          face: Face.seeded(n, hair: _styles[first]),
-          section: section,
-          roll: roll,
-          room: _roomFor(n),
-          phone: _phone(n),
-          blood: d.pick(_bloods),
-          allergies: d.chance(.08) ? [d.pick(const ['Peanuts', 'Dust', 'Penicillin', 'Shellfish'])] : const [],
-          busRouteId: d.chance(.3) ? d.pick(const ['r-lake', 'r-town', 'r-station']) : null,
-        ));
+        add(
+          Person(
+            id: 's-$n',
+            name: name,
+            role: Role.student,
+            title: title,
+            face: Face.seeded(n, hair: _styles[first]),
+            section: section,
+            roll: roll,
+            room: _roomFor(n),
+            phone: _phone(n),
+            blood: d.pick(_bloods),
+            allergies: d.chance(.08)
+                ? [
+                    d.pick(const ['Peanuts', 'Dust', 'Penicillin', 'Shellfish']),
+                  ]
+                : const [],
+            busRouteId: d.chance(.3) ? d.pick(const ['r-lake', 'r-town', 'r-station']) : null,
+          ),
+        );
       }
     }
     notifyListeners();
@@ -477,36 +620,157 @@ class PeopleStore extends CampusStore {
   static const _bloods = ['O+', 'B+', 'A+', 'AB+', 'O-', 'B-', 'A-'];
 
   static const _firsts = [
-    'Aarav', 'Diya', 'Kabir', 'Ananya', 'Rohan', 'Zoya', 'Vihaan', 'Tara', 'Ishaan', 'Nandini',
-    'Arjun', 'Fatima', 'Dev', 'Sneha', 'Karan', 'Lakshmi', 'Neel', 'Pooja', 'Rehan', 'Simran',
-    'Aditya', 'Jhanvi', 'Yusuf', 'Meher', 'Siddharth', 'Riya', 'Omkar', 'Tenzin', 'Harini', 'Joel',
-    'Bhavna', 'Chirag', 'Esha', 'Gautam', 'Hina', 'Ishita', 'Jai', 'Kiran', 'Leena', 'Manav',
-    'Naina', 'Pranav', 'Qadir', 'Rukmini', 'Sahil', 'Trisha', 'Uday', 'Veda',
+    'Aarav',
+    'Diya',
+    'Kabir',
+    'Ananya',
+    'Rohan',
+    'Zoya',
+    'Vihaan',
+    'Tara',
+    'Ishaan',
+    'Nandini',
+    'Arjun',
+    'Fatima',
+    'Dev',
+    'Sneha',
+    'Karan',
+    'Lakshmi',
+    'Neel',
+    'Pooja',
+    'Rehan',
+    'Simran',
+    'Aditya',
+    'Jhanvi',
+    'Yusuf',
+    'Meher',
+    'Siddharth',
+    'Riya',
+    'Omkar',
+    'Tenzin',
+    'Harini',
+    'Joel',
+    'Bhavna',
+    'Chirag',
+    'Esha',
+    'Gautam',
+    'Hina',
+    'Ishita',
+    'Jai',
+    'Kiran',
+    'Leena',
+    'Manav',
+    'Naina',
+    'Pranav',
+    'Qadir',
+    'Rukmini',
+    'Sahil',
+    'Trisha',
+    'Uday',
+    'Veda',
   ];
 
   /// How each of them wears their hair, in the same order.
   static const _styles = [
-    Hair.crop, Hair.long, Hair.curls, Hair.braid, Hair.side, Hair.bob, Hair.crop, Hair.bob, Hair.curls, Hair.long, //
-    Hair.side, Hair.scarf, Hair.crop, Hair.braid, Hair.side, Hair.braid, Hair.curls, Hair.long, Hair.side, Hair.long,
-    Hair.crop, Hair.bun, Hair.crop, Hair.bob, Hair.side, Hair.long, Hair.crop, Hair.crop, Hair.braid, Hair.curls,
-    Hair.long, Hair.side, Hair.bob, Hair.crop, Hair.scarf, Hair.bob, Hair.crop, Hair.curls, Hair.bun, Hair.side,
+    Hair.crop,
+    Hair.long,
+    Hair.curls,
+    Hair.braid,
+    Hair.side,
+    Hair.bob,
+    Hair.crop,
+    Hair.bob,
+    Hair.curls,
+    Hair.long, //
+    Hair.side,
+    Hair.scarf,
+    Hair.crop,
+    Hair.braid,
+    Hair.side,
+    Hair.braid,
+    Hair.curls,
+    Hair.long,
+    Hair.side,
+    Hair.long,
+    Hair.crop,
+    Hair.bun,
+    Hair.crop,
+    Hair.bob,
+    Hair.side,
+    Hair.long,
+    Hair.crop,
+    Hair.crop,
+    Hair.braid,
+    Hair.curls,
+    Hair.long,
+    Hair.side,
+    Hair.bob,
+    Hair.crop,
+    Hair.scarf,
+    Hair.bob,
+    Hair.crop,
+    Hair.curls,
+    Hair.bun,
+    Hair.side,
     Hair.long, Hair.curls, Hair.crop, Hair.braid, Hair.crop, Hair.bob, Hair.side, Hair.bun,
   ];
   static const _lasts = [
-    'Sharma', 'Iyer', 'Khan', 'Banerjee', 'Patel', 'Menon', 'Gill', 'Das', 'Kulkarni', 'Reddy',
-    'Mathew', 'Bose', 'Naidu', 'Chauhan', 'Ansari', 'Hegde', 'Saikia', 'Thakur', 'Pinto', 'Verma',
-    'Rathore', 'Mukherjee', 'Shetty', 'Lepcha', 'Desai', 'Rao', 'Siddiqui', 'Nayak', 'Gowda',
-    'Tripathi', 'Mishra', 'Barua', 'Kaul', 'Ghosh', 'Pawar', 'Sinha', 'Yadav',
+    'Sharma',
+    'Iyer',
+    'Khan',
+    'Banerjee',
+    'Patel',
+    'Menon',
+    'Gill',
+    'Das',
+    'Kulkarni',
+    'Reddy',
+    'Mathew',
+    'Bose',
+    'Naidu',
+    'Chauhan',
+    'Ansari',
+    'Hegde',
+    'Saikia',
+    'Thakur',
+    'Pinto',
+    'Verma',
+    'Rathore',
+    'Mukherjee',
+    'Shetty',
+    'Lepcha',
+    'Desai',
+    'Rao',
+    'Siddiqui',
+    'Nayak',
+    'Gowda',
+    'Tripathi',
+    'Mishra',
+    'Barua',
+    'Kaul',
+    'Ghosh',
+    'Pawar',
+    'Sinha',
+    'Yadav',
   ];
 
   @override
   Json toJson() => {
-        'off': [for (final p in all) if (!p.active) p.id],
-        'cards': {for (final p in all) if (p.cardsLost > 0) p.id: p.cardsLost},
-        'names': _names,
-        'rooms': _rooms,
-        'new': [for (final p in _enrolled) {'name': p.name, 'title': p.title, 'face': p.face.toJson(), 'phone': p.phone}],
-      };
+    'off': [
+      for (final p in all)
+        if (!p.active) p.id,
+    ],
+    'cards': {
+      for (final p in all)
+        if (p.cardsLost > 0) p.id: p.cardsLost,
+    },
+    'names': _names,
+    'rooms': _rooms,
+    'new': [
+      for (final p in _enrolled)
+        {'name': p.name, 'title': p.title, 'face': p.face.toJson(), 'phone': p.phone},
+    ],
+  };
 
   @override
   void fromJson(Json json) {
@@ -515,12 +779,19 @@ class PeopleStore extends CampusStore {
       _byId[id]?.active = false;
     }
     for (final e in (json['new'] as List? ?? const [])) {
-      enrol(name: e['name'] as String, title: e['title'] as String, face: Face.fromJson(e['face'] as List), phone: e['phone'] as String);
+      enrol(
+        name: e['name'] as String,
+        title: e['title'] as String,
+        face: Face.fromJson(e['face'] as List),
+        phone: e['phone'] as String,
+      );
     }
     (json['cards'] as Map? ?? const {}).forEach((id, n) => _byId[id]?.cardsLost = n as int);
     (json['names'] as Map? ?? const {}).forEach((id, name) {
       if (_byId.containsKey(id)) _write(id as String, _names[id] = name as String);
     });
-    (json['rooms'] as Map? ?? const {}).forEach((id, room) => _byId[id]?.room = _rooms[id as String] = room as String);
+    (json['rooms'] as Map? ?? const {}).forEach(
+      (id, room) => _byId[id]?.room = _rooms[id as String] = room as String,
+    );
   }
 }

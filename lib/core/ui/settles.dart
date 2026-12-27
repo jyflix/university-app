@@ -28,17 +28,29 @@ class _SettlesState extends State<Settles> {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
     if (n is ScrollStartNotification) _byHand = n.dragDetails != null;
     if (n is ScrollEndNotification && !context.calm) {
-      final at = n.metrics.pixels, from = widget.from, to = math.min(widget.to, n.metrics.maxScrollExtent), back = _byHand && at < (from + to) / 2;
+      final at = n.metrics.pixels,
+          from = widget.from,
+          to = math.min(widget.to, n.metrics.maxScrollExtent),
+          back = _byHand && at < (from + to) / 2;
       _byHand = false;
       final page = n.context == null ? null : Scrollable.maybeOf(n.context!)?.position;
       if (page == null || at <= from + .5 || at >= to - .5) return false;
       scheduleMicrotask(() {
-        if (mounted && !page.isScrollingNotifier.value) unawaited(page.animateTo(back ? from : to, duration: const Duration(milliseconds: 240), curve: Moves.ease));
+        if (mounted && !page.isScrollingNotifier.value) {
+          unawaited(
+            page.animateTo(
+              back ? from : to,
+              duration: const Duration(milliseconds: 240),
+              curve: Moves.ease,
+            ),
+          );
+        }
       });
     }
     return false;
   }
 
   @override
-  Widget build(BuildContext context) => NotificationListener<ScrollNotification>(onNotification: _heard, child: widget.child);
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollNotification>(onNotification: _heard, child: widget.child);
 }

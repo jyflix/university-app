@@ -10,7 +10,14 @@ typedef Part<V> = ({V value, String name, Offset at, bool left});
 /// A drawing with rings on the parts you can choose and their names beside it.
 /// The drawing gives way until no name covers any of it.
 class PointAt<V> extends StatelessWidget {
-  const PointAt({super.key, required this.parts, required this.picked, required this.onPick, required this.place, required this.picture});
+  const PointAt({
+    super.key,
+    required this.parts,
+    required this.picked,
+    required this.onPick,
+    required this.place,
+    required this.picture,
+  });
   final List<Part<V>> parts;
   final V? picked;
   final ValueChanged<V> onPick;
@@ -24,19 +31,30 @@ class PointAt<V> extends StatelessWidget {
   static final _style = T.small.weight(640);
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final size = box.biggest;
-        final at = place(size, _room(context, true), _room(context, false));
-        return Stack(children: [
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final size = box.biggest;
+      final at = place(size, _room(context, true), _room(context, false));
+      return Stack(
+        children: [
           Positioned.fill(child: picture(at)),
           for (final left in const [true, false])
-            for (final (i, (part, spot, y)) in _column([for (final p in parts) if (p.left == left) (p, at.spot(p.at))], size.height).indexed) ..._mark(context, part, spot, y, i),
-        ]);
-      });
+            for (final (i, (part, spot, y)) in _column([
+              for (final p in parts)
+                if (p.left == left) (p, at.spot(p.at)),
+            ], size.height).indexed)
+              ..._mark(context, part, spot, y, i),
+        ],
+      );
+    },
+  );
 
   /// What the longest name on one side takes away from the drawing.
   double _room(BuildContext context, bool left) {
-    final paint = TextPainter(textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: _most));
+    final paint = TextPainter(
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: _most),
+    );
     var widest = 0.0;
     for (final p in parts) {
       if (p.left != left) continue;
@@ -75,7 +93,13 @@ class PointAt<V> extends StatelessWidget {
       Positioned(
         left: spot.dx - 24,
         top: spot.dy - 24,
-        child: ExcludeSemantics(child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: pick, child: _Ring(on: on, seed: i))),
+        child: ExcludeSemantics(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: pick,
+            child: _Ring(on: on, seed: i),
+          ),
+        ),
       ),
       Positioned(
         left: part.left ? _edge : null,
@@ -91,8 +115,14 @@ class PointAt<V> extends StatelessWidget {
               child: AnimatedContainer(
                 duration: context.motion(Moves.quick),
                 padding: const EdgeInsets.symmetric(horizontal: _pad, vertical: 7),
-                decoration: ShapeDecoration(color: on ? h.bloom : const Color(0xF5FFFFFF), shape: Corners.soft(12)),
-                child: MediaQuery.withClampedTextScaling(maxScaleFactor: _most, child: Text(part.name, style: _style.tint(on ? h.onBloom : Hues.slipInk))),
+                decoration: ShapeDecoration(
+                  color: on ? h.bloom : const Color(0xF5FFFFFF),
+                  shape: Corners.soft(12),
+                ),
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: _most,
+                  child: Text(part.name, style: _style.tint(on ? h.onBloom : Hues.slipInk)),
+                ),
               ),
             ),
           ),
@@ -109,7 +139,14 @@ class Placement {
 
   /// As large as fits: [solid] is what the drawing covers in its own units.
   /// It stands on [foot], in the middle if the names leave room for that.
-  factory Placement.fit(Size box, Rect solid, {required double left, required double right, required double foot, required double tallest}) {
+  factory Placement.fit(
+    Size box,
+    Rect solid, {
+    required double left,
+    required double right,
+    required double foot,
+    required double tallest,
+  }) {
     final u = math.min(tallest / solid.height, (box.width - left - right) / solid.width);
     final wide = solid.width * u;
     final x = ((box.width - wide) / 2).clamp(left, math.max(left, box.width - right - wide));
@@ -127,7 +164,8 @@ class Placement {
     ..scale(unit);
 
   @override
-  bool operator ==(Object other) => other is Placement && other.origin == origin && other.unit == unit;
+  bool operator ==(Object other) =>
+      other is Placement && other.origin == origin && other.unit == unit;
 
   @override
   int get hashCode => Object.hash(origin, unit);
@@ -141,18 +179,34 @@ class _Ring extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = context.hues.bloom;
-    return LivePaint(
-      of: (on, color),
-      size: const Size.square(48),
-      (canvas, size, time) {
-        final c = size.center(Offset.zero);
-        final wave = (time * .6 + seed / 3) % 1;
-        final ring = Paint()..style = PaintingStyle.stroke;
-        if (!on) canvas.drawCircle(c, 8 + wave * 13, ring..strokeWidth = 2..color = Colors.white.withValues(alpha: .9 * (1 - wave)));
-        canvas
-          ..drawCircle(c, on ? 17 : 8.5, ring..strokeWidth = 5..color = Colors.white)
-          ..drawCircle(c, on ? 17 : 8.5, ring..strokeWidth = 2.6..color = color);
-      },
-    );
+    return LivePaint(of: (on, color), size: const Size.square(48), (canvas, size, time) {
+      final c = size.center(Offset.zero);
+      final wave = (time * .6 + seed / 3) % 1;
+      final ring = Paint()..style = PaintingStyle.stroke;
+      if (!on) {
+        canvas.drawCircle(
+          c,
+          8 + wave * 13,
+          ring
+            ..strokeWidth = 2
+            ..color = Colors.white.withValues(alpha: .9 * (1 - wave)),
+        );
+      }
+      canvas
+        ..drawCircle(
+          c,
+          on ? 17 : 8.5,
+          ring
+            ..strokeWidth = 5
+            ..color = Colors.white,
+        )
+        ..drawCircle(
+          c,
+          on ? 17 : 8.5,
+          ring
+            ..strokeWidth = 2.6
+            ..color = color,
+        );
+    });
   }
 }

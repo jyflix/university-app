@@ -13,9 +13,19 @@ class TypingPetals extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: 'Typing',
-        child: RepaintBoundary(child: CustomPaint(size: Size(size * 3, size * 1.1), painter: _TypingPainter(RoleLook.of(role).flower, context.hues.inkSoft, size, Ambient.of(context)))),
-      );
+    label: 'Typing',
+    child: RepaintBoundary(
+      child: CustomPaint(
+        size: Size(size * 3, size * 1.1),
+        painter: _TypingPainter(
+          RoleLook.of(role).flower,
+          context.hues.inkSoft,
+          size,
+          Ambient.of(context),
+        ),
+      ),
+    ),
+  );
 }
 
 class _TypingPainter extends CustomPainter {

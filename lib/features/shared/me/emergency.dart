@@ -21,10 +21,18 @@ class EmergencyHost extends StatefulWidget {
 
 class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMixin {
   /// 0 above the screen, 1 down.
-  late final _fall = AnimationController(vsync: this, duration: const Duration(milliseconds: 340), reverseDuration: const Duration(milliseconds: 760));
+  late final _fall = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 340),
+    reverseDuration: const Duration(milliseconds: 760),
+  );
 
   /// What is left of the bang after it lands.
-  late final _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 620), value: 1);
+  late final _shake = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 620),
+    value: 1,
+  );
 
   /// 0 the whole screen, 1 only the bar.
   late final _aside = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
@@ -63,7 +71,10 @@ class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMi
   void _claimBack() {
     if (_covered == _covers) return;
     _covered = _covers;
-    afterFrame(this, () => NavigationNotification(canHandlePop: _covered || _wayBack).dispatch(context));
+    afterFrame(
+      this,
+      () => NavigationNotification(canHandlePop: _covered || _wayBack).dispatch(context),
+    );
   }
 
   /// Brings what is on the screen in line with the campus.
@@ -119,7 +130,11 @@ class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMi
 
   void _putAside(bool small) {
     setState(() => _small = small);
-    _aside.animateTo(small ? 1 : 0, duration: context.motion(Duration(milliseconds: small ? 460 : 380)), curve: Curves.easeInOutCubic);
+    _aside.animateTo(
+      small ? 1 : 0,
+      duration: context.motion(Duration(milliseconds: small ? 460 : 380)),
+      curve: Curves.easeInOutCubic,
+    );
   }
 
   @override
@@ -133,24 +148,33 @@ class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMi
     final shown = _shown;
     final bar = media.padding.top + (shown == null ? 0 : SlabBar.heightOf(context, shown.message));
     final pushed = shown != null && _small && !_over;
-    return Stack(fit: StackFit.expand, children: [
-      AnimatedPadding(
-        padding: EdgeInsets.only(top: pushed ? bar : 0),
-        duration: _over ? context.motion(const Duration(milliseconds: 500)) : Duration.zero,
-        curve: Moves.ease,
-        child: MediaQuery(
-          data: pushed ? media.copyWith(padding: media.padding.copyWith(top: 0), viewPadding: media.viewPadding.copyWith(top: 0), size: Size(media.size.width, media.size.height - bar)) : media,
-          child: NotificationListener<NavigationNotification>(
-            onNotification: (n) {
-              _wayBack = n.canHandlePop;
-              return _covered;
-            },
-            child: widget.child,
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        AnimatedPadding(
+          padding: EdgeInsets.only(top: pushed ? bar : 0),
+          duration: _over ? context.motion(const Duration(milliseconds: 500)) : Duration.zero,
+          curve: Moves.ease,
+          child: MediaQuery(
+            data: pushed
+                ? media.copyWith(
+                    padding: media.padding.copyWith(top: 0),
+                    viewPadding: media.viewPadding.copyWith(top: 0),
+                    size: Size(media.size.width, media.size.height - bar),
+                  )
+                : media,
+            child: NotificationListener<NavigationNotification>(
+              onNotification: (n) {
+                _wayBack = n.canHandlePop;
+                return _covered;
+              },
+              child: widget.child,
+            ),
           ),
         ),
-      ),
-      if (shown != null && who != null) _slab(context, shown, count, who, bar),
-    ]);
+        if (shown != null && who != null) _slab(context, shown, count, who, bar),
+      ],
+    );
   }
 
   Widget _slab(BuildContext context, Emergency e, int count, String who, double bar) {
@@ -160,16 +184,27 @@ class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMi
     final color = _over
         ? slabClear
         : _small || !(safe || sender)
-            ? slabRed
-            : slabDeep;
+        ? slabRed
+        : slabDeep;
     final media = MediaQuery.of(context);
     final Widget face;
     if (_over) {
       face = ClearFace(key: const ValueKey('clear'), small: _small);
     } else if (_small) {
-      face = SlabBar(key: const ValueKey('bar'), emergency: e, count: count, onOpen: () => _putAside(false));
+      face = SlabBar(
+        key: const ValueKey('bar'),
+        emergency: e,
+        count: count,
+        onOpen: () => _putAside(false),
+      );
     } else if (safe || sender) {
-      face = SafeFace(key: const ValueKey('safe'), emergency: e, count: count, onAside: () => _putAside(true), onStandDown: sender ? safety.standDown : null);
+      face = SafeFace(
+        key: const ValueKey('safe'),
+        emergency: e,
+        count: count,
+        onAside: () => _putAside(true),
+        onStandDown: sender ? safety.standDown : null,
+      );
     } else {
       face = AlarmFace(
         key: const ValueKey('alarm'),
@@ -193,14 +228,30 @@ class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMi
           switchOutCurve: const Interval(.6, 1),
           layoutBuilder: (now, before) => Stack(fit: StackFit.expand, children: [...before, ?now]),
           child: _small
-              ? Align(key: face.key, alignment: Alignment.topCenter, child: Container(height: bar, padding: EdgeInsets.fromLTRB(SlabBar.side, media.padding.top, SlabBar.side, 0), child: face))
+              ? Align(
+                  key: face.key,
+                  alignment: Alignment.topCenter,
+                  child: Container(
+                    height: bar,
+                    padding: EdgeInsets.fromLTRB(SlabBar.side, media.padding.top, SlabBar.side, 0),
+                    child: face,
+                  ),
+                )
               // Laid out for the whole screen, whatever height the slab has now.
               : OverflowBox(
                   key: face.key,
                   alignment: Alignment.topCenter,
                   minHeight: media.size.height,
                   maxHeight: media.size.height,
-                  child: Padding(padding: EdgeInsets.fromLTRB(24, media.padding.top + 26, 24, math.max(22, media.padding.bottom + 10)), child: face),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      24,
+                      media.padding.top + 26,
+                      24,
+                      math.max(22, media.padding.bottom + 10),
+                    ),
+                    child: face,
+                  ),
                 ),
         ),
       ),
@@ -211,7 +262,9 @@ class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMi
       builder: (context, child) {
         final full = media.size.height;
         final height = lerpDouble(full, bar, _aside.value)!;
-        final down = _over ? Curves.easeInOutCubic.transform(_fall.value) : Curves.easeInQuad.transform(_fall.value);
+        final down = _over
+            ? Curves.easeInOutCubic.transform(_fall.value)
+            : Curves.easeInQuad.transform(_fall.value);
         final left = 1 - _shake.value;
         final jolt = -22 * left * left * math.sin(_shake.value * math.pi * 5).abs();
         final covers = !_small && !_over;

@@ -21,23 +21,59 @@ const _small = Size(360, 690);
 void main() {
   setUpAll(loadFonts);
 
-  Future<({Campus campus, Session session})> open(WidgetTester tester, Widget page, {double hour = 10.33, bool dark = false, bool small = false, bool calm = false, void Function(Campus c)? given, Duration wait = const Duration(seconds: 2)}) async {
+  Future<({Campus campus, Session session})> open(
+    WidgetTester tester,
+    Widget page, {
+    double hour = 10.33,
+    bool dark = false,
+    bool small = false,
+    bool calm = false,
+    void Function(Campus c)? given,
+    Duration wait = const Duration(seconds: 2),
+  }) async {
     usePhone(tester, size: small ? _small : const Size(390, 844));
-    final t = testCampus(role: Role.warden, at: DateTime(2026, 7, 14, hour.floor(), (hour % 1 * 60).round()));
+    final t = testCampus(
+      role: Role.warden,
+      at: DateTime(2026, 7, 14, hour.floor(), (hour % 1 * 60).round()),
+    );
     given?.call(t.campus);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: dark ? Brightness.dark : Brightness.light, textScale: small ? 1.3 : 1, calm: calm, child: page));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        brightness: dark ? Brightness.dark : Brightness.light,
+        textScale: small ? 1.3 : 1,
+        calm: calm,
+        child: page,
+      ),
+    );
     await settle(tester, wait);
     return t;
   }
 
   Offset window(WidgetTester tester, int floor, int index) {
     final view = find.byType(HouseView).last;
-    return tester.getTopLeft(view) + tester.widget<HouseView>(view).layout.window(floor, index).center;
+    return tester.getTopLeft(view) +
+        tester.widget<HouseView>(view).layout.window(floor, index).center;
   }
 
   testWidgets('house', (tester) async {
-    for (final (name, hour, dark, small) in [('07', 7.0, false, false), ('12', 12.0, false, false), ('18', 18.33, false, false), ('23', 23.0, true, false), ('07s', 7.0, true, true), ('21s', 21.0, false, true)]) {
-      await open(tester, HousePage(key: ValueKey(name)), hour: hour, dark: dark, small: small, wait: const Duration(milliseconds: 1600));
+    for (final (name, hour, dark, small) in [
+      ('07', 7.0, false, false),
+      ('12', 12.0, false, false),
+      ('18', 18.33, false, false),
+      ('23', 23.0, true, false),
+      ('07s', 7.0, true, true),
+      ('21s', 21.0, false, true),
+    ]) {
+      await open(
+        tester,
+        HousePage(key: ValueKey(name)),
+        hour: hour,
+        dark: dark,
+        small: small,
+        wait: const Duration(milliseconds: 1600),
+      );
       await shoot(tester, 'house_$name');
       await tester.pump(const Duration(seconds: 3));
     }
@@ -148,7 +184,12 @@ void main() {
 
   testWidgets('declining', (tester) async {
     for (final small in [false, true]) {
-      await open(tester, PassPage('op-3', key: ValueKey(small)), dark: small, small: small);
+      await open(
+        tester,
+        PassPage('op-3', key: ValueKey(small)),
+        dark: small,
+        small: small,
+      );
       await tester.tap(find.text('Not this time'));
       await settle(tester);
       await shoot(tester, 'decline_${small ? 'small' : 'sheet'}');

@@ -9,7 +9,12 @@ typedef GroveSpot = ({int index, Offset base, double height});
 /// Places [trees] in a field of [size], oldest on the left. The newest stands
 /// in front, and neighbours in time stand in different rows. [scale] sizes the
 /// trees, [ground] is the line the back row stands on.
-List<GroveSpot> plantOut(List<(int, DateTime, String)> trees, Size size, {required double ground, double scale = 1}) {
+List<GroveSpot> plantOut(
+  List<(int, DateTime, String)> trees,
+  Size size, {
+  required double ground,
+  double scale = 1,
+}) {
   final n = trees.length;
   final rows = n < 4 ? 1 : (n < 9 ? 2 : 3);
   final depth = size.height - ground - 14;
@@ -20,7 +25,10 @@ List<GroveSpot> plantOut(List<(int, DateTime, String)> trees, Size size, {requir
     final d = Dice(i * 31 + 7);
     final height = treeHeight(trees[i].$1) * scale * (.74 + .3 * near), half = height * .52;
     // A tree is as wide as it is tall, and its crown stays in the field.
-    final x = math.max(half, math.min(size.width - half, (i + .5) / n * (size.width - 84) + 42 + (d.unit() - .5) * 14));
+    final x = math.max(
+      half,
+      math.min(size.width - half, (i + .5) / n * (size.width - 84) + 42 + (d.unit() - .5) * 14),
+    );
     out.add((index: i, base: Offset(x, ground + depth * near), height: height));
   }
   return out..sort((a, b) => a.base.dy.compareTo(b.base.dy));
@@ -38,7 +46,18 @@ class GrovePin {
 
 /// The trees planted so far, on grass, in the light of the hour.
 class GroveField extends CustomPainter {
-  GroveField({required this.trees, required this.spots, required this.tone, required this.time, required this.colorOf, required this.ground, this.rise, this.pin, this.hole, this.young}) : super(repaint: Listenable.merge([time, rise, pin?.move]));
+  GroveField({
+    required this.trees,
+    required this.spots,
+    required this.tone,
+    required this.time,
+    required this.colorOf,
+    required this.ground,
+    this.rise,
+    this.pin,
+    this.hole,
+    this.young,
+  }) : super(repaint: Listenable.merge([time, rise, pin?.move]));
   final List<(int, DateTime, String)> trees;
   final List<GroveSpot> spots;
   final SkyTone tone;
@@ -61,15 +80,41 @@ class GroveField extends CustomPainter {
     paintMeadow(canvas, size, tone, ground);
     if (hole case final o?) {
       canvas
-        ..drawOval(Rect.fromCenter(center: o, width: 34, height: 11), Paint()..color = tone.on(const Color(0xFF6B4A3E)))
-        ..drawOval(Rect.fromCenter(center: o + const Offset(0, 1.5), width: 24, height: 6), Paint()..color = tone.on(const Color(0xFF3F2A26)));
+        ..drawOval(
+          Rect.fromCenter(center: o, width: 34, height: 11),
+          Paint()..color = tone.on(const Color(0xFF6B4A3E)),
+        )
+        ..drawOval(
+          Rect.fromCenter(center: o + const Offset(0, 1.5), width: 24, height: 6),
+          Paint()..color = tone.on(const Color(0xFF3F2A26)),
+        );
     }
     for (final s in spots) {
       final up = _up(s.index);
       if (up <= 0) continue;
-      paintGroveTree(canvas, s.base, s.height * up, tone, growth: (.3 + .7 * up).clamp(0, 1), flower: colorOf(trees[s.index].$3), time: time.value, seed: s.index + 2);
+      paintGroveTree(
+        canvas,
+        s.base,
+        s.height * up,
+        tone,
+        growth: (.3 + .7 * up).clamp(0, 1),
+        flower: colorOf(trees[s.index].$3),
+        time: time.value,
+        seed: s.index + 2,
+      );
     }
-    if (young case (final growth, final color)?) paintGroveTree(canvas, hole!, size.height - ground + 34, tone, growth: math.max(.04, growth), flower: color, time: time.value, seed: 4);
+    if (young case (final growth, final color)?) {
+      paintGroveTree(
+        canvas,
+        hole!,
+        size.height - ground + 34,
+        tone,
+        growth: math.max(.04, growth),
+        flower: color,
+        time: time.value,
+        seed: 4,
+      );
+    }
     _pin(canvas);
   }
 
@@ -88,11 +133,18 @@ class GroveField extends CustomPainter {
     final pin = this.pin;
     final to = spots.where((s) => s.index == pin?.tree).firstOrNull;
     if (pin == null || to == null || pin.move.value == 0) return;
-    final from = spots.where((s) => s.index == pin.from).firstOrNull, t = Moves.spring.transform(pin.move.value);
+    final from = spots.where((s) => s.index == pin.from).firstOrNull,
+        t = Moves.spring.transform(pin.move.value);
     Offset over(GroveSpot s) => s.base - Offset(0, s.height * .98 + 6);
-    final tip = Offset.lerp(from == null ? over(to) - const Offset(0, 44) : over(from), over(to), t)! - Offset(0, 3 * math.sin(time.value * 3));
+    final tip =
+        Offset.lerp(from == null ? over(to) - const Offset(0, 44) : over(from), over(to), t)! -
+        Offset(0, 3 * math.sin(time.value * 3));
     final alpha = from == null ? (pin.move.value * 3).clamp(0.0, 1.0) : 1.0;
-    final color = Color.lerp(from == null ? null : colorOf(trees[from.index].$3), colorOf(trees[to.index].$3), from == null ? 1 : t.clamp(0, 1))!;
+    final color = Color.lerp(
+      from == null ? null : colorOf(trees[from.index].$3),
+      colorOf(trees[to.index].$3),
+      from == null ? 1 : t.clamp(0, 1),
+    )!;
     final drop = Path()
       ..moveTo(tip.dx, tip.dy)
       ..cubicTo(tip.dx - 5, tip.dy - 9, tip.dx - 12, tip.dy - 13, tip.dx - 12, tip.dy - 22)
@@ -100,16 +152,22 @@ class GroveField extends CustomPainter {
       ..cubicTo(tip.dx + 12, tip.dy - 13, tip.dx + 5, tip.dy - 9, tip.dx, tip.dy);
     canvas
       ..drawPath(
-          drop.shift(const Offset(0, 2)),
-          Paint()
-            ..color = const Color(0xFF1C1030).withValues(alpha: .3 * alpha)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3))
+        drop.shift(const Offset(0, 2)),
+        Paint()
+          ..color = const Color(0xFF1C1030).withValues(alpha: .3 * alpha)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+      )
       ..drawPath(drop, Paint()..color = const Color(0xFFFFF4E2).withValues(alpha: alpha))
       ..drawCircle(tip - const Offset(0, 22), 5.5, Paint()..color = color.withValues(alpha: alpha));
   }
 
   @override
-  bool shouldRepaint(GroveField old) => old.pin != pin || old.spots.length != spots.length || old.tone != tone || old.ground != ground || old.young != young;
+  bool shouldRepaint(GroveField old) =>
+      old.pin != pin ||
+      old.spots.length != spots.length ||
+      old.tone != tone ||
+      old.ground != ground ||
+      old.young != young;
 }
 
 /// Grass with a soft back edge, tufts and a few flowers.
@@ -117,22 +175,29 @@ void paintMeadow(Canvas canvas, Size size, SkyTone tone, double ground) {
   final w = size.width;
   canvas
     ..drawPath(
-        Path()
-          ..moveTo(0, ground - 4)
-          ..quadraticBezierTo(w * .3, ground - 16, w * .6, ground - 6)
-          ..quadraticBezierTo(w * .85, ground + 2, w, ground - 8)
-          ..lineTo(w, size.height)
-          ..lineTo(0, size.height)
-          ..close(),
-        Paint()..color = tone.on(const Color(0xFF6BA95C)))
+      Path()
+        ..moveTo(0, ground - 4)
+        ..quadraticBezierTo(w * .3, ground - 16, w * .6, ground - 6)
+        ..quadraticBezierTo(w * .85, ground + 2, w, ground - 8)
+        ..lineTo(w, size.height)
+        ..lineTo(0, size.height)
+        ..close(),
+      Paint()..color = tone.on(const Color(0xFF6BA95C)),
+    )
     ..drawPath(
-        Path()
-          ..moveTo(0, ground + (size.height - ground) * .42)
-          ..quadraticBezierTo(w * .4, ground + (size.height - ground) * .2, w, ground + (size.height - ground) * .5)
-          ..lineTo(w, size.height)
-          ..lineTo(0, size.height)
-          ..close(),
-        Paint()..color = tone.on(const Color(0xFF5E9C57)));
+      Path()
+        ..moveTo(0, ground + (size.height - ground) * .42)
+        ..quadraticBezierTo(
+          w * .4,
+          ground + (size.height - ground) * .2,
+          w,
+          ground + (size.height - ground) * .5,
+        )
+        ..lineTo(w, size.height)
+        ..lineTo(0, size.height)
+        ..close(),
+      Paint()..color = tone.on(const Color(0xFF5E9C57)),
+    );
   final blade = Paint()
     ..strokeWidth = 1.6
     ..strokeCap = StrokeCap.round

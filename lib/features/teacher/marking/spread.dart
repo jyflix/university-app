@@ -24,20 +24,44 @@ class Spread extends StatelessWidget {
     final labels = [
       for (var b = 0; b < _bins; b++)
         () {
-          final all = [for (var s = 0; s <= max; s++) if (bin(s) == b) s];
+          final all = [
+            for (var s = 0; s <= max; s++)
+              if (bin(s) == b) s,
+          ];
           return all.isEmpty ? '' : (all.length == 1 ? '${all.first}' : '${all.first}-${all.last}');
         }(),
     ];
-    final best = [for (final s in marked) if (s.score == scores.reduce((a, b) => a > b ? a : b)) context.campus.people.byId(s.studentId).first];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text.rich(TextSpan(children: [
-        TextSpan(text: average.toStringAsFixed(1), style: T.figureLarge.tint(h.ink)),
-        TextSpan(text: '  of $max on average', style: T.lead.tint(h.inkSoft)),
-      ])),
-      const SizedBox(height: 6),
-      Text('Highest: ${scores.reduce((a, b) => a > b ? a : b)}, by ${best.length > 2 ? '${best.first} and ${best.length - 1} others' : best.join(' and ')}.', style: T.body.tint(h.inkSoft)),
-      const SizedBox(height: 14),
-      Columns(values: counts, labels: labels, format: (v) => Fmt.plural(v.round(), 'sheet'), height: 120, initial: bin(average.round()), name: 'Scores in ${assignment.title}'),
-    ]);
+    final best = [
+      for (final s in marked)
+        if (s.score == scores.reduce((a, b) => a > b ? a : b))
+          context.campus.people.byId(s.studentId).first,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: average.toStringAsFixed(1), style: T.figureLarge.tint(h.ink)),
+              TextSpan(text: '  of $max on average', style: T.lead.tint(h.inkSoft)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Highest: ${scores.reduce((a, b) => a > b ? a : b)}, by ${best.length > 2 ? '${best.first} and ${best.length - 1} others' : best.join(' and ')}.',
+          style: T.body.tint(h.inkSoft),
+        ),
+        const SizedBox(height: 14),
+        Columns(
+          values: counts,
+          labels: labels,
+          format: (v) => Fmt.plural(v.round(), 'sheet'),
+          height: 120,
+          initial: bin(average.round()),
+          name: 'Scores in ${assignment.title}',
+        ),
+      ],
+    );
   }
 }

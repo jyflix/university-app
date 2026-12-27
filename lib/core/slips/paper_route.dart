@@ -13,9 +13,13 @@ import 'slip.dart';
 /// little, and grows until it is the page. Going back puts it down again. When
 /// there is no such sheet on the desk any more, the page slides off it.
 class PaperRoute<R> extends MaterialPageRoute<R> {
-  PaperRoute({required super.builder, required this.paper, required BuildContext sheet, super.settings})
-      : _sheet = sheet.findRenderObject()! as RenderBox,
-        _desk = Navigator.of(sheet).context.findRenderObject()! {
+  PaperRoute({
+    required super.builder,
+    required this.paper,
+    required BuildContext sheet,
+    super.settings,
+  }) : _sheet = sheet.findRenderObject()! as RenderBox,
+       _desk = Navigator.of(sheet).context.findRenderObject()! {
     _from = _place!;
   }
   final Paper paper;
@@ -31,7 +35,9 @@ class PaperRoute<R> extends MaterialPageRoute<R> {
   /// On the way back: the sheet is no longer there.
   bool? _gone;
 
-  Rect? get _place => _sheet.attached && _sheet.hasSize ? _sheet.localToGlobal(Offset.zero, ancestor: _desk) & _sheet.size : null;
+  Rect? get _place => _sheet.attached && _sheet.hasSize
+      ? _sheet.localToGlobal(Offset.zero, ancestor: _desk) & _sheet.size
+      : null;
 
   @override
   Duration get transitionDuration => const Duration(milliseconds: 540);
@@ -43,47 +49,69 @@ class PaperRoute<R> extends MaterialPageRoute<R> {
   bool canTransitionFrom(TransitionRoute<dynamic> previousRoute) => false;
 
   @override
-  Widget buildTransitions(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
     // Once open it behaves like any other page, swipe back included. The page
     // keeps its place among the widgets all the while: in another one all of it
     // would be built again, in the very frame in which it lands.
     final swiped = popGestureInProgress;
     final own = swiped ? kAlwaysCompleteAnimation : animation;
-    return super.buildTransitions(context, swiped ? animation : kAlwaysCompleteAnimation, secondaryAnimation, _onPaper(context, own, child));
+    return super.buildTransitions(
+      context,
+      swiped ? animation : kAlwaysCompleteAnimation,
+      secondaryAnimation,
+      _onPaper(context, own, child),
+    );
   }
 
   Widget _onPaper(BuildContext context, Animation<double> animation, Widget child) {
     final full = Offset.zero & MediaQuery.sizeOf(context);
     final (box, turn, hinge, sheet, show) = _lie(context, full, animation);
-    return Stack(children: [
-      Positioned.fromRect(
-        rect: box,
-        child: Transform.rotate(
-          angle: turn,
-          alignment: hinge,
-          child: DecoratedBox(
-            decoration: sheet,
-            child: ClipRect(
-              child: OverflowBox(
-                alignment: Alignment.topCenter,
-                minWidth: full.width,
-                maxWidth: full.width,
-                minHeight: full.height,
-                maxHeight: full.height,
-                child: Transform.scale(alignment: Alignment.topCenter, scale: box.width / full.width, child: Opacity(opacity: show, child: child)),
+    return Stack(
+      children: [
+        Positioned.fromRect(
+          rect: box,
+          child: Transform.rotate(
+            angle: turn,
+            alignment: hinge,
+            child: DecoratedBox(
+              decoration: sheet,
+              child: ClipRect(
+                child: OverflowBox(
+                  alignment: Alignment.topCenter,
+                  minWidth: full.width,
+                  maxWidth: full.width,
+                  minHeight: full.height,
+                  maxHeight: full.height,
+                  child: Transform.scale(
+                    alignment: Alignment.topCenter,
+                    scale: box.width / full.width,
+                    child: Opacity(opacity: show, child: child),
+                  ),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 
   /// Where the sheet lies, how far it is turned and around which point, how it
   /// looks, and how much of the page shows on it.
-  (Rect, double, Alignment, BoxDecoration, double) _lie(BuildContext context, Rect full, Animation<double> animation) {
+  (Rect, double, Alignment, BoxDecoration, double) _lie(
+    BuildContext context,
+    Rect full,
+    Animation<double> animation,
+  ) {
     final at = animation.value;
-    if (animation.isCompleted || context.calm) return (full, 0, Alignment.center, const BoxDecoration(), at);
+    if (animation.isCompleted || context.calm) {
+      return (full, 0, Alignment.center, const BoxDecoration(), at);
+    }
     if (animation.status == AnimationStatus.reverse) {
       final place = _place;
       _gone ??= place == null;
@@ -93,7 +121,13 @@ class PaperRoute<R> extends MaterialPageRoute<R> {
     }
     if (_gone ?? false) {
       final fall = Curves.easeInCubic.transform(1 - at);
-      return (full.shift(Offset(0, full.height * 1.08 * fall)), -.07 * fall, Alignment.bottomLeft, const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x40150A1E), blurRadius: 30)]), 1);
+      return (
+        full.shift(Offset(0, full.height * 1.08 * fall)),
+        -.07 * fall,
+        Alignment.bottomLeft,
+        const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x40150A1E), blurRadius: 30)]),
+        1,
+      );
     }
     final t = Moves.inOut.transform(at);
     // What is written on the sheet sinks into the paper as it lifts, and the
@@ -107,7 +141,13 @@ class PaperRoute<R> extends MaterialPageRoute<R> {
       BoxDecoration(
         color: Color.lerp(paper.of(context), context.hues.ground, show)!.withValues(alpha: blank),
         borderRadius: BorderRadius.circular(lerpDouble(6, 0, t)!),
-        boxShadow: [BoxShadow(color: const Color(0xFF1C1030).withValues(alpha: .24 * blank * (1 - t)), blurRadius: 34, offset: const Offset(0, 16))],
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF1C1030).withValues(alpha: .24 * blank * (1 - t)),
+            blurRadius: 34,
+            offset: const Offset(0, 16),
+          ),
+        ],
       ),
       show,
     );
@@ -117,8 +157,15 @@ class PaperRoute<R> extends MaterialPageRoute<R> {
 extension PaperNavigation on BuildContext {
   /// Opens [page] out of the widget this context belongs to. [link] is what the
   /// page shows, when it is one thing on campus.
-  Future<R?> pushPaper<R>(Widget page, {required Paper paper, AppLink? link}) =>
-      Navigator.of(this).push<R>(PaperRoute(builder: (_) => page, paper: paper, sheet: this, settings: link == null ? null : shown(link)));
+  Future<R?> pushPaper<R>(Widget page, {required Paper paper, AppLink? link}) => Navigator.of(this)
+      .push<R>(
+        PaperRoute(
+          builder: (_) => page,
+          paper: paper,
+          sheet: this,
+          settings: link == null ? null : shown(link),
+        ),
+      );
 }
 
 /// Lets a compact slip in a list grow into the full slip on its own page. Wrap
@@ -131,28 +178,36 @@ class SlipHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Hero(
-        tag: 'slip-$id',
-        transitionOnUserGestures: context.heroesFollow,
-        flightShuttleBuilder: (context, animation, direction, from, to) {
-          final push = direction == HeroFlightDirection.push;
-          final small = ((push ? from : to).widget as Hero).child;
-          final large = ((push ? to : from).widget as Hero).child;
-          Widget loose(Widget w) => OverflowBox(alignment: Alignment.topCenter, minHeight: 0, maxHeight: double.infinity, child: w);
-          return AnimatedBuilder(
-            animation: animation,
-            builder: (context, _) {
-              final t = animation.value;
-              return Stack(fit: StackFit.expand, children: [
-                // Paper is not glass. The full slip stays solid, cut to the
-                // sheet in flight, and only the small one on top of it fades.
-                ClipRect(clipper: _Sheet(t), child: loose(large)),
-                Opacity(opacity: (1 - t * 2.4).clamp(0, 1), child: loose(small)),
-              ]);
-            },
+    tag: 'slip-$id',
+    transitionOnUserGestures: context.heroesFollow,
+    flightShuttleBuilder: (context, animation, direction, from, to) {
+      final push = direction == HeroFlightDirection.push;
+      final small = ((push ? from : to).widget as Hero).child;
+      final large = ((push ? to : from).widget as Hero).child;
+      Widget loose(Widget w) => OverflowBox(
+        alignment: Alignment.topCenter,
+        minHeight: 0,
+        maxHeight: double.infinity,
+        child: w,
+      );
+      return AnimatedBuilder(
+        animation: animation,
+        builder: (context, _) {
+          final t = animation.value;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              // Paper is not glass. The full slip stays solid, cut to the
+              // sheet in flight, and only the small one on top of it fades.
+              ClipRect(clipper: _Sheet(t), child: loose(large)),
+              Opacity(opacity: (1 - t * 2.4).clamp(0, 1), child: loose(small)),
+            ],
           );
         },
-        child: child,
       );
+    },
+    child: child,
+  );
 }
 
 /// Cuts off what hangs out of the sheet below. Its shadow comes back as it

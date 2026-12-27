@@ -11,15 +11,23 @@ class CourseGrade {
   final int marks;
 
   int get points => switch (marks) {
-        >= 90 => 10,
-        >= 80 => 9,
-        >= 70 => 8,
-        >= 60 => 7,
-        >= 50 => 6,
-        >= 40 => 5,
-        _ => 0,
-      };
-  String get letter => switch (points) { 10 => 'O', 9 => 'A+', 8 => 'A', 7 => 'B+', 6 => 'B', 5 => 'C', _ => 'F' };
+    >= 90 => 10,
+    >= 80 => 9,
+    >= 70 => 8,
+    >= 60 => 7,
+    >= 50 => 6,
+    >= 40 => 5,
+    _ => 0,
+  };
+  String get letter => switch (points) {
+    10 => 'O',
+    9 => 'A+',
+    8 => 'A',
+    7 => 'B+',
+    6 => 'B',
+    5 => 'C',
+    _ => 'F',
+  };
 }
 
 class Term {
@@ -33,7 +41,13 @@ class Term {
 }
 
 class Exam {
-  const Exam({required this.code, required this.start, required this.minutes, required this.hall, required this.seat});
+  const Exam({
+    required this.code,
+    required this.start,
+    required this.minutes,
+    required this.hall,
+    required this.seat,
+  });
   final String code;
   final DateTime start;
   final int minutes;
@@ -79,7 +93,10 @@ class ExamStore extends CampusStore {
 
   /// Grade average across every term that has been opened.
   double get cgpa {
-    final seen = [for (final t in terms) if (opened(t.id)) ...t.grades];
+    final seen = [
+      for (final t in terms)
+        if (opened(t.id)) ...t.grades,
+    ];
     if (seen.isEmpty) return 0;
     return seen.fold(0, (s, g) => s + g.credits * g.points) / seen.fold(0, (s, g) => s + g.credits);
   }
@@ -87,7 +104,9 @@ class ExamStore extends CampusStore {
   /// The student breaks the seal. From then on their family can read it too.
   void open(String termId) {
     if (!_opened.add(termId)) return;
-    final t = term(termId), link = AppLink(LinkKind.result, termId), me = campus.people.byId(Cast.student);
+    final t = term(termId),
+        link = AppLink(LinkKind.result, termId),
+        me = campus.people.byId(Cast.student);
     campus.inbox
       ..markSeen(me.id, link)
       ..send(

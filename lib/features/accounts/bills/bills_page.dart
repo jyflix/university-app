@@ -11,10 +11,10 @@ enum BillFilter {
   final String label;
 
   bool has(Invoice i, DateTime now) => switch (this) {
-        due => i.status == InvoiceStatus.due && !i.overdue(now),
-        late => i.overdue(now),
-        paid => i.status != InvoiceStatus.due,
-      };
+    due => i.status == InvoiceStatus.due && !i.overdue(now),
+    late => i.overdue(now),
+    paid => i.status != InvoiceStatus.due,
+  };
 }
 
 /// Every bill of the term, as pages of the ledger.
@@ -35,17 +35,37 @@ class _BillsPageState extends State<BillsPage> {
   /// Ledger pages for what is on show, with a heading each.
   List<(String, List<Invoice>)> _pages(List<Invoice> all, DateTime now) {
     if (_query.isNotEmpty) {
-      return [for (final f in const [BillFilter.late, BillFilter.due, BillFilter.paid]) (f.label, [for (final i in all) if (f.has(i, now)) i])];
+      return [
+        for (final f in const [BillFilter.late, BillFilter.due, BillFilter.paid])
+          (
+            f.label,
+            [
+              for (final i in all)
+                if (f.has(i, now)) i,
+            ],
+          ),
+      ];
     }
-    final some = [for (final i in all) if (_filter.has(i, now)) i];
+    final some = [
+      for (final i in all)
+        if (_filter.has(i, now)) i,
+    ];
     final today = dateOnly(now);
     int days(DateTime d) => daysBetween(today, d);
     final shelves = <String, List<Invoice>>{};
     for (final i in some) {
       final name = switch (_filter) {
         BillFilter.late => days(i.due) >= -7 ? 'Less than a week' : 'More than a week',
-        BillFilter.due => switch (days(i.due)) { <= 0 => 'Today', < 7 => 'In the next seven days', < 14 => 'The week after', _ => 'Later' },
-        BillFilter.paid => i.paidAt == null ? 'Waived' : (days(i.paidAt!) >= -6 ? Fmt.day(i.paidAt!, now) : 'Before that'),
+        BillFilter.due => switch (days(i.due)) {
+          <= 0 => 'Today',
+          < 7 => 'In the next seven days',
+          < 14 => 'The week after',
+          _ => 'Later',
+        },
+        BillFilter.paid =>
+          i.paidAt == null
+              ? 'Waived'
+              : (days(i.paidAt!) >= -6 ? Fmt.day(i.paidAt!, now) : 'Before that'),
       };
       shelves.putIfAbsent(name, () => []).add(i);
     }
@@ -61,20 +81,41 @@ class _BillsPageState extends State<BillsPage> {
     final all = [
       ...finance.outstanding,
       ...finance.paid,
-      for (final i in finance.all) if (i.status == InvoiceStatus.waived) i,
+      for (final i in finance.all)
+        if (i.status == InvoiceStatus.waived) i,
     ].where((i) => finds(_query, '${people.byId(i.studentId).name} ${i.title}')).toList();
     final late = finance.overdue.fold(0, (s, i) => s + i.amount);
     final due = finance.outstanding.fold(0, (s, i) => s + i.amount) - late;
-    final pages = [for (final p in _pages(all, now)) if (p.$2.isNotEmpty) p];
+    final pages = [
+      for (final p in _pages(all, now))
+        if (p.$2.isNotEmpty) p,
+    ];
     return CampusPage(
       title: 'Bills',
-      lead: '${Fmt.rupeesShort(finance.billed)} billed this semester, ${Fmt.percent(finance.collectedShare)} of it is in.',
-      actions: [RoundButton(Icons.post_add_rounded, label: 'Write a bill', onTap: () => context.push(const BillForm()))],
+      lead:
+          '${Fmt.rupeesShort(finance.billed)} billed this semester, ${Fmt.percent(finance.collectedShare)} of it is in.',
+      actions: [
+        RoundButton(
+          Icons.post_add_rounded,
+          label: 'Write a bill',
+          onTap: () => context.push(const BillForm()),
+        ),
+      ],
       children: [
         const SizedBox(height: 4),
-        SplitBar(parts: [('In', finance.collected, h.bloom), ('Due', due, h.tone(1)), ('Late', late, h.bad)], format: (n) => Fmt.rupeesShort(n.round())),
+        SplitBar(
+          parts: [
+            ('In', finance.collected, h.bloom),
+            ('Due', due, h.tone(1)),
+            ('Late', late, h.bad),
+          ],
+          format: (n) => Fmt.rupeesShort(n.round()),
+        ),
         const SizedBox(height: 20),
-        SearchField(hint: 'Student or kind of bill', onChanged: (v) => setState(() => _query = v.trim())),
+        SearchField(
+          hint: 'Student or kind of bill',
+          onChanged: (v) => setState(() => _query = v.trim()),
+        ),
         Fold(
           open: _query.isEmpty,
           child: Padding(
@@ -82,7 +123,9 @@ class _BillsPageState extends State<BillsPage> {
             child: ChoiceBar<BillFilter>(
               options: {for (final f in BillFilter.values) f: f.label},
               value: _filter,
-              counts: {for (final f in BillFilter.values) f: all.where((i) => f.has(i, now)).length},
+              counts: {
+                for (final f in BillFilter.values) f: all.where((i) => f.has(i, now)).length,
+              },
               onChanged: (f) => setState(() => _filter = f),
             ),
           ),
@@ -91,11 +134,27 @@ class _BillsPageState extends State<BillsPage> {
         if (pages.isEmpty)
           _query.isEmpty
               ? switch (_filter) {
-                  BillFilter.due => const EmptyState(title: 'Nothing is due', line: 'New bills land here until their day comes.', compact: true),
-                  BillFilter.late => const EmptyState(title: 'Nobody is late', line: 'Bills move here the day after they were due.', compact: true),
-                  BillFilter.paid => const EmptyState(title: 'Nothing is paid yet', line: 'Paid bills keep their receipt here.', compact: true),
+                  BillFilter.due => const EmptyState(
+                    title: 'Nothing is due',
+                    line: 'New bills land here until their day comes.',
+                    compact: true,
+                  ),
+                  BillFilter.late => const EmptyState(
+                    title: 'Nobody is late',
+                    line: 'Bills move here the day after they were due.',
+                    compact: true,
+                  ),
+                  BillFilter.paid => const EmptyState(
+                    title: 'Nothing is paid yet',
+                    line: 'Paid bills keep their receipt here.',
+                    compact: true,
+                  ),
                 }
-              : EmptyState(title: 'No bill for “$_query”', line: 'Try a first name, or “mess”.', compact: true),
+              : EmptyState(
+                  title: 'No bill for “$_query”',
+                  line: 'Try a first name, or “mess”.',
+                  compact: true,
+                ),
         for (final (title, bills) in pages)
           Padding(
             key: ValueKey('$_filter $title'),
@@ -116,22 +175,32 @@ class _LedgerPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Slip(
-        paper: Paper.sky,
-        lift: .6,
-        bottom: SlipEdge.cut,
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-        // The paper follows its lines.
-        child: Resize(
-          child: GlideColumn(children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+    paper: Paper.sky,
+    lift: .6,
+    bottom: SlipEdge.cut,
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+    // The paper follows its lines.
+    child: Resize(
+      child: GlideColumn(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
               Expanded(child: Text(title, style: T.heading.tint(Hues.slipInk))),
-              Text(Fmt.rupees(bills.fold(0, (s, i) => s + i.amount)), style: T.figure.size(19).tint(Hues.slipInk)),
-            ]),
-            const SizedBox(height: 6),
-            for (final b in bills) Column(key: ValueKey(b.id), children: [const DottedRule(), _Line(b, now)]),
-          ]),
-        ),
-      );
+              Text(
+                Fmt.rupees(bills.fold(0, (s, i) => s + i.amount)),
+                style: T.figure.size(19).tint(Hues.slipInk),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (final b in bills)
+            Column(key: ValueKey(b.id), children: [const DottedRule(), _Line(b, now)]),
+        ],
+      ),
+    ),
+  );
 }
 
 class _Line extends StatelessWidget {
@@ -146,26 +215,44 @@ class _Line extends StatelessWidget {
     final state = switch (bill.status) {
       InvoiceStatus.paid => '${bill.method}, ${Fmt.dayMonth(bill.paidAt!)}',
       InvoiceStatus.waived => 'Waived',
-      InvoiceStatus.due => bill.remindedToday(now) ? '${dueLine(bill, now)}, reminded today' : dueLine(bill, now),
+      InvoiceStatus.due =>
+        bill.remindedToday(now) ? '${dueLine(bill, now)}, reminded today' : dueLine(bill, now),
     };
     return Press(
       onTap: () => context.openLink(AppLink(LinkKind.invoice, bill.id)),
       give: .985,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 9),
-        child: Row(children: [
-          FaceAvatar.of(who, size: 36),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(who.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead.size(16).tint(Hues.slipInk)),
-              const SizedBox(height: 1),
-              Text('${bill.title}. ${sentence(state)}', maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.weight(late ? 600 : 500).tint(late ? Hues.stampRed : Hues.slipInkSoft)),
-            ]),
-          ),
-          const SizedBox(width: 10),
-          Text(Fmt.rupees(bill.amount), style: T.figureSmall.size(16.5).tint(Hues.slipInk)),
-        ]),
+        child: Row(
+          children: [
+            FaceAvatar.of(who, size: 36),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    who.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: T.lead.size(16).tint(Hues.slipInk),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    '${bill.title}. ${sentence(state)}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: T.small
+                        .weight(late ? 600 : 500)
+                        .tint(late ? Hues.stampRed : Hues.slipInkSoft),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(Fmt.rupees(bill.amount), style: T.figureSmall.size(16.5).tint(Hues.slipInk)),
+          ],
+        ),
       ),
     );
   }

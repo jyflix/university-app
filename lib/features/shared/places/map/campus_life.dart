@@ -35,8 +35,13 @@ class CampusLife {
     final transit = store<TransitStore>();
     final gate = store<GateStore>();
     final table = store<TimetableStore>();
-    final classes = [for (final s in const ['CS-2A', 'CS-2B', 'CS-4A']) ...table.sectionDay(s, now)];
-    final today = [for (final e in board.events) if (sameDay(e.start, now)) e];
+    final classes = [
+      for (final s in const ['CS-2A', 'CS-2B', 'CS-4A']) ...table.sectionDay(s, now),
+    ];
+    final today = [
+      for (final e in board.events)
+        if (sameDay(e.start, now)) e,
+    ];
     var bustle = hour > 7 && hour < 21.5 ? .45 : (hour > 5.5 && hour < 23 ? .15 : 0.0);
     for (final c in classes) {
       final to = c.start.difference(now).inMinutes;
@@ -49,13 +54,27 @@ class CampusLife {
           if (hostel.presenceOf(p.id) == Presence.room) p.room!,
       },
       seats: library.seats.keys.toSet(),
-      classrooms: {for (final c in classes) if (c.phase(now) == SessionPhase.live) c.room},
+      classrooms: {
+        for (final c in classes)
+          if (c.phase(now) == SessionPhase.live) c.room,
+      },
       orders: canteen.rail.length,
       queue: health.queue.length + (health.inRoom == null ? 0 : 1),
       hosting: {for (final e in today) ?placeOf(e.place)},
-      onNow: {for (final e in today) if (!e.start.isAfter(now) && e.start.add(Duration(minutes: (e.hours * 60).round())).isAfter(now)) ?placeOf(e.place)},
-      running: [for (final (i, r) in TransitStore.routes.indexed) if (transit.trip(r.id).status == TripStatus.running) i],
-      parked: [for (final (i, r) in TransitStore.routes.indexed) if (transit.trip(r.id).status != TripStatus.running) i],
+      onNow: {
+        for (final e in today)
+          if (!e.start.isAfter(now) &&
+              e.start.add(Duration(minutes: (e.hours * 60).round())).isAfter(now))
+            ?placeOf(e.place),
+      },
+      running: [
+        for (final (i, r) in TransitStore.routes.indexed)
+          if (transit.trip(r.id).status == TripStatus.running) i,
+      ],
+      parked: [
+        for (final (i, r) in TransitStore.routes.indexed)
+          if (transit.trip(r.id).status != TripStatus.running) i,
+      ],
       coming: gate.book.isNotEmpty && now.difference(gate.book.first.at).inSeconds < 20,
       bustle: bustle,
     );
@@ -101,13 +120,13 @@ class CampusLife {
   /// What a place's still picture depends on. It is drawn again when this
   /// changes.
   Object lookOf(String id) => switch (id) {
-        'kaveri' => Object.hashAllUnordered(rooms),
-        'library' => Object.hashAllUnordered(seats),
-        'banyan' => Object.hashAllUnordered(classrooms),
-        'bus' => Object.hashAll(parked),
-        'ground' || 'hall' => onNow.contains(id),
-        _ => 0,
-      };
+    'kaveri' => Object.hashAllUnordered(rooms),
+    'library' => Object.hashAllUnordered(seats),
+    'banyan' => Object.hashAllUnordered(classrooms),
+    'bus' => Object.hashAll(parked),
+    'ground' || 'hall' => onNow.contains(id),
+    _ => 0,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -124,7 +143,8 @@ class CampusLife {
       other.coming == coming;
 
   @override
-  int get hashCode => Object.hash(hour, rooms.length, seats.length, orders, queue, running.length, coming);
+  int get hashCode =>
+      Object.hash(hour, rooms.length, seats.length, orders, queue, running.length, coming);
 }
 
 /// Colour of each route's bus.

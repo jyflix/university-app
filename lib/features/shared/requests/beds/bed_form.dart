@@ -12,7 +12,12 @@ class BedForm extends StatefulWidget {
 class _BedFormState extends State<BedForm> {
   final _why = TextEditingController();
 
-  static const _usual = ['It is loud at night', 'I sleep badly in the heat', 'I want to live with a friend', 'The two of us do not get on'];
+  static const _usual = [
+    'It is loud at night',
+    'I sleep badly in the heat',
+    'I want to live with a friend',
+    'The two of us do not get on',
+  ];
 
   @override
   void dispose() {
@@ -38,22 +43,43 @@ class _BedFormState extends State<BedForm> {
         final b = hostel.askForBed(me.id, why: why);
         context.goOn(AppLink(LinkKind.bed, b.id), BedPage(b.id));
       },
-      ready: (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Ready to go', style: T.title.size(23)),
-        const SizedBox(height: 5),
-        Text(free == 0 ? 'Every bed is taken right now. ${warden.first} keeps your slip.' : '${Fmt.plural(free, 'bed is', 'beds are')} free right now. ${warden.first} decides who gets it.', style: T.body.tint(context.hues.inkSoft)),
-      ]),
+      ready: (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Ready to go', style: T.title.size(23)),
+          const SizedBox(height: 5),
+          Text(
+            free == 0
+                ? 'Every bed is taken right now. ${warden.first} keeps your slip.'
+                : '${Fmt.plural(free, 'bed is', 'beds are')} free right now. ${warden.first} decides who gets it.',
+            style: T.body.tint(context.hues.inkSoft),
+          ),
+        ],
+      ),
       steps: [
         SlipStep(
           label: 'Why',
           question: 'Why would you like to move?',
           hint: 'Only ${warden.first} reads this.',
           value: why.isEmpty ? null : why,
-          ask: (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            ChoiceWrap(options: {for (final u in _usual) u: u}, isOn: (u) => _why.text == u, onTap: (u) => setState(() => _why.text = u)),
-            const SizedBox(height: 14),
-            CampusField(label: 'Or in your own words', controller: _why, hint: 'One line is enough', maxLength: 80, onChanged: (_) => setState(() {})),
-          ]),
+          ask: (_) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ChoiceWrap(
+                options: {for (final u in _usual) u: u},
+                isOn: (u) => _why.text == u,
+                onTap: (u) => setState(() => _why.text = u),
+              ),
+              const SizedBox(height: 14),
+              CampusField(
+                label: 'Or in your own words',
+                controller: _why,
+                hint: 'One line is enough',
+                maxLength: 80,
+                onChanged: (_) => setState(() {}),
+              ),
+            ],
+          ),
         ),
       ],
     );

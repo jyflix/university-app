@@ -5,7 +5,8 @@ import '../../../core/core.dart';
 @immutable
 class GreenhouseLight {
   GreenhouseLight(this.hour, {required this.dark});
-  factory GreenhouseLight.of(BuildContext context, DateTime now) => GreenhouseLight(now.hour + now.minute / 60, dark: context.hues.dark);
+  factory GreenhouseLight.of(BuildContext context, DateTime now) =>
+      GreenhouseLight(now.hour + now.minute / 60, dark: context.hues.dark);
 
   final double hour;
 
@@ -26,7 +27,8 @@ class GreenhouseLight {
   Color low(Color c) => Color.lerp(on(c), const Color(0xFF17122E), lamps * .42 + (dark ? .12 : 0))!;
 
   @override
-  bool operator ==(Object other) => other is GreenhouseLight && other.hour == hour && other.dark == dark;
+  bool operator ==(Object other) =>
+      other is GreenhouseLight && other.hour == hour && other.dark == dark;
 
   @override
   int get hashCode => Object.hash(hour, dark);

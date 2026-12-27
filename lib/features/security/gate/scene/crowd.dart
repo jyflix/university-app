@@ -6,7 +6,8 @@ import 'gate_layout.dart';
 /// One person on the way somewhere. They keep walking from wherever they are
 /// when they are sent elsewhere.
 class Walker {
-  Walker({required this.face, required this.seed, required Spot at, this.paper, this.bag}) : _path = [at];
+  Walker({required this.face, required this.seed, required Spot at, this.paper, this.bag})
+    : _path = [at];
   final Face face;
   final int seed;
 
@@ -36,7 +37,11 @@ class Walker {
       final long = _far(a, b);
       if (left < long) {
         final t = left / long;
-        return Spot(Offset.lerp(a.at, b.at, t)!, a.tall + (b.tall - a.tall) * t, inside: t < .5 ? a.inside : b.inside);
+        return Spot(
+          Offset.lerp(a.at, b.at, t)!,
+          a.tall + (b.tall - a.tall) * t,
+          inside: t < .5 ? a.inside : b.inside,
+        );
       }
       left -= long;
     }
@@ -59,7 +64,9 @@ class Walker {
   }
 
   /// The picture changed its size: same person, same moment, new places.
-  void stretch(double dx, double dy) => _path = [for (final s in _path) Spot(Offset(s.at.dx * dx, s.at.dy + dy), s.tall, inside: s.inside)];
+  void stretch(double dx, double dy) => _path = [
+    for (final s in _path) Spot(Offset(s.at.dx * dx, s.at.dy + dy), s.tall, inside: s.inside),
+  ];
 
   void _step(double seconds) {
     // Off the mark and to a stop in about a step.
@@ -74,7 +81,14 @@ class Walker {
     final steps = math.max(1, (_long / .24).round());
     final gone = leaves ? ((progress - .9) / .1).clamp(0.0, 1.0) : 0.0;
     if (gone >= 1) return;
-    canvas.drawOval(Rect.fromCenter(center: s.at + Offset(0, s.tall * .012), width: s.tall * .4, height: s.tall * .06), Paint()..color = const Color(0xFF120C20).withValues(alpha: .24));
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: s.at + Offset(0, s.tall * .012),
+        width: s.tall * .4,
+        height: s.tall * .06,
+      ),
+      Paint()..color = const Color(0xFF120C20).withValues(alpha: .24),
+    );
     paintFigure(
       canvas,
       s.at,
@@ -148,12 +162,16 @@ class Crowd extends ChangeNotifier {
     }
   }
 
-  List<Walker> _side({required bool inside}) => [for (final w in _people.values) if (w.spot.inside == inside) w]..sort((a, b) => a.spot.at.dy.compareTo(b.spot.at.dy));
+  List<Walker> _side({required bool inside}) => [
+    for (final w in _people.values)
+      if (w.spot.inside == inside) w,
+  ]..sort((a, b) => a.spot.at.dy.compareTo(b.spot.at.dy));
 }
 
 /// Paints the people on one side of the bar.
 class CrowdPainter extends CustomPainter {
-  CrowdPainter(this.crowd, this.tone, this.time, {required this.inside}) : super(repaint: Listenable.merge([crowd, time]));
+  CrowdPainter(this.crowd, this.tone, this.time, {required this.inside})
+    : super(repaint: Listenable.merge([crowd, time]));
   final Crowd crowd;
   final SkyTone tone;
   final ValueNotifier<double> time;

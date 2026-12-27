@@ -20,8 +20,16 @@ class TorchWalk extends StatefulWidget {
 class _TorchWalkState extends State<TorchWalk> with TickerProviderStateMixin {
   /// Where the light falls while a finger is down.
   final _finger = ValueNotifier<Offset?>(null);
-  late final _hold = AnimationController(vsync: this, duration: const Duration(milliseconds: 850), animationBehavior: AnimationBehavior.preserve)..addStatusListener(_held);
-  late final _walk = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500), value: 1);
+  late final _hold = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 850),
+    animationBehavior: AnimationBehavior.preserve,
+  )..addStatusListener(_held);
+  late final _walk = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+    value: 1,
+  );
 
   /// How far along the loop the guard was and is.
   double _from = 0, _to = 0;
@@ -104,49 +112,66 @@ class _TorchWalkState extends State<TorchWalk> with TickerProviderStateMixin {
     final night = SkyTone.at(hour).night;
     final next = widget.patrol.indexWhere((c) => c.taggedAt == null);
     final me = context.campus.people.persona(Role.security).face;
-    return LayoutBuilder(builder: (context, box) {
-      final plan = PlanLayout(box.biggest, widget.clear, [for (final c in widget.patrol) c.id]);
-      if (_plan != plan) {
-        _plan = plan;
-        _walk.value = 1;
-        _from = _to = plan.marks[_on];
-      }
-      return EagerDrag(
-        catches: (at) => at.dy > widget.clear,
-        onStart: _light,
-        onMove: (d) => _light(d.localPosition),
-        onEnd: _out,
-        child: Stack(children: [
-          Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: PlanPainter(_plan!, hour)))),
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _NightPainter(
-                  plan: _plan!,
-                  done: [for (final c in widget.patrol) c.taggedAt != null],
-                  next: next,
-                  face: me,
-                  // By day the places still to come lie in shade, by night in the dark.
-                  dark: .38 + .48 * night,
-                  here: () => _here,
-                  finger: _finger,
-                  hold: _hold,
-                  over: () => _over,
-                  time: Ambient.of(context),
-                  walk: _walk,
+    return LayoutBuilder(
+      builder: (context, box) {
+        final plan = PlanLayout(box.biggest, widget.clear, [for (final c in widget.patrol) c.id]);
+        if (_plan != plan) {
+          _plan = plan;
+          _walk.value = 1;
+          _from = _to = plan.marks[_on];
+        }
+        return EagerDrag(
+          catches: (at) => at.dy > widget.clear,
+          onStart: _light,
+          onMove: (d) => _light(d.localPosition),
+          onEnd: _out,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: RepaintBoundary(child: CustomPaint(painter: PlanPainter(_plan!, hour))),
+              ),
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _NightPainter(
+                      plan: _plan!,
+                      done: [for (final c in widget.patrol) c.taggedAt != null],
+                      next: next,
+                      face: me,
+                      // By day the places still to come lie in shade, by night in the dark.
+                      dark: .38 + .48 * night,
+                      here: () => _here,
+                      finger: _finger,
+                      hold: _hold,
+                      over: () => _over,
+                      time: Ambient.of(context),
+                      walk: _walk,
+                    ),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
-        ]),
-      );
-    });
+        );
+      },
+    );
   }
 }
 
 class _NightPainter extends CustomPainter {
-  _NightPainter({required this.plan, required this.done, required this.next, required this.face, required this.dark, required this.here, required this.finger, required this.hold, required this.over, required this.time, required this.walk})
-      : super(repaint: Listenable.merge([finger, hold, time, walk]));
+  _NightPainter({
+    required this.plan,
+    required this.done,
+    required this.next,
+    required this.face,
+    required this.dark,
+    required this.here,
+    required this.finger,
+    required this.hold,
+    required this.over,
+    required this.time,
+    required this.walk,
+  }) : super(repaint: Listenable.merge([finger, hold, time, walk]));
   final PlanLayout plan;
   final List<bool> done;
   final int next;
@@ -175,7 +200,13 @@ class _NightPainter extends CustomPainter {
         Path()..addRect(Offset.zero & plan.size),
         [
           for (final (i, on) in done.indexed)
-            if (on) Path()..addOval(Rect.fromCircle(center: plan.at(plan.stops[i]) - Offset(0, plan.unit * .4), radius: plan.unit * .74 + grow * .7)),
+            if (on)
+              Path()..addOval(
+                Rect.fromCircle(
+                  center: plan.at(plan.stops[i]) - Offset(0, plan.unit * .4),
+                  radius: plan.unit * .74 + grow * .7,
+                ),
+              ),
         ].fold(Path(), (all, one) => Path.combine(PathOperation.union, all, one)),
       ),
   ];
@@ -193,11 +224,16 @@ class _NightPainter extends CustomPainter {
     for (var d = from + 9; d < to - 5; d += 8) {
       final at = plan.along(d);
       final side = Offset.fromDirection(-at.angle + math.pi / 2, each.length.isEven ? 2.9 : -2.9);
-      final turned = Matrix4.translationValues(at.position.dx + side.dx, at.position.dy + side.dy, 0)..rotateZ(-at.angle);
-      final print = (Path()
-            ..addOval(Rect.fromCenter(center: const Offset(1, 0), width: 5, height: 3))
-            ..addOval(Rect.fromCircle(center: const Offset(-2.8, 0), radius: 1.2)))
-          .transform(turned.storage);
+      final turned = Matrix4.translationValues(
+        at.position.dx + side.dx,
+        at.position.dy + side.dy,
+        0,
+      )..rotateZ(-at.angle);
+      final print =
+          (Path()
+                ..addOval(Rect.fromCenter(center: const Offset(1, 0), width: 5, height: 3))
+                ..addOval(Rect.fromCircle(center: const Offset(-2.8, 0), radius: 1.2)))
+              .transform(turned.storage);
       each.add((d, print));
       all.addPath(print, Offset.zero);
     }
@@ -221,7 +257,9 @@ class _NightPainter extends CustomPainter {
       final goal = _all ? feet : plan.at(plan.stops[next]);
       final way = goal - feet;
       final reach = math.min(way.distance, 88.0);
-      aim = way.distance < 1 ? feet : feet + Offset.fromDirection(way.direction + math.sin(t * .7) * .12, reach);
+      aim = way.distance < 1
+          ? feet
+          : feet + Offset.fromDirection(way.direction + math.sin(t * .7) * .12, reach);
     }
     final reach = u * 1.18;
     if (!_all) _darkness(canvas, size, hand, aim, reach);
@@ -229,12 +267,34 @@ class _NightPainter extends CustomPainter {
     _pins(canvas, t);
     // Warm light, thickest near the lamp.
     if (!_all) {
-      canvas.drawPath(plan.beam(hand, aim, reach * .92), Paint()..shader = ui.Gradient.radial(hand, (aim - hand).distance + reach, [const Color(0x70FFD98A), const Color(0x1CFFD98A)]));
+      canvas.drawPath(
+        plan.beam(hand, aim, reach * .92),
+        Paint()
+          ..shader = ui.Gradient.radial(hand, (aim - hand).distance + reach, [
+            const Color(0x70FFD98A),
+            const Color(0x1CFFD98A),
+          ]),
+      );
     }
-    paintFigure(canvas, feet + const Offset(0, 2), u * 1.02, face, step: walking ? s / (u * .32) : 0, raise: .42, held: _torch);
+    paintFigure(
+      canvas,
+      feet + const Offset(0, 2),
+      u * 1.02,
+      face,
+      step: walking ? s / (u * .32) : 0,
+      raise: .42,
+      held: _torch,
+    );
     _ring(canvas);
     // The top stays dark for the headline.
-    canvas.drawRect(Rect.fromLTRB(0, 0, size.width, plan.clear + 38), Paint()..shader = ui.Gradient.linear(Offset(0, plan.clear), Offset(0, plan.clear + 38), [_night.withValues(alpha: .9), _night.withValues(alpha: 0)]));
+    canvas.drawRect(
+      Rect.fromLTRB(0, 0, size.width, plan.clear + 38),
+      Paint()
+        ..shader = ui.Gradient.linear(Offset(0, plan.clear), Offset(0, plan.clear + 38), [
+          _night.withValues(alpha: .9),
+          _night.withValues(alpha: 0),
+        ]),
+    );
   }
 
   void _darkness(Canvas canvas, Size size, Offset hand, Offset aim, double reach) {
@@ -243,9 +303,11 @@ class _NightPainter extends CustomPainter {
       canvas
         ..save()
         // Everywhere but in the beam.
-        ..clipPath(plan.beam(hand, aim, reach + grow)
-          ..addRect(Offset.zero & size)
-          ..fillType = PathFillType.evenOdd)
+        ..clipPath(
+          plan.beam(hand, aim, reach + grow)
+            ..addRect(Offset.zero & size)
+            ..fillType = PathFillType.evenOdd,
+        )
         ..drawPath(_dark[i], p)
         ..restore();
     }
@@ -274,24 +336,33 @@ class _NightPainter extends CustomPainter {
         canvas
           ..drawCircle(at, 7.5, p..color = const Color(0xFF1E9E6A))
           ..drawPath(
-              Path()
-                ..moveTo(at.dx - 3.2, at.dy + .2)
-                ..lineTo(at.dx - .9, at.dy + 2.6)
-                ..lineTo(at.dx + 3.6, at.dy - 2.4),
-              Paint()
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = 2
-                ..strokeCap = StrokeCap.round
-                ..strokeJoin = StrokeJoin.round
-                ..color = const Color(0xFFFFFFFF));
+            Path()
+              ..moveTo(at.dx - 3.2, at.dy + .2)
+              ..lineTo(at.dx - .9, at.dy + 2.6)
+              ..lineTo(at.dx + 3.6, at.dy - 2.4),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2
+              ..strokeCap = StrokeCap.round
+              ..strokeJoin = StrokeJoin.round
+              ..color = const Color(0xFFFFFFFF),
+          );
         continue;
       }
       if (i == next) {
         final beat = (t * .7) % 1;
-        canvas.drawCircle(at, 7 + 17 * beat, p..color = const Color(0xFFFFC94A).withValues(alpha: .5 * (1 - beat)));
+        canvas.drawCircle(
+          at,
+          7 + 17 * beat,
+          p..color = const Color(0xFFFFC94A).withValues(alpha: .5 * (1 - beat)),
+        );
       }
       canvas
-        ..drawCircle(at, 7.5, p..color = i == next ? const Color(0xFFFFC94A) : const Color(0xFFB9C2EE))
+        ..drawCircle(
+          at,
+          7.5,
+          p..color = i == next ? const Color(0xFFFFC94A) : const Color(0xFFB9C2EE),
+        )
         ..drawCircle(at, 4, p..color = const Color(0xFF1B1D4A));
     }
   }
@@ -307,15 +378,33 @@ class _NightPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     canvas
       ..drawArc(r, 0, math.pi * 2, false, p..color = const Color(0x66FFFFFF))
-      ..drawArc(r, -math.pi / 2, math.pi * 2 * hold.value, false, p..color = const Color(0xFFFFFFFF));
+      ..drawArc(
+        r,
+        -math.pi / 2,
+        math.pi * 2 * hold.value,
+        false,
+        p..color = const Color(0xFFFFFFFF),
+      );
   }
 
   static void _torch(Canvas c) {
     c
-      ..drawRRect(RRect.fromLTRBR(-8, -7, 18, 7, const Radius.circular(3)), Paint()..color = const Color(0xFF2C3340))
-      ..drawPath(Path()..addPolygon(const [Offset(18, -8), Offset(30, -13), Offset(30, 13), Offset(18, 8)], true), Paint()..color = const Color(0xFFF2B21E));
+      ..drawRRect(
+        RRect.fromLTRBR(-8, -7, 18, 7, const Radius.circular(3)),
+        Paint()..color = const Color(0xFF2C3340),
+      )
+      ..drawPath(
+        Path()..addPolygon(const [
+          Offset(18, -8),
+          Offset(30, -13),
+          Offset(30, 13),
+          Offset(18, 8),
+        ], true),
+        Paint()..color = const Color(0xFFF2B21E),
+      );
   }
 
   @override
-  bool shouldRepaint(_NightPainter old) => old.plan != plan || old.dark != dark || old.next != next || old.done.join() != done.join();
+  bool shouldRepaint(_NightPainter old) =>
+      old.plan != plan || old.dark != dark || old.next != next || old.done.join() != done.join();
 }

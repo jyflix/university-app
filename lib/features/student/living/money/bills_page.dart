@@ -12,12 +12,17 @@ class BillsPage extends StatelessWidget {
     final me = context.me;
     final now = context.watchNow();
     final due = finance.dueFor(me.id);
-    final settled = [for (final i in finance.of(me.id)) if (i.status != InvoiceStatus.due) i].reversed.toList();
+    final settled = [
+      for (final i in finance.of(me.id))
+        if (i.status != InvoiceStatus.due) i,
+    ].reversed.toList();
     final sum = due.fold(0, (s, i) => s + i.amount);
     final who = guardianOf(context).first;
     return CampusPage(
       title: 'Bills',
-      lead: due.isEmpty ? 'Nothing to pay.' : '${Fmt.rupees(sum)} to pay in ${Fmt.plural(due.length, 'bill')}. $who gets them too, and pays.',
+      lead: due.isEmpty
+          ? 'Nothing to pay.'
+          : '${Fmt.rupees(sum)} to pay in ${Fmt.plural(due.length, 'bill')}. $who gets them too, and pays.',
       children: [
         for (final (i, bill) in due.indexed)
           Padding(
@@ -37,7 +42,11 @@ class BillsPage extends StatelessWidget {
           Padding(
             key: ValueKey(bill.id),
             padding: const EdgeInsets.only(bottom: 14),
-            child: Press(onTap: () => context.openLink(AppLink(LinkKind.invoice, bill.id)), give: .98, child: SlipHero(id: '${LinkKind.invoice}-${bill.id}', child: _PaidSlip(bill))),
+            child: Press(
+              onTap: () => context.openLink(AppLink(LinkKind.invoice, bill.id)),
+              give: .98,
+              child: SlipHero(id: '${LinkKind.invoice}-${bill.id}', child: _PaidSlip(bill)),
+            ),
           ),
       ],
     );
@@ -51,12 +60,21 @@ class _Pinned extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Transform.rotate(
-        angle: turn,
-        child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
-          child,
-          const Positioned(top: -7, child: IgnorePointer(child: CustomPaint(size: Size.square(18), painter: _PinPainter()))),
-        ]),
-      );
+    angle: turn,
+    child: Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.topCenter,
+      children: [
+        child,
+        const Positioned(
+          top: -7,
+          child: IgnorePointer(
+            child: CustomPaint(size: Size.square(18), painter: _PinPainter()),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _PinPainter extends CustomPainter {
@@ -88,24 +106,32 @@ class _DueSlip extends StatelessWidget {
     return Slip(
       paper: Paper.sky,
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(bill.title, style: T.lead.size(17.5).weight(700).tint(Hues.slipInk)),
-        const SizedBox(height: 10),
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Expanded(
-            child: Text(
-              late
-                  ? 'Was due on ${Fmt.date(bill.due)}'
-                  : days == 0
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(bill.title, style: T.lead.size(17.5).weight(700).tint(Hues.slipInk)),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Text(
+                  late
+                      ? 'Was due on ${Fmt.date(bill.due)}'
+                      : days == 0
                       ? 'Due today'
                       : 'Due on ${Fmt.date(bill.due)}, ${days == 1 ? 'tomorrow' : 'in $days days'}',
-              style: T.small.weight(600).tint(late || days < 2 ? Hues.stampRed : Hues.slipInkSoft),
-            ),
+                  style: T.small
+                      .weight(600)
+                      .tint(late || days < 2 ? Hues.stampRed : Hues.slipInkSoft),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(Fmt.rupees(bill.amount), style: T.figure.size(30).tint(Hues.slipInk)),
+            ],
           ),
-          const SizedBox(width: 12),
-          Text(Fmt.rupees(bill.amount), style: T.figure.size(30).tint(Hues.slipInk)),
-        ]),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -116,21 +142,36 @@ class _PaidSlip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Slip(
-        paper: Paper.sky,
-        lift: .5,
-        padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    paper: Paper.sky,
+    lift: .5,
+    padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Text(bill.title, style: T.lead.weight(680).tint(Hues.slipInk)),
               const SizedBox(height: 2),
-              Text(bill.paidAt == null ? Fmt.rupees(bill.gross) : '${Fmt.rupees(bill.amount)}, ${Fmt.dayMonth(bill.paidAt!)}${bill.how}', style: T.small.weight(560).tint(Hues.slipInkSoft)),
-            ]),
+              Text(
+                bill.paidAt == null
+                    ? Fmt.rupees(bill.gross)
+                    : '${Fmt.rupees(bill.amount)}, ${Fmt.dayMonth(bill.paidAt!)}${bill.how}',
+                style: T.small.weight(560).tint(Hues.slipInkSoft),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          RubberStamp(bill.status == InvoiceStatus.paid ? 'PAID' : 'WAIVED', color: Hues.stampRed, size: 21, angle: -.1),
-        ]),
-      );
+        ),
+        const SizedBox(width: 12),
+        RubberStamp(
+          bill.status == InvoiceStatus.paid ? 'PAID' : 'WAIVED',
+          color: Hues.stampRed,
+          size: 21,
+          angle: -.1,
+        ),
+      ],
+    ),
+  );
 }
 
 /// One bill: what it is for, who pays, and the receipt once it is paid.
@@ -148,7 +189,14 @@ class _BillPageState extends State<BillPage> {
   @override
   Widget build(BuildContext context) {
     final finance = context.watch<FinanceStore>();
-    if (!context.campus.has(AppLink(LinkKind.invoice, widget.id))) return const GonePage(title: 'Bill', line: 'This bill is not in the book any more.', action: 'See all bills', link: AppLink(LinkKind.invoice));
+    if (!context.campus.has(AppLink(LinkKind.invoice, widget.id))) {
+      return const GonePage(
+        title: 'Bill',
+        line: 'This bill is not in the book any more.',
+        action: 'See all bills',
+        link: AppLink(LinkKind.invoice),
+      );
+    }
     final bill = finance.byId(widget.id);
     final h = context.hues;
     final now = context.watchNow();
@@ -162,12 +210,16 @@ class _BillPageState extends State<BillPage> {
         InvoiceStatus.due => bill.overdue(now) ? 'Late' : 'To pay',
       },
       footer: due
-          ? CampusButton(_asked ? 'Asked just now' : 'Ask ${who.first} to pay', icon: _asked ? Icons.check_rounded : Icons.chat_bubble_rounded, onTap: _asked
-              ? null
-              : () {
-                  askToPay(context, bill);
-                  setState(() => _asked = true);
-                })
+          ? CampusButton(
+              _asked ? 'Asked just now' : 'Ask ${who.first} to pay',
+              icon: _asked ? Icons.check_rounded : Icons.chat_bubble_rounded,
+              onTap: _asked
+                  ? null
+                  : () {
+                      askToPay(context, bill);
+                      setState(() => _asked = true);
+                    },
+            )
           : null,
       children: [
         const SizedBox(height: 6),
@@ -176,13 +228,19 @@ class _BillPageState extends State<BillPage> {
         if (due) ...[
           Text(_dueIn(bill, now), style: T.title),
           const SizedBox(height: 4),
-          Text('Fees go to your guardian, not out of the canteen wallet. ${who.first} can pay by UPI or card.', style: T.body.tint(h.inkSoft)),
+          Text(
+            'Fees go to your guardian, not out of the canteen wallet. ${who.first} can pay by UPI or card.',
+            style: T.body.tint(h.inkSoft),
+          ),
           const SizedBox(height: 18),
           Handoff(to: Role.guardian, doing: 'to pay it', link: link),
         ] else if (bill.status == InvoiceStatus.paid)
           Padding(padding: const EdgeInsets.symmetric(horizontal: 22), child: ReceiptSlip(bill))
         else
-          Text(bill.concessionReason ?? 'The accounts office waived this one.', style: T.body.size(16.5)),
+          Text(
+            bill.concessionReason ?? 'The accounts office waived this one.',
+            style: T.body.size(16.5),
+          ),
       ],
     );
   }

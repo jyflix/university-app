@@ -62,18 +62,23 @@ bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month &
 /// The day [days] after that of [d], at midnight or [minute] minutes into it.
 /// Where the clocks change, two days a year are not 24 hours long. So days are
 /// counted on the calendar and never added up as a [Duration].
-DateTime dayPlus(DateTime d, int days, [int minute = 0]) => DateTime(d.year, d.month, d.day + days, 0, minute);
+DateTime dayPlus(DateTime d, int days, [int minute = 0]) =>
+    DateTime(d.year, d.month, d.day + days, 0, minute);
 
 /// Days from [from] to [to] on the calendar, whatever the hour. Negative when
 /// [to] comes first.
-int daysBetween(DateTime from, DateTime to) =>
-    DateTime.utc(to.year, to.month, to.day).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
+int daysBetween(DateTime from, DateTime to) => DateTime.utc(
+  to.year,
+  to.month,
+  to.day,
+).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
 
 int? toMs(DateTime? d) => d?.millisecondsSinceEpoch;
 DateTime? fromMs(Object? v) => v == null ? null : DateTime.fromMillisecondsSinceEpoch(v as int);
 
-List<T> listOf<T>(Object? raw, T Function(Json) read) =>
-    [for (final e in (raw as List? ?? const [])) read((e as Map).cast<String, dynamic>())];
+List<T> listOf<T>(Object? raw, T Function(Json) read) => [
+  for (final e in (raw as List? ?? const [])) read((e as Map).cast<String, dynamic>()),
+];
 
 T enumOf<T extends Enum>(List<T> values, Object? name, T fallback) {
   for (final v in values) {
@@ -98,7 +103,8 @@ class Dice {
 
   /// The lower 31 bits of a product. Taken in two halves, because a browser
   /// counts in doubles and would round it, and build another campus.
-  static int _times(int a, int b) => (((a >> 16) * b & 0x7fff) * 0x10000 + (a & 0xffff) * b) & 0x7fffffff;
+  static int _times(int a, int b) =>
+      (((a >> 16) * b & 0x7fff) * 0x10000 + (a & 0xffff) * b) & 0x7fffffff;
 
   int next(int max) {
     _state = (_times(_state, 1103515245) + 12345) & 0x7fffffff;

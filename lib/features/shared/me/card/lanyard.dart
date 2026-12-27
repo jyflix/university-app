@@ -63,7 +63,12 @@ class Lanyard extends ChangeNotifier {
   Iterable<Offset> get strap => _now.take(links + 1);
 
   /// Sets the card hanging at rest. With [swing] it comes in from the side.
-  void hang({required Offset anchor, required double strap, required double rod, double swing = 0}) {
+  void hang({
+    required Offset anchor,
+    required double strap,
+    required double rod,
+    double swing = 0,
+  }) {
     _anchor = anchor;
     _strap = strap;
     _rod = rod;
@@ -149,7 +154,9 @@ class Lanyard extends ChangeNotifier {
     _yawSpeed += ((_half * math.pi + twist - _yaw) * 95 - _yawSpeed * 9.5) * _dt;
     _yaw += _yawSpeed * _dt;
 
-    final moved = math.max((clip - _before[links]).distance, (_foot - _before[links + 1]).distance) + _yawSpeed.abs() * .02;
+    final moved =
+        math.max((clip - _before[links]).distance, (_foot - _before[links + 1]).distance) +
+        _yawSpeed.abs() * .02;
     _still = moved < .012 ? _still + 1 : 0;
   }
 

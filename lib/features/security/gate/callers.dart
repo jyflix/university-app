@@ -3,31 +3,41 @@ import '../../../core/core.dart';
 /// Somebody at the bar: a student with an outpass, or a guest.
 @immutable
 class Caller {
-  const Caller._({required this.key, required this.name, required this.short, required this.face, required this.seed, required this.out, required this.due, required this.paper, required this.link});
+  const Caller._({
+    required this.key,
+    required this.name,
+    required this.short,
+    required this.face,
+    required this.seed,
+    required this.out,
+    required this.due,
+    required this.paper,
+    required this.link,
+  });
 
   factory Caller.pass(Outpass p, Person who) => Caller._(
-        key: 'pass-${p.id}',
-        name: who.name,
-        short: who.first,
-        face: who.face,
-        seed: stableHash(who.id),
-        out: p.status != PassStatus.out,
-        due: p.status == PassStatus.out ? p.backBy : p.leaveAt,
-        paper: Paper.canary,
-        link: AppLink(LinkKind.outpass, p.id),
-      );
+    key: 'pass-${p.id}',
+    name: who.name,
+    short: who.first,
+    face: who.face,
+    seed: stableHash(who.id),
+    out: p.status != PassStatus.out,
+    due: p.status == PassStatus.out ? p.backBy : p.leaveAt,
+    paper: Paper.canary,
+    link: AppLink(LinkKind.outpass, p.id),
+  );
 
   factory Caller.guest(Visitor v) => Caller._(
-        key: 'guest-${v.id}',
-        name: v.name,
-        short: v.short,
-        face: v.face,
-        seed: stableHash(v.id),
-        out: v.status == VisitorStatus.inside,
-        due: v.expectedAt,
-        paper: Paper.lilac,
-        link: AppLink(LinkKind.visitor, v.id),
-      );
+    key: 'guest-${v.id}',
+    name: v.name,
+    short: v.short,
+    face: v.face,
+    seed: stableHash(v.id),
+    out: v.status == VisitorStatus.inside,
+    due: v.expectedAt,
+    paper: Paper.lilac,
+    link: AppLink(LinkKind.visitor, v.id),
+  );
 
   final String key;
   final String name;
@@ -52,9 +62,12 @@ List<Caller> callersNow(Campus campus) {
   int mins(DateTime t) => t.difference(now).inMinutes;
   return [
     for (final p in campus.outpass.all)
-      if ((p.status == PassStatus.approved && mins(p.leaveAt) <= 45 && now.isBefore(p.backBy)) || (p.status == PassStatus.out && mins(p.backBy) <= 30 && mins(p.backBy) > -20)) Caller.pass(p, campus.people.byId(p.studentId)),
+      if ((p.status == PassStatus.approved && mins(p.leaveAt) <= 45 && now.isBefore(p.backBy)) ||
+          (p.status == PassStatus.out && mins(p.backBy) <= 30 && mins(p.backBy) > -20))
+        Caller.pass(p, campus.people.byId(p.studentId)),
     for (final v in campus.gate.visitorsWith(VisitorStatus.expected))
-      if (v.welcome != false && mins(v.expectedAt) <= 45 && mins(v.expectedAt) > -90) Caller.guest(v),
+      if (v.welcome != false && mins(v.expectedAt) <= 45 && mins(v.expectedAt) > -90)
+        Caller.guest(v),
   ]..sort((a, b) => a.due.compareTo(b.due));
 }
 
@@ -63,14 +76,35 @@ typedef Snag = ({String line, String why});
 
 /// Null when the pass is good.
 Snag? snagOf(Outpass p, Person who, DateTime now) => switch (p.status) {
-      _ when p.overAt(now) => (line: 'This pass is over', why: 'It ran until ${Fmt.dayTimeIn(p.backBy, now)}. ${who.first} needs a new one.'),
-      PassStatus.requested => (line: 'No signature yet', why: 'A guardian signs it first, then the warden stamps it.'),
-      PassStatus.consented => (line: 'No stamp yet', why: 'Signed at home. The warden’s stamp is missing.'),
-      PassStatus.approved when p.earlyAt(now) => (line: '${who.first} is early', why: sameDay(p.leaveAt, now) ? 'The pass starts at ${Fmt.time(p.leaveAt)}.' : 'The pass is for ${Fmt.dayTimeIn(p.leaveAt, now)}.'),
-      PassStatus.declined => (line: 'Declined', why: p.declineReason ?? 'It was turned down. ${who.first} stays in.'),
-      PassStatus.cancelled => (line: 'Taken back', why: '${who.first} took this one back, and stays in.'),
-      _ => null,
-    };
+  _ when p.overAt(now) => (
+    line: 'This pass is over',
+    why: 'It ran until ${Fmt.dayTimeIn(p.backBy, now)}. ${who.first} needs a new one.',
+  ),
+  PassStatus.requested => (
+    line: 'No signature yet',
+    why: 'A guardian signs it first, then the warden stamps it.',
+  ),
+  PassStatus.consented => (
+    line: 'No stamp yet',
+    why: 'Signed at home. The warden’s stamp is missing.',
+  ),
+  PassStatus.approved when p.earlyAt(now) => (
+    line: '${who.first} is early',
+    why: sameDay(p.leaveAt, now)
+        ? 'The pass starts at ${Fmt.time(p.leaveAt)}.'
+        : 'The pass is for ${Fmt.dayTimeIn(p.leaveAt, now)}.',
+  ),
+  PassStatus.declined => (
+    line: 'Declined',
+    why: p.declineReason ?? 'It was turned down. ${who.first} stays in.',
+  ),
+  PassStatus.cancelled => (
+    line: 'Taken back',
+    why: '${who.first} took this one back, and stays in.',
+  ),
+  _ => null,
+};
 
 /// `50 min late`, or null when they are in time.
-String? latenessOf(Outpass p, DateTime now) => p.lateAt(now) ? '${Fmt.span((p.inAt ?? now).difference(p.backBy))} late' : null;
+String? latenessOf(Outpass p, DateTime now) =>
+    p.lateAt(now) ? '${Fmt.span((p.inAt ?? now).difference(p.backBy))} late' : null;

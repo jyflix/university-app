@@ -19,7 +19,15 @@ void main() {
       await loadFonts();
       usePhone(tester, size: size);
       final t = testCampus(role: Role.student, at: at);
-      await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: b, textScale: scale, child: const TodayPage()));
+      await tester.pumpWidget(
+        stage(
+          campus: t.campus,
+          session: t.session,
+          brightness: b,
+          textScale: scale,
+          child: const TodayPage(),
+        ),
+      );
       await settle(tester);
       await shoot(tester, 'today_$name', dpr: name == 'morning' ? 2.4 : 1.4);
     });
@@ -50,7 +58,9 @@ void main() {
     for (final p in store.of(Cast.student).where((p) => p.active).toList()) {
       if (p.status != PassStatus.out) store.cancel(p.id);
     }
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: const OutpassForm()));
+    await tester.pumpWidget(
+      stage(campus: t.campus, session: t.session, child: const OutpassForm()),
+    );
     await settle(tester);
     await shoot(tester, 'form_0', dpr: 1);
     await tester.tap(find.text('Day outing'));

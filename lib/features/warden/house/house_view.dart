@@ -17,7 +17,23 @@ import 'window_painter.dart';
 /// and shows who is in it. The house only shows and reports: what a touch
 /// means is up to the page.
 class HouseView extends StatefulWidget {
-  const HouseView({super.key, required this.layout, required this.hour, required this.mood, required this.onTap, required this.onSweep, this.tag, this.anyWay = false, this.warden, this.floor = 0, this.peek, this.lean, this.waved = 0, this.hint, this.label});
+  const HouseView({
+    super.key,
+    required this.layout,
+    required this.hour,
+    required this.mood,
+    required this.onTap,
+    required this.onSweep,
+    this.tag,
+    this.anyWay = false,
+    this.warden,
+    this.floor = 0,
+    this.peek,
+    this.lean,
+    this.waved = 0,
+    this.hint,
+    this.label,
+  });
 
   final HouseLayout layout;
   final double hour;
@@ -57,7 +73,11 @@ class HouseView extends StatefulWidget {
 
 class _HouseViewState extends State<HouseView> with TickerProviderStateMixin {
   late final _motion = HouseMotion(this);
-  late final _waiting = AnimationController(vsync: this, duration: const Duration(milliseconds: 700), value: widget.mood == HouseMood.round ? 1 : 0);
+  late final _waiting = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+    value: widget.mood == HouseMood.round ? 1 : 0,
+  );
   final _tag = ValueNotifier<RoomSight?>(null);
   late final AppLifecycleListener _life;
   FigureSheet? _sheet;
@@ -94,18 +114,28 @@ class _HouseViewState extends State<HouseView> with TickerProviderStateMixin {
   void didUpdateWidget(HouseView old) {
     super.didUpdateWidget(old);
     _aim(still: context.calm, before: old.mood);
-    if (old.floor != widget.floor && widget.floor > 0) _motion.walkTo(widget.floor, calm: context.calm || old.floor == 0);
+    if (old.floor != widget.floor && widget.floor > 0) {
+      _motion.walkTo(widget.floor, calm: context.calm || old.floor == 0);
+    }
     if (old.waved != widget.waved && !context.calm) _motion.wave();
     final wait = widget.mood == HouseMood.round;
-    if (wait != (old.mood == HouseMood.round)) context.calm ? _waiting.value = wait ? 1 : 0 : (wait ? _waiting.forward() : _waiting.reverse());
+    if (wait != (old.mood == HouseMood.round)) {
+      context.calm
+          ? _waiting.value = wait ? 1 : 0
+          : (wait ? _waiting.forward() : _waiting.reverse());
+    }
   }
 
   void _aim({required bool still, HouseMood? before}) {
-    final sights = [for (final s in sightsOf(context.campus, widget.mood)) s.no == widget.peek ? s.opened : s];
+    final sights = [
+      for (final s in sightsOf(context.campus, widget.mood)) s.no == widget.peek ? s.opened : s,
+    ];
     double Function(RoomSight)? wait;
     if (before != null && before != widget.mood) {
       // Lights out from the ground up; shutters close from the roof down.
-      wait = widget.mood == HouseMood.asleep ? (s) => .25 + (s.floor - 1) * .42 + (s.index * 29 % 8) * .035 : (s) => (HostelStore.floors - s.floor) * .09 + (s.index * 29 % 8) * .02;
+      wait = widget.mood == HouseMood.asleep
+          ? (s) => .25 + (s.floor - 1) * .42 + (s.index * 29 % 8) * .035
+          : (s) => (HostelStore.floors - s.floor) * .09 + (s.index * 29 % 8) * .02;
     }
     _motion.aim(sights, calm: still, wait: wait);
   }
@@ -114,7 +144,10 @@ class _HouseViewState extends State<HouseView> with TickerProviderStateMixin {
     final people = context.campus.hostel.residents;
     _sheet?.dispose();
     _sheet = FigureSheet([...people, ?widget.warden], FigureSheet.sharp(context));
-    final top = [for (final p in people) if (p.room!.startsWith('5')) wearOf(p.face)];
+    final top = [
+      for (final p in people)
+        if (p.room!.startsWith('5')) wearOf(p.face),
+    ];
     _wash = [for (var i = 0; i < math.min(7, top.length); i++) top[i * 2 % top.length]];
   }
 
@@ -131,7 +164,9 @@ class _HouseViewState extends State<HouseView> with TickerProviderStateMixin {
 
   RoomSight? _at(Offset p) {
     final hit = widget.layout.roomAt(p);
-    return hit == null ? null : _motion.sights.where((s) => s.floor == hit.$1 && s.index == hit.$2).firstOrNull;
+    return hit == null
+        ? null
+        : _motion.sights.where((s) => s.floor == hit.$1 && s.index == hit.$2).firstOrNull;
   }
 
   void _show(RoomSight s) {
@@ -201,29 +236,71 @@ class _HouseViewState extends State<HouseView> with TickerProviderStateMixin {
         onHorizontalDragStart: widget.anyWay ? null : (d) => _start(d.localPosition),
         onHorizontalDragUpdate: widget.anyWay ? null : (d) => _move(d.localPosition),
         onHorizontalDragEnd: widget.anyWay ? null : (_) => _fade(),
-        child: Stack(fit: StackFit.expand, children: [
-          Sky(hour: widget.hour, dim: dim, sun: false, horizon: (l.ground / l.size.height).clamp(.4, .95), clouds: 5, seed: 11),
-          TweenAnimationBuilder<double>(
-            // The moon waits behind the roof until everyone is counted.
-            tween: Tween(end: widget.mood == HouseMood.round ? 0 : 1),
-            duration: context.motion(Duration(milliseconds: widget.mood == HouseMood.round ? 900 : 3200)),
-            curve: Curves.easeInOutCubic,
-            builder: (_, up, _) => CustomPaint(painter: HeavensPainter(hour: widget.hour, tone: tone, layout: l, moon: up)),
-          ),
-          RepaintBoundary(child: CustomPaint(painter: HousePainter(l, tone))),
-          RepaintBoundary(
-            child: AnimatedBuilder(
-              animation: _waiting,
-              builder: (_, _) => CustomPaint(size: Size.infinite, painter: WindowPainter(layout: l, tone: tone, motion: _motion, sheet: _sheet, waiting: _waiting.value, warden: widget.warden, near: widget.peek, lean: widget.lean)),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Sky(
+              hour: widget.hour,
+              dim: dim,
+              sun: false,
+              horizon: (l.ground / l.size.height).clamp(.4, .95),
+              clouds: 5,
+              seed: 11,
             ),
-          ),
-          RepaintBoundary(child: CustomPaint(painter: LifePainter(layout: l, tone: tone, hour: widget.hour, time: time, sheets: _wash))),
-          if (widget.tag != null)
-            ValueListenableBuilder(
-              valueListenable: _tag,
-              builder: (context, s, _) => s == null ? const SizedBox.shrink() : _Sign(widget.tag!(s), window: l.window(s.floor, s.index), within: l.size.width),
+            TweenAnimationBuilder<double>(
+              // The moon waits behind the roof until everyone is counted.
+              tween: Tween(end: widget.mood == HouseMood.round ? 0 : 1),
+              duration: context.motion(
+                Duration(milliseconds: widget.mood == HouseMood.round ? 900 : 3200),
+              ),
+              curve: Curves.easeInOutCubic,
+              builder: (_, up, _) => CustomPaint(
+                painter: HeavensPainter(hour: widget.hour, tone: tone, layout: l, moon: up),
+              ),
             ),
-        ]),
+            RepaintBoundary(child: CustomPaint(painter: HousePainter(l, tone))),
+            RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _waiting,
+                builder: (_, _) => CustomPaint(
+                  size: Size.infinite,
+                  painter: WindowPainter(
+                    layout: l,
+                    tone: tone,
+                    motion: _motion,
+                    sheet: _sheet,
+                    waiting: _waiting.value,
+                    warden: widget.warden,
+                    near: widget.peek,
+                    lean: widget.lean,
+                  ),
+                ),
+              ),
+            ),
+            RepaintBoundary(
+              child: CustomPaint(
+                painter: LifePainter(
+                  layout: l,
+                  tone: tone,
+                  hour: widget.hour,
+                  time: time,
+                  sheets: _wash,
+                ),
+              ),
+            ),
+            if (widget.tag != null)
+              ValueListenableBuilder(
+                valueListenable: _tag,
+                builder: (context, s, _) => s == null
+                    ? const SizedBox.shrink()
+                    : _Sign(
+                        widget.tag!(s),
+                        window: l.window(s.floor, s.index),
+                        within: l.size.width,
+                      ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -238,17 +315,26 @@ class _Sign extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomSingleChildLayout(
-        delegate: _Above(window, within),
-        child: IgnorePointer(
-          child: MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.15,
-            child: DecoratedBox(
-              decoration: BoxDecoration(color: const Color(0xFFFFFDF6), borderRadius: BorderRadius.circular(9), boxShadow: const [BoxShadow(color: Color(0x401C1030), blurRadius: 8, offset: Offset(0, 3))]),
-              child: Padding(padding: const EdgeInsets.fromLTRB(11, 6, 11, 7), child: Text(text, maxLines: 2, style: T.label.size(14).tint(Hues.slipInk))),
-            ),
+    delegate: _Above(window, within),
+    child: IgnorePointer(
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.15,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFDF6),
+            borderRadius: BorderRadius.circular(9),
+            boxShadow: const [
+              BoxShadow(color: Color(0x401C1030), blurRadius: 8, offset: Offset(0, 3)),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(11, 6, 11, 7),
+            child: Text(text, maxLines: 2, style: T.label.size(14).tint(Hues.slipInk)),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _Above extends SingleChildLayoutDelegate {
@@ -257,10 +343,14 @@ class _Above extends SingleChildLayoutDelegate {
   final double within;
 
   @override
-  BoxConstraints getConstraintsForChild(BoxConstraints box) => BoxConstraints(maxWidth: math.min(250, within - 24));
+  BoxConstraints getConstraintsForChild(BoxConstraints box) =>
+      BoxConstraints(maxWidth: math.min(250, within - 24));
 
   @override
-  Offset getPositionForChild(Size size, Size child) => Offset((window.center.dx - child.width / 2).clamp(10, size.width - child.width - 10), window.top - child.height - 8);
+  Offset getPositionForChild(Size size, Size child) => Offset(
+    (window.center.dx - child.width / 2).clamp(10, size.width - child.width - 10),
+    window.top - child.height - 8,
+  );
 
   @override
   bool shouldRelayout(_Above old) => old.window != window || old.within != within;

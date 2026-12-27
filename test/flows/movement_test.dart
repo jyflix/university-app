@@ -21,11 +21,29 @@ import '../support/stage.dart';
 
 const _r = 'r-lake';
 
-Future<Campus> _open(WidgetTester tester, Role role, Widget child, {bool calm = false, Size size = const Size(390, 1400), double scale = 1, void Function(Campus c)? before, List<AppLink>? links}) async {
+Future<Campus> _open(
+  WidgetTester tester,
+  Role role,
+  Widget child, {
+  bool calm = false,
+  Size size = const Size(390, 1400),
+  double scale = 1,
+  void Function(Campus c)? before,
+  List<AppLink>? links,
+}) async {
   usePhone(tester, size: size);
   final t = testCampus(role: role);
   before?.call(t.campus);
-  await tester.pumpWidget(stage(campus: t.campus, session: t.session, calm: calm, textScale: scale, onLink: (_, l) => links?.add(l), child: child));
+  await tester.pumpWidget(
+    stage(
+      campus: t.campus,
+      session: t.session,
+      calm: calm,
+      textScale: scale,
+      onLink: (_, l) => links?.add(l),
+      child: child,
+    ),
+  );
   await settle(tester, const Duration(seconds: 4));
   return t.campus;
 }
@@ -48,11 +66,19 @@ Future<void> _thumb(WidgetTester tester, Finder at) async {
 }
 
 /// Moves a finger clockwise around [middle] by [turns].
-Future<void> _circle(WidgetTester tester, Offset middle, double radius, double turns, {double from = 0}) async {
+Future<void> _circle(
+  WidgetTester tester,
+  Offset middle,
+  double radius,
+  double turns, {
+  double from = 0,
+}) async {
   final finger = await tester.startGesture(middle + Offset.fromDirection(from, radius));
   final steps = (turns.abs() * 36).round();
   for (var i = 1; i <= steps; i++) {
-    await finger.moveTo(middle + Offset.fromDirection(from + turns.sign * i * math.pi / 18, radius));
+    await finger.moveTo(
+      middle + Offset.fromDirection(from + turns.sign * i * math.pi / 18, radius),
+    );
     await tester.pump(const Duration(milliseconds: 12));
   }
   await finger.up();
@@ -65,7 +91,11 @@ void main() {
   group('transport', () {
     testWidgets('walks round the bus and ticks everything', (tester) async {
       final c = await _open(tester, Role.transport, const WalkPage());
-      expect(Check.all.map((c) => c.name).toSet(), TransitStore.checklist.toSet(), reason: 'every item has a place on the bus');
+      expect(
+        Check.all.map((c) => c.name).toSet(),
+        TransitStore.checklist.toSet(),
+        reason: 'every item has a place on the bus',
+      );
       for (var i = 0; i < TransitStore.checklist.length; i++) {
         expect(c.transit.checksDone(_r), isFalse);
         await tester.tap(find.text('Fine'));
@@ -133,10 +163,15 @@ void main() {
     });
 
     testWidgets('a whole run, late, to the end', (tester) async {
-      final c = await _open(tester, Role.transport, const TripView(_r), before: (c) {
-        _checked(c);
-        c.transit.start(_r);
-      });
+      final c = await _open(
+        tester,
+        Role.transport,
+        const TripView(_r),
+        before: (c) {
+          _checked(c);
+          c.transit.start(_r);
+        },
+      );
       await tester.tap(find.text('Running late'));
       await settle(tester);
       await tester.tap(find.text('10'));
@@ -171,15 +206,22 @@ void main() {
       expect(find.text('Walk round the bus'), findsOneWidget);
     });
 
-    testWidgets('whoever parks a bus without having seen the last stop is told nothing false', (tester) async {
-      final c = await _open(tester, Role.transport, const TripView(_r), before: (c) {
-        _checked(c);
-        c.transit.board(_r, c.transit.riders(_r).first.id, on: true);
-        c.transit.start(_r);
-        while (c.transit.trip(_r).status == TripStatus.running) {
-          c.transit.arrive(_r);
-        }
-      });
+    testWidgets('whoever parks a bus without having seen the last stop is told nothing false', (
+      tester,
+    ) async {
+      final c = await _open(
+        tester,
+        Role.transport,
+        const TripView(_r),
+        before: (c) {
+          _checked(c);
+          c.transit.board(_r, c.transit.riders(_r).first.id, on: true);
+          c.transit.start(_r);
+          while (c.transit.trip(_r).status == TripStatus.running) {
+            c.transit.arrive(_r);
+          }
+        },
+      );
       await tester.tap(find.text('Park the bus'));
       await settle(tester);
       expect(c.transit.trip(_r).status, TripStatus.parked);
@@ -188,13 +230,19 @@ void main() {
     });
 
     testWidgets('without motion the bus is back at once', (tester) async {
-      final c = await _open(tester, Role.transport, const TripView(_r), calm: true, before: (c) {
-        _checked(c);
-        c.transit.start(_r);
-        while (c.transit.trip(_r).status == TripStatus.running) {
-          c.transit.arrive(_r);
-        }
-      });
+      final c = await _open(
+        tester,
+        Role.transport,
+        const TripView(_r),
+        calm: true,
+        before: (c) {
+          _checked(c);
+          c.transit.start(_r);
+          while (c.transit.trip(_r).status == TripStatus.running) {
+            c.transit.arrive(_r);
+          }
+        },
+      );
       await tester.tap(find.text('Park the bus'));
       await settle(tester);
       expect(c.transit.trip(_r).status, TripStatus.parked);
@@ -209,10 +257,18 @@ void main() {
       await tester.tap(find.bySemanticsLabel(waits(riders[1])));
       await tester.pump(const Duration(milliseconds: 100));
       expect(c.transit.trip(_r).onBoard, {riders[1].id});
-      expect(find.bySemanticsLabel('${riders[1].name} gets on'), findsOneWidget, reason: 'on the way to the door');
+      expect(
+        find.bySemanticsLabel('${riders[1].name} gets on'),
+        findsOneWidget,
+        reason: 'on the way to the door',
+      );
       await settle(tester, const Duration(seconds: 3));
       expect(find.bySemanticsLabel('${riders[1].name} gets on'), findsNothing);
-      expect(find.bySemanticsLabel(waits(riders[2])), findsOneWidget, reason: 'the next one has come up');
+      expect(
+        find.bySemanticsLabel(waits(riders[2])),
+        findsOneWidget,
+        reason: 'the next one has come up',
+      );
       await tester.tap(find.text('Turn the key for me'));
       for (var i = 0; i < 60 && c.transit.trip(_r).status == TripStatus.parked; i++) {
         await settle(tester, const Duration(milliseconds: 100));
@@ -220,7 +276,11 @@ void main() {
       await settle(tester);
       expect(find.bySemanticsLabel(waits(riders[0])), findsOneWidget);
       await settle(tester, const Duration(seconds: 30));
-      expect(find.bySemanticsLabel(waits(riders[0])), findsNothing, reason: 'the Bus Bay is far behind');
+      expect(
+        find.bySemanticsLabel(waits(riders[0])),
+        findsNothing,
+        reason: 'the Bus Bay is far behind',
+      );
     });
 
     testWidgets('nobody waits at the Bus Bay the evening before', (tester) async {
@@ -230,7 +290,12 @@ void main() {
     });
 
     testWidgets('rain that was reported is seen', (tester) async {
-      final c = await _open(tester, Role.transport, const TripView(_r), before: (c) => c.transit.start(_r));
+      final c = await _open(
+        tester,
+        Role.transport,
+        const TripView(_r),
+        before: (c) => c.transit.start(_r),
+      );
       expect(find.bySemanticsLabel(RegExp('in the rain')), findsNothing);
       c.transit.reportDelay(_r, 10, 'Rain, driving slowly');
       await settle(tester);
@@ -252,7 +317,11 @@ void main() {
         w.step(t, wet: true, showers: false, still: false);
       }
       expect(w.rain, closeTo(1, .001), reason: 'as long as the driver says so');
-      expect((Weather()..step(11, wet: true, showers: false, still: true)).rain, closeTo(1, .001), reason: 'a still picture does not wait');
+      expect(
+        (Weather()..step(11, wet: true, showers: false, still: true)).rain,
+        closeTo(1, .001),
+        reason: 'a still picture does not wait',
+      );
     });
 
     testWidgets('riders hop on and off', (tester) async {
@@ -348,12 +417,22 @@ void main() {
 
     testWidgets('a drawer knows where its parts went', (tester) async {
       final links = <AppLink>[];
-      final campus = await _open(tester, Role.facilities, const StorePage(), links: links, before: (c) {
-        c.jobs
-          ..take('jb-1', Cast.fixer)
-          ..finish('jb-1', note: 'New washer.', used: {'Tap washer': 2, 'Bolts, box': 1, 'Door hinge': 0})
-          ..finish('jb-4', note: 'Thermostat reset.');
-      });
+      final campus = await _open(
+        tester,
+        Role.facilities,
+        const StorePage(),
+        links: links,
+        before: (c) {
+          c.jobs
+            ..take('jb-1', Cast.fixer)
+            ..finish(
+              'jb-1',
+              note: 'New washer.',
+              used: {'Tap washer': 2, 'Bolts, box': 1, 'Door hinge': 0},
+            )
+            ..finish('jb-4', note: 'Thermostat reset.');
+        },
+      );
       expect(campus.jobs.byId('jb-1').fixed, 'New washer. Used 2 tap washers and 1 box of bolts.');
       expect(campus.jobs.byId('jb-4').fixed, 'Thermostat reset.');
       await tester.tap(find.bySemanticsLabel(RegExp('^Tap washer')).first);
@@ -369,19 +448,32 @@ void main() {
     });
 
     for (final (size, scale) in [(const Size(390, 760), 1.0), (const Size(360, 560), 1.3)]) {
-      testWidgets('an open drawer can be reached and shut at ${size.width.round()} by ${size.height.round()}', (tester) async {
-        final c = await _open(tester, Role.facilities, const StorePage(), size: size, scale: scale);
-        final had = c.jobs.parts['Door hinge']!;
-        await tester.tap(find.bySemanticsLabel(RegExp('^Door hinge')).first);
-        await settle(tester, const Duration(seconds: 2));
-        await tester.tap(find.text('Put in 10').hitTestable());
-        await settle(tester);
-        expect(c.jobs.parts['Door hinge'], had + 10);
-        await tester.tap(find.text('Shut it').hitTestable());
-        await settle(tester, const Duration(seconds: 2));
-        expect(find.text('Shut it'), findsNothing);
-        expect(tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels, 0, reason: 'back up at the cabinet');
-      });
+      testWidgets(
+        'an open drawer can be reached and shut at ${size.width.round()} by ${size.height.round()}',
+        (tester) async {
+          final c = await _open(
+            tester,
+            Role.facilities,
+            const StorePage(),
+            size: size,
+            scale: scale,
+          );
+          final had = c.jobs.parts['Door hinge']!;
+          await tester.tap(find.bySemanticsLabel(RegExp('^Door hinge')).first);
+          await settle(tester, const Duration(seconds: 2));
+          await tester.tap(find.text('Put in 10').hitTestable());
+          await settle(tester);
+          expect(c.jobs.parts['Door hinge'], had + 10);
+          await tester.tap(find.text('Shut it').hitTestable());
+          await settle(tester, const Duration(seconds: 2));
+          expect(find.text('Shut it'), findsNothing);
+          expect(
+            tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels,
+            0,
+            reason: 'back up at the cabinet',
+          );
+        },
+      );
     }
 
     for (final calm in [false, true]) {
@@ -420,7 +512,16 @@ void main() {
 
     test('jobs come in a sensible order', () {
       final c = testCampus(role: Role.facilities).campus;
-      expect([for (final j in inOrder(c.jobs.assignedTo(Cast.fixer).where((j) => j.open), University.place('admin'))) j.id], ['jb-5', 'jb-4', 'jb-3']);
+      expect(
+        [
+          for (final j in inOrder(
+            c.jobs.assignedTo(Cast.fixer).where((j) => j.open),
+            University.place('admin'),
+          ))
+            j.id,
+        ],
+        ['jb-5', 'jb-4', 'jb-3'],
+      );
       expect(whereabouts(c.jobs, Cast.fixer, c.clock.now).id, 'library');
     });
 
@@ -432,7 +533,10 @@ void main() {
           if (a == b) continue;
           final way = walks.between(a, b).computeMetrics().single;
           expect((way.getTangentForOffset(0)!.position - walks.at(a)).distance, lessThan(1));
-          expect((way.getTangentForOffset(way.length)!.position - walks.at(b)).distance, lessThan(1));
+          expect(
+            (way.getTangentForOffset(way.length)!.position - walks.at(b)).distance,
+            lessThan(1),
+          );
           // Never more than half way round.
           expect(way.length, lessThan(620), reason: '${a.id} to ${b.id}');
         }

@@ -15,7 +15,14 @@ void main() {
   setUpAll(loadFonts);
   const phones = [
     (name: 'light', size: Size(390, 844), scale: 1.0, dark: false, calm: false, hour: 10),
-    (name: 'small phone, large text', size: Size(360, 640), scale: 1.3, dark: true, calm: false, hour: 21),
+    (
+      name: 'small phone, large text',
+      size: Size(360, 640),
+      scale: 1.3,
+      dark: true,
+      calm: false,
+      hour: 21,
+    ),
     (name: 'large phone, calm', size: Size(430, 932), scale: .9, dark: false, calm: true, hour: 6),
   ];
   for (final role in Role.values) {
@@ -31,9 +38,13 @@ void main() {
         await tester.pumpWidget(CampusApp(campus: t.campus, session: t.session, alive: false));
         await settle(tester, const Duration(milliseconds: 900));
         for (final tab in [...moduleFor(role).tabs, campusTab]) {
-          await tester.tap(find.descendant(of: find.byType(BloomNavBar), matching: find.text(tab.label)));
+          await tester.tap(
+            find.descendant(of: find.byType(BloomNavBar), matching: find.text(tab.label)),
+          );
           await settle(tester, const Duration(milliseconds: 900));
-          final page = find.descendant(of: find.byType(RoleShell), matching: find.byType(CustomScrollView)).hitTestable();
+          final page = find
+              .descendant(of: find.byType(RoleShell), matching: find.byType(CustomScrollView))
+              .hitTestable();
           if (page.evaluate().isEmpty) continue;
           for (var i = 0; i < 5; i++) {
             await scrollOn(tester, page.first, 420);

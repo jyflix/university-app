@@ -11,25 +11,45 @@ const _small = Size(360, 690);
 typedef _T = ({Campus campus, Session session});
 
 /// Puts the page for [link] on the stage, one step deep so it can go back.
-Future<_T> _open(WidgetTester tester, AppLink link, {Role role = Role.student, Brightness look = Brightness.light, Size size = const Size(390, 844), double scale = 1, bool calm = false, DateTime? at, void Function(Campus)? before, Duration wait = const Duration(seconds: 2)}) async {
+Future<_T> _open(
+  WidgetTester tester,
+  AppLink link, {
+  Role role = Role.student,
+  Brightness look = Brightness.light,
+  Size size = const Size(390, 844),
+  double scale = 1,
+  bool calm = false,
+  DateTime? at,
+  void Function(Campus)? before,
+  Duration wait = const Duration(seconds: 2),
+}) async {
   await loadFonts();
   usePhone(tester, size: size);
   final t = testCampus(role: role, at: at);
   before?.call(t.campus);
-  await tester.pumpWidget(stage(
-    campus: t.campus,
-    session: t.session,
-    brightness: look,
-    textScale: scale,
-    calm: calm,
-    child: Builder(builder: (context) => mePage(context, link)!),
-  ));
+  await tester.pumpWidget(
+    stage(
+      campus: t.campus,
+      session: t.session,
+      brightness: look,
+      textScale: scale,
+      calm: calm,
+      child: Builder(builder: (context) => mePage(context, link)!),
+    ),
+  );
   await settle(tester, wait);
   return t;
 }
 
 /// The whole app, for what happens above every page.
-Future<_T> _app(WidgetTester tester, {Role role = Role.student, ThemeMode look = ThemeMode.light, Size size = const Size(390, 844), double scale = 1, bool calm = false}) async {
+Future<_T> _app(
+  WidgetTester tester, {
+  Role role = Role.student,
+  ThemeMode look = ThemeMode.light,
+  Size size = const Size(390, 844),
+  double scale = 1,
+  bool calm = false,
+}) async {
   await loadFonts();
   usePhone(tester, size: size);
   tester.platformDispatcher.textScaleFactorTestValue = scale;
@@ -38,7 +58,12 @@ Future<_T> _app(WidgetTester tester, {Role role = Role.student, ThemeMode look =
   t.session
     ..look = look
     ..calm = calm;
-  await tester.pumpWidget(RepaintBoundary(key: shotKey, child: CampusApp(campus: t.campus, session: t.session, alive: false)));
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: shotKey,
+      child: CampusApp(campus: t.campus, session: t.session, alive: false),
+    ),
+  );
   await settle(tester);
   return t;
 }
@@ -60,7 +85,13 @@ Future<void> _run(WidgetTester tester, int ms) async {
 void main() {
   group('card', () {
     const link = AppLink(LinkKind.card);
-    for (final (role, look) in [(Role.student, Brightness.light), (Role.warden, Brightness.light), (Role.guardian, Brightness.light), (Role.teacher, Brightness.dark), (Role.health, Brightness.dark)]) {
+    for (final (role, look) in [
+      (Role.student, Brightness.light),
+      (Role.warden, Brightness.light),
+      (Role.guardian, Brightness.light),
+      (Role.teacher, Brightness.dark),
+      (Role.health, Brightness.dark),
+    ]) {
       testWidgets('front ${role.name}', (tester) async {
         await _open(tester, link, role: role, look: look, wait: const Duration(seconds: 8));
         await shoot(tester, 'card_${role.name}', dpr: 1.5);
@@ -117,12 +148,31 @@ void main() {
     const link = AppLink(LinkKind.inbox);
     void fill(Campus c) {
       final i = c.inbox;
-      i.send(to: Cast.student, title: 'Token 47 is ready', body: 'Pick it up at the counter while it is hot.', glyph: InboxGlyph.food);
-      i.send(to: Cast.student, title: 'Outpass approved', body: 'Show GP-9735 at Banyan Gate.', glyph: InboxGlyph.pass);
-      i.send(to: Cast.student, title: 'Mess fee is due in 6 days', body: '₹9,800 for this quarter.', glyph: InboxGlyph.money);
+      i.send(
+        to: Cast.student,
+        title: 'Token 47 is ready',
+        body: 'Pick it up at the counter while it is hot.',
+        glyph: InboxGlyph.food,
+      );
+      i.send(
+        to: Cast.student,
+        title: 'Outpass approved',
+        body: 'Show GP-9735 at Banyan Gate.',
+        glyph: InboxGlyph.pass,
+      );
+      i.send(
+        to: Cast.student,
+        title: 'Mess fee is due in 6 days',
+        body: '₹9,800 for this quarter.',
+        glyph: InboxGlyph.money,
+      );
     }
 
-    for (final (name, look, size, scale) in [('light', Brightness.light, const Size(390, 844), 1.0), ('dark', Brightness.dark, const Size(390, 844), 1.0), ('small', Brightness.light, _small, 1.3)]) {
+    for (final (name, look, size, scale) in [
+      ('light', Brightness.light, const Size(390, 844), 1.0),
+      ('dark', Brightness.dark, const Size(390, 844), 1.0),
+      ('small', Brightness.light, _small, 1.3),
+    ]) {
       testWidgets(name, (tester) async {
         await _open(tester, link, look: look, size: size, scale: scale, before: fill);
         await shoot(tester, 'inbox_$name', dpr: 1.5);
@@ -166,13 +216,22 @@ void main() {
       await shoot(tester, 'talks_pick', dpr: 1);
     });
     testWidgets('list small', (tester) async {
-      await _open(tester, const AppLink(LinkKind.thread), look: Brightness.dark, size: _small, scale: 1.3);
+      await _open(
+        tester,
+        const AppLink(LinkKind.thread),
+        look: Brightness.dark,
+        size: _small,
+        scale: 1.3,
+      );
       await shoot(tester, 'talks_small', dpr: 1.5);
     });
     testWidgets('one', (tester) async {
       final t = await _open(tester, const AppLink(LinkKind.thread, 'ch-1'), role: Role.guardian);
       await shoot(tester, 'chat_0', dpr: 1.5);
-      await tester.enterText(find.byType(TextField), 'We tried the ten minutes last night. It went well, thank you.');
+      await tester.enterText(
+        find.byType(TextField),
+        'We tried the ten minutes last night. It went well, thank you.',
+      );
       await settle(tester);
       await shoot(tester, 'chat_1', dpr: 1);
       await tester.tap(find.bySemanticsLabel('Send'));
@@ -197,7 +256,14 @@ void main() {
       await shoot(tester, 'chat_5', dpr: 1);
     });
     testWidgets('one small', (tester) async {
-      await _open(tester, const AppLink(LinkKind.thread, 'ch-4'), role: Role.warden, look: Brightness.dark, size: _small, scale: 1.3);
+      await _open(
+        tester,
+        const AppLink(LinkKind.thread, 'ch-4'),
+        role: Role.warden,
+        look: Brightness.dark,
+        size: _small,
+        scale: 1.3,
+      );
       await shoot(tester, 'chat_small', dpr: 1.5);
     });
   });
@@ -205,9 +271,30 @@ void main() {
   group('settings', () {
     const link = AppLink(LinkKind.settings);
     for (final (name, role, look, at, size, scale) in [
-      ('morning', Role.student, Brightness.light, DateTime(2026, 7, 14, 10, 20), const Size(390, 1640), 1.0),
-      ('evening', Role.transport, Brightness.light, DateTime(2026, 7, 14, 18, 20), const Size(390, 844), 1.0),
-      ('night', Role.librarian, Brightness.dark, DateTime(2026, 7, 14, 23, 10), const Size(390, 1640), 1.0),
+      (
+        'morning',
+        Role.student,
+        Brightness.light,
+        DateTime(2026, 7, 14, 10, 20),
+        const Size(390, 1640),
+        1.0,
+      ),
+      (
+        'evening',
+        Role.transport,
+        Brightness.light,
+        DateTime(2026, 7, 14, 18, 20),
+        const Size(390, 844),
+        1.0,
+      ),
+      (
+        'night',
+        Role.librarian,
+        Brightness.dark,
+        DateTime(2026, 7, 14, 23, 10),
+        const Size(390, 1640),
+        1.0,
+      ),
       ('small', Role.admin, Brightness.light, DateTime(2026, 7, 14, 14, 0), _small, 1.3),
     ]) {
       testWidgets(name, (tester) async {
@@ -257,7 +344,15 @@ void main() {
       await shoot(tester, 'alert_2', dpr: 1.5);
     });
     testWidgets('sos small', (tester) async {
-      await _open(tester, link, role: Role.warden, look: Brightness.dark, size: _small, scale: 1.3, at: DateTime(2026, 7, 14, 22, 5));
+      await _open(
+        tester,
+        link,
+        role: Role.warden,
+        look: Brightness.dark,
+        size: _small,
+        scale: 1.3,
+        at: DateTime(2026, 7, 14, 22, 5),
+      );
       await shoot(tester, 'sos_small', dpr: 1.5);
       await tester.drag(find.text('Get help'), const Offset(0, -400), warnIfMissed: false);
       await _run(tester, 600);
@@ -268,10 +363,27 @@ void main() {
       ('small', Role.warden, Brightness.light, 17, 'Clock Tower', _small, 1.3),
     ]) {
       testWidgets('alert $name', (tester) async {
-        final t = await _open(tester, const AppLink(LinkKind.alert, 'so-1'), role: role, look: look, size: size, scale: scale, at: DateTime(2026, 7, 14, hour, 20), before: (c) {
-          c.safety.alerts.clear();
-          c.safety.alerts.add(SosAlert(id: 'so-1', personId: Cast.student, place: place, what: 'I feel unsafe', at: c.clock.now));
-        });
+        final t = await _open(
+          tester,
+          const AppLink(LinkKind.alert, 'so-1'),
+          role: role,
+          look: look,
+          size: size,
+          scale: scale,
+          at: DateTime(2026, 7, 14, hour, 20),
+          before: (c) {
+            c.safety.alerts.clear();
+            c.safety.alerts.add(
+              SosAlert(
+                id: 'so-1',
+                personId: Cast.student,
+                place: place,
+                what: 'I feel unsafe',
+                at: c.clock.now,
+              ),
+            );
+          },
+        );
         await shoot(tester, 'alert_${name}_0', dpr: 1.5);
         await tester.tap(find.text('I am on my way'));
         await _run(tester, 9000);
@@ -295,7 +407,8 @@ void main() {
   group('takeover', () {
     testWidgets('all', (tester) async {
       final t = await _app(tester);
-      final safety = t.campus.safety..broadcast('Leave Banyan Block now. Smoke on the second floor.', Cast.guard);
+      final safety = t.campus.safety
+        ..broadcast('Leave Banyan Block now. Smoke on the second floor.', Cast.guard);
       await tester.pump();
       await _run(tester, 240);
       await shoot(tester, 'em_0', dpr: 1);
@@ -321,8 +434,17 @@ void main() {
       await shoot(tester, 'em_8', dpr: 1);
     });
     testWidgets('small', (tester) async {
-      final t = await _app(tester, role: Role.guardian, look: ThemeMode.dark, size: _small, scale: 1.4);
-      t.campus.safety.broadcast('Stay indoors and away from the windows. A storm is crossing the campus and Lake Road is closed until further notice.', Cast.admin);
+      final t = await _app(
+        tester,
+        role: Role.guardian,
+        look: ThemeMode.dark,
+        size: _small,
+        scale: 1.4,
+      );
+      t.campus.safety.broadcast(
+        'Stay indoors and away from the windows. A storm is crossing the campus and Lake Road is closed until further notice.',
+        Cast.admin,
+      );
       await _run(tester, 2500);
       await shoot(tester, 'em_small_0', dpr: 1.5);
       await tester.drag(find.text('I am safe'), const Offset(320, 0));

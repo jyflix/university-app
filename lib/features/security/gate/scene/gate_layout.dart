@@ -39,17 +39,20 @@ class GateLayout {
   double get boom => gap - 26;
 
   Rect get booth => Rect.fromLTRB(right + 17, floor - tall * .83, w + 16, floor + 5);
-  
+
   /// The red lamp, on the pillar beside the bar.
   Offset get beacon => Offset(right, floor - tall * .56);
 
   /// People and the bar stand in the light of the lamp after dark.
-  static SkyTone lamplit(SkyTone tone) => SkyTone(tone.top, tone.middle, tone.low, tone.night * .42, glow: tone.glow);
+  static SkyTone lamplit(SkyTone tone) =>
+      SkyTone(tone.top, tone.middle, tone.low, tone.night * .42, glow: tone.glow);
 
   double x(double share) => left + gap * share;
 
   /// At the bar, on one side or the other.
-  Spot bar({required bool inside}) => inside ? Spot(Offset(x(.56), floor - tall * .045), person * .95, inside: true) : Spot(Offset(x(.5), floor + 21), person * 1.04);
+  Spot bar({required bool inside}) => inside
+      ? Spot(Offset(x(.56), floor - tall * .045), person * .95, inside: true)
+      : Spot(Offset(x(.5), floor + 21), person * 1.04);
 
   /// The ones behind, the nearest first. Those inside stand so that the arch
   /// ends above their hair.
@@ -67,8 +70,18 @@ class GateLayout {
 
   /// From the bar out to the road, or in towards the clock tower.
   List<Spot> through({required bool out}) => out
-      ? [bar(inside: true), Spot(Offset(x(.5), floor + 14), person, inside: false), Spot(Offset(x(.2), floor + 28), person * 1.04), Spot(Offset(-w * .16, floor + 34), person * 1.08)]
-      : [bar(inside: false), Spot(Offset(x(.52), floor + 2), person * .97), Spot(Offset(x(.6), floor - 14), person * .84, inside: true), Spot(Offset(right + w * .12, floor - 34), person * .6, inside: true)];
+      ? [
+          bar(inside: true),
+          Spot(Offset(x(.5), floor + 14), person, inside: false),
+          Spot(Offset(x(.2), floor + 28), person * 1.04),
+          Spot(Offset(-w * .16, floor + 34), person * 1.08),
+        ]
+      : [
+          bar(inside: false),
+          Spot(Offset(x(.52), floor + 2), person * .97),
+          Spot(Offset(x(.6), floor - 14), person * .84, inside: true),
+          Spot(Offset(right + w * .12, floor - 34), person * .6, inside: true),
+        ];
 
   /// Turned away: back down the road they came from.
   List<Spot> get back => [bar(inside: false), Spot(Offset(-w * .16, floor + 34), person * 1.06)];
@@ -91,17 +104,21 @@ class GateLayout {
   Offset get trunk => Offset(4, floor - tall * .74);
 
   /// Where whoever comes to the gate walks up from.
-  Spot from({required bool inside}) => inside ? Spot(Offset(right + w * .1, floor - 36), person * .58, inside: true) : Spot(Offset(-w * .14, floor + 34), person * 1.05);
+  Spot from({required bool inside}) => inside
+      ? Spot(Offset(right + w * .1, floor - 36), person * .58, inside: true)
+      : Spot(Offset(-w * .14, floor + 34), person * 1.05);
 
   /// The leaves hang less deep where the gate is small, so that its name can be
   /// read.
   double get leafy => (tall / 140).clamp(.55, 1);
 
   /// Lower edge of the leaves at [x], from 0 to 1 across.
-  double leaves(double x) => clear + (15 + 26 * math.pow((x - .52).abs() * 2, 2.2) + 5 * math.sin(x * 17)) * leafy;
+  double leaves(double x) =>
+      clear + (15 + 26 * math.pow((x - .52).abs() * 2, 2.2) + 5 * math.sin(x * 17)) * leafy;
 
   @override
-  bool operator ==(Object other) => other is GateLayout && other.size == size && other.clear == clear;
+  bool operator ==(Object other) =>
+      other is GateLayout && other.size == size && other.clear == clear;
 
   @override
   int get hashCode => Object.hash(size, clear);

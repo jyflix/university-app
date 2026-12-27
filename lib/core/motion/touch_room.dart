@@ -34,11 +34,17 @@ class _RenderTouchRoom extends RenderProxyBox {
     super.detach();
   }
 
-  Rect _around(Rect r) => Rect.fromCenter(center: r.center, width: math.max(TouchRoom.least, r.width), height: math.max(TouchRoom.least, r.height));
+  Rect _around(Rect r) => Rect.fromCenter(
+    center: r.center,
+    width: math.max(TouchRoom.least, r.width),
+    height: math.max(TouchRoom.least, r.height),
+  );
 
-  Rect _in(RenderObject? ancestor) => MatrixUtils.transformRect(getTransformTo(ancestor), Offset.zero & size);
+  Rect _in(RenderObject? ancestor) =>
+      MatrixUtils.transformRect(getTransformTo(ancestor), Offset.zero & size);
 
-  bool get _small => hasSize && !size.isEmpty && (size.width < TouchRoom.least || size.height < TouchRoom.least);
+  bool get _small =>
+      hasSize && !size.isEmpty && (size.width < TouchRoom.least || size.height < TouchRoom.least);
 
   /// Screen readers are told the room a finger really has.
   @override
@@ -77,7 +83,9 @@ class _RenderTouchHost extends RenderProxyBox {
   bool _hits(Offset at, [_RenderTouchRoom? wanted]) {
     final result = BoxHitTestResult();
     super.hitTest(result, position: at);
-    return result.path.any((e) => e.target is _RenderTouchRoom && (wanted == null || e.target == wanted));
+    return result.path.any(
+      (e) => e.target is _RenderTouchRoom && (wanted == null || e.target == wanted),
+    );
   }
 
   @override
@@ -89,7 +97,10 @@ class _RenderTouchHost extends RenderProxyBox {
       final own = r._in(this);
       if (own.isEmpty || !own.isFinite || !r._around(own).contains(position)) continue;
       final inside = own.deflate(math.min(1, own.shortestSide / 4));
-      final at = Offset(position.dx.clamp(inside.left, inside.right), position.dy.clamp(inside.top, inside.bottom));
+      final at = Offset(
+        position.dx.clamp(inside.left, inside.right),
+        position.dy.clamp(inside.top, inside.bottom),
+      );
       near.add(((at - position).distanceSquared, at, r));
     }
     near.sort((a, b) => a.$1.compareTo(b.$1));

@@ -30,17 +30,40 @@ enum Prop { plant, globe, pile, bell }
 /// Where every book stands, in pixels from the left end of the room. The case
 /// is as wide as the collection.
 class ShelfLayout {
-  ShelfLayout({required this.spines, required this.sections, required this.props, required this.quiet, required this.width})
-      : plates = [for (final (code, _, _) in sections) _lay(LibraryStore.sectionName(code), T.style(13, 640, width: 98, height: 1.1).tint(const Color(0xFF33241F)))];
+  ShelfLayout({
+    required this.spines,
+    required this.sections,
+    required this.props,
+    required this.quiet,
+    required this.width,
+  }) : plates = [
+         for (final (code, _, _) in sections)
+           _lay(
+             LibraryStore.sectionName(code),
+             T.style(13, 640, width: 98, height: 1.1).tint(const Color(0xFF33241F)),
+           ),
+       ];
 
   /// [tall] is the clear height of the shelf.
-  factory ShelfLayout.of(LibraryStore library, {required double tall, required LibraryLight light}) {
+  factory ShelfLayout.of(
+    LibraryStore library, {
+    required double tall,
+    required LibraryLight light,
+  }) {
     final bySection = <String, List<Book>>{};
     for (final b in library.books) {
       (bySection[b.section] ??= []).add(b);
     }
-    final codes = bySection.keys.toList()..sort((a, b) => bySection[b]!.length != bySection[a]!.length ? bySection[b]!.length - bySection[a]!.length : a.compareTo(b));
-    final spines = <Spine>[], sections = <(String, double, double)>[], props = <(Prop, double)>[], quiet = <QuietBook>[];
+    final codes = bySection.keys.toList()
+      ..sort(
+        (a, b) => bySection[b]!.length != bySection[a]!.length
+            ? bySection[b]!.length - bySection[a]!.length
+            : a.compareTo(b),
+      );
+    final spines = <Spine>[],
+        sections = <(String, double, double)>[],
+        props = <(Prop, double)>[],
+        quiet = <QuietBook>[];
     var x = window + upright;
     for (final (i, code) in codes.indexed) {
       final from = x;
@@ -49,8 +72,21 @@ class ShelfLayout {
       for (final b in books) {
         final free = library.available(b.id);
         if (free <= 0) {
-          final back = library.loans.where((l) => l.bookId == b.id && l.out).map((l) => l.dueAt).fold<DateTime?>(null, (m, d) => m == null || d.isBefore(m) ? d : m);
-          spines.add(Spine(b, Rect.fromLTWH(x + 3, tall * .42, 25, tall * .58), words: _lay('Back ${Fmt.dayMonth(back ?? library.now)}', T.style(13, 720, width: 84, height: 1.15).tint(Hues.slipInk), tall * .58 - 20)));
+          final back = library.loans
+              .where((l) => l.bookId == b.id && l.out)
+              .map((l) => l.dueAt)
+              .fold<DateTime?>(null, (m, d) => m == null || d.isBefore(m) ? d : m);
+          spines.add(
+            Spine(
+              b,
+              Rect.fromLTWH(x + 3, tall * .42, 25, tall * .58),
+              words: _lay(
+                'Back ${Fmt.dayMonth(back ?? library.now)}',
+                T.style(13, 720, width: 84, height: 1.15).tint(Hues.slipInk),
+                tall * .58 - 20,
+              ),
+            ),
+          );
           x += 31;
           continue;
         }
@@ -60,7 +96,14 @@ class ShelfLayout {
           final last = b == books.last && c == math.min(2, free) - 1 && spines.isNotEmpty;
           final lean = last ? .17 : 0.0;
           if (last) x += size.height * math.sin(lean);
-          spines.add(Spine(b, Offset(x, tall - size.height) & size, lean: lean, art: SpineArt(b, size, light: light.on)));
+          spines.add(
+            Spine(
+              b,
+              Offset(x, tall - size.height) & size,
+              lean: lean,
+              art: SpineArt(b, size, light: light.on),
+            ),
+          );
           x += size.width + .8;
         }
       }
@@ -77,12 +120,20 @@ class ShelfLayout {
         for (var at = from + 4; at < to - 12;) {
           final w = 11.0 + d.next(15);
           if (at + w > to - 3) break;
-          if (!d.chance(.1)) quiet.add((x: at, width: w, row: row, tall: .55 + d.unit() * .33, tone: d.next(4)));
+          if (!d.chance(.1)) {
+            quiet.add((x: at, width: w, row: row, tall: .55 + d.unit() * .33, tone: d.next(4)));
+          }
           at += w + 1;
         }
       }
     }
-    return ShelfLayout(spines: spines, sections: sections, props: props, quiet: quiet, width: x + 26);
+    return ShelfLayout(
+      spines: spines,
+      sections: sections,
+      props: props,
+      quiet: quiet,
+      width: x + 26,
+    );
   }
 
   /// Width of the window bay at the left end, and of the boards between
@@ -91,7 +142,12 @@ class ShelfLayout {
 
   final List<Spine> spines;
 
-  static TextPainter _lay(String text, TextStyle style, [double most = double.infinity]) => TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr, maxLines: 1)..layout(maxWidth: most);
+  static TextPainter _lay(String text, TextStyle style, [double most = double.infinity]) =>
+      TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout(maxWidth: most);
 
   /// (code, from, to)
   final List<(String, double, double)> sections;

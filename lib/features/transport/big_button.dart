@@ -23,20 +23,30 @@ class BigButton extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 92),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(22, 14, 20, 14),
-            child: Row(children: [
-              Expanded(
-                child: Swap(
-                  alignment: Alignment.centerLeft,
-                  child: MediaQuery.withClampedTextScaling(
-                    key: ValueKey(label),
-                    maxScaleFactor: 1.15,
-                    child: Align(alignment: Alignment.centerLeft, child: Text(label, style: T.style(25, 700, width: 102 + 8 * t, height: 1.06, track: -.3).tint(h.onBloom))),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Swap(
+                    alignment: Alignment.centerLeft,
+                    child: MediaQuery.withClampedTextScaling(
+                      key: ValueKey(label),
+                      maxScaleFactor: 1.15,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          label,
+                          style: T
+                              .style(25, 700, width: 102 + 8 * t, height: 1.06, track: -.3)
+                              .tint(h.onBloom),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              Icon(icon, size: 38, color: h.onBloom),
-            ]),
+                const SizedBox(width: 14),
+                Icon(icon, size: 38, color: h.onBloom),
+              ],
+            ),
           ),
         ),
       ),

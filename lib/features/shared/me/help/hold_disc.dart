@@ -11,7 +11,13 @@ const alarmDeep = Color(0xFF8C140E);
 /// The very large button. It has to be held, a ring of marks fills around it,
 /// and the phone buzzes faster and faster until it goes off.
 class HoldDisc extends StatefulWidget {
-  const HoldDisc({super.key, required this.hold, required this.size, required this.onLetGo, required this.onDone});
+  const HoldDisc({
+    super.key,
+    required this.hold,
+    required this.size,
+    required this.onLetGo,
+    required this.onDone,
+  });
 
   /// Runs from nothing to held long enough. Shared with the page, which turns
   /// red with it.
@@ -66,54 +72,75 @@ class _HoldDiscState extends State<HoldDisc> {
   void _stop() {
     if (!_down || !mounted) return;
     _down = false;
-    widget.hold.animateBack(0, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+    widget.hold.animateBack(
+      0,
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutCubic,
+    );
     widget.onLetGo();
   }
 
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: 'Call for help',
-        hint: 'Tells the gate and the warden at once',
-        onTap: widget.onDone,
-        child: ExcludeSemantics(
-          child: Listener(
-            onPointerDown: (_) => _start(),
-            onPointerUp: (_) => _stop(),
-            onPointerCancel: (_) => _stop(),
-            // A shaking finger must not scroll the page away from the button.
-            child: RawGestureDetector(
-              gestures: {EagerGestureRecognizer: GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(EagerGestureRecognizer.new, (_) {})},
-              child: RepaintBoundary(
-                child: AnimatedBuilder(
-                  animation: widget.hold,
-                  builder: (context, _) {
-                    final t = widget.hold.value;
-                    return CustomPaint(
-                      painter: _DiscPainter(t, context.calm ? null : Ambient.of(context)),
-                      child: SizedBox.square(
-                        dimension: widget.size,
-                        child: Center(
-                          child: t > 0
-                              ? Text('${math.max(1, (3 * (1 - t)).ceil())}', textScaler: TextScaler.noScaling, style: T.figureLarge.size(widget.size * .42).tint(Colors.white))
-                              : MediaQuery.withClampedTextScaling(
-                                  maxScaleFactor: 1.15,
-                                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                    Text('Hold', style: T.style(widget.size * .19, 780, width: 114, height: 1).tint(Colors.white)),
-                                    const SizedBox(height: 4),
-                                    Text('for three seconds', style: T.label.tint(Colors.white)),
-                                  ]),
-                                ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
+    button: true,
+    label: 'Call for help',
+    hint: 'Tells the gate and the warden at once',
+    onTap: widget.onDone,
+    child: ExcludeSemantics(
+      child: Listener(
+        onPointerDown: (_) => _start(),
+        onPointerUp: (_) => _stop(),
+        onPointerCancel: (_) => _stop(),
+        // A shaking finger must not scroll the page away from the button.
+        child: RawGestureDetector(
+          gestures: {
+            EagerGestureRecognizer: GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
+              EagerGestureRecognizer.new,
+              (_) {},
+            ),
+          },
+          child: RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: widget.hold,
+              builder: (context, _) {
+                final t = widget.hold.value;
+                return CustomPaint(
+                  painter: _DiscPainter(t, context.calm ? null : Ambient.of(context)),
+                  child: SizedBox.square(
+                    dimension: widget.size,
+                    child: Center(
+                      child: t > 0
+                          ? Text(
+                              '${math.max(1, (3 * (1 - t)).ceil())}',
+                              textScaler: TextScaler.noScaling,
+                              style: T.figureLarge.size(widget.size * .42).tint(Colors.white),
+                            )
+                          : MediaQuery.withClampedTextScaling(
+                              maxScaleFactor: 1.15,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Hold',
+                                    style: T
+                                        .style(widget.size * .19, 780, width: 114, height: 1)
+                                        .tint(Colors.white),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text('for three seconds', style: T.label.tint(Colors.white)),
+                                ],
+                              ),
+                            ),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _DiscPainter extends CustomPainter {
@@ -131,11 +158,19 @@ class _DiscPainter extends CustomPainter {
       // Slow rings, so the button is found without reading.
       for (var i = 0; i < 2; i++) {
         final f = (beat + i / 2) % 1;
-        canvas.drawCircle(c, r * (.8 + .3 * f), Paint()..color = alarmRed.withValues(alpha: .2 * (1 - f)));
+        canvas.drawCircle(
+          c,
+          r * (.8 + .3 * f),
+          Paint()..color = alarmRed.withValues(alpha: .2 * (1 - f)),
+        );
       }
     }
     final press = Curves.easeOut.transform(math.min(1, t * 9));
-    canvas.drawCircle(c, r * (.82 - .05 * press), Paint()..color = Color.lerp(alarmRed, alarmDeep, press)!);
+    canvas.drawCircle(
+      c,
+      r * (.82 - .05 * press),
+      Paint()..color = Color.lerp(alarmRed, alarmDeep, press)!,
+    );
     final mark = Paint()
       ..strokeCap = StrokeCap.round
       ..strokeWidth = r * .042;
@@ -167,7 +202,11 @@ class FloodPainter extends CustomPainter {
     final c = from();
     if (t <= 0 || c == null) return;
     final far = math.max(c.dy, size.height - c.dy) + size.width / 2;
-    canvas.drawCircle(c, 90 + (far - 90) * Curves.easeInOut.transform(math.min(1, t * 3.4)), Paint()..color = alarmRed);
+    canvas.drawCircle(
+      c,
+      90 + (far - 90) * Curves.easeInOut.transform(math.min(1, t * 3.4)),
+      Paint()..color = alarmRed,
+    );
   }
 
   @override

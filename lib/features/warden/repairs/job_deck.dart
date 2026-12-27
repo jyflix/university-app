@@ -10,7 +10,16 @@ import 'job_card.dart';
 /// New job cards on top of each other. Pull the top one up to somebody in the
 /// scene, or use the buttons below it.
 class JobDeck extends StatefulWidget {
-  const JobDeck({super.key, required this.jobs, required this.crew, required this.over, required this.onOver, required this.handOf, required this.nailOf, required this.onGive});
+  const JobDeck({
+    super.key,
+    required this.jobs,
+    required this.crew,
+    required this.over,
+    required this.onOver,
+    required this.handOf,
+    required this.nailOf,
+    required this.onGive,
+  });
   final List<Job> jobs;
   final List<Person> crew;
 
@@ -105,10 +114,18 @@ class _JobDeckState extends State<JobDeck> with TickerProviderStateMixin {
 
   /// The card follows the finger exactly and leans over to the hand by and by.
   void _draw(Duration? now) {
-    final k = now == null ? 1.0 : 1 - math.exp(-math.min(.05, (now - _last).inMicroseconds / 1e6) * 15);
+    final k = now == null
+        ? 1.0
+        : 1 - math.exp(-math.min(.05, (now - _last).inMicroseconds / 1e6) * 15);
     if (now != null) _last = now;
     final who = _over;
-    final to = who == null || !_held ? Offset.zero : (widget.handOf(who) + Offset(_size.width * .12, _size.height * .5) * _tiny - _middle - _pull.value) * .86;
+    final to = who == null || !_held
+        ? Offset.zero
+        : (widget.handOf(who) +
+                  Offset(_size.width * .12, _size.height * .5) * _tiny -
+                  _middle -
+                  _pull.value) *
+              .86;
     final small = who == null ? 1 - (_pull.value.distance / 240).clamp(0.0, 1.0) * .42 : _tiny;
     _drawn.value += (to - _drawn.value) * k;
     _small.value += (small - _small.value) * k;
@@ -134,7 +151,16 @@ class _JobDeckState extends State<JobDeck> with TickerProviderStateMixin {
         _small.value = 1;
       } else {
         final along = (speed.dx * _from.dx + speed.dy * _from.dy) / _from.distanceSquared;
-        unawaited(_back.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 210, damping: 20), 1, 0, along.clamp(-9, 9))));
+        unawaited(
+          _back.animateWith(
+            SpringSimulation(
+              const SpringDescription(mass: 1, stiffness: 210, damping: 20),
+              1,
+              0,
+              along.clamp(-9, 9),
+            ),
+          ),
+        );
         _small.value = 1;
       }
     }
@@ -189,77 +215,135 @@ class _JobDeckState extends State<JobDeck> with TickerProviderStateMixin {
     final job = _job;
     final large = MediaQuery.textScalerOf(context).scale(10) > 11.5;
     final tall = JobCard.formatOf(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SizedBox(
-        key: _rest,
-        height: tall,
-        child: AnimatedBuilder(
-          animation: _moves,
-          child: EagerDrag(
-            onStart: _start,
-            onMove: _move,
-            onEnd: _end,
-            child: Semantics(
-              button: true,
-              label: 'Job card',
-              onTap: () => context.openLink(AppLink(LinkKind.job, job.id)),
-              child: JobCard(job, key: ValueKey(job.id), urgent: _isUrgent(job), lift: _held ? 2 : 1, tall: tall),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          key: _rest,
+          height: tall,
+          child: AnimatedBuilder(
+            animation: _moves,
+            child: EagerDrag(
+              onStart: _start,
+              onMove: _move,
+              onEnd: _end,
+              child: Semantics(
+                button: true,
+                label: 'Job card',
+                onTap: () => context.openLink(AppLink(LinkKind.job, job.id)),
+                child: JobCard(
+                  job,
+                  key: ValueKey(job.id),
+                  urgent: _isUrgent(job),
+                  lift: _held ? 2 : 1,
+                  tall: tall,
+                ),
+              ),
             ),
-          ),
-          builder: (_, top) {
-            // The first one comes back below the others while it is put away.
-            final below = math.min(3, _turn.value > 0 ? n : n - 1);
-            return Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
-              for (var i = below; i > 0; i--) _under(all[(_first + i) % n], i - _rise, tall, fade: i == 3 || (i == n && _turn.value > 0)),
-              if (_turn.value > 0) _away(top!) else _pulled(top!),
-            ]);
-          },
-        ),
-      ),
-      AnimatedContainer(duration: context.motion(Moves.brisk), curve: Moves.ease, height: 14.0 + math.min(n - 1, 2) * 7),
-      Row(children: [
-        ChoicePill('Urgent', icon: Icons.priority_high_rounded, on: _isUrgent(job), onTap: () {
-          Buzz.tap(context);
-          setState(() => _urgent[job.id] = !_isUrgent(job));
-        }),
-        const Spacer(),
-        Swap(
-          alignment: Alignment.centerRight,
-          child: SizedBox(
-            key: ValueKey(n > 1),
-            height: 44,
-            child: n < 2
-                ? null
-                : Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text('${_first % n + 1} of $n', style: T.figureSmall.tint(context.hues.inkSoft)),
-                    const SizedBox(width: 10),
-                    RoundButton(Icons.arrow_forward_rounded, label: 'Next card', onTap: _next),
-                  ]),
+            builder: (_, top) {
+              // The first one comes back below the others while it is put away.
+              final below = math.min(3, _turn.value > 0 ? n : n - 1);
+              return Stack(
+                clipBehavior: Clip.none,
+                fit: StackFit.expand,
+                children: [
+                  for (var i = below; i > 0; i--)
+                    _under(
+                      all[(_first + i) % n],
+                      i - _rise,
+                      tall,
+                      fade: i == 3 || (i == n && _turn.value > 0),
+                    ),
+                  if (_turn.value > 0) _away(top!) else _pulled(top!),
+                ],
+              );
+            },
           ),
         ),
-      ]),
-      const SizedBox(height: 12),
-      // Large letters need a line for each name.
-      Flex(direction: large ? Axis.vertical : Axis.horizontal, mainAxisSize: MainAxisSize.min, children: [
-        for (final (i, p) in widget.crew.indexed) ...[
-          if (i > 0) const SizedBox(width: 10, height: 10),
-          Flexible(flex: large ? 0 : 1, child: SizedBox(width: double.infinity, child: CampusButton('Give to ${p.first}', tone: i == 0 ? Tone.bloom : Tone.quiet, onTap: () => _give(i)))),
-        ],
-      ]),
-    ]);
+        AnimatedContainer(
+          duration: context.motion(Moves.brisk),
+          curve: Moves.ease,
+          height: 14.0 + math.min(n - 1, 2) * 7,
+        ),
+        Row(
+          children: [
+            ChoicePill(
+              'Urgent',
+              icon: Icons.priority_high_rounded,
+              on: _isUrgent(job),
+              onTap: () {
+                Buzz.tap(context);
+                setState(() => _urgent[job.id] = !_isUrgent(job));
+              },
+            ),
+            const Spacer(),
+            Swap(
+              alignment: Alignment.centerRight,
+              child: SizedBox(
+                key: ValueKey(n > 1),
+                height: 44,
+                child: n < 2
+                    ? null
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '${_first % n + 1} of $n',
+                            style: T.figureSmall.tint(context.hues.inkSoft),
+                          ),
+                          const SizedBox(width: 10),
+                          RoundButton(
+                            Icons.arrow_forward_rounded,
+                            label: 'Next card',
+                            onTap: _next,
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        // Large letters need a line for each name.
+        Flex(
+          direction: large ? Axis.vertical : Axis.horizontal,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (i, p) in widget.crew.indexed) ...[
+              if (i > 0) const SizedBox(width: 10, height: 10),
+              Flexible(
+                flex: large ? 0 : 1,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: CampusButton(
+                    'Give to ${p.first}',
+                    tone: i == 0 ? Tone.bloom : Tone.quiet,
+                    onTap: () => _give(i),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
   }
 
   /// A card [depth] cards below the top one.
   Widget _under(Job j, double depth, double tall, {required bool fade}) => Opacity(
-        opacity: fade ? _rise : 1,
-        child: Transform.translate(
-          offset: Offset(0, depth * 7),
-          child: Transform.rotate(
-            angle: math.sin(depth * math.pi / 2) * .011,
-            child: ExcludeSemantics(child: IgnorePointer(child: JobCard(j, urgent: _isUrgent(j), lift: .5, tall: tall))),
+    opacity: fade ? _rise : 1,
+    child: Transform.translate(
+      offset: Offset(0, depth * 7),
+      child: Transform.rotate(
+        angle: math.sin(depth * math.pi / 2) * .011,
+        child: ExcludeSemantics(
+          child: IgnorePointer(
+            child: JobCard(j, urgent: _isUrgent(j), lift: .5, tall: tall),
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   /// The top card slides off over the edge of the screen.
   Widget _away(Widget card) {
@@ -279,7 +363,10 @@ class _JobDeckState extends State<JobDeck> with TickerProviderStateMixin {
       opacity: 1 - Curves.easeIn.transform(((_go.value - .82) / .18).clamp(0, 1)),
       child: Transform.translate(
         offset: at,
-        child: Transform.rotate(angle: (at.dx * .0006).clamp(-.1, .1) * (1 - t), child: Transform.scale(scale: size + (.1 - size) * t, child: card)),
+        child: Transform.rotate(
+          angle: (at.dx * .0006).clamp(-.1, .1) * (1 - t),
+          child: Transform.scale(scale: size + (.1 - size) * t, child: card),
+        ),
       ),
     );
   }

@@ -31,12 +31,21 @@ class _LibraryPageState extends State<LibraryPage> {
     FocusScope.of(context).unfocus();
     setState(() => _searching = !_searching);
     _query.clear();
-    if (_scroll.hasClients && _scroll.offset > 0) _scroll.animateTo(0, duration: context.motion(Moves.brisk) + const Duration(milliseconds: 1), curve: Moves.ease);
+    if (_scroll.hasClients && _scroll.offset > 0) {
+      _scroll.animateTo(
+        0,
+        duration: context.motion(Moves.brisk) + const Duration(milliseconds: 1),
+        curve: Moves.ease,
+      );
+    }
   }
 
   /// Asks for the book that was not found. The slip then lies with the others.
   Future<void> _miss(BuildContext button) async {
-    final sent = await button.pushPaper<bool>(WishForm(title: _query.text.trim()), paper: Paper.mint);
+    final sent = await button.pushPaper<bool>(
+      WishForm(title: _query.text.trim()),
+      paper: Paper.mint,
+    );
     if (sent == true && mounted && _searching) _toggle();
   }
 
@@ -45,7 +54,10 @@ class _LibraryPageState extends State<LibraryPage> {
     final library = context.watch<LibraryStore>();
     final title = _headline(context, library);
     // The words end above the board that carries the lamps.
-    final height = math.max(SceneHome.heightOf(context, height: 540, share: .66), (SceneTitle.clearOf(context, title) + 16) / ShelfFrame.reach);
+    final height = math.max(
+      SceneHome.heightOf(context, height: 540, share: .66),
+      (SceneTitle.clearOf(context, title) + 16) / ShelfFrame.reach,
+    );
     final typed = _query.text.trim().isNotEmpty;
     final found = _searching && typed ? library.search(_query.text) : null;
     return PopScope(
@@ -59,22 +71,53 @@ class _LibraryPageState extends State<LibraryPage> {
         spill: true,
         edge: SceneEdge.flat,
         controller: _scroll,
-        actions: [SceneAction(_searching ? Icons.close_rounded : Icons.search_rounded, _searching ? 'Stop searching' : 'Find a book', _toggle)],
-        scene: (_, _) => LibraryShelf(height: height, found: found == null ? null : {for (final b in found) b.id}),
-        headline: Swap(
-          child: _searching ? SearchField(key: const ValueKey('search'), hint: 'Title, author or shelf', controller: _query, autofocus: true, onChanged: (_) => setState(() {})) : KeyedSubtree(key: const ValueKey('line'), child: title),
+        actions: [
+          SceneAction(
+            _searching ? Icons.close_rounded : Icons.search_rounded,
+            _searching ? 'Stop searching' : 'Find a book',
+            _toggle,
+          ),
+        ],
+        scene: (_, _) => LibraryShelf(
+          height: height,
+          found: found == null ? null : {for (final b in found) b.id},
         ),
-        children: _searching ? [_Found(found, all: library.books, onMiss: _miss)] : const [_Holds(), _Loans(), _Room(), _Before()],
+        headline: Swap(
+          child: _searching
+              ? SearchField(
+                  key: const ValueKey('search'),
+                  hint: 'Title, author or shelf',
+                  controller: _query,
+                  autofocus: true,
+                  onChanged: (_) => setState(() {}),
+                )
+              : KeyedSubtree(key: const ValueKey('line'), child: title),
+        ),
+        children: _searching
+            ? [_Found(found, all: library.books, onMiss: _miss)]
+            : const [_Holds(), _Loans(), _Room(), _Before()],
       ),
     );
   }
 
   static SceneTitle _headline(BuildContext context, LibraryStore library) {
     final now = context.watchNow(), me = context.me.id;
-    final (line, below) = _say(library, library.openLoansOf(me)..sort((a, b) => a.dueAt.compareTo(b.dueAt)), me, now);
+    final (line, below) = _say(
+      library,
+      library.openLoansOf(me)..sort((a, b) => a.dueAt.compareTo(b.dueAt)),
+      me,
+      now,
+    );
     // On a short screen the books need the room more.
     final short = MediaQuery.sizeOf(context).height < 700;
-    return SceneTitle(line, above: short ? null : University.library, below: below, ink: Colors.white, size: 31, oneLine: true);
+    return SceneTitle(
+      line,
+      above: short ? null : University.library,
+      below: below,
+      ink: Colors.white,
+      size: 31,
+      oneLine: true,
+    );
   }
 
   /// Enough of a long title to know the book by.
@@ -85,12 +128,28 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   static (String, String) _say(LibraryStore library, List<Loan> mine, String me, DateTime now) {
-    final late = [for (final l in mine) if (l.daysLate(now) > 0) l];
-    if (late.isNotEmpty) return (late.length == 1 ? 'A book is late' : '${late.length} books are late', '${Fmt.rupees(late.fold(0, (s, l) => s + l.fine(now)))} so far, and ${Fmt.rupees(LibraryStore.finePerDay * late.length)} more tomorrow');
+    final late = [
+      for (final l in mine)
+        if (l.daysLate(now) > 0) l,
+    ];
+    if (late.isNotEmpty) {
+      return (
+        late.length == 1 ? 'A book is late' : '${late.length} books are late',
+        '${Fmt.rupees(late.fold(0, (s, l) => s + l.fine(now)))} so far, and ${Fmt.rupees(LibraryStore.finePerDay * late.length)} more tomorrow',
+      );
+    }
     final kept = library.holds.where((h) => h.personId == me && library.kept(h)).firstOrNull;
     if (kept != null) return ('A book is kept for you', _short(library.book(kept.bookId).title));
-    final soon = [for (final l in mine) if (daysBetween(now, l.dueAt) <= 2) l];
-    if (soon.isNotEmpty) return ('${soon.length == 1 ? 'A book is' : '${soon.length} books'} due ${Fmt.dayIn(soon.first.dueAt, now)}', _short(library.book(soon.first.bookId).title));
+    final soon = [
+      for (final l in mine)
+        if (daysBetween(now, l.dueAt) <= 2) l,
+    ];
+    if (soon.isNotEmpty) {
+      return (
+        '${soon.length == 1 ? 'A book is' : '${soon.length} books'} due ${Fmt.dayIn(soon.first.dueAt, now)}',
+        _short(library.book(soon.first.bookId).title),
+      );
+    }
     final free = library.seatsTotal - library.seatsTaken;
     return (free == 0 ? 'No seat left' : '$free seats free', 'in the reading room');
   }
@@ -103,41 +162,58 @@ class _Holds extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final library = context.watch<LibraryStore>();
-    final mine = [for (final h in library.holds) if (h.personId == context.me.id) h];
-    final wishes = [for (final w in library.wishes) if (w.personId == context.me.id) w];
+    final mine = [
+      for (final h in library.holds)
+        if (h.personId == context.me.id) h,
+    ];
+    final wishes = [
+      for (final w in library.wishes)
+        if (w.personId == context.me.id) w,
+    ];
     if (mine.isEmpty && wishes.isEmpty) return const SizedBox.shrink();
-    return GlideColumn(children: [
-      const SectionHead('Asked for', top: 22),
-      for (final h in mine)
-        Padding(
-          key: ValueKey(h.bookId),
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Builder(
-            builder: (row) => Press(
-              onTap: () => Navigator.of(row).push(BookRoute.over(row, library.book(h.bookId))),
-              give: .98,
-              child: SlipNote(
-                paper: Paper.mint,
-                icon: library.kept(h) ? Icons.bookmark_rounded : Icons.hourglass_empty_rounded,
-                title: library.book(h.bookId).title,
-                line: library.kept(h) ? 'Kept for you at the desk until tomorrow' : 'You are number ${library.queueFor(h.bookId).indexOf(h) + 1} in the queue',
+    return GlideColumn(
+      children: [
+        const SectionHead('Asked for', top: 22),
+        for (final h in mine)
+          Padding(
+            key: ValueKey(h.bookId),
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Builder(
+              builder: (row) => Press(
+                onTap: () => Navigator.of(row).push(BookRoute.over(row, library.book(h.bookId))),
+                give: .98,
+                child: SlipNote(
+                  paper: Paper.mint,
+                  icon: library.kept(h) ? Icons.bookmark_rounded : Icons.hourglass_empty_rounded,
+                  title: library.book(h.bookId).title,
+                  line: library.kept(h)
+                      ? 'Kept for you at the desk until tomorrow'
+                      : 'You are number ${library.queueFor(h.bookId).indexOf(h) + 1} in the queue',
+                ),
               ),
             ),
           ),
-        ),
-      for (final w in wishes)
-        Padding(
-          key: ValueKey(w.id),
-          padding: const EdgeInsets.only(bottom: 12),
-          child: SlipNote(
-            paper: Paper.mint,
-            icon: w.refused == null ? Icons.search_rounded : Icons.block_rounded,
-            title: w.title,
-            line: w.refused ?? '${context.campus.people.persona(Role.librarian).first} looks for it. You hear when it is here.',
+        for (final w in wishes)
+          Padding(
+            key: ValueKey(w.id),
+            padding: const EdgeInsets.only(bottom: 12),
+            child: SlipNote(
+              paper: Paper.mint,
+              icon: w.refused == null ? Icons.search_rounded : Icons.block_rounded,
+              title: w.title,
+              line:
+                  w.refused ??
+                  '${context.campus.people.persona(Role.librarian).first} looks for it. You hear when it is here.',
+            ),
           ),
-        ),
-      if (wishes.any((w) => w.refused == null)) Handoff(to: Role.librarian, doing: 'to get it', link: wishes.firstWhere((w) => w.refused == null).link),
-    ]);
+        if (wishes.any((w) => w.refused == null))
+          Handoff(
+            to: Role.librarian,
+            doing: 'to get it',
+            link: wishes.firstWhere((w) => w.refused == null).link,
+          ),
+      ],
+    );
   }
 }
 
@@ -149,28 +225,37 @@ class _Loans extends StatelessWidget {
   Widget build(BuildContext context) {
     final library = context.watch<LibraryStore>();
     final loans = library.openLoansOf(context.me.id)..sort((a, b) => a.dueAt.compareTo(b.dueAt));
-    return GlideColumn(children: [
-      const SectionHead('With you', top: 22),
-      if (loans.isEmpty)
-        const EmptyState(compact: true, title: 'No books at home', line: 'Pull one off the shelf and keep it. The slip lands here.')
-      else ...[
-        for (final (i, l) in loans.indexed)
-          Appear(
-            key: ValueKey(l.id),
-            index: i,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Press(
-                onTap: () => context.openLink(AppLink(LinkKind.loan, l.id)),
-                give: .98,
-                hint: 'Renew it or look at the book',
-                child: SlipHero(id: '${LinkKind.loan}-${l.id}', child: LoanSlip(l)),
+    return GlideColumn(
+      children: [
+        const SectionHead('With you', top: 22),
+        if (loans.isEmpty)
+          const EmptyState(
+            compact: true,
+            title: 'No books at home',
+            line: 'Pull one off the shelf and keep it. The slip lands here.',
+          )
+        else ...[
+          for (final (i, l) in loans.indexed)
+            Appear(
+              key: ValueKey(l.id),
+              index: i,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Press(
+                  onTap: () => context.openLink(AppLink(LinkKind.loan, l.id)),
+                  give: .98,
+                  hint: 'Renew it or look at the book',
+                  child: SlipHero(id: '${LinkKind.loan}-${l.id}', child: LoanSlip(l)),
+                ),
               ),
             ),
+          Text(
+            'Tap a slip to renew it. A late book costs ${Fmt.rupees(LibraryStore.finePerDay)} a day.',
+            style: T.small.tint(context.hues.inkSoft),
           ),
-        Text('Tap a slip to renew it. A late book costs ${Fmt.rupees(LibraryStore.finePerDay)} a day.', style: T.small.tint(context.hues.inkSoft)),
+        ],
       ],
-    ]);
+    );
   }
 }
 
@@ -178,7 +263,10 @@ class _Room extends StatelessWidget {
   const _Room();
 
   @override
-  Widget build(BuildContext context) => const Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [SectionHead('Reading room'), ReadingRoom()]);
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [SectionHead('Reading room'), ReadingRoom()],
+  );
 }
 
 /// Books that went back.
@@ -188,20 +276,26 @@ class _Before extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final library = context.watch<LibraryStore>();
-    final past = [for (final l in library.of(context.me.id)) if (!l.out) l]..sort((a, b) => b.returnedAt!.compareTo(a.returnedAt!));
+    final past = [
+      for (final l in library.of(context.me.id))
+        if (!l.out) l,
+    ]..sort((a, b) => b.returnedAt!.compareTo(a.returnedAt!));
     if (past.isEmpty) return const SizedBox.shrink();
-    return GlideColumn(children: [
-      const SectionHead('Read before'),
-      for (final (i, l) in past.indexed)
-        CampusRow(
-          key: ValueKey(l.id),
-          leading: BookThumb(library.book(l.bookId)),
-          title: library.book(l.bookId).title,
-          sub: 'Back on ${Fmt.dayMonth(l.returnedAt!)}, after ${Fmt.plural(daysBetween(l.issuedAt, l.returnedAt!), 'day')}',
-          rule: i < past.length - 1,
-          onTap: () => context.openLink(AppLink(LinkKind.loan, l.id)),
-        ),
-    ]);
+    return GlideColumn(
+      children: [
+        const SectionHead('Read before'),
+        for (final (i, l) in past.indexed)
+          CampusRow(
+            key: ValueKey(l.id),
+            leading: BookThumb(library.book(l.bookId)),
+            title: library.book(l.bookId).title,
+            sub:
+                'Back on ${Fmt.dayMonth(l.returnedAt!)}, after ${Fmt.plural(daysBetween(l.issuedAt, l.returnedAt!), 'day')}',
+            rule: i < past.length - 1,
+            onTap: () => context.openLink(AppLink(LinkKind.loan, l.id)),
+          ),
+      ],
+    );
   }
 }
 
@@ -218,19 +312,41 @@ class _Found extends StatelessWidget {
   Widget build(BuildContext context) {
     final library = context.watch<LibraryStore>();
     final list = found ?? ([...all]..sort((a, b) => a.title.compareTo(b.title)));
-    final ask = Builder(builder: (button) => CampusButton('Ask the library to get it', icon: Icons.library_add_rounded, tone: Tone.quiet, onTap: () => onMiss(button)));
-    return GlideColumn(children: [
-      if (list.isEmpty) ...[
-        const SizedBox(height: 20),
-        const EmptyState(compact: true, title: 'Not on these shelves', line: 'Try one word of the title, or the author’s last name.'),
-        const SizedBox(height: 16),
-      ] else ...[
-        SectionHead(found == null ? 'Every book' : '${Fmt.plural(list.length, 'book')} found', top: 22),
-        for (final (i, b) in list.indexed) _FoundRow(b, free: library.available(b.id), rule: i < list.length - 1, key: ValueKey(b.id)),
-        const SectionHead('Not the one you want?'),
+    final ask = Builder(
+      builder: (button) => CampusButton(
+        'Ask the library to get it',
+        icon: Icons.library_add_rounded,
+        tone: Tone.quiet,
+        onTap: () => onMiss(button),
+      ),
+    );
+    return GlideColumn(
+      children: [
+        if (list.isEmpty) ...[
+          const SizedBox(height: 20),
+          const EmptyState(
+            compact: true,
+            title: 'Not on these shelves',
+            line: 'Try one word of the title, or the author’s last name.',
+          ),
+          const SizedBox(height: 16),
+        ] else ...[
+          SectionHead(
+            found == null ? 'Every book' : '${Fmt.plural(list.length, 'book')} found',
+            top: 22,
+          ),
+          for (final (i, b) in list.indexed)
+            _FoundRow(
+              b,
+              free: library.available(b.id),
+              rule: i < list.length - 1,
+              key: ValueKey(b.id),
+            ),
+          const SectionHead('Not the one you want?'),
+        ],
+        ask,
       ],
-      ask,
-    ]);
+    );
   }
 }
 
@@ -246,13 +362,18 @@ class _FoundRow extends StatelessWidget {
     final h = context.hues;
     late BuildContext cover;
     return CampusRow(
-      leading: Builder(builder: (context) {
-        cover = context;
-        return BookThumb(book);
-      }),
+      leading: Builder(
+        builder: (context) {
+          cover = context;
+          return BookThumb(book);
+        },
+      ),
       title: book.title,
       sub: book.author,
-      trailing: Text(free > 0 ? '$free free' : 'All out', style: T.label.tint(free > 0 ? h.good : h.inkFaint)),
+      trailing: Text(
+        free > 0 ? '$free free' : 'All out',
+        style: T.label.tint(free > 0 ? h.good : h.inkFaint),
+      ),
       rule: rule,
       onTap: () {
         FocusScope.of(context).unfocus();

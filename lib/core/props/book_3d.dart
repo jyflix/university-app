@@ -5,7 +5,14 @@ import '../core.dart';
 /// A book as a solid thing. At [turn] 0 the spine faces you, at a quarter turn
 /// the front cover does.
 class Book3D extends StatelessWidget {
-  const Book3D(this.book, {super.key, required this.height, required this.spine, required this.turn, this.marked = false});
+  const Book3D(
+    this.book, {
+    super.key,
+    required this.height,
+    required this.spine,
+    required this.turn,
+    this.marked = false,
+  });
   final Book book;
   final double height;
 
@@ -40,7 +47,10 @@ class Book3D extends StatelessWidget {
     ];
     // How squarely a face looks at you, -1 to 1.
     double facing(int quarter) => math.cos(turn - quarter * math.pi / 2);
-    final seen = [for (final f in faces) if (facing(f.$3) > -.12) f]..sort((a, b) => facing(a.$3).compareTo(facing(b.$3)));
+    final seen = [
+      for (final f in faces)
+        if (facing(f.$3) > -.12) f,
+    ]..sort((a, b) => facing(a.$3).compareTo(facing(b.$3)));
     return SizedBox(
       width: deep * height / _unit,
       height: height,
@@ -49,32 +59,39 @@ class Book3D extends StatelessWidget {
         child: SizedBox(
           width: deep,
           height: _unit,
-          child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-            if (marked)
-              Transform(
-                alignment: Alignment.center,
-                transform: view.clone()
-                  ..rotateY(-math.pi / 2)
-                  ..translateByDouble(deep * .26, -_unit / 2 - 8, 0, 1),
-                child: const _Marker(),
-              ),
-            for (final (child, width, quarter, far) in seen)
-              Transform(
-                alignment: Alignment.center,
-                transform: view.clone()
-                  ..rotateY(-quarter * math.pi / 2)
-                  ..translateByDouble(0, 0, -far, 1),
-                child: SizedBox(
-                  width: width,
-                  height: quarter == 2 ? _unit - 8 : _unit,
-                  child: DecoratedBox(
-                    position: DecorationPosition.foreground,
-                    decoration: BoxDecoration(color: const Color(0xFF14091C).withValues(alpha: (.42 * (1 - facing(quarter))).clamp(0, .42))),
-                    child: RepaintBoundary(child: child),
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              if (marked)
+                Transform(
+                  alignment: Alignment.center,
+                  transform: view.clone()
+                    ..rotateY(-math.pi / 2)
+                    ..translateByDouble(deep * .26, -_unit / 2 - 8, 0, 1),
+                  child: const _Marker(),
+                ),
+              for (final (child, width, quarter, far) in seen)
+                Transform(
+                  alignment: Alignment.center,
+                  transform: view.clone()
+                    ..rotateY(-quarter * math.pi / 2)
+                    ..translateByDouble(0, 0, -far, 1),
+                  child: SizedBox(
+                    width: width,
+                    height: quarter == 2 ? _unit - 8 : _unit,
+                    child: DecoratedBox(
+                      position: DecorationPosition.foreground,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF14091C)
+                            .withValues(alpha: (.42 * (1 - facing(quarter))).clamp(0, .42)),
+                      ),
+                      child: RepaintBoundary(child: child),
+                    ),
                   ),
                 ),
-              ),
-          ]),
+            ],
+          ),
         ),
       ),
     );
@@ -86,12 +103,16 @@ class _Marker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: context.calm ? 0 : 1, end: 0),
-        duration: context.motion(Moves.settle),
-        curve: Moves.bouncy,
-        builder: (_, t, child) => Transform.translate(offset: Offset(0, -46 * t), child: child),
-        child: Container(width: 30, height: 60, decoration: BoxDecoration(color: Paper.mint.day, borderRadius: BorderRadius.circular(3))),
-      );
+    tween: Tween(begin: context.calm ? 0 : 1, end: 0),
+    duration: context.motion(Moves.settle),
+    curve: Moves.bouncy,
+    builder: (_, t, child) => Transform.translate(offset: Offset(0, -46 * t), child: child),
+    child: Container(
+      width: 30,
+      height: 60,
+      decoration: BoxDecoration(color: Paper.mint.day, borderRadius: BorderRadius.circular(3)),
+    ),
+  );
 }
 
 class _SpinePainter extends CustomPainter {
@@ -139,17 +160,22 @@ class _BackPainter extends CustomPainter {
     final look = BookLook(book);
     final w = size.width, h = size.height;
     canvas
-      ..drawRRect(RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(w * .03)), Paint()..color = look.cloth)
+      ..drawRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(w * .03)),
+        Paint()..color = look.cloth,
+      )
       ..drawRect(Rect.fromLTWH(w * .945, 0, w * .055, h), Paint()..color = look.deep)
       ..save()
       ..translate(w * .47, h * .3);
     paintBlossom(canvas, w * .2, Flowers.gulmohar);
     canvas.restore();
     final text = TextPainter(
-      text: TextSpan(children: [
-        TextSpan(text: '${University.library}\n', style: T.heading.size(17).tint(look.ink)),
-        TextSpan(text: 'Shelf ${book.shelf}', style: T.small.tint(look.ink)),
-      ]),
+      text: TextSpan(
+        children: [
+          TextSpan(text: '${University.library}\n', style: T.heading.size(17).tint(look.ink)),
+          TextSpan(text: 'Shelf ${book.shelf}', style: T.small.tint(look.ink)),
+        ],
+      ),
       textAlign: TextAlign.center,
       textDirection: TextDirection.ltr,
     )..layout(maxWidth: w * .8);

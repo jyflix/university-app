@@ -4,7 +4,12 @@ import '../../../core/core.dart';
 
 /// The back wall of the workshop: a pegboard of tools over a long bench.
 class CrewPainter extends CustomPainter {
-  const CrewPainter({required this.light, required this.clear, required this.floor, required this.crew});
+  const CrewPainter({
+    required this.light,
+    required this.clear,
+    required this.floor,
+    required this.crew,
+  });
   final IndoorLight light;
 
   /// Nothing hangs above this line.
@@ -26,7 +31,10 @@ class CrewPainter extends CustomPainter {
     // The board runs off the right edge.
     final board = Rect.fromLTRB(w * .06, clear + 8, w + 8, floor - 62);
     canvas
-      ..drawRRect(RRect.fromRectAndRadius(board.shift(const Offset(0, 4)), const Radius.circular(6)), p..color = const Color(0x3314091F))
+      ..drawRRect(
+        RRect.fromRectAndRadius(board.shift(const Offset(0, 4)), const Radius.circular(6)),
+        p..color = const Color(0x3314091F),
+      )
       ..drawRRect(RRect.fromRectAndRadius(board, const Radius.circular(6)), fill(_peg));
     p.color = light.on(const Color(0xFFCFA468));
     for (var y = board.top + 9; y < board.bottom - 4; y += 11) {
@@ -52,14 +60,23 @@ class CrewPainter extends CustomPainter {
     // Hammer.
     at(.46, () {
       canvas
-        ..drawRRect(RRect.fromLTRBR(-3.5, 6, 3.5, 58, const Radius.circular(3)), fill(const Color(0xFF8A4B2C)))
-        ..drawRRect(RRect.fromLTRBR(-15, 0, 13, 13, const Radius.circular(3)), fill(const Color(0xFF4A5060)))
+        ..drawRRect(
+          RRect.fromLTRBR(-3.5, 6, 3.5, 58, const Radius.circular(3)),
+          fill(const Color(0xFF8A4B2C)),
+        )
+        ..drawRRect(
+          RRect.fromLTRBR(-15, 0, 13, 13, const Radius.circular(3)),
+          fill(const Color(0xFF4A5060)),
+        )
         ..drawRect(const Rect.fromLTRB(-15, 0, -9, 13), fill(const Color(0xFF6B7386)));
     });
     // Spanner.
     at(.55, () {
       canvas
-        ..drawRRect(RRect.fromLTRBR(-3, 10, 3, 54, const Radius.circular(3)), fill(const Color(0xFFD63A22)))
+        ..drawRRect(
+          RRect.fromLTRBR(-3, 10, 3, 54, const Radius.circular(3)),
+          fill(const Color(0xFFD63A22)),
+        )
         ..drawCircle(const Offset(0, 8), 9, fill(const Color(0xFFD63A22)))
         ..drawCircle(const Offset(0, 56), 7, fill(const Color(0xFFD63A22)))
         ..drawRect(const Rect.fromLTRB(-3.6, -3, 3.6, 8), fill(_peg))
@@ -69,14 +86,18 @@ class CrewPainter extends CustomPainter {
     at(.96, () {
       canvas
         ..drawPath(
-            Path()
-              ..moveTo(-34, 4)
-              ..lineTo(16, 0)
-              ..lineTo(16, 18)
-              ..lineTo(-34, 12)
-              ..close(),
-            fill(const Color(0xFFB9C4D2)))
-        ..drawRRect(RRect.fromLTRBR(12, -5, 34, 22, const Radius.circular(6)), fill(const Color(0xFFE2A01E)));
+          Path()
+            ..moveTo(-34, 4)
+            ..lineTo(16, 0)
+            ..lineTo(16, 18)
+            ..lineTo(-34, 12)
+            ..close(),
+          fill(const Color(0xFFB9C4D2)),
+        )
+        ..drawRRect(
+          RRect.fromLTRBR(12, -5, 34, 22, const Radius.circular(6)),
+          fill(const Color(0xFFE2A01E)),
+        );
     });
     // A coil of cable.
     at(.12, () {
@@ -85,7 +106,10 @@ class CrewPainter extends CustomPainter {
         ..strokeWidth = 3.4
         ..color = light.on(const Color(0xFF2F4E9E));
       for (var i = 0; i < 3; i++) {
-        canvas.drawOval(Rect.fromCenter(center: Offset(i * 1.6, 22), width: 30.0 - i * 6, height: 40.0 - i * 6), line);
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset(i * 1.6, 22), width: 30.0 - i * 6, height: 40.0 - i * 6),
+          line,
+        );
       }
     });
   }
@@ -99,20 +123,36 @@ class CrewPainter extends CustomPainter {
     for (var i = 0; i < 4; i++) {
       final r = Rect.fromLTWH(w * (.02 + i * .25), top + 17, w * .21, 19);
       canvas
-        ..drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(3)), fill(const Color(0xFFA9633E)))
-        ..drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: r.center, width: 18, height: 3.4), const Radius.circular(2)), fill(const Color(0xFFE9B949)));
+        ..drawRRect(
+          RRect.fromRectAndRadius(r, const Radius.circular(3)),
+          fill(const Color(0xFFA9633E)),
+        )
+        ..drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: r.center, width: 18, height: 3.4),
+            const Radius.circular(2),
+          ),
+          fill(const Color(0xFFE9B949)),
+        );
     }
     // Paint tins and a jar of brushes in the middle.
     final x = w * .5;
-    for (final (dx, h, c) in const [(-19.0, 19.0, Color(0xFF3E9A5F)), (3.0, 15.0, Color(0xFFF2B21E))]) {
+    for (final (dx, h, c) in const [
+      (-19.0, 19.0, Color(0xFF3E9A5F)),
+      (3.0, 15.0, Color(0xFFF2B21E)),
+    ]) {
       canvas
-        ..drawRRect(RRect.fromLTRBR(x + dx - 9, top - h, x + dx + 9, top, const Radius.circular(2)), fill(const Color(0xFFDDE3EA)))
+        ..drawRRect(
+          RRect.fromLTRBR(x + dx - 9, top - h, x + dx + 9, top, const Radius.circular(2)),
+          fill(const Color(0xFFDDE3EA)),
+        )
         ..drawRect(Rect.fromLTRB(x + dx - 9, top - h + 4, x + dx + 9, top - 4), fill(c));
     }
   }
 
   @override
-  bool shouldRepaint(CrewPainter old) => old.light != light || old.clear != clear || old.floor != floor || old.crew != crew;
+  bool shouldRepaint(CrewPainter old) =>
+      old.light != light || old.clear != clear || old.floor != floor || old.crew != crew;
 }
 
 /// Job cards on somebody's nail, the newest in front.

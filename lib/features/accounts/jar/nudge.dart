@@ -13,16 +13,20 @@ class Nudge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-        child: IgnorePointer(
-          child: Sway(
-            slide: (t) => way * 5 * _go(t),
-            fade: (t) => .85 - .6 * _go(t),
-            child: Icon(
-              switch (way) { Offset(dx: > 0) => Icons.chevron_right_rounded, Offset(dx: < 0) => Icons.chevron_left_rounded, _ => Icons.keyboard_arrow_up_rounded },
-              size: 22,
-              color: color,
-            ),
-          ),
+    child: IgnorePointer(
+      child: Sway(
+        slide: (t) => way * 5 * _go(t),
+        fade: (t) => .85 - .6 * _go(t),
+        child: Icon(
+          switch (way) {
+            Offset(dx: > 0) => Icons.chevron_right_rounded,
+            Offset(dx: < 0) => Icons.chevron_left_rounded,
+            _ => Icons.keyboard_arrow_up_rounded,
+          },
+          size: 22,
+          color: color,
         ),
-      );
+      ),
+    ),
+  );
 }

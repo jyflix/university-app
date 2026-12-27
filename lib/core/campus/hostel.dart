@@ -13,7 +13,17 @@ enum BedStatus { asked, given, declined, cancelled }
 
 /// Somebody needs a bed in the house, or another one than they have.
 class BedRequest {
-  BedRequest({required this.id, required this.personId, required this.why, required this.at, this.from, this.status = BedStatus.asked, this.room, this.decidedAt, this.reason});
+  BedRequest({
+    required this.id,
+    required this.personId,
+    required this.why,
+    required this.at,
+    this.from,
+    this.status = BedStatus.asked,
+    this.room,
+    this.decidedAt,
+    this.reason,
+  });
   final String id;
   final String personId;
 
@@ -50,9 +60,13 @@ class HostelStore extends CampusStore {
   static String roomNo(int floor, int index) => '${floor}0${index + 1}';
 
   /// `Second floor`, where the rooms begin with a 2.
-  static String floorName(int floor) => '${const ['Ground', 'First', 'Second', 'Third', 'Fourth', 'Fifth'][floor]} floor';
+  static String floorName(int floor) =>
+      '${const ['Ground', 'First', 'Second', 'Third', 'Fourth', 'Fifth'][floor]} floor';
 
-  List<Person> get residents => [for (final p in campus.people.all) if (p.room != null) p];
+  List<Person> get residents => [
+    for (final p in campus.people.all)
+      if (p.room != null) p,
+  ];
 
   // Beds.
 
@@ -60,10 +74,14 @@ class HostelStore extends CampusStore {
   final List<BedRequest> beds = [];
 
   /// Requests nobody has decided yet, the longest wait first.
-  List<BedRequest> get toHouse => [for (final b in beds) if (b.open) b]..sort((a, b) => a.at.compareTo(b.at));
+  List<BedRequest> get toHouse => [
+    for (final b in beds)
+      if (b.open) b,
+  ]..sort((a, b) => a.at.compareTo(b.at));
 
   /// What [personId] asked for last.
-  BedRequest? bedOf(String personId) => beds.where((b) => b.personId == personId && b.status != BedStatus.cancelled).firstOrNull;
+  BedRequest? bedOf(String personId) =>
+      beds.where((b) => b.personId == personId && b.status != BedStatus.cancelled).firstOrNull;
 
   /// Rooms with a free bed, the lowest number first.
   List<String> get freeBeds {
@@ -82,11 +100,24 @@ class HostelStore extends CampusStore {
   static String floorOf(String room) => floorName(int.parse(room[0]));
 
   BedRequest askForBed(String personId, {required String why}) {
-    if (toHouse.where((b) => b.personId == personId).firstOrNull case final waiting?) return waiting;
+    if (toHouse.where((b) => b.personId == personId).firstOrNull case final waiting?) {
+      return waiting;
+    }
     final p = campus.people.byId(personId), free = freeBeds.length;
-    final b = BedRequest(id: campus.nextId('bd'), personId: personId, why: why, at: now, from: p.room);
+    final b = BedRequest(
+      id: campus.nextId('bd'),
+      personId: personId,
+      why: why,
+      at: now,
+      from: p.room,
+    );
     beds.insert(0, b);
-    _bedNews(b, Cast.warden, p.room == null ? '${p.name} needs a bed' : '${p.name} would like another room', '$why. ${free == 0 ? 'Every bed is taken.' : '${Fmt.plural(free, 'bed is', 'beds are')} free.'}');
+    _bedNews(
+      b,
+      Cast.warden,
+      p.room == null ? '${p.name} needs a bed' : '${p.name} would like another room',
+      '$why. ${free == 0 ? 'Every bed is taken.' : '${Fmt.plural(free, 'bed is', 'beds are')} free.'}',
+    );
     commit();
     return b;
   }
@@ -98,16 +129,40 @@ class HostelStore extends CampusStore {
     if (p.room == room || !freeBeds.contains(room)) return;
     final mate = campus.people.inRoom(room).firstOrNull;
     var b = toHouse.where((b) => b.personId == personId).firstOrNull;
-    if (b == null) beds.insert(0, b = BedRequest(id: campus.nextId('bd'), personId: personId, why: '', at: now, from: p.room));
+    if (b == null) {
+      beds.insert(
+        0,
+        b = BedRequest(id: campus.nextId('bd'), personId: personId, why: '', at: now, from: p.room),
+      );
+    }
     b
       ..status = BedStatus.given
       ..room = room
       ..decidedAt = now;
     campus.people.setRoom(personId, room);
     _presence[personId] = usualOf(personId);
-    _bedNews(b, personId, 'Your room is $room now', '${floorOf(room)}. ${mate == null ? 'You have it to yourself for now.' : 'You share it with ${mate.name}.'}');
-    if (p.guardianId case final family?) _bedNews(b, family, '${p.first} lives in room $room now', '${University.hostel}, ${floorOf(room).toLowerCase()}.');
-    if (mate != null) _bedNews(b, mate.id, '${p.name} shares your room now', b.from == null ? 'They are new here.' : 'They moved in from ${b.from}.');
+    _bedNews(
+      b,
+      personId,
+      'Your room is $room now',
+      '${floorOf(room)}. ${mate == null ? 'You have it to yourself for now.' : 'You share it with ${mate.name}.'}',
+    );
+    if (p.guardianId case final family?) {
+      _bedNews(
+        b,
+        family,
+        '${p.first} lives in room $room now',
+        '${University.hostel}, ${floorOf(room).toLowerCase()}.',
+      );
+    }
+    if (mate != null) {
+      _bedNews(
+        b,
+        mate.id,
+        '${p.name} shares your room now',
+        b.from == null ? 'They are new here.' : 'They moved in from ${b.from}.',
+      );
+    }
     _tellDesk(b, '${p.name} has a bed', 'Room $room in ${University.hostel}.');
     commit();
   }
@@ -133,7 +188,13 @@ class HostelStore extends CampusStore {
     commit();
   }
 
-  void _bedNews(BedRequest b, String to, String title, String body) => campus.inbox.send(to: to, glyph: InboxGlyph.hostel, title: title, body: body, link: AppLink(LinkKind.bed, b.id));
+  void _bedNews(BedRequest b, String to, String title, String body) => campus.inbox.send(
+    to: to,
+    glyph: InboxGlyph.hostel,
+    title: title,
+    body: body,
+    link: AppLink(LinkKind.bed, b.id),
+  );
 
   /// For somebody new the admissions desk asked.
   void _tellDesk(BedRequest b, String title, String body) {
@@ -205,7 +266,10 @@ class HostelStore extends CampusStore {
   List<Person> get missing {
     final at = rollClosedAt;
     if (at == null || now.difference(at).inHours.abs() >= 10) return const [];
-    return [for (final r in residents) if (_roll[r.id] == false && presenceOf(r.id) != Presence.out) r];
+    return [
+      for (final r in residents)
+        if (_roll[r.id] == false && presenceOf(r.id) != Presence.out) r,
+    ];
   }
 
   void closeRoll() {
@@ -213,20 +277,26 @@ class HostelStore extends CampusStore {
     rollClosedAt = now;
     final gone = missing;
     if (gone.isNotEmpty) {
-      campus.inbox.sendRole(Role.security,
-          glyph: InboxGlyph.hostel,
-          title: gone.length == 1 ? '${gone.first.name} was not at roll call' : '${gone.length} were not at roll call',
-          body: '${Fmt.list([for (final p in gone) '${p.name} from ${p.room}'])}.',
-          link: const AppLink(LinkKind.outpass));
+      campus.inbox.sendRole(
+        Role.security,
+        glyph: InboxGlyph.hostel,
+        title: gone.length == 1
+            ? '${gone.first.name} was not at roll call'
+            : '${gone.length} were not at roll call',
+        body: '${Fmt.list([for (final p in gone) '${p.name} from ${p.room}'])}.',
+        link: const AppLink(LinkKind.outpass),
+      );
     }
     for (final p in gone) {
       if (p.id != Cast.student) continue;
       campus.inbox.send(
-          to: p.id,
-          glyph: InboxGlyph.hostel,
-          title: 'You were not at roll call',
-          body: '${campus.people.persona(Role.warden).first} did not find you in room ${p.room}. Write where you are.',
-          link: const AppLink(LinkKind.write, Cast.warden));
+        to: p.id,
+        glyph: InboxGlyph.hostel,
+        title: 'You were not at roll call',
+        body:
+            '${campus.people.persona(Role.warden).first} did not find you in room ${p.room}. Write where you are.',
+        link: const AppLink(LinkKind.write, Cast.warden),
+      );
     }
     commit();
   }
@@ -238,7 +308,13 @@ class HostelStore extends CampusStore {
     if (p == null) return;
     _roll[studentId] = true;
     _presence[studentId] = Presence.room;
-    campus.inbox.sendRole(Role.warden, glyph: InboxGlyph.hostel, title: '${p.name} is back', body: 'Came in at ${Fmt.time(now)} and is on the way to ${p.room}.', link: AppLink(LinkKind.person, studentId));
+    campus.inbox.sendRole(
+      Role.warden,
+      glyph: InboxGlyph.hostel,
+      title: '${p.name} is back',
+      body: 'Came in at ${Fmt.time(now)} and is on the way to ${p.room}.',
+      link: AppLink(LinkKind.person, studentId),
+    );
     commit();
   }
 
@@ -266,20 +342,32 @@ class HostelStore extends CampusStore {
 
   @override
   Json toJson() => {
-        'p': {for (final e in _presence.entries) e.key: e.value.name},
-        'roll': _roll,
-        'closed': toMs(rollClosedAt),
-        'beds': [
-          for (final b in beds) {'id': b.id, 'who': b.personId, 'why': b.why, 'at': toMs(b.at), 'from': b.from, 's': b.status.name, 'room': b.room, 'd': toMs(b.decidedAt), 'no': b.reason},
-        ],
-      };
+    'p': {for (final e in _presence.entries) e.key: e.value.name},
+    'roll': _roll,
+    'closed': toMs(rollClosedAt),
+    'beds': [
+      for (final b in beds)
+        {
+          'id': b.id,
+          'who': b.personId,
+          'why': b.why,
+          'at': toMs(b.at),
+          'from': b.from,
+          's': b.status.name,
+          'room': b.room,
+          'd': toMs(b.decidedAt),
+          'no': b.reason,
+        },
+    ],
+  };
 
   @override
   void fromJson(Json json) {
     _presence
       ..clear()
       ..addAll({
-        for (final e in (json['p'] as Map).entries) e.key as String: enumOf(Presence.values, e.value, Presence.campus),
+        for (final e in (json['p'] as Map).entries)
+          e.key as String: enumOf(Presence.values, e.value, Presence.campus),
       });
     _roll
       ..clear()
@@ -287,19 +375,22 @@ class HostelStore extends CampusStore {
     rollClosedAt = fromMs(json['closed']);
     beds
       ..clear()
-      ..addAll(listOf(
+      ..addAll(
+        listOf(
           json['beds'],
           (j) => BedRequest(
-                id: j['id'] as String,
-                personId: j['who'] as String,
-                why: j['why'] as String,
-                at: fromMs(j['at'])!,
-                from: j['from'] as String?,
-                status: enumOf(BedStatus.values, j['s'], BedStatus.asked),
-                room: j['room'] as String?,
-                decidedAt: fromMs(j['d']),
-                reason: j['no'] as String?,
-              )));
+            id: j['id'] as String,
+            personId: j['who'] as String,
+            why: j['why'] as String,
+            at: fromMs(j['at'])!,
+            from: j['from'] as String?,
+            status: enumOf(BedStatus.values, j['s'], BedStatus.asked),
+            room: j['room'] as String?,
+            decidedAt: fromMs(j['d']),
+            reason: j['no'] as String?,
+          ),
+        ),
+      );
     notifyListeners();
   }
 }

@@ -6,15 +6,22 @@ import 'package:flutter/painting.dart';
 /// Styles carry no colour: text inherits ink from its surface. Add one with
 /// `T.body.tint(hues.inkSoft)`.
 abstract final class T {
-  static TextStyle style(double size, double weight, {double width = 100, double height = 1.2, double track = 0, bool tabular = false}) => TextStyle(
-        fontFamily: 'Anek',
-        fontSize: size,
-        height: height,
-        letterSpacing: track,
-        leadingDistribution: TextLeadingDistribution.even,
-        fontVariations: [FontVariation('wght', weight), FontVariation('wdth', width)],
-        fontFeatures: tabular ? const [FontFeature.tabularFigures()] : null,
-      );
+  static TextStyle style(
+    double size,
+    double weight, {
+    double width = 100,
+    double height = 1.2,
+    double track = 0,
+    bool tabular = false,
+  }) => TextStyle(
+    fontFamily: 'Anek',
+    fontSize: size,
+    height: height,
+    letterSpacing: track,
+    leadingDistribution: TextLeadingDistribution.even,
+    fontVariations: [FontVariation('wght', weight), FontVariation('wdth', width)],
+    fontFeatures: tabular ? const [FontFeature.tabularFigures()] : null,
+  );
 
   /// Role picker and one-word moments.
   static final display = style(52, 760, width: 112, height: .96, track: -1.2);
@@ -62,9 +69,11 @@ extension TextStyleTweaks on TextStyle {
   /// Same style with another width (75 to 125).
   TextStyle width(double value) => _axis('wdth', value);
 
-  TextStyle _axis(String axis, double value) => copyWith(fontVariations: [
-        for (final v in fontVariations ?? const <FontVariation>[])
-          if (v.axis != axis) v,
-        FontVariation(axis, value),
-      ]);
+  TextStyle _axis(String axis, double value) => copyWith(
+    fontVariations: [
+      for (final v in fontVariations ?? const <FontVariation>[])
+        if (v.axis != axis) v,
+      FontVariation(axis, value),
+    ],
+  );
 }

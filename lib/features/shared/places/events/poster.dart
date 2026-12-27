@@ -25,7 +25,13 @@ class Poster extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(6),
-              boxShadow: [BoxShadow(color: const Color(0xFF160E22).withValues(alpha: .13 + .08 * lift), blurRadius: 8 + 16 * lift, offset: Offset(0, 3 + 8 * lift))],
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF160E22).withValues(alpha: .13 + .08 * lift),
+                  blurRadius: 8 + 16 * lift,
+                  offset: Offset(0, 3 + 8 * lift),
+                ),
+              ],
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(6),
@@ -33,11 +39,24 @@ class Poster extends StatelessWidget {
                 child: MediaQuery.withNoTextScaling(
                   child: SizedBox.fromSize(
                     size: posterSize,
-                    child: Stack(children: [
-                      Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: PosterArt(motif, Ambient.of(context), shift: shift)))),
-                      Positioned.fromRect(rect: motif.title, child: _Title(event, motif)),
-                      Positioned(left: 20, right: 20, bottom: 14, child: _SmallPrint(event, motif)),
-                    ]),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: PosterArt(motif, Ambient.of(context), shift: shift),
+                            ),
+                          ),
+                        ),
+                        Positioned.fromRect(rect: motif.title, child: _Title(event, motif)),
+                        Positioned(
+                          left: 20,
+                          right: 20,
+                          bottom: 14,
+                          child: _SmallPrint(event, motif),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -72,9 +91,17 @@ class _Title extends StatelessWidget {
       mainAxisAlignment: low ? MainAxisAlignment.end : MainAxisAlignment.start,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(lead, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.size(16).weight(640).tint(motif.ink)),
+        Text(
+          lead,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: T.label.size(16).weight(640).tint(motif.ink),
+        ),
         const SizedBox(height: 5),
-        Text(main, style: _fit(main, Size(motif.title.width, motif.title.height - 26)).tint(motif.ink)),
+        Text(
+          main,
+          style: _fit(main, Size(motif.title.width, motif.title.height - 26)).tint(motif.ink),
+        ),
       ],
     );
   }
@@ -82,19 +109,22 @@ class _Title extends StatelessWidget {
   static final Map<String, TextStyle> _found = {};
 
   static TextStyle _fit(String text, Size box) => _found.putIfAbsent('$text ${box.width}', () {
-        for (var size = 86.0; size > 24; size -= 2) {
-          final style = T.style(size, 780, width: 104, height: .92, track: -size * .02);
-          final p = TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr);
-          p.layout();
-          // No word may be broken.
-          final word = p.minIntrinsicWidth;
-          p.layout(maxWidth: box.width);
-          final fits = word <= box.width && p.height <= box.height;
-          p.dispose();
-          if (fits) return style;
-        }
-        return T.style(24, 760, height: .96);
-      });
+    for (var size = 86.0; size > 24; size -= 2) {
+      final style = T.style(size, 780, width: 104, height: .92, track: -size * .02);
+      final p = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+      );
+      p.layout();
+      // No word may be broken.
+      final word = p.minIntrinsicWidth;
+      p.layout(maxWidth: box.width);
+      final fits = word <= box.width && p.height <= box.height;
+      p.dispose();
+      if (fits) return style;
+    }
+    return T.style(24, 760, height: .96);
+  });
 }
 
 class _SmallPrint extends StatelessWidget {
@@ -106,11 +136,22 @@ class _SmallPrint extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = motif == Motif.cricket ? const Color(0xFFFFF1DC) : motif.ink;
     final style = T.printed.size(14.5).tint(ink);
-    return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-      Text('${Fmt.date(event.start)}, ${Fmt.time(event.start)}', style: style),
-      const SizedBox(width: 12),
-      Expanded(child: Text(event.place, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: style)),
-    ]);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text('${Fmt.date(event.start)}, ${Fmt.time(event.start)}', style: style),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            event.place,
+            textAlign: TextAlign.right,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -121,7 +162,11 @@ class PosterHero extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Hero(tag: 'poster-$id', transitionOnUserGestures: context.heroesFollow, child: Material(type: MaterialType.transparency, child: child));
+  Widget build(BuildContext context) => Hero(
+    tag: 'poster-$id',
+    transitionOnUserGestures: context.heroesFollow,
+    child: Material(type: MaterialType.transparency, child: child),
+  );
 }
 
 /// Tilts a poster as it is swiped past, like a card turned in the hand. [away]

@@ -15,7 +15,9 @@ class RideSlip extends StatelessWidget {
       paper: Paper.lilac,
       icon: Icons.directions_bus_rounded,
       title: '${route.name} bus',
-      line: trip.status == TripStatus.running && next != null ? '${next.name} at ${Fmt.time(transit.timeAt(route.id, trip.leg + 1))}' : 'Leaves ${Fmt.at(transit.nextDeparture(route.id), now)}',
+      line: trip.status == TripStatus.running && next != null
+          ? '${next.name} at ${Fmt.time(transit.timeAt(route.id, trip.leg + 1))}'
+          : 'Leaves ${Fmt.at(transit.nextDeparture(route.id), now)}',
       figure: route.bus,
     );
   }

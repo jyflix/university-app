@@ -34,7 +34,8 @@ class LibraryLight {
   Color on(Color color) => Color.lerp(color, const Color(0xFF1E1526), lamps * .24)!;
 
   @override
-  bool operator ==(Object other) => other is LibraryLight && other.hour == hour && other.dark == dark;
+  bool operator ==(Object other) =>
+      other is LibraryLight && other.hour == hour && other.dark == dark;
 
   @override
   int get hashCode => Object.hash(hour, dark);

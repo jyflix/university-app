@@ -16,22 +16,35 @@ void main() {
     await loadFonts();
   });
 
-  Future<({Campus campus, Session session})> open(WidgetTester tester, Widget page, {bool calm = false, Size size = const Size(390, 844), double scale = 1, DateTime? at, void Function(Campus)? before}) async {
+  Future<({Campus campus, Session session})> open(
+    WidgetTester tester,
+    Widget page, {
+    bool calm = false,
+    Size size = const Size(390, 844),
+    double scale = 1,
+    DateTime? at,
+    void Function(Campus)? before,
+  }) async {
     usePhone(tester, size: size);
     final t = testCampus(role: Role.student, at: at);
     before?.call(t.campus);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, calm: calm, textScale: scale, child: page));
+    await tester.pumpWidget(
+      stage(campus: t.campus, session: t.session, calm: calm, textScale: scale, child: page),
+    );
     await settle(tester, const Duration(seconds: 1));
     return t;
   }
 
-  Widget linked(String kind, [String? id]) => Builder(builder: (context) => studyPage(context, AppLink(kind, id))!);
+  Widget linked(String kind, [String? id]) =>
+      Builder(builder: (context) => studyPage(context, AppLink(kind, id))!);
 
   testWidgets('sliding the ruler rewrites the headline and changes no register', (tester) async {
     final t = await open(tester, const StudyTab());
     final before = t.campus.attendance.tally(Cast.student, 'HS204').held;
     expect(find.text('Go to all'), findsNothing);
-    final ruler = find.byWidgetPredicate((w) => w is Semantics && w.properties.slider == true).first;
+    final ruler = find
+        .byWidgetPredicate((w) => w is Semantics && w.properties.slider == true)
+        .first;
     await tester.dragFrom(tester.getTopLeft(ruler) + const Offset(44, 30), const Offset(280, 0));
     await settle(tester);
     expect(find.text('Go to all'), findsOneWidget);
@@ -57,7 +70,12 @@ void main() {
   });
 
   testWidgets('work is handed in also when somebody scrolls on while it is folded', (tester) async {
-    final t = await open(tester, linked(LinkKind.work, 'w-2'), size: const Size(360, 480), scale: 1.3);
+    final t = await open(
+      tester,
+      linked(LinkKind.work, 'w-2'),
+      size: const Size(360, 480),
+      scale: 1.3,
+    );
     await tester.tap(find.text('Hand it in'));
     await settle(tester, const Duration(seconds: 1));
     await tester.ensureVisible(find.text('stack_machine_ira.pdf'));
@@ -80,10 +98,18 @@ void main() {
 
   testWidgets('a short pull closes the envelope again, a long one opens it', (tester) async {
     final t = await open(tester, linked(LinkKind.result, 't3'));
-    await tester.timedDragFrom(const Offset(195, 600), const Offset(0, -40), const Duration(milliseconds: 600));
+    await tester.timedDragFrom(
+      const Offset(195, 600),
+      const Offset(0, -40),
+      const Duration(milliseconds: 600),
+    );
     await settle(tester);
     expect(t.campus.exams.opened('t3'), isFalse);
-    await tester.timedDragFrom(const Offset(195, 650), const Offset(0, -300), const Duration(milliseconds: 600));
+    await tester.timedDragFrom(
+      const Offset(195, 650),
+      const Offset(0, -300),
+      const Duration(milliseconds: 600),
+    );
     await settle(tester, const Duration(seconds: 7));
     expect(t.campus.exams.opened('t3'), isTrue);
     expect(find.text('Statement of grades'), findsOneWidget);
@@ -139,9 +165,13 @@ void main() {
   testWidgets('a tree goes on growing while the app is closed', (tester) async {
     final first = testCampus(role: Role.student).campus..grove.begin(25, 'CS201');
     final saved = first.encode(), trees = first.grove.trees.length;
-    final t = await open(tester, const FocusPage(), before: (c) => c
-      ..decode(saved)
-      ..clock.shift = const Duration(minutes: 10));
+    final t = await open(
+      tester,
+      const FocusPage(),
+      before: (c) => c
+        ..decode(saved)
+        ..clock.shift = const Duration(minutes: 10),
+    );
     expect(find.text('15:00'), findsOneWidget);
     t.campus.clock.shift = const Duration(minutes: 25);
     await settle(tester);
@@ -155,7 +185,12 @@ void main() {
   });
 
   testWidgets('leaving early asks once and plants nothing', (tester) async {
-    final t = await open(tester, Builder(builder: (context) => CampusButton('Go', onTap: () => context.push(const FocusPage()))));
+    final t = await open(
+      tester,
+      Builder(
+        builder: (context) => CampusButton('Go', onTap: () => context.push(const FocusPage())),
+      ),
+    );
     final trees = t.campus.grove.trees.length;
     await tester.tap(find.text('Go'));
     await settle(tester, const Duration(seconds: 1));
@@ -174,7 +209,9 @@ void main() {
   testWidgets('turning the dial changes the time', (tester) async {
     await open(tester, const FocusPage());
     expect(find.textContaining('25 min'), findsWidgets);
-    final dial = tester.getCenter(find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'How long'));
+    final dial = tester.getCenter(
+      find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'How long'),
+    );
     final g = await tester.startGesture(dial + const Offset(0, 100));
     await g.moveTo(dial + const Offset(-70, 70));
     await g.moveTo(dial + const Offset(-100, 0));
@@ -201,9 +238,19 @@ void main() {
     final before = [for (final w in tester.widgetList<MarkRail>(find.byType(MarkRail))) w.letter];
     final rail = tester.getRect(find.byType(MarkRail).hitTestable().first);
     // Slow enough to count as a press at first.
-    await tester.timedDragFrom(rail.centerRight - const Offset(24, 0), const Offset(0, -90), const Duration(milliseconds: 900));
+    await tester.timedDragFrom(
+      rail.centerRight - const Offset(24, 0),
+      const Offset(0, -90),
+      const Duration(milliseconds: 900),
+    );
     await settle(tester, const Duration(milliseconds: 600));
-    expect([for (final w in tester.widgetList<MarkRail>(find.byType(MarkRail, skipOffstage: false))) w.letter].take(before.length), before);
+    expect(
+      [
+        for (final w in tester.widgetList<MarkRail>(find.byType(MarkRail, skipOffstage: false)))
+          w.letter,
+      ].take(before.length),
+      before,
+    );
   });
 
   testWidgets('every link opens a page, known or not', (tester) async {
@@ -239,9 +286,18 @@ void main() {
       const FocusPage(),
       const GrovePage(),
     ]) {
-      await open(tester, KeyedSubtree(key: UniqueKey(), child: page), size: const Size(360, 690), scale: 1.3);
+      await open(
+        tester,
+        KeyedSubtree(key: UniqueKey(), child: page),
+        size: const Size(360, 690),
+        scale: 1.3,
+      );
       if (find.byType(CustomScrollView).evaluate().isNotEmpty) {
-        await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -900), warnIfMissed: false);
+        await tester.drag(
+          find.byType(CustomScrollView).first,
+          const Offset(0, -900),
+          warnIfMissed: false,
+        );
         await settle(tester, const Duration(milliseconds: 600));
       }
       expect(tester.takeException(), isNull);

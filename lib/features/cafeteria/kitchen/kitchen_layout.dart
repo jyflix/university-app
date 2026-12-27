@@ -29,7 +29,10 @@ class KitchenLayout {
 
   /// Four fit side by side on a phone. They end well above the pans: what cooks
   /// there wants to be seen, and its steam needs somewhere to go.
-  Size get ticket => Size(((size.width - 52) / 4).clamp(77, 112), (stove - panHeight - rail - (_low ? 12 : 19)).clamp(56, 100));
+  Size get ticket => Size(
+    ((size.width - 52) / 4).clamp(77, 112),
+    (stove - panHeight - rail - (_low ? 12 : 19)).clamp(56, 100),
+  );
 
   Size get stub {
     final h = (counter - stove - 5).clamp(20.0, 32.0);
@@ -40,7 +43,9 @@ class KitchenLayout {
 
   /// Middle of place [i] on the rail when [n] tickets hang there, before the
   /// rail is pushed along.
-  double slot(int i, int n) => overhang(n) > 0 ? 14 + ticket.width / 2 + i * pitch : size.width / 2 + (i - (n - 1) / 2) * pitch;
+  double slot(int i, int n) => overhang(n) > 0
+      ? 14 + ticket.width / 2 + i * pitch
+      : size.width / 2 + (i - (n - 1) / 2) * pitch;
 
   /// How much of the rail lies beyond the right edge.
   double overhang(int n) => math.max(0, n * pitch - 8 + 28 - size.width);
@@ -49,7 +54,11 @@ class KitchenLayout {
   double panWidth(int n) => math.min(panHeight * 2.4, size.width / n * .8);
 
   /// The sign at one end of the rail that counts what hangs beyond it.
-  Rect sign({required bool right}) => Rect.fromCenter(center: Offset(right ? size.width - 39 : 39, (hood + rail) / 2 - 1), width: 66, height: 22);
+  Rect sign({required bool right}) => Rect.fromCenter(
+    center: Offset(right ? size.width - 39 : 39, (hood + rail) / 2 - 1),
+    width: 66,
+    height: 22,
+  );
 
   /// The spike stands in the corner, where its needle crosses no stub.
   Offset get bell => Offset(size.width - 74, counter + 17);
@@ -59,11 +68,13 @@ class KitchenLayout {
 
   /// Radius of a plate, and how far its middle lies below the counter's back
   /// edge.
-  double plate(int n) => math.min((size.height - counter) * .45, (size.width - 112) / n * .3).clamp(12, 30);
+  double plate(int n) =>
+      math.min((size.height - counter) * .45, (size.width - 112) / n * .3).clamp(12, 30);
   double plateDrop(int n) => math.max(plate(n) - 3, (size.height - counter) * .3);
 
   @override
-  bool operator ==(Object other) => other is KitchenLayout && other.size == size && other.clear == clear;
+  bool operator ==(Object other) =>
+      other is KitchenLayout && other.size == size && other.clear == clear;
 
   @override
   int get hashCode => Object.hash(size, clear);

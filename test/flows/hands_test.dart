@@ -17,7 +17,10 @@ void main() {
   Future<void> writeName(Journey j) async {
     await j.look(find.byType(SignLine));
     final box = j.tester.getRect(find.text('Sign here with your finger'));
-    Offset at(double t) => Offset(box.left + box.width * (.15 + .6 * t), box.top + box.height * (.5 + .22 * math.sin(t * 40)));
+    Offset at(double t) => Offset(
+      box.left + box.width * (.15 + .6 * t),
+      box.top + box.height * (.5 + .22 * math.sin(t * 40)),
+    );
     final finger = await j.tester.startGesture(at(0));
     for (var i = 1; i <= 60; i++) {
       await finger.moveTo(at(i / 60));
@@ -28,16 +31,18 @@ void main() {
   }
 
   Outpass aTrip(Campus c, {Duration until = const Duration(hours: 4)}) => c.outpass.request(
-        studentId: Cast.student,
-        kind: PassKind.outing,
-        reason: 'Dentist',
-        destination: 'Civil Lines',
-        leaveAt: c.clock.now.add(const Duration(minutes: 10)),
-        backBy: c.clock.now.add(until),
-      );
+    studentId: Cast.student,
+    kind: PassKind.outing,
+    reason: 'Dentist',
+    destination: 'Civil Lines',
+    leaveAt: c.clock.now.add(const Duration(minutes: 10)),
+    backBy: c.clock.now.add(until),
+  );
 
   group('an outpass', () {
-    testWidgets('is signed by Sunil, stamped by Meera and punched twice by Harpreet', (tester) async {
+    testWidgets('is signed by Sunil, stamped by Meera and punched twice by Harpreet', (
+      tester,
+    ) async {
       final j = await Journey.begin(tester, Role.student);
       await j.tap('Outpass', last: true, then: 1500);
       await j.tap('Day outing', then: 1200);
@@ -94,13 +99,17 @@ void main() {
     });
 
     testWidgets('that comes back late tells three people the same story', (tester) async {
-      final j = await Journey.begin(tester, Role.student, before: (c) {
-        final id = aTrip(c, until: const Duration(hours: 8, minutes: 40)).id;
-        c.outpass
-          ..consent(id)
-          ..approve(id)
-          ..punchOut(id);
-      });
+      final j = await Journey.begin(
+        tester,
+        Role.student,
+        before: (c) {
+          final id = aTrip(c, until: const Duration(hours: 8, minutes: 40)).id;
+          c.outpass
+            ..consent(id)
+            ..approve(id)
+            ..punchOut(id);
+        },
+      );
       await j.later(const Duration(hours: 9, minutes: 30));
       j.sees('You are 50 min late');
       await j.become(Role.guardian);
@@ -122,14 +131,20 @@ void main() {
       j.sees('In at 7:50 pm, 50 min late.');
     });
 
-    testWidgets('that is taken back or refused leaves every desk, and can be asked again', (tester) async {
+    testWidgets('that is taken back or refused leaves every desk, and can be asked again', (
+      tester,
+    ) async {
       late String first;
-      final j = await Journey.begin(tester, Role.student, before: (c) {
-        first = aTrip(c).id;
-        c.outpass
-          ..consent(first)
-          ..approve(first);
-      });
+      final j = await Journey.begin(
+        tester,
+        Role.student,
+        before: (c) {
+          first = aTrip(c).id;
+          c.outpass
+            ..consent(first)
+            ..approve(first);
+        },
+      );
       final code = j.campus.outpass.byId(first).code;
       await j.tap(RegExp('^Spread out'), then: 1200);
       await j.tap(find.byType(OutpassSlip).first, then: 2600);
@@ -158,7 +173,10 @@ void main() {
       await j.tap('There is a test that day', then: 400);
       await j.tap('Send it back', then: 1600);
       j.sees('Not this time');
-      for (final (role, title) in [(Role.guardian, 'The warden declined Ira’s outpass'), (Role.student, 'The warden declined your outpass')]) {
+      for (final (role, title) in [
+        (Role.guardian, 'The warden declined Ira’s outpass'),
+        (Role.student, 'The warden declined your outpass'),
+      ]) {
         await j.become(role);
         await j.mail(title);
         j.sees('“There is a test that day”');
@@ -170,7 +188,9 @@ void main() {
   });
 
   group('a bill', () {
-    testWidgets('is made smaller by Priya, paid by Sunil and stamped on every copy', (tester) async {
+    testWidgets('is made smaller by Priya, paid by Sunil and stamped on every copy', (
+      tester,
+    ) async {
       final j = await Journey.begin(tester, Role.accounts);
       await j.tab('Bills');
       await j.tap(find.bySemanticsLabel('Write a bill'), then: 1500);
@@ -191,14 +211,32 @@ void main() {
       j.sees('Reminded');
 
       await j.become(Role.guardian);
-      expect(j.unread.where((t) => t.contains('Broken glassware')), ['Broken glassware is due soon']);
+      expect(j.unread.where((t) => t.contains('Broken glassware')), [
+        'Broken glassware is due soon',
+      ]);
       await j.mail('Broken glassware is due soon');
       j.sees('−₹300');
-      await j.drag(find.bySemanticsLabel(RegExp('^Slide to pay ₹900')), const Offset(320, 0), from: const Offset(-140, 0), then: 4400);
+      await j.drag(
+        find.bySemanticsLabel(RegExp('^Slide to pay ₹900')),
+        const Offset(320, 0),
+        from: const Offset(-140, 0),
+        then: 4400,
+      );
       // The same bill and the same receipt for all three.
-      final receipt = ['Paid', 'Receipt', '−₹300', '₹900', 'by UPI', '10:20 am', j.campus.finance.all.firstWhere((i) => i.title == 'Broken glassware').receiptNo];
+      final receipt = [
+        'Paid',
+        'Receipt',
+        '−₹300',
+        '₹900',
+        'by UPI',
+        '10:20 am',
+        j.campus.finance.all.firstWhere((i) => i.title == 'Broken glassware').receiptNo,
+      ];
       receipt.forEach(j.sees);
-      for (final (role, title) in [(Role.accounts, 'Sunil Sen paid ₹900'), (Role.student, 'Broken glassware is paid')]) {
+      for (final (role, title) in [
+        (Role.accounts, 'Sunil Sen paid ₹900'),
+        (Role.student, 'Broken glassware is paid'),
+      ]) {
         await j.become(role);
         await j.mail(title);
         receipt.forEach(j.sees);
@@ -222,7 +260,9 @@ void main() {
       j.sees('Paid by UPI');
     });
 
-    testWidgets('paid at the counter is on the roll of the day, and Farhan gets a copy', (tester) async {
+    testWidgets('paid at the counter is on the roll of the day, and Farhan gets a copy', (
+      tester,
+    ) async {
       final j = await Journey.begin(tester, Role.accounts);
       await j.tab('Bills');
       await j.tap('Ira Sen', then: 1200);
@@ -284,8 +324,14 @@ void main() {
       j.sees(serial);
     });
 
-    testWidgets('that is declined comes back with the reason, and can be asked for again', (tester) async {
-      final j = await Journey.begin(tester, Role.admin, before: (c) => c.papers.ask(Cast.student, PaperKind.transcript, 'An internship'));
+    testWidgets('that is declined comes back with the reason, and can be asked for again', (
+      tester,
+    ) async {
+      final j = await Journey.begin(
+        tester,
+        Role.admin,
+        before: (c) => c.papers.ask(Cast.student, PaperKind.transcript, 'An internship'),
+      );
       await j.mail('Ira Sen needs a transcript');
       await j.tap('Not this time');
       await j.tap('A bill is still open', then: 400);
@@ -311,28 +357,39 @@ void main() {
       expect(j.unread, isNot(contains('Ira Sen needs a transcript')));
     });
 
-    testWidgets('does what it says: a new card has a new number, a right name is right everywhere', (tester) async {
-      final j = await Journey.begin(tester, Role.admin, before: (c) {
-        c.papers
-          ..ask(Cast.student, PaperKind.idCard, 'It is lost')
-          ..ask(Cast.student, PaperKind.nameChange, PaperRequest.correction('Ira Senn', 'passport'));
-      });
-      final old = j.campus.people.byId(Cast.student).cardNo;
-      await j.mail('Ira Sen needs a new ID card');
-      j.sees(RegExp('The old card $old stops working when this is sealed'));
-      await j.hold('Hold to seal', ms: 2000, then: 1600);
-      await j.home();
-      await j.mail('Ira Sen needs a name correction');
-      await j.hold('Hold to seal', ms: 2000, then: 1600);
+    testWidgets(
+      'does what it says: a new card has a new number, a right name is right everywhere',
+      (tester) async {
+        final j = await Journey.begin(
+          tester,
+          Role.admin,
+          before: (c) {
+            c.papers
+              ..ask(Cast.student, PaperKind.idCard, 'It is lost')
+              ..ask(
+                Cast.student,
+                PaperKind.nameChange,
+                PaperRequest.correction('Ira Senn', 'passport'),
+              );
+          },
+        );
+        final old = j.campus.people.byId(Cast.student).cardNo;
+        await j.mail('Ira Sen needs a new ID card');
+        j.sees(RegExp('The old card $old stops working when this is sealed'));
+        await j.hold('Hold to seal', ms: 2000, then: 1600);
+        await j.home();
+        await j.mail('Ira Sen needs a name correction');
+        await j.hold('Hold to seal', ms: 2000, then: 1600);
 
-      await j.become(Role.student);
-      await j.mail('Your new card is ready');
-      await j.tap('See your card', then: 1200);
-      j.sees('Ira Senn');
-      j.sees(j.me.cardNo);
-      j.misses(old);
-      await j.become(Role.guardian);
-      expect(j.me.title, 'Guardian of Ira Senn');
-    });
+        await j.become(Role.student);
+        await j.mail('Your new card is ready');
+        await j.tap('See your card', then: 1200);
+        j.sees('Ira Senn');
+        j.sees(j.me.cardNo);
+        j.misses(old);
+        await j.become(Role.guardian);
+        expect(j.me.title, 'Guardian of Ira Senn');
+      },
+    );
   });
 }

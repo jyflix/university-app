@@ -19,24 +19,44 @@ import '../support/stage.dart';
 typedef _Set = ({Campus campus, Session session});
 
 /// Sets [child] up on a phone and lets it settle.
-Future<_Set> _open(WidgetTester tester, Role role, Widget child, {bool pushed = false, DateTime? at, Brightness look = Brightness.light, Size size = const Size(390, 844), double scale = 1, bool calm = false, void Function(Campus)? before}) async {
+Future<_Set> _open(
+  WidgetTester tester,
+  Role role,
+  Widget child, {
+  bool pushed = false,
+  DateTime? at,
+  Brightness look = Brightness.light,
+  Size size = const Size(390, 844),
+  double scale = 1,
+  bool calm = false,
+  void Function(Campus)? before,
+}) async {
   await loadFonts();
   usePhone(tester, size: size);
   final t = testCampus(role: role, at: at);
   before?.call(t.campus);
-  await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: look, textScale: scale, calm: calm, child: pushed ? _pushed(child) : child));
+  await tester.pumpWidget(
+    stage(
+      campus: t.campus,
+      session: t.session,
+      brightness: look,
+      textScale: scale,
+      calm: calm,
+      child: pushed ? _pushed(child) : child,
+    ),
+  );
   await settle(tester);
   return t;
 }
 
 /// [page] with a page under it, so it has its back button.
 Widget _pushed(Widget page) => Navigator(
-      key: UniqueKey(),
-      onGenerateInitialRoutes: (_, _) => [
-        MaterialPageRoute<void>(builder: (_) => const SizedBox()),
-        MaterialPageRoute<void>(builder: (_) => page),
-      ],
-    );
+  key: UniqueKey(),
+  onGenerateInitialRoutes: (_, _) => [
+    MaterialPageRoute<void>(builder: (_) => const SizedBox()),
+    MaterialPageRoute<void>(builder: (_) => page),
+  ],
+);
 
 Future<void> _run(WidgetTester tester, int ms) async {
   for (var t = 0; t < ms; t += 20) {
@@ -61,7 +81,16 @@ void main() {
     ('small', _hour(10, 20), Brightness.light, const Size(360, 690), 1.3),
   ]) {
     testWidgets('jar $name', (tester) async {
-      await _open(tester, Role.accounts, const AccountsToday(), at: at, look: look, size: size, scale: scale, before: _two);
+      await _open(
+        tester,
+        Role.accounts,
+        const AccountsToday(),
+        at: at,
+        look: look,
+        size: size,
+        scale: scale,
+        before: _two,
+      );
       await shoot(tester, 'jar_$name', dpr: 2);
     });
   }
@@ -93,10 +122,29 @@ void main() {
     await _run(tester, 4000);
   });
 
-  for (final (name, look, size, scale) in const [('light', Brightness.light, Size(390, 1900), 1.0), ('dark', Brightness.dark, Size(390, 1900), 1.0), ('small', Brightness.light, Size(360, 2300), 1.3)]) {
+  for (final (name, look, size, scale) in const [
+    ('light', Brightness.light, Size(390, 1900), 1.0),
+    ('dark', Brightness.dark, Size(390, 1900), 1.0),
+    ('small', Brightness.light, Size(360, 2300), 1.3),
+  ]) {
     testWidgets('accounts pages $name', (tester) async {
-      Future<void> page(String what, Widget child, {bool pushed = true, Size? at, void Function(Campus)? before}) async {
-        await _open(tester, Role.accounts, child, pushed: pushed, look: look, size: at ?? size, scale: scale, before: before);
+      Future<void> page(
+        String what,
+        Widget child, {
+        bool pushed = true,
+        Size? at,
+        void Function(Campus)? before,
+      }) async {
+        await _open(
+          tester,
+          Role.accounts,
+          child,
+          pushed: pushed,
+          look: look,
+          size: at ?? size,
+          scale: scale,
+          before: before,
+        );
         await shoot(tester, 'acc_${what}_$name', dpr: 1.5);
       }
 
@@ -104,12 +152,22 @@ void main() {
       await page('today', const AccountsToday(), pushed: false, before: _two);
       await page('bills', const BillsPage(), pushed: false, before: _two);
       await page('bill', const BillPage('iv-2'), at: phone);
-      await page('bill_paid', const BillPage('iv-2'), at: Size(phone.width, 1300), before: (c) {
-        c.finance
-          ..concede('iv-2', 1000, 'Scholarship')
-          ..pay('iv-2', method: 'Cash');
-      });
-      await page('bill_less', const BillPage('iv-2'), at: phone, before: (c) => c.finance.concede('iv-2', 1000, 'Scholarship'));
+      await page(
+        'bill_paid',
+        const BillPage('iv-2'),
+        at: Size(phone.width, 1300),
+        before: (c) {
+          c.finance
+            ..concede('iv-2', 1000, 'Scholarship')
+            ..pay('iv-2', method: 'Cash');
+        },
+      );
+      await page(
+        'bill_less',
+        const BillPage('iv-2'),
+        at: phone,
+        before: (c) => c.finance.concede('iv-2', 1000, 'Scholarship'),
+      );
       await page('close', const DayClosePage(), at: phone, before: _two);
       await page('form', const BillForm(), at: phone);
       await page('cash', const CashPage('iv-2'), at: phone);
@@ -122,7 +180,13 @@ void main() {
       await tester.pump();
     }
 
-    await _open(tester, Role.accounts, const AccountsToday(), size: const Size(390, 1100), before: _two);
+    await _open(
+      tester,
+      Role.accounts,
+      const AccountsToday(),
+      size: const Size(390, 1100),
+      before: _two,
+    );
     await _run(tester, 5000);
     await shoot(tester, 'mo_today', dpr: 1.5);
     await press('Remind');
@@ -189,7 +253,16 @@ void main() {
     ('small', _hour(10, 20), Brightness.light, const Size(360, 690), 1.3),
   ]) {
     testWidgets('room $name', (tester) async {
-      await _open(tester, Role.health, const QueuePage(), at: at, look: look, size: size, scale: scale, before: name == 'noon' || name == 'night' ? _crowd : null);
+      await _open(
+        tester,
+        Role.health,
+        const QueuePage(),
+        at: at,
+        look: look,
+        size: size,
+        scale: scale,
+        before: name == 'noon' || name == 'night' ? _crowd : null,
+      );
       await shoot(tester, 'room_$name', dpr: 2);
     });
   }
@@ -219,10 +292,29 @@ void main() {
     }
   });
 
-  for (final (name, look, size, scale) in const [('light', Brightness.light, Size(390, 1800), 1.0), ('dark', Brightness.dark, Size(390, 1800), 1.0), ('small', Brightness.light, Size(360, 2100), 1.3)]) {
+  for (final (name, look, size, scale) in const [
+    ('light', Brightness.light, Size(390, 1800), 1.0),
+    ('dark', Brightness.dark, Size(390, 1800), 1.0),
+    ('small', Brightness.light, Size(360, 2100), 1.3),
+  ]) {
     testWidgets('health pages $name', (tester) async {
-      Future<void> page(String what, Widget child, {bool pushed = true, Size? at, void Function(Campus)? before}) async {
-        await _open(tester, Role.health, child, pushed: pushed, look: look, size: at ?? size, scale: scale, before: before);
+      Future<void> page(
+        String what,
+        Widget child, {
+        bool pushed = true,
+        Size? at,
+        void Function(Campus)? before,
+      }) async {
+        await _open(
+          tester,
+          Role.health,
+          child,
+          pushed: pushed,
+          look: look,
+          size: at ?? size,
+          scale: scale,
+          before: before,
+        );
         await shoot(tester, 'hea_${what}_$name', dpr: 1.5);
       }
 
@@ -232,11 +324,16 @@ void main() {
       await page('medicines', const MedicinesPage(), pushed: false, at: Size(phone.width, 1000));
       await page('restock', const RestockPage('Cetirizine 10'), at: phone);
       await page('waiting', const VisitPage('vt-2'), at: phone);
-      await page('empty', const QueuePage(), at: phone, before: (c) {
-        for (final v in [...c.health.queue]) {
-          c.health.cancel(v.id);
-        }
-      });
+      await page(
+        'empty',
+        const QueuePage(),
+        at: phone,
+        before: (c) {
+          for (final v in [...c.health.queue]) {
+            c.health.cancel(v.id);
+          }
+        },
+      );
       await page('done', const VisitPage('vt-6'), at: phone);
       await page('note', const VisitPage('vt-1'), at: phone, before: (c) => c.health.callNext());
     });
@@ -250,8 +347,14 @@ void main() {
     }
 
     const tall = Size(390, 1100);
-    await _open(tester, Role.health, const VisitPage('vt-1'), pushed: true, size: tall, before: (c) => c.health
-      ..callNext());
+    await _open(
+      tester,
+      Role.health,
+      const VisitPage('vt-1'),
+      pushed: true,
+      size: tall,
+      before: (c) => c.health..callNext(),
+    );
     await tester.tapAt(tester.getTopLeft(find.byType(Thermometer)) + const Offset(210, 96));
     await _run(tester, 700);
     await shoot(tester, 'note_1', dpr: 1.5);
@@ -277,10 +380,17 @@ void main() {
     await shoot(tester, 'note_7', dpr: 1.5);
 
     late Visit v;
-    await _open(tester, Role.health, Builder(builder: (_) => VisitPage(v.id)), pushed: true, size: tall, before: (c) {
-      v = c.health.visit('vt-2');
-      c.health.callNext(v.id);
-    });
+    await _open(
+      tester,
+      Role.health,
+      Builder(builder: (_) => VisitPage(v.id)),
+      pushed: true,
+      size: tall,
+      before: (c) {
+        v = c.health.visit('vt-2');
+        c.health.callNext(v.id);
+      },
+    );
     await press('Next');
     await press('Throat is red');
     await press('Next');

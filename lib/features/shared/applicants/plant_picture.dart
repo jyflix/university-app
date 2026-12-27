@@ -21,7 +21,10 @@ class PlantThumb extends StatelessWidget {
     final unit = math.min(size * 1.02 / (tall + potTall), size / 62);
     return ExcludeSemantics(
       child: RepaintBoundary(
-        child: CustomPaint(size: Size(size * .92, size), painter: _ThumbPainter(look, a.stage.level, droop, unit, dim)),
+        child: CustomPaint(
+          size: Size(size * .92, size),
+          painter: _ThumbPainter(look, a.stage.level, droop, unit, dim),
+        ),
       ),
     );
   }
@@ -44,5 +47,10 @@ class _ThumbPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ThumbPainter old) => old.look != look || old.growth != growth || old.droop != droop || old.unit != unit || old.dim != dim;
+  bool shouldRepaint(_ThumbPainter old) =>
+      old.look != look ||
+      old.growth != growth ||
+      old.droop != droop ||
+      old.unit != unit ||
+      old.dim != dim;
 }

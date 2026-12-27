@@ -49,30 +49,40 @@ class _HeldPaperState extends State<HeldPaper> with TickerProviderStateMixin {
       _x.value = _y.value = 0;
       return;
     }
-    _x.animateWith(SpringSimulation(_spring, _x.value, 0, ((d?.velocity.pixelsPerSecond.dx ?? 0) / 150).clamp(-6, 6)));
+    _x.animateWith(
+      SpringSimulation(
+        _spring,
+        _x.value,
+        0,
+        ((d?.velocity.pixelsPerSecond.dx ?? 0) / 150).clamp(-6, 6),
+      ),
+    );
     _y.animateWith(SpringSimulation(_spring, _y.value, 0, 0));
   }
 
   @override
   Widget build(BuildContext context) => GestureDetector(
-        onHorizontalDragStart: _hold,
-        onHorizontalDragUpdate: _drag,
-        onHorizontalDragEnd: _drop,
-        onHorizontalDragCancel: _drop,
-        child: ValueListenableBuilder(
-          valueListenable: _tilt,
-          child: Unfold(
-            onDone: widget.onOpen,
-            child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.12, child: PaperSlip(widget.request, lift: 1.4, tilt: _tilt)),
-          ),
-          builder: (context, k, paper) => Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, .0012)
-              ..rotateY(k.dx * .42)
-              ..rotateX(-k.dy * .32),
-            child: paper,
-          ),
+    onHorizontalDragStart: _hold,
+    onHorizontalDragUpdate: _drag,
+    onHorizontalDragEnd: _drop,
+    onHorizontalDragCancel: _drop,
+    child: ValueListenableBuilder(
+      valueListenable: _tilt,
+      child: Unfold(
+        onDone: widget.onOpen,
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.12,
+          child: PaperSlip(widget.request, lift: 1.4, tilt: _tilt),
         ),
-      );
+      ),
+      builder: (context, k, paper) => Transform(
+        alignment: Alignment.center,
+        transform: Matrix4.identity()
+          ..setEntry(3, 2, .0012)
+          ..rotateY(k.dx * .42)
+          ..rotateX(-k.dy * .32),
+        child: paper,
+      ),
+    ),
+  );
 }

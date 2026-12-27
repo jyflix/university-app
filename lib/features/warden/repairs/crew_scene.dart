@@ -21,11 +21,18 @@ class CrewLayout {
   Offset hand(int i) => feet(i) + Offset(person * .3, -person * .62);
 
   /// Where the cards of each of them hang, and the middle of the first sheet.
-  Rect nail(int i) => Rect.fromLTWH(feet(i).dx + person * .36, math.max(clear + 16, feet(i).dy - person * .95), 44, 48);
+  Rect nail(int i) => Rect.fromLTWH(
+    feet(i).dx + person * .36,
+    math.max(clear + 16, feet(i).dy - person * .95),
+    44,
+    48,
+  );
   Offset sheet(int i) => nail(i).topCenter + const Offset(0, 22);
 
   /// Whom somebody at [at] means, or null below the bench.
-  int? at(Offset at) => at.dy > size.height + 6 || at.dy < 0 ? null : (at.dx / size.width * crew).floor().clamp(0, crew - 1);
+  int? at(Offset at) => at.dy > size.height + 6 || at.dy < 0
+      ? null
+      : (at.dx / size.width * crew).floor().clamp(0, crew - 1);
 }
 
 /// The workshop with the crew in it. Each has a nail for the cards they were
@@ -39,14 +46,24 @@ class CrewScene extends StatelessWidget {
   final int? reaching;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final l = CrewLayout(box.biggest, clear, crew.length);
-        final light = IndoorLight.of(context);
-        final jobs = context.watch<JobStore>();
-        return Stack(fit: StackFit.expand, children: [
-          RepaintBoundary(child: CustomPaint(painter: CrewPainter(light: light, clear: clear, floor: l.floor, crew: crew.length))),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final l = CrewLayout(box.biggest, clear, crew.length);
+      final light = IndoorLight.of(context);
+      final jobs = context.watch<JobStore>();
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          RepaintBoundary(
+            child: CustomPaint(
+              painter: CrewPainter(light: light, clear: clear, floor: l.floor, crew: crew.length),
+            ),
+          ),
           for (final (i, p) in crew.indexed) ...[
-            Positioned.fromRect(rect: l.nail(i), child: _Nail(jobs.assignedTo(p.id).where((j) => j.open).length)),
+            Positioned.fromRect(
+              rect: l.nail(i),
+              child: _Nail(jobs.assignedTo(p.id).where((j) => j.open).length),
+            ),
             SceneFigure(
               p.face,
               key: ValueKey(p.id),
@@ -54,18 +71,25 @@ class CrewScene extends StatelessWidget {
               height: l.person,
               seed: stableHash(p.id),
               raise: reaching == i ? .78 : 0,
-              label: '${p.first}, ${Fmt.plural(jobs.assignedTo(p.id).where((j) => j.open).length, 'open card')}',
+              label:
+                  '${p.first}, ${Fmt.plural(jobs.assignedTo(p.id).where((j) => j.open).length, 'open card')}',
               onTap: () => context.showPerson(p),
             ),
             Positioned(
               left: l.feet(i).dx - 60,
               width: 120,
               top: l.feet(i).dy - 24,
-              child: IgnorePointer(child: ExcludeSemantics(child: Center(child: _Name(p.first, on: reaching == i)))),
+              child: IgnorePointer(
+                child: ExcludeSemantics(
+                  child: Center(child: _Name(p.first, on: reaching == i)),
+                ),
+              ),
             ),
           ],
-        ]);
-      });
+        ],
+      );
+    },
+  );
 }
 
 class _Name extends StatelessWidget {
@@ -75,14 +99,17 @@ class _Name extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.15,
-        child: AnimatedContainer(
-          duration: context.motion(Moves.quick),
-          padding: const EdgeInsets.fromLTRB(10, 4, 10, 5),
-          decoration: BoxDecoration(color: on ? Paper.canary.day : const Color(0xFFFFF4E2), borderRadius: BorderRadius.circular(8)),
-          child: Text(name, style: T.label.size(13.5).tint(Hues.slipInk)),
-        ),
-      );
+    maxScaleFactor: 1.15,
+    child: AnimatedContainer(
+      duration: context.motion(Moves.quick),
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 5),
+      decoration: BoxDecoration(
+        color: on ? Paper.canary.day : const Color(0xFFFFF4E2),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(name, style: T.label.size(13.5).tint(Hues.slipInk)),
+    ),
+  );
 }
 
 /// A new card on the nail swings before it hangs still.
@@ -92,10 +119,14 @@ class _Nail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        key: ValueKey(cards),
-        tween: Tween(begin: 1, end: 0),
-        duration: context.motion(const Duration(milliseconds: 1100)),
-        builder: (_, t, child) => Transform.rotate(angle: math.sin(t * 13) * .24 * t * t, alignment: Alignment.topCenter, child: child),
-        child: CustomPaint(painter: NailPainter(cards, IndoorLight.of(context).on(Paper.buff.day))),
-      );
+    key: ValueKey(cards),
+    tween: Tween(begin: 1, end: 0),
+    duration: context.motion(const Duration(milliseconds: 1100)),
+    builder: (_, t, child) => Transform.rotate(
+      angle: math.sin(t * 13) * .24 * t * t,
+      alignment: Alignment.topCenter,
+      child: child,
+    ),
+    child: CustomPaint(painter: NailPainter(cards, IndoorLight.of(context).on(Paper.buff.day))),
+  );
 }

@@ -19,12 +19,13 @@ typedef MapWindow = ({Rect rect, Camera view});
 /// back the same way.
 class MapRoute extends PageRouteBuilder<void> {
   MapRoute({String? open, required MapWindow Function() window, ValueChanged<String?>? onChoose})
-      : super(
-          settings: RouteSettings(name: '${AppLink(LinkKind.map, open)}'),
-          transitionDuration: const Duration(milliseconds: 820),
-          reverseTransitionDuration: const Duration(milliseconds: 560),
-          pageBuilder: (context, animation, _) => MapPage(open: open, window: window, arrival: animation, onChoose: onChoose),
-        );
+    : super(
+        settings: RouteSettings(name: '${AppLink(LinkKind.map, open)}'),
+        transitionDuration: const Duration(milliseconds: 820),
+        reverseTransitionDuration: const Duration(milliseconds: 560),
+        pageBuilder: (context, animation, _) =>
+            MapPage(open: open, window: window, arrival: animation, onChoose: onChoose),
+      );
 }
 
 /// The campus at two to three times the size of the scene. Drag, pinch, tap a
@@ -53,13 +54,21 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   late final _arrival = widget.arrival ?? kAlwaysCompleteAnimation;
 
   /// 0 the scene on the tab, 1 the whole screen.
-  late final _grown = CurvedAnimation(parent: _arrival, curve: const Interval(.1, 1, curve: Cubic(.42, 0, .14, 1)), reverseCurve: const Interval(.12, 1, curve: Curves.easeInOutCubic));
+  late final _grown = CurvedAnimation(
+    parent: _arrival,
+    curve: const Interval(.1, 1, curve: Cubic(.42, 0, .14, 1)),
+    reverseCurve: const Interval(.12, 1, curve: Curves.easeInOutCubic),
+  );
 
   /// The picture is the same at first, so only words and buttons fade.
   late final _shown = CurvedAnimation(parent: _arrival, curve: const Interval(0, .13));
 
   /// The panel springs up by itself and only leaves with the page.
-  late final _panel = CurvedAnimation(parent: _arrival, curve: const Threshold(0), reverseCurve: const Interval(.4, 1, curve: Curves.easeIn));
+  late final _panel = CurvedAnimation(
+    parent: _arrival,
+    curve: const Threshold(0),
+    reverseCurve: const Interval(.4, 1, curve: Curves.easeIn),
+  );
   final _camera = ValueNotifier(const Camera(Offset.zero, 1));
   final _walk = ValueNotifier<Walk?>(null);
   Track? _track;
@@ -120,9 +129,9 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
   MapWindow? get _window => _grown.value == 1 || context.calm ? null : widget.window?.call();
 
   void _look() => _camera.value = switch (_window) {
-        null => _mover.camera,
-        (:final view, rect: _) => Camera.between(view, _mover.camera, _grown.value),
-      };
+    null => _mover.camera,
+    (:final view, rect: _) => Camera.between(view, _mover.camera, _grown.value),
+  };
 
   /// Where to look from so that a place sits above the panel.
   (Offset, double) _view(String id) {
@@ -167,9 +176,14 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     final track = Track(Layout.way(_here, to));
     setState(() => _track = track);
     // Step back far enough to see the whole way.
-    var box = Rect.fromPoints(Layout.outline(_here).getBounds().center, Layout.outline(to).getBounds().center).inflate(34);
+    var box = Rect.fromPoints(
+      Layout.outline(_here).getBounds().center,
+      Layout.outline(to).getBounds().center,
+    ).inflate(34);
     for (final p in track.points) {
-      box = box.expandToInclude(Rect.fromCircle(center: Offset(p.dx - p.dy, (p.dx + p.dy) / 2), radius: 26));
+      box = box.expandToInclude(
+        Rect.fromCircle(center: Offset(p.dx - p.dy, (p.dx + p.dy) / 2), radius: 26),
+      );
     }
     final size = _mover.size;
     final zoom = math.min(size.width / box.width, size.height * .5 / box.height).clamp(.9, 2.4);
@@ -198,7 +212,9 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     _walk.value = (
       track: track,
       drawn: Curves.easeInOut.transform((ms / 900).clamp(0, 1)),
-      done: Curves.easeInOutSine.transform(((ms - 900) / (_stroll.duration!.inMilliseconds - 900)).clamp(0, 1)),
+      done: Curves.easeInOutSine.transform(
+        ((ms - 900) / (_stroll.duration!.inMilliseconds - 900)).clamp(0, 1),
+      ),
       wear: context.hues.bloom,
     );
   }
@@ -210,84 +226,116 @@ class _MapPageState extends State<MapPage> with TickerProviderStateMixin {
     final dim = h.dark ? .22 : 0.0;
     final tone = SkyTone.at(life.hour, dim: dim);
     final top = MediaQuery.paddingOf(context).top;
-    Widget round(IconData icon, String label, VoidCallback onTap) => RoundButton(icon, label: label, onTap: onTap, fill: h.paper, ink: h.ink);
-    final land = Stack(fit: StackFit.expand, children: [
-      AnimatedBuilder(
-        animation: _grown,
-        child: Sky(hour: life.hour, dim: dim, sun: life.sunOrMoon, horizon: .52, peak: .08),
-        // The same sky as on the tab, drawn out to the size of the screen.
-        builder: (context, sky) => switch (_window) {
-          null => sky!,
-          (:final rect, view: _) => Stack(children: [Positioned.fromRect(rect: Rect.lerp(rect, Offset.zero & _mover.size, _grown.value)!, child: sky!)]),
-        },
-      ),
-      GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onScaleStart: (_) => _mover.grab(),
-        onScaleUpdate: (d) {
-          _mover.drag(d.localFocalPoint, d.focalPointDelta, d.scale / _spread);
-          _spread = d.scale;
-        },
-        onScaleEnd: (d) {
-          _spread = 1;
-          _mover.release(d.velocity.pixelsPerSecond);
-        },
-        onTapUp: (d) => _tap(d.localPosition),
-        onDoubleTapDown: (d) => _twice = d.localPosition,
-        onDoubleTap: () => _mover.step(_twice, calm: context.calm),
-        child: CampusView(life: life, camera: _camera, springs: _springs, walk: _walk, names: true, covered: _buttons, onOpen: _choose),
-      ),
-    ]);
+    Widget round(IconData icon, String label, VoidCallback onTap) =>
+        RoundButton(icon, label: label, onTap: onTap, fill: h.paper, ink: h.ink);
+    final land = Stack(
+      fit: StackFit.expand,
+      children: [
+        AnimatedBuilder(
+          animation: _grown,
+          child: Sky(hour: life.hour, dim: dim, sun: life.sunOrMoon, horizon: .52, peak: .08),
+          // The same sky as on the tab, drawn out to the size of the screen.
+          builder: (context, sky) => switch (_window) {
+            null => sky!,
+            (:final rect, view: _) => Stack(
+              children: [
+                Positioned.fromRect(
+                  rect: Rect.lerp(rect, Offset.zero & _mover.size, _grown.value)!,
+                  child: sky!,
+                ),
+              ],
+            ),
+          },
+        ),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onScaleStart: (_) => _mover.grab(),
+          onScaleUpdate: (d) {
+            _mover.drag(d.localFocalPoint, d.focalPointDelta, d.scale / _spread);
+            _spread = d.scale;
+          },
+          onScaleEnd: (d) {
+            _spread = 1;
+            _mover.release(d.velocity.pixelsPerSecond);
+          },
+          onTapUp: (d) => _tap(d.localPosition),
+          onDoubleTapDown: (d) => _twice = d.localPosition,
+          onDoubleTap: () => _mover.step(_twice, calm: context.calm),
+          child: CampusView(
+            life: life,
+            camera: _camera,
+            springs: _springs,
+            walk: _walk,
+            names: true,
+            covered: _buttons,
+            onOpen: _choose,
+          ),
+        ),
+      ],
+    );
     return AnnotatedRegion(
       value: overlayFor(onDark: tone.darkSky),
       child: Material(
         type: MaterialType.transparency,
-        child: Stack(fit: StackFit.expand, children: [
-          FadeTransition(
-            opacity: _shown,
-            child: AnimatedBuilder(
-              animation: _grown,
-              child: land,
-              builder: (context, land) {
-                final window = _window;
-                return ClipPath(clipper: window == null ? null : _LandClipper(window.rect, _grown.value), clipBehavior: window == null ? Clip.none : Clip.antiAlias, child: land);
-              },
-            ),
-          ),
-          Positioned(
-            left: 14,
-            right: 14,
-            top: top + 6,
-            child: FadeTransition(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            FadeTransition(
               opacity: _shown,
-              child: Row(children: [
-                round(Icons.arrow_back_rounded, 'Back', () => Navigator.of(context).maybePop()),
-                const Spacer(),
-                round(Icons.search_rounded, 'Search', () => context.push(const SearchPage())),
-                const SizedBox(width: 8),
-                round(Icons.zoom_out_map_rounded, 'See all of it', () {
-                  _choose(null);
-                  _mover.flyTo(const Offset(24, 140), _mover.size.width / 500, calm: context.calm);
-                }),
-              ]),
-            ),
-          ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: SlideTransition(
-              position: Tween(begin: const Offset(0, 1.15), end: Offset.zero).animate(_panel),
-              child: PlacePanel(
-                place: _chosen == null ? null : University.place(_chosen!),
-                from: University.place(_here),
-                walked: _ended != null,
-                walk: _walk,
-                onWalk: _setOff,
-                onClose: () => _choose(null),
+              child: AnimatedBuilder(
+                animation: _grown,
+                child: land,
+                builder: (context, land) {
+                  final window = _window;
+                  return ClipPath(
+                    clipper: window == null ? null : _LandClipper(window.rect, _grown.value),
+                    clipBehavior: window == null ? Clip.none : Clip.antiAlias,
+                    child: land,
+                  );
+                },
               ),
             ),
-          ),
-        ]),
+            Positioned(
+              left: 14,
+              right: 14,
+              top: top + 6,
+              child: FadeTransition(
+                opacity: _shown,
+                child: Row(
+                  children: [
+                    round(Icons.arrow_back_rounded, 'Back', () => Navigator.of(context).maybePop()),
+                    const Spacer(),
+                    round(Icons.search_rounded, 'Search', () => context.push(const SearchPage())),
+                    const SizedBox(width: 8),
+                    round(Icons.zoom_out_map_rounded, 'See all of it', () {
+                      _choose(null);
+                      _mover.flyTo(
+                        const Offset(24, 140),
+                        _mover.size.width / 500,
+                        calm: context.calm,
+                      );
+                    }),
+                  ],
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: SlideTransition(
+                position: Tween(begin: const Offset(0, 1.15), end: Offset.zero).animate(_panel),
+                child: PlacePanel(
+                  place: _chosen == null ? null : University.place(_chosen!),
+                  from: University.place(_here),
+                  walked: _ended != null,
+                  walk: _walk,
+                  onWalk: _setOff,
+                  onClose: () => _choose(null),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

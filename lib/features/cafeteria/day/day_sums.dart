@@ -7,17 +7,26 @@ const plateKilos = .3;
 const wasteGoal = 10.0;
 
 /// The days the bin was weighed, yesterday last.
-List<DateTime> wasteDays(CanteenStore canteen, DateTime now) => [for (var i = canteen.waste.length; i > 0; i--) DateTime(now.year, now.month, now.day - i)];
+List<DateTime> wasteDays(CanteenStore canteen, DateTime now) => [
+  for (var i = canteen.waste.length; i > 0; i--) DateTime(now.year, now.month, now.day - i),
+];
 
 /// Minutes from paying to the bell, over everything that got ready today. Null
 /// before the first one did.
 double? averageWait(CanteenStore canteen, DateTime now) {
-  final waits = [for (final o in canteen.orders) if (o.readyAt != null && sameDay(o.placedAt, now)) o.readyAt!.difference(o.placedAt).inSeconds / 60];
+  final waits = [
+    for (final o in canteen.orders)
+      if (o.readyAt != null && sameDay(o.placedAt, now))
+        o.readyAt!.difference(o.placedAt).inSeconds / 60,
+  ];
   return waits.isEmpty ? null : waits.reduce((a, b) => a + b) / waits.length;
 }
 
 /// What people gave for their food today, in petals.
-List<int> marksToday(CanteenStore canteen, DateTime now) => [for (final o in canteen.orders) if (o.rating != null && sameDay(o.placedAt, now)) o.rating!];
+List<int> marksToday(CanteenStore canteen, DateTime now) => [
+  for (final o in canteen.orders)
+    if (o.rating != null && sameDay(o.placedAt, now)) o.rating!,
+];
 
 /// The day that threw away most.
 int worstDay(List<double> waste) {

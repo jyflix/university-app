@@ -10,10 +10,10 @@ import 'rows.dart';
 
 extension SupplyIcon on Supply {
   IconData get icon => switch (this) {
-        Supply.water => Icons.water_drop_rounded,
-        Supply.power => Icons.bolt_rounded,
-        Supply.wifi => Icons.wifi_rounded,
-      };
+    Supply.water => Icons.water_drop_rounded,
+    Supply.power => Icons.bolt_rounded,
+    Supply.wifi => Icons.wifi_rounded,
+  };
 }
 
 /// What is switched off in a building, for whoever lives or works there. It is
@@ -27,15 +27,20 @@ class OutageLine extends StatelessWidget {
     context.watchNow();
     final h = context.hues;
     final off = context.watch<OutageStore>().offAt(placeId).toList();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (final o in off)
-        CampusRow(
-          leading: GlyphDisc(o.supply.icon, fill: h.warnWash, ink: h.warn),
-          title: '${o.supply.gone} until ${Fmt.time(o.until)}',
-          sub: o.why,
-          onTap: o.noticeId == null ? null : () => context.openLink(AppLink(LinkKind.notice, o.noticeId)),
-          rule: o != off.last,
-        ),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final o in off)
+          CampusRow(
+            leading: GlyphDisc(o.supply.icon, fill: h.warnWash, ink: h.warn),
+            title: '${o.supply.gone} until ${Fmt.time(o.until)}',
+            sub: o.why,
+            onTap: o.noticeId == null
+                ? null
+                : () => context.openLink(AppLink(LinkKind.notice, o.noticeId)),
+            rule: o != off.last,
+          ),
+      ],
+    );
   }
 }

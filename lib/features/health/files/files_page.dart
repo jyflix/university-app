@@ -22,19 +22,37 @@ class _FilesPageState extends State<FilesPage> {
   @override
   Widget build(BuildContext context) {
     final q = _search.text;
-    final found = [for (final p in context.campus.people.all) if (p.role != Role.guardian && (p.answersTo(q) || finds(q, p.cardNo))) p]..sort((a, b) => a.name.compareTo(b.name));
+    final found = [
+      for (final p in context.campus.people.all)
+        if (p.role != Role.guardian && (p.answersTo(q) || finds(q, p.cardNo))) p,
+    ]..sort((a, b) => a.name.compareTo(b.name));
     return CampusPage(
       title: 'Files',
       children: [
-        SearchField(hint: 'Name, class, room or card', controller: _search, onChanged: (_) => setState(() {})),
+        SearchField(
+          hint: 'Name, class, room or card',
+          controller: _search,
+          onChanged: (_) => setState(() {}),
+        ),
         const SizedBox(height: 18),
         if (found.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 22),
-            child: EmptyState(title: 'Nobody by that name', line: 'Try fewer letters, or the number on their campus card.', action: 'Show everyone', onAction: () => setState(_search.clear)),
+            child: EmptyState(
+              title: 'Nobody by that name',
+              line: 'Try fewer letters, or the number on their campus card.',
+              action: 'Show everyone',
+              onAction: () => setState(_search.clear),
+            ),
           ),
         // Each one hides the lower end of the one behind it.
-        for (final p in found) Align(key: ValueKey(p.id), alignment: Alignment.topCenter, heightFactor: p != found.last ? .8 : 1, child: _Folder(p)),
+        for (final p in found)
+          Align(
+            key: ValueKey(p.id),
+            alignment: Alignment.topCenter,
+            heightFactor: p != found.last ? .8 : 1,
+            child: _Folder(p),
+          ),
       ],
     );
   }
@@ -64,17 +82,37 @@ class _Folder extends StatelessWidget {
           painter: _ShutPainter(light, letter: letter, tab: tab),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, _rise + 14, 16, 30),
-            child: Row(children: [
-              FaceAvatar.of(p, size: 44),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.lead.weight(700).tint(Hues.slipInk)),
-                  Text(_line(p), maxLines: 1, overflow: TextOverflow.ellipsis, style: T.small.weight(p.allergies.isEmpty ? 500 : 700).tint(p.allergies.isEmpty ? Hues.slipInkSoft : Hues.stampRed)),
-                ]),
-              ),
-              if (p.blood case final blood?) ...[const SizedBox(width: 10), Text(blood, style: T.figure.size(20).tint(Hues.stampRed))],
-            ]),
+            child: Row(
+              children: [
+                FaceAvatar.of(p, size: 44),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        p.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: T.lead.weight(700).tint(Hues.slipInk),
+                      ),
+                      Text(
+                        _line(p),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: T.small
+                            .weight(p.allergies.isEmpty ? 500 : 700)
+                            .tint(p.allergies.isEmpty ? Hues.slipInkSoft : Hues.stampRed),
+                      ),
+                    ],
+                  ),
+                ),
+                if (p.blood case final blood?) ...[
+                  const SizedBox(width: 10),
+                  Text(blood, style: T.figure.size(20).tint(Hues.stampRed)),
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -82,7 +120,9 @@ class _Folder extends StatelessWidget {
   }
 
   /// What must not be overlooked comes before who they are.
-  static String _line(Person p) => p.allergies.isNotEmpty ? 'Allergic to ${Fmt.list([for (final a in p.allergies) a.toLowerCase()])}' : (p.room == null ? p.title : '${p.title}, room\u00A0${p.room}');
+  static String _line(Person p) => p.allergies.isNotEmpty
+      ? 'Allergic to ${Fmt.list([for (final a in p.allergies) a.toLowerCase()])}'
+      : (p.room == null ? p.title : '${p.title}, room\u00A0${p.room}');
 }
 
 /// A folder that is shut, with its letter on the tab.
@@ -96,12 +136,26 @@ class _ShutPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final shape = folderShape(size, tab: tab, rise: _Folder._rise), p = Paint();
     final side = Path()
-      ..addRRect(RRect.fromLTRBR(4, _Folder._rise + 6, size.width - 4, size.height - 4, const Radius.circular(5)));
+      ..addRRect(
+        RRect.fromLTRBR(
+          4,
+          _Folder._rise + 6,
+          size.width - 4,
+          size.height - 4,
+          const Radius.circular(5),
+        ),
+      );
     canvas
       ..drawPath(shape.shift(const Offset(0, -2)), p..color = const Color(0x241C1030))
       ..drawPath(shape, p..color = folderPaper(light, 0xFFE2BE7B))
       ..drawPath(side, p..color = folderPaper(light, 0xFFF0D498));
-    final text = TextPainter(text: TextSpan(text: letter, style: T.label.size(13).weight(800).tint(const Color(0xFF6B4A1B))), textDirection: TextDirection.ltr)..layout();
+    final text = TextPainter(
+      text: TextSpan(
+        text: letter,
+        style: T.label.size(13).weight(800).tint(const Color(0xFF6B4A1B)),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
     text
       ..paint(canvas, Offset(size.width * (.265 * tab + .215) - text.width / 2, 4))
       ..dispose();

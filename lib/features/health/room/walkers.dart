@@ -16,8 +16,26 @@ void paintPatient(Canvas canvas, RoomPlan plan, Walker who, double time, {SkyTon
     final k = way / Walker.door, hop = Offset(0, math.sin(who.up * math.pi) * far * .06);
     final x = who.from * plan.size.width;
     who.up < .5
-        ? paintFigure(canvas, Offset(x, plan.bench) - hop, far, who.face, tone: tone, sitting: true, lids: lids, held: who.held)
-        : paintFigure(canvas, Offset.lerp(Offset(x, plan.porch), gate, k)! - hop, far * (1 + .1 * k), who.face, tone: tone, step: way * 11, lids: lids, held: who.held);
+        ? paintFigure(
+            canvas,
+            Offset(x, plan.bench) - hop,
+            far,
+            who.face,
+            tone: tone,
+            sitting: true,
+            lids: lids,
+            held: who.held,
+          )
+        : paintFigure(
+            canvas,
+            Offset.lerp(Offset(x, plan.porch), gate, k)! - hop,
+            far * (1 + .1 * k),
+            who.face,
+            tone: tone,
+            step: way * 11,
+            lids: lids,
+            held: who.held,
+          );
     return;
   }
   // Coming closer, somebody grows faster and faster.
@@ -49,7 +67,8 @@ void paintPatient(Canvas canvas, RoomPlan plan, Walker who, double time, {SkyTon
 
 /// Whoever is still on the veranda, or there again: behind the doors.
 class VerandaWalkPainter extends CustomPainter {
-  VerandaWalkPainter(this.plan, this.tone, this.motion, this.time) : super(repaint: Listenable.merge([motion, time]));
+  VerandaWalkPainter(this.plan, this.tone, this.motion, this.time)
+    : super(repaint: Listenable.merge([motion, time]));
   final RoomPlan plan;
   final SkyTone tone;
   final RoomMotion motion;
@@ -57,7 +76,10 @@ class VerandaWalkPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final out = [for (final w in [motion.leaver, motion.guest]) if (w != null && w.way < Walker.door) w];
+    final out = [
+      for (final w in [motion.leaver, motion.guest])
+        if (w != null && w.way < Walker.door) w,
+    ];
     if (out.isEmpty) return;
     canvas
       ..save()
@@ -69,5 +91,6 @@ class VerandaWalkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(VerandaWalkPainter old) => old.plan != plan || old.tone != tone || old.motion != motion || old.time != time;
+  bool shouldRepaint(VerandaWalkPainter old) =>
+      old.plan != plan || old.tone != tone || old.motion != motion || old.time != time;
 }

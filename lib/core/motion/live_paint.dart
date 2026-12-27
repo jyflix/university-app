@@ -14,7 +14,9 @@ class LivePaint extends StatelessWidget {
   final Size size;
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(child: CustomPaint(size: size, painter: _LivePainter(paint, of, Ambient.of(context))));
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(size: size, painter: _LivePainter(paint, of, Ambient.of(context))),
+  );
 }
 
 class _LivePainter extends CustomPainter {

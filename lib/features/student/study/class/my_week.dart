@@ -8,8 +8,8 @@ class StudentWeek extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => WeekPage(
-        classesOn: (table, day) => table.sectionDay(context.me.section!, day),
-        words: (c) => (c.course.nick, c.room.split(' ').last),
-        onTap: (c) => context.openLink(AppLink(LinkKind.register, c.id)),
-      );
+    classesOn: (table, day) => table.sectionDay(context.me.section!, day),
+    words: (c) => (c.course.nick, c.room.split(' ').last),
+    onTap: (c) => context.openLink(AppLink(LinkKind.register, c.id)),
+  );
 }

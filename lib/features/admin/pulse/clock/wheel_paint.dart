@@ -14,18 +14,32 @@ const Metal _ink = (plate: Color(0xFF3553B4), dull: Color(0xFF243A86), bright: C
 const Metal _lotus = (plate: Color(0xFFD23A78), dull: Color(0xFF97224F), bright: Color(0xFFFFB0CC));
 
 Metal metalOf(Part part) => switch (part) {
-      Part.classes || Part.library || Part.repairs => _brass,
-      Part.hostel || Part.kitchen => _ink,
-      Part.fees => _lotus,
-    };
+  Part.classes || Part.library || Part.repairs => _brass,
+  Part.hostel || Part.kitchen => _ink,
+  Part.fees => _lotus,
+};
 
 /// The wheel that says somebody needs help. It is not part of the train.
-const Metal alarmMetal = (plate: Color(0xFFD9281C), dull: Color(0xFF9E1710), bright: Color(0xFFFF7A68));
+const Metal alarmMetal = (
+  plate: Color(0xFFD9281C),
+  dull: Color(0xFF9E1710),
+  bright: Color(0xFFFF7A68),
+);
 
 /// Paints a wheel of the train around [at]. [polished] of its teeth shine,
 /// starting at the top. They stay where they are while the wheel turns, so the
 /// share can be read off at any moment.
-void paintWheel(Canvas canvas, Wheel wheel, Offset at, double angle, double polished, RoomLight light, {double scale = 1, double lift = 0, Metal? metal}) {
+void paintWheel(
+  Canvas canvas,
+  Wheel wheel,
+  Offset at,
+  double angle,
+  double polished,
+  RoomLight light, {
+  double scale = 1,
+  double lift = 0,
+  Metal? metal,
+}) {
   final m = metal ?? metalOf(wheel.part);
   final r = wheel.radius;
   final p = Paint();
@@ -66,12 +80,22 @@ void paintWheel(Canvas canvas, Wheel wheel, Offset at, double angle, double poli
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round;
   canvas
-    ..drawCircle(Offset.zero, r * .79, line
-      ..strokeWidth = r * .022
-      ..color = light.on(Color.lerp(m.dull, const Color(0xFF1B0F28), .3)!))
-    ..drawArc(Rect.fromCircle(center: Offset.zero, radius: r * .755), -2.75, .95, false, line
-      ..strokeWidth = r * .032
-      ..color = light.cream.withValues(alpha: .55))
+    ..drawCircle(
+      Offset.zero,
+      r * .79,
+      line
+        ..strokeWidth = r * .022
+        ..color = light.on(Color.lerp(m.dull, const Color(0xFF1B0F28), .3)!),
+    )
+    ..drawArc(
+      Rect.fromCircle(center: Offset.zero, radius: r * .755),
+      -2.75,
+      .95,
+      false,
+      line
+        ..strokeWidth = r * .032
+        ..color = light.cream.withValues(alpha: .55),
+    )
     ..drawCircle(Offset.zero, r * .3, p..color = light.on(Color.lerp(m.plate, m.dull, .5)!))
     ..drawCircle(Offset.zero, r * .13, p..color = light.on(m.bright))
     ..restore();
@@ -87,11 +111,17 @@ class PlateInk {
   final _kept = <(String, double, bool), TextPainter>{};
 
   TextPainter of(String text, double size, {bool figure = false}) => _kept.putIfAbsent(
-      (text, size, figure),
-      () => TextPainter(
-            text: TextSpan(text: text, style: figure ? T.figure.size(size).weight(760).tint(Hues.slipInk) : T.tiny.size(size).weight(640).tint(Hues.slipInk)),
-            textDirection: TextDirection.ltr,
-          )..layout());
+    (text, size, figure),
+    () => TextPainter(
+      text: TextSpan(
+        text: text,
+        style: figure
+            ? T.figure.size(size).weight(760).tint(Hues.slipInk)
+            : T.tiny.size(size).weight(640).tint(Hues.slipInk),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout(),
+  );
 
   void dispose() {
     for (final p in _kept.values) {
@@ -108,22 +138,39 @@ Size plateSize(PlateInk ink, String figure, String name, double k) {
 
 /// A small enamel plate with a number and what it counts. [flip] from 1 to 0
 /// turns it over to a new number.
-void paintPlate(Canvas canvas, Offset at, PlateInk ink, String figure, String name, RoomLight light, {double k = 1, double flip = 0, Color? rim}) {
+void paintPlate(
+  Canvas canvas,
+  Offset at,
+  PlateInk ink,
+  String figure,
+  String name,
+  RoomLight light, {
+  double k = 1,
+  double flip = 0,
+  Color? rim,
+}) {
   final size = plateSize(ink, figure, name, 1);
-  final box = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: size.width, height: size.height), const Radius.circular(7));
+  final box = RRect.fromRectAndRadius(
+    Rect.fromCenter(center: Offset.zero, width: size.width, height: size.height),
+    const Radius.circular(7),
+  );
   final a = ink.of(figure, 21, figure: true), b = ink.of(name, 12);
   canvas
     ..save()
     ..translate(at.dx, at.dy)
     ..scale(k, k * (math.cos(flip * math.pi)).abs().clamp(.04, 1))
-    ..drawRRect(box.shift(const Offset(1.2, 3)), Paint()..color = const Color(0xFF150A1E).withValues(alpha: .4))
+    ..drawRRect(
+      box.shift(const Offset(1.2, 3)),
+      Paint()..color = const Color(0xFF150A1E).withValues(alpha: .4),
+    )
     ..drawRRect(box, Paint()..color = light.cream)
     ..drawRRect(
-        box.deflate(2.6),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.1
-          ..color = rim ?? light.iron.withValues(alpha: .55));
+      box.deflate(2.6),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1
+        ..color = rim ?? light.iron.withValues(alpha: .55),
+    );
   a.paint(canvas, Offset(-a.width / 2, -size.height / 2 + 5));
   b.paint(canvas, Offset(-b.width / 2, size.height / 2 - b.height - 4.5));
   canvas.restore();

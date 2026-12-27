@@ -28,19 +28,35 @@ class PotPlan {
   /// Height of the pot without its knob.
   late final double pot = math.min(size.width * .35, (shelf - top) * .72);
   late final Offset slot = foot - Offset(0, pot * .79);
-  late final Rect niche = Rect.fromLTRB(foot.dx - pot * .71, math.max(top, foot.dy - pot * 1.7), foot.dx + pot * .71, shelf);
+  late final Rect niche = Rect.fromLTRB(
+    foot.dx - pot * .71,
+    math.max(top, foot.dy - pot * 1.7),
+    foot.dx + pot * .71,
+    shelf,
+  );
 
   Offset home(int worth) {
     final i = purse.indexOf(worth);
     if (!isNote(worth)) return Offset(20 + coin + i * (coin * 2 + 16), shelf - coin + 5);
     final room = (size.width - 40 - noteWide * 3) / 2;
-    return Offset(20 + noteWide / 2 + (i - 2) * (noteWide + room), shelf + (size.height - shelf) / 2 + 5);
+    return Offset(
+      20 + noteWide / 2 + (i - 2) * (noteWide + room),
+      shelf + (size.height - shelf) / 2 + 5,
+    );
   }
 
   /// The target for a finger, at least as large as a fingertip.
   Rect reach(int worth) => isNote(worth)
-      ? Rect.fromCenter(center: home(worth), width: noteWide + 8, height: math.max(48, noteTall + 10))
-      : Rect.fromCenter(center: home(worth), width: coin * 2 + 12, height: math.max(50, coin * 2 + 8));
+      ? Rect.fromCenter(
+          center: home(worth),
+          width: noteWide + 8,
+          height: math.max(48, noteTall + 10),
+        )
+      : Rect.fromCenter(
+          center: home(worth),
+          width: coin * 2 + 12,
+          height: math.max(50, coin * 2 + 8),
+        );
 }
 
 /// A coin or note on its way.
@@ -87,10 +103,14 @@ class PotSim extends ChangeNotifier {
   Piece? get _held => moving.where((p) => p.held).firstOrNull;
 
   /// Whether the piece in hand would go in if it were let go here.
-  bool get over => switch (_held) { final p? => _hits(p.at), null => false };
+  bool get over => switch (_held) {
+    final p? => _hits(p.at),
+    null => false,
+  };
 
   /// On the pot or anywhere above it: from there it falls in.
-  bool _hits(Offset at) => (at.dx - plan.foot.dx).abs() < plan.pot * .62 + 26 && at.dy < plan.foot.dy + 26;
+  bool _hits(Offset at) =>
+      (at.dx - plan.foot.dx).abs() < plan.pot * .62 + 26 && at.dy < plan.foot.dy + 26;
 
   void _wake() {
     if (_ticker.isActive) return;
@@ -154,7 +174,8 @@ class PotSim extends ChangeNotifier {
       _rockV += (-rock * 170 - _rockV * 5) * step;
       rock += _rockV * step;
     }
-    if (moving.isEmpty && squash.abs() + _squashV.abs() * .02 + rock.abs() + _rockV.abs() * .02 < .002) {
+    if (moving.isEmpty &&
+        squash.abs() + _squashV.abs() * .02 + rock.abs() + _rockV.abs() * .02 < .002) {
       squash = rock = _squashV = _rockV = 0;
       _ticker.stop();
     }
@@ -196,7 +217,8 @@ class PotSim extends ChangeNotifier {
         ..bend = p.bend * (1 - e);
     } else {
       final fall = p.sunk;
-      p.at = above + Offset(0, (half * 2 + 12) * (note ? Curves.easeIn.transform(fall) : fall * fall));
+      p.at =
+          above + Offset(0, (half * 2 + 12) * (note ? Curves.easeIn.transform(fall) : fall * fall));
     }
     if (p.t >= 1) {
       moving.remove(p);

@@ -12,8 +12,29 @@ bool finds(String typed, String text) {
 /// Short, consistent ways to write money, times and dates.
 abstract final class Fmt {
   static const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  static const _fullDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  static const _fullDays = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+  static const _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
 
   /// Indian grouping: 1250000 is `12,50,000`.
   static String count(int n) {
@@ -98,10 +119,12 @@ abstract final class Fmt {
   static String dayTimeIn(DateTime d, DateTime now) => '${dayIn(d, now)} at ${time(d)}';
 
   /// The same without the word today: `at 4:00 pm`, `tomorrow at 9:00 am`.
-  static String at(DateTime d, DateTime now) => sameDay(d, now) ? 'at ${time(d)}' : dayTimeIn(d, now);
+  static String at(DateTime d, DateTime now) =>
+      sameDay(d, now) ? 'at ${time(d)}' : dayTimeIn(d, now);
 
   /// The same for a time to be back: `by 4:00 pm`, `tomorrow at 9:00 am`.
-  static String by(DateTime d, DateTime now) => sameDay(d, now) ? 'by ${time(d)}' : dayTimeIn(d, now);
+  static String by(DateTime d, DateTime now) =>
+      sameDay(d, now) ? 'by ${time(d)}' : dayTimeIn(d, now);
 
   /// `just now`, `12 min ago`, `3 h ago`, `yesterday`, `18 Jul`
   static String ago(DateTime d, DateTime now) {
@@ -138,18 +161,22 @@ abstract final class Fmt {
 
   /// A title inside a sentence: `New ID card` is a `new ID card`, but an
   /// `LED tube` and `Wi-Fi` stay as they are.
-  static String inside(String s) => s.isEmpty || s.startsWith(RegExp('[A-Z][^ ]*[A-Z]')) ? s : s[0].toLowerCase() + s.substring(1);
+  static String inside(String s) => s.isEmpty || s.startsWith(RegExp('[A-Z][^ ]*[A-Z]'))
+      ? s
+      : s[0].toLowerCase() + s.substring(1);
 
   /// `Ira, Kabir and Meera`
-  static String list(Iterable<String> all) => all.length < 2 ? all.join() : '${all.take(all.length - 1).join(', ')} and ${all.last}';
+  static String list(Iterable<String> all) =>
+      all.length < 2 ? all.join() : '${all.take(all.length - 1).join(', ')} and ${all.last}';
 
   /// `1 book`, `3 books`
-  static String plural(int n, String one, [String? many]) => '$n ${n == 1 ? one : many ?? '${one}s'}';
+  static String plural(int n, String one, [String? many]) =>
+      '$n ${n == 1 ? one : many ?? '${one}s'}';
 
   static String greeting(double hour) => switch (hour) {
-        < 4 => 'Up late',
-        < 12 => 'Good morning',
-        < 17 => 'Good afternoon',
-        _ => 'Good evening',
-      };
+    < 4 => 'Up late',
+    < 12 => 'Good morning',
+    < 17 => 'Good afternoon',
+    _ => 'Good evening',
+  };
 }

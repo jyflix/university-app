@@ -95,34 +95,42 @@ class _SceneFrameState extends State<SceneFrame> {
   double get _offset => _scroll.hasClients ? _scroll.offset : 0;
 
   /// How far the page scrolls until the picture is gone.
-  double _gone(BuildContext context) => widget.height - widget.overlap - SceneTitle.topOf(context) + 6;
+  double _gone(BuildContext context) =>
+      widget.height - widget.overlap - SceneTitle.topOf(context) + 6;
 
   @override
-  Widget build(BuildContext context) => Stack(children: [
-        Settles(
-          from: _gone(context) - _Bar.fading,
-          to: _gone(context),
-          child: CustomScrollView(
-            controller: _scroll,
-            paintOrder: SliverPaintOrder.lastIsTop,
-            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            slivers: [
-              SliverToBoxAdapter(child: _picture(context)),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-                sliver: GlideList(children: widget.children),
-              ),
-              _Foot(widget.padBottom ? MediaQuery.paddingOf(context).bottom + 40 : 24, gone: _gone(context)),
-            ],
-          ),
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Settles(
+        from: _gone(context) - _Bar.fading,
+        to: _gone(context),
+        child: CustomScrollView(
+          controller: _scroll,
+          paintOrder: SliverPaintOrder.lastIsTop,
+          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            SliverToBoxAdapter(child: _picture(context)),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: Gap.page),
+              sliver: GlideList(children: widget.children),
+            ),
+            _Foot(
+              widget.padBottom ? MediaQuery.paddingOf(context).bottom + 40 : 24,
+              gone: _gone(context),
+            ),
+          ],
         ),
-        _Bar(widget, scroll: _scroll, gone: _gone(context)),
-      ]);
+      ),
+      _Bar(widget, scroll: _scroll, gone: _gone(context)),
+    ],
+  );
 
   Widget _picture(BuildContext context) {
     final height = widget.height;
-    final ends = widget.headline == null ? const <double>[] : SceneTitle.endsOf(context, widget.headline!);
+    final ends = widget.headline == null
+        ? const <double>[]
+        : SceneTitle.endsOf(context, widget.headline!);
     return SizedBox(
       height: height - widget.overlap,
       child: OverflowBox(
@@ -137,23 +145,38 @@ class _SceneFrameState extends State<SceneFrame> {
             // Behind the bar it stands still.
             final living = AmbientRest(resting: _offset >= _gone(context), child: scene!);
             final slide = widget.spill ? 0.0 : math.max(0.0, _offset) * .42;
-            return Stack(clipBehavior: Clip.none, children: [
-              Positioned(
-                left: 0,
-                right: 0,
-                top: -pull,
-                height: height + pull,
-                child: widget.spill ? living : ClipRect(child: Transform.translate(offset: Offset(0, slide), child: living)),
-              ),
-              if (widget.headline != null)
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
                 Positioned(
-                  left: Gap.page,
-                  right: Gap.page,
-                  top: SceneTitle.topOf(context) + slide * .5,
-                  child: _underBar(context, _offset - slide * .5, ends, widget.headline!),
+                  left: 0,
+                  right: 0,
+                  top: -pull,
+                  height: height + pull,
+                  child: widget.spill
+                      ? living
+                      : ClipRect(
+                          child: Transform.translate(offset: Offset(0, slide), child: living),
+                        ),
                 ),
-              Positioned(left: 0, right: 0, bottom: -1, height: 36, child: IgnorePointer(child: CustomPaint(painter: _EdgePainter(widget.edge, context.hues.ground)))),
-            ]);
+                if (widget.headline != null)
+                  Positioned(
+                    left: Gap.page,
+                    right: Gap.page,
+                    top: SceneTitle.topOf(context) + slide * .5,
+                    child: _underBar(context, _offset - slide * .5, ends, widget.headline!),
+                  ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: -1,
+                  height: 36,
+                  child: IgnorePointer(
+                    child: CustomPaint(painter: _EdgePainter(widget.edge, context.hues.ground)),
+                  ),
+                ),
+              ],
+            );
           },
         ),
       ),
@@ -179,16 +202,25 @@ class _SceneFrameState extends State<SceneFrame> {
       child: KeyedSubtree(key: _headline, child: headline),
       builder: (context, out, line) {
         if (out <= 0) return line!;
-        if (out >= ends.length) return Opacity(opacity: 0, alwaysIncludeSemantics: true, child: line);
+        if (out >= ends.length) {
+          return Opacity(opacity: 0, alwaysIncludeSemantics: true, child: line);
+        }
         // A quick finger does not wait for the time a part takes to leave.
-        double left(int part) => math.min(1 - (out - part).clamp(0, 1), 1 - ((up - top(part) - _air) / 24).clamp(0, 1));
+        double left(int part) =>
+            math.min(1 - (out - part).clamp(0, 1), 1 - ((up - top(part) - _air) / 24).clamp(0, 1));
         return ShaderMask(
           blendMode: BlendMode.dstIn,
-          shaderCallback: (_) => ui.Gradient.linear(Offset.zero, Offset(0, ends.last), [
-            for (var i = 0; i < ends.length; i++) ...List.filled(2, Color.fromRGBO(0, 0, 0, left(i))),
-          ], [
-            for (var i = 0; i < ends.length; i++) ...[top(i) / ends.last, ends[i] / ends.last],
-          ]),
+          shaderCallback: (_) => ui.Gradient.linear(
+            Offset.zero,
+            Offset(0, ends.last),
+            [
+              for (var i = 0; i < ends.length; i++)
+                ...List.filled(2, Color.fromRGBO(0, 0, 0, left(i))),
+            ],
+            [
+              for (var i = 0; i < ends.length; i++) ...[top(i) / ends.last, ends[i] / ends.last],
+            ],
+          ),
           child: line,
         );
       },
@@ -206,10 +238,14 @@ class _Foot extends StatelessWidget {
   static const _nearly = 90.0;
 
   @override
-  Widget build(BuildContext context) => SliverLayoutBuilder(builder: (context, c) {
-        final end = c.precedingScrollExtent + height - c.viewportMainAxisExtent;
-        return SliverToBoxAdapter(child: SizedBox(height: end < gone && end > gone - _nearly ? height + gone - end : height));
-      });
+  Widget build(BuildContext context) => SliverLayoutBuilder(
+    builder: (context, c) {
+      final end = c.precedingScrollExtent + height - c.viewportMainAxisExtent;
+      return SliverToBoxAdapter(
+        child: SizedBox(height: end < gone && end > gone - _nearly ? height + gone - end : height),
+      );
+    },
+  );
 }
 
 /// The bar of a [SceneFrame]. It comes as a whole, once hardly anything is left
@@ -239,7 +275,11 @@ class _BarState extends State<_Bar> {
   /// due, and how much of it has to be there.
   (double, bool, double) _read() {
     final at = widget.scroll.hasClients ? widget.scroll.offset : 0.0, past = at - widget.gone;
-    return (((at - 20) / 40).clamp(0, 1), past > -_Bar.fading / 2, (past / _Bar.fading).clamp(0, 1));
+    return (
+      ((at - 20) / 40).clamp(0, 1),
+      past > -_Bar.fading / 2,
+      (past / _Bar.fading).clamp(0, 1),
+    );
   }
 
   void _heard() {
@@ -280,47 +320,62 @@ class _BarState extends State<_Bar> {
     final h = context.hues, page = widget.page;
     final ink = Color.lerp(page.ink, h.ink, t)!;
     // Up here is sky, but anything may come along below it.
-    final fill = Color.lerp(Color.lerp(page.ink.withValues(alpha: .16), Hues.on(page.ink).withValues(alpha: .42), under), h.well, t)!;
+    final fill = Color.lerp(
+      Color.lerp(page.ink.withValues(alpha: .16), Hues.on(page.ink).withValues(alpha: .42), under),
+      h.well,
+      t,
+    )!;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlayFor(onDark: t < .5 ? page.ink.computeLuminance() > .5 : h.dark),
-      child: Stack(children: [
-        Positioned.fill(
-          child: IgnorePointer(
-            ignoring: t < 1,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: h.ground.withValues(alpha: t),
-                border: Border(bottom: BorderSide(color: h.line.withValues(alpha: t))),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: t < 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: h.ground.withValues(alpha: t),
+                  border: Border(
+                    bottom: BorderSide(color: h.line.withValues(alpha: t)),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 14, 8),
-          child: Row(children: [
-            page.leading(context, fill, ink),
-            const SizedBox(width: 12),
-            Expanded(
-              child: t == 0 && page.trailing != null
-                  ? MeHint(fill: page.ink)
-                  : IgnorePointer(
-                      child: ExcludeSemantics(
-                        excluding: t < 1,
-                        child: Opacity(
-                          opacity: t,
-                          child: Text(page.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.heading.tint(h.ink)),
+          Padding(
+            padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 14, 8),
+            child: Row(
+              children: [
+                page.leading(context, fill, ink),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: t == 0 && page.trailing != null
+                      ? MeHint(fill: page.ink)
+                      : IgnorePointer(
+                          child: ExcludeSemantics(
+                            excluding: t < 1,
+                            child: Opacity(
+                              opacity: t,
+                              child: Text(
+                                page.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: T.heading.tint(h.ink),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
+                ),
+                for (final a in page.actions) ...[
+                  RoundButton(a.icon, label: a.label, onTap: a.onTap, fill: fill, ink: ink),
+                  const SizedBox(width: 8),
+                ],
+                if (page.trailing != null) page.trailing!(context, fill, ink),
+              ],
             ),
-            for (final a in page.actions) ...[
-              RoundButton(a.icon, label: a.label, onTap: a.onTap, fill: fill, ink: ink),
-              const SizedBox(width: 8),
-            ],
-            if (page.trailing != null) page.trailing!(context, fill, ink),
-          ]),
-        ),
-      ]),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -350,7 +405,11 @@ class _EdgePainter extends CustomPainter {
         p.moveTo(0, b);
         p.lineTo(0, b * .3);
         for (var i = 0; i < n; i++) {
-          p.arcToPoint(Offset(s * (i + 1), b * .3), radius: Radius.circular(s / 2), clockwise: false);
+          p.arcToPoint(
+            Offset(s * (i + 1), b * .3),
+            radius: Radius.circular(s / 2),
+            clockwise: false,
+          );
         }
         p.lineTo(w, b);
       case SceneEdge.torn:
@@ -359,7 +418,10 @@ class _EdgePainter extends CustomPainter {
           ..moveTo(0, b)
           ..lineTo(0, b * .5);
         for (var i = 1; i <= n; i++) {
-          p.lineTo(w * i / n, b * (.44 + .2 * math.sin(i * 1.7) * math.cos(i * .63) + (i.isEven ? .05 : -.05)));
+          p.lineTo(
+            w * i / n,
+            b * (.44 + .2 * math.sin(i * 1.7) * math.cos(i * .63) + (i.isEven ? .05 : -.05)),
+          );
         }
         p.lineTo(w, b);
     }

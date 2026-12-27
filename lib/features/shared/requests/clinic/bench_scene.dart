@@ -24,7 +24,8 @@ class BenchScene extends StatefulWidget {
 
 class _BenchSceneState extends State<BenchScene> with SingleTickerProviderStateMixin {
   /// Carries me back to the entrance when I let go too early.
-  late final AnimationController _back = AnimationController.unbounded(vsync: this)..addListener(() => setState(() => _pull = _from * (1 - _back.value)));
+  late final AnimationController _back = AnimationController.unbounded(vsync: this)
+    ..addListener(() => setState(() => _pull = _from * (1 - _back.value)));
   Offset _pull = Offset.zero, _from = Offset.zero;
   bool _held = false;
 
@@ -46,38 +47,67 @@ class _BenchSceneState extends State<BenchScene> with SingleTickerProviderStateM
     final myTurn = waiting.indexWhere((v) => v.id == mine?.id);
     final skip = math.max(0, (myTurn < 0 ? 4 : myTurn + 1) - 4);
     final line = waiting.skip(skip).take(5).toList();
-    return LayoutBuilder(builder: (context, box) {
-      final size = box.biggest;
-      final room = _Room(size, widget.clear, math.max(4, line.length + (widget.onSit == null ? 0 : 1)));
-      final seat = room.seat(math.min(line.length, room.seats - 1));
-      final door = Offset(room.door.center.dx, room.bench);
-      return Stack(clipBehavior: Clip.none, children: [
-        Positioned.fill(
-          child: LivePaint(
-            of: (light, room, inside?.id, inside?.id == mine?.id, people.persona(Role.health).face),
-            (canvas, size, time) => _CorridorBrush(canvas, room, light, time).paint(taken: inside != null && inside.id != mine?.id, doctor: people.persona(Role.health).face),
-          ),
-        ),
-        Positioned.fromRect(rect: room.sign, child: _Sign(inside?.token)),
-        if (widget.onSit != null) Positioned.fromRect(rect: Rect.fromCenter(center: seat.translate(0, -room.pitch * .5), width: room.pitch * .92, height: room.pitch * 1.1), child: _FreeSeat(near: _held && _close(seat, room))),
-        for (final v in [?inside, ...line])
-          WaitingPerson(
-            key: ValueKey(v.id),
-            person: people.byId(v.personId),
-            token: v.token,
-            at: v == inside ? door : room.seat(line.indexOf(v)),
-            width: room.pitch,
-            gone: v == inside,
-            me: v.id == mine?.id,
-          ),
-        if (widget.onSit != null) _me(context, room, seat, people.byId(mine!.personId), mine.token),
-      ]);
-    });
+    return LayoutBuilder(
+      builder: (context, box) {
+        final size = box.biggest;
+        final room = _Room(
+          size,
+          widget.clear,
+          math.max(4, line.length + (widget.onSit == null ? 0 : 1)),
+        );
+        final seat = room.seat(math.min(line.length, room.seats - 1));
+        final door = Offset(room.door.center.dx, room.bench);
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: LivePaint(
+                of: (
+                  light,
+                  room,
+                  inside?.id,
+                  inside?.id == mine?.id,
+                  people.persona(Role.health).face,
+                ),
+                (canvas, size, time) => _CorridorBrush(canvas, room, light, time).paint(
+                  taken: inside != null && inside.id != mine?.id,
+                  doctor: people.persona(Role.health).face,
+                ),
+              ),
+            ),
+            Positioned.fromRect(rect: room.sign, child: _Sign(inside?.token)),
+            if (widget.onSit != null)
+              Positioned.fromRect(
+                rect: Rect.fromCenter(
+                  center: seat.translate(0, -room.pitch * .5),
+                  width: room.pitch * .92,
+                  height: room.pitch * 1.1,
+                ),
+                child: _FreeSeat(near: _held && _close(seat, room)),
+              ),
+            for (final v in [?inside, ...line])
+              WaitingPerson(
+                key: ValueKey(v.id),
+                person: people.byId(v.personId),
+                token: v.token,
+                at: v == inside ? door : room.seat(line.indexOf(v)),
+                width: room.pitch,
+                gone: v == inside,
+                me: v.id == mine?.id,
+              ),
+            if (widget.onSit != null)
+              _me(context, room, seat, people.byId(mine!.personId), mine.token),
+          ],
+        );
+      },
+    );
   }
 
-  Offset _start(_Room room) => Offset(room.size.width - room.pitch * .62, room.size.height + room.pitch * .18);
+  Offset _start(_Room room) =>
+      Offset(room.size.width - room.pitch * .62, room.size.height + room.pitch * .18);
 
-  bool _close(Offset seat, _Room room) => (_start(room) + _pull - seat).dx.abs() < room.pitch * .8 && _pull.dx < -20;
+  bool _close(Offset seat, _Room room) =>
+      (_start(room) + _pull - seat).dx.abs() < room.pitch * .8 && _pull.dx < -20;
 
   Widget _me(BuildContext context, _Room room, Offset seat, Person who, int token) {
     final width = room.pitch * 1.32;
@@ -102,16 +132,29 @@ class _BenchSceneState extends State<BenchScene> with SingleTickerProviderStateM
             widget.onSit!();
           } else {
             _from = _pull;
-            context.calm ? setState(() => _pull = Offset.zero) : _back.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 190, damping: 17), 0, 1, 0));
+            context.calm
+                ? setState(() => _pull = Offset.zero)
+                : _back.animateWith(
+                    SpringSimulation(
+                      const SpringDescription(mass: 1, stiffness: 190, damping: 17),
+                      0,
+                      1,
+                      0,
+                    ),
+                  );
           }
         },
         child: SizedBox(
           width: width,
           height: width,
-          child: Stack(clipBehavior: Clip.none, children: [
-            CustomPaint(size: Size.square(width), painter: BustPainter(who.face, token)),
-            if (!_held && _pull == Offset.zero) Positioned(left: -30, top: width * .3, child: const _Nudge()),
-          ]),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              CustomPaint(size: Size.square(width), painter: BustPainter(who.face, token)),
+              if (!_held && _pull == Offset.zero)
+                Positioned(left: -30, top: width * .3, child: const _Nudge()),
+            ],
+          ),
         ),
       ),
     );
@@ -134,7 +177,8 @@ class _Room {
   /// Height of the seat of the bench.
   double get bench => floor - 24;
   Offset seat(int i) => Offset(_left + pitch * (i + .5), bench + 6);
-  Rect get door => Rect.fromLTRB(size.width * .045, math.max(clear + 40, floor - 164), size.width * .285, floor);
+  Rect get door =>
+      Rect.fromLTRB(size.width * .045, math.max(clear + 40, floor - 164), size.width * .285, floor);
   Rect get sign => Rect.fromLTWH(door.left, door.top - 27, door.width, 22);
   Rect get benchBox => Rect.fromLTRB(_left - 4, bench, size.width + 10, floor + 6);
 
@@ -145,7 +189,8 @@ class _Room {
   }
 
   @override
-  bool operator ==(Object other) => other is _Room && other.size == size && other.clear == clear && other.seats == seats;
+  bool operator ==(Object other) =>
+      other is _Room && other.size == size && other.clear == clear && other.seats == seats;
 
   @override
   int get hashCode => Object.hash(size, clear, seats);
@@ -163,9 +208,18 @@ class _CorridorBrush {
     final p = Paint();
     c
       ..drawRect(Offset.zero & size, p..color = light.wall(const Color(0xFFDDF3E4)))
-      ..drawRect(Rect.fromLTRB(0, room.bench - 34, size.width, room.floor), p..color = light.wall(const Color(0xFF9ED8B9)))
-      ..drawRect(Rect.fromLTRB(0, room.bench - 37, size.width, room.bench - 33), p..color = light.wall(const Color(0xFF5DAE89)))
-      ..drawRect(Rect.fromLTRB(0, room.floor, size.width, size.height), p..color = light.wall(const Color(0xFFEFE0C8)));
+      ..drawRect(
+        Rect.fromLTRB(0, room.bench - 34, size.width, room.floor),
+        p..color = light.wall(const Color(0xFF9ED8B9)),
+      )
+      ..drawRect(
+        Rect.fromLTRB(0, room.bench - 37, size.width, room.bench - 33),
+        p..color = light.wall(const Color(0xFF5DAE89)),
+      )
+      ..drawRect(
+        Rect.fromLTRB(0, room.floor, size.width, size.height),
+        p..color = light.wall(const Color(0xFFEFE0C8)),
+      );
     // Checkered floor.
     final dark = Paint()..color = light.wall(const Color(0xFFDCC7A8));
     const tile = 34.0;
@@ -173,10 +227,21 @@ class _CorridorBrush {
       final top = room.floor + r * 20.0;
       for (var i = r; i * tile < size.width + 40; i += 2) {
         final x = i * tile - 12;
-        c.drawPath(Path()..moveTo(x, top)..lineTo(x + tile, top)..lineTo(x + tile - 5, top + 20)..lineTo(x - 5, top + 20)..close(), dark);
+        c.drawPath(
+          Path()
+            ..moveTo(x, top)
+            ..lineTo(x + tile, top)
+            ..lineTo(x + tile - 5, top + 20)
+            ..lineTo(x - 5, top + 20)
+            ..close(),
+          dark,
+        );
       }
     }
-    c.drawRect(Rect.fromLTRB(0, room.floor - 6, size.width, room.floor), p..color = light.wall(const Color(0xFFFFF4E2)));
+    c.drawRect(
+      Rect.fromLTRB(0, room.floor - 6, size.width, room.floor),
+      p..color = light.wall(const Color(0xFFFFF4E2)),
+    );
     if (room.window case final w?) _window(w);
     _door(taken, doctor);
     _bench();
@@ -185,11 +250,19 @@ class _CorridorBrush {
   /// The neem tree that gave the house its name looks in.
   void _window(Rect w) {
     c
-      ..drawRRect(RRect.fromRectAndRadius(w.inflate(5), const Radius.circular(6)), Paint()..color = light.on(const Color(0xFFFFF9EF)))
+      ..drawRRect(
+        RRect.fromRectAndRadius(w.inflate(5), const Radius.circular(6)),
+        Paint()..color = light.on(const Color(0xFFFFF9EF)),
+      )
       ..save()
       ..clipRRect(RRect.fromRectAndRadius(w, const Radius.circular(3)))
-      ..drawRect(w, Paint()..color = light.night ? const Color(0xFF1C2350) : const Color(0xFFAEDCF2));
-    if (light.night) c.drawCircle(Offset(w.right - 26, w.top + 16), 8, Paint()..color = const Color(0xFFFFF0C4));
+      ..drawRect(
+        w,
+        Paint()..color = light.night ? const Color(0xFF1C2350) : const Color(0xFFAEDCF2),
+      );
+    if (light.night) {
+      c.drawCircle(Offset(w.right - 26, w.top + 16), 8, Paint()..color = const Color(0xFFFFF0C4));
+    }
     final sway = math.sin(t * .7) * 3;
     final twig = Paint()
       ..color = light.wall(const Color(0xFF7A5A42))
@@ -207,7 +280,11 @@ class _CorridorBrush {
             ..save()
             ..translate(o.dx, o.dy)
             ..rotate(s * 1.0 - .35 + sway * .02)
-            ..drawOval(Rect.fromCenter(center: const Offset(0, 9), width: 6.5, height: 18), Paint()..color = light.on(i.isEven ? const Color(0xFF3F9A5B) : const Color(0xFF62B36B)))
+            ..drawOval(
+              Rect.fromCenter(center: const Offset(0, 9), width: 6.5, height: 18),
+              Paint()
+                ..color = light.on(i.isEven ? const Color(0xFF3F9A5B) : const Color(0xFF62B36B)),
+            )
             ..restore();
         }
       }
@@ -219,39 +296,76 @@ class _CorridorBrush {
     for (final f in const [1 / 3, 2 / 3]) {
       c.drawLine(Offset(w.left + w.width * f, w.top), Offset(w.left + w.width * f, w.bottom), bar);
     }
-    c.drawRRect(RRect.fromLTRBR(w.left - 10, w.bottom + 3, w.right + 10, w.bottom + 9, const Radius.circular(2)), Paint()..color = light.on(const Color(0xFFE6D3B8)));
+    c.drawRRect(
+      RRect.fromLTRBR(
+        w.left - 10,
+        w.bottom + 3,
+        w.right + 10,
+        w.bottom + 9,
+        const Radius.circular(2),
+      ),
+      Paint()..color = light.on(const Color(0xFFE6D3B8)),
+    );
   }
 
   void _door(bool taken, Face doctor) {
     final d = room.door;
     c
-      ..drawRRect(RRect.fromRectAndCorners(d.inflate(6), topLeft: const Radius.circular(5), topRight: const Radius.circular(5)), Paint()..color = light.on(const Color(0xFFFFF9EF)))
+      ..drawRRect(
+        RRect.fromRectAndCorners(
+          d.inflate(6),
+          topLeft: const Radius.circular(5),
+          topRight: const Radius.circular(5),
+        ),
+        Paint()..color = light.on(const Color(0xFFFFF9EF)),
+      )
       ..save()
       ..clipRect(d)
       ..drawRect(d, Paint()..color = const Color(0xFFFFE9B8));
     if (taken) {
       c.drawRect(d, Paint()..color = light.on(const Color(0xFF2E8B67)));
-      final pane = Rect.fromLTRB(d.left + d.width * .2, d.top + d.height * .1, d.right - d.width * .2, d.top + d.height * .48);
+      final pane = Rect.fromLTRB(
+        d.left + d.width * .2,
+        d.top + d.height * .1,
+        d.right - d.width * .2,
+        d.top + d.height * .48,
+      );
       c
-        ..drawRRect(RRect.fromRectAndRadius(pane, const Radius.circular(4)), Paint()..color = const Color(0xFFFFEFC6))
+        ..drawRRect(
+          RRect.fromRectAndRadius(pane, const Radius.circular(4)),
+          Paint()..color = const Color(0xFFFFEFC6),
+        )
         ..save()
         ..clipRRect(RRect.fromRectAndRadius(pane, const Radius.circular(4)));
       // Two shadows on frosted glass, talking.
       final shade = Paint()..color = const Color(0xFFE2C58F);
-      for (final (x, nod) in [(pane.left + pane.width * .26, math.sin(t * 1.4)), (pane.right - pane.width * .2, math.sin(t * 1.1 + 2))]) {
+      for (final (x, nod) in [
+        (pane.left + pane.width * .26, math.sin(t * 1.4)),
+        (pane.right - pane.width * .2, math.sin(t * 1.1 + 2)),
+      ]) {
         c
           ..drawCircle(Offset(x, pane.bottom - 22 + nod), 8, shade)
-          ..drawOval(Rect.fromCenter(center: Offset(x, pane.bottom + 2), width: 28, height: 28), shade);
+          ..drawOval(
+            Rect.fromCenter(center: Offset(x, pane.bottom + 2), width: 28, height: 28),
+            shade,
+          );
       }
       c
         ..restore()
-        ..drawCircle(Offset(d.right - 9, d.top + d.height * .58), 3.6, Paint()..color = light.on(const Color(0xFFF2C14E)));
+        ..drawCircle(
+          Offset(d.right - 9, d.top + d.height * .58),
+          3.6,
+          Paint()..color = light.on(const Color(0xFFF2C14E)),
+        );
     } else {
       // Open: the doctor looks out.
       final desk = Rect.fromLTRB(d.left, d.bottom - d.height * .3, d.right, d.bottom);
       final s = d.width * .82;
       c
-        ..drawRect(Rect.fromLTRB(d.left, d.bottom - d.height * .12, d.right, d.bottom), Paint()..color = const Color(0xFFE9CF9F))
+        ..drawRect(
+          Rect.fromLTRB(d.left, d.bottom - d.height * .12, d.right, d.bottom),
+          Paint()..color = const Color(0xFFE9CF9F),
+        )
         ..save()
         ..translate(d.center.dx - s / 2 + 4, desk.top - s + 6)
         ..scale(s / 100);
@@ -259,9 +373,20 @@ class _CorridorBrush {
       c
         ..restore()
         ..drawRect(desk, Paint()..color = const Color(0xFFC58A56))
-        ..drawRect(Rect.fromLTWH(desk.left, desk.top, desk.width, 6), Paint()..color = const Color(0xFFDDA46D))
+        ..drawRect(
+          Rect.fromLTWH(desk.left, desk.top, desk.width, 6),
+          Paint()..color = const Color(0xFFDDA46D),
+        )
         // The door, swung into the room.
-        ..drawPath(Path()..moveTo(d.left, d.top)..lineTo(d.left + 13, d.top + 9)..lineTo(d.left + 13, d.bottom + 2)..lineTo(d.left, d.bottom)..close(), Paint()..color = light.on(const Color(0xFF2E8B67)));
+        ..drawPath(
+          Path()
+            ..moveTo(d.left, d.top)
+            ..lineTo(d.left + 13, d.top + 9)
+            ..lineTo(d.left + 13, d.bottom + 2)
+            ..lineTo(d.left, d.bottom)
+            ..close(),
+          Paint()..color = light.on(const Color(0xFF2E8B67)),
+        );
     }
     c.restore();
   }
@@ -274,8 +399,14 @@ class _CorridorBrush {
       c.drawRect(Rect.fromLTWH(x, b.top + 6, 6, b.height - 4), leg);
     }
     c
-      ..drawRRect(RRect.fromLTRBR(b.left, b.top - 26, b.right, b.top - 15, const Radius.circular(4)), wood)
-      ..drawRRect(RRect.fromLTRBR(b.left, b.top, b.right, b.top + 9, const Radius.circular(4)), wood);
+      ..drawRRect(
+        RRect.fromLTRBR(b.left, b.top - 26, b.right, b.top - 15, const Radius.circular(4)),
+        wood,
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(b.left, b.top, b.right, b.top + 9, const Radius.circular(4)),
+        wood,
+      );
   }
 }
 
@@ -286,23 +417,32 @@ class _Sign extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: token == null ? 'Room 1 is free' : 'Token $token is in room 1',
-        child: ExcludeSemantics(
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: const Color(0xFF143B2C), borderRadius: BorderRadius.circular(5)),
-            child: MediaQuery.withNoTextScaling(
-              child: Center(
-                child: FittedBox(
-                  child: Swap(
-                    alignment: Alignment.center,
-                    child: Text(token == null ? 'Room 1' : 'Now $token', key: ValueKey(token), style: T.figureSmall.tint(token == null ? const Color(0xFF9FF0C6) : const Color(0xFFFFC46B))),
+    label: token == null ? 'Room 1 is free' : 'Token $token is in room 1',
+    child: ExcludeSemantics(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: const Color(0xFF143B2C),
+          borderRadius: BorderRadius.circular(5),
+        ),
+        child: MediaQuery.withNoTextScaling(
+          child: Center(
+            child: FittedBox(
+              child: Swap(
+                alignment: Alignment.center,
+                child: Text(
+                  token == null ? 'Room 1' : 'Now $token',
+                  key: ValueKey(token),
+                  style: T.figureSmall.tint(
+                    token == null ? const Color(0xFF9FF0C6) : const Color(0xFFFFC46B),
                   ),
                 ),
               ),
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// The gap on the bench that is meant for me.
@@ -312,25 +452,23 @@ class _FreeSeat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-        child: LivePaint(
-          of: (near, context.hues.dark),
-          (canvas, size, time) {
-            final breathe = near ? 1.0 : .78 + .22 * math.sin(time * 2.4);
-            final edge = Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = near ? 3 : 2
-              ..strokeCap = StrokeCap.round
-              ..color = const Color(0xFFFFFFFF).withValues(alpha: breathe);
-            final outline = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)));
-            canvas.drawPath(outline, Paint()..color = Color.fromRGBO(255, 255, 255, near ? .5 : .2));
-            for (final m in outline.computeMetrics()) {
-              for (var d = 0.0; d < m.length; d += 13) {
-                canvas.drawPath(m.extractPath(d, d + 7), edge);
-              }
-            }
-          },
-        ),
-      );
+    child: LivePaint(of: (near, context.hues.dark), (canvas, size, time) {
+      final breathe = near ? 1.0 : .78 + .22 * math.sin(time * 2.4);
+      final edge = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = near ? 3 : 2
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0xFFFFFFFF).withValues(alpha: breathe);
+      final outline = Path()
+        ..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(18)));
+      canvas.drawPath(outline, Paint()..color = Color.fromRGBO(255, 255, 255, near ? .5 : .2));
+      for (final m in outline.computeMetrics()) {
+        for (var d = 0.0; d < m.length; d += 13) {
+          canvas.drawPath(m.extractPath(d, d + 7), edge);
+        }
+      }
+    }),
+  );
 }
 
 /// Points towards the bench until you go there.
@@ -339,14 +477,18 @@ class _Nudge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-        child: Sway(
-          slide: (t) => Offset(-4 - 4 * math.sin(t * 3), 0),
-          child: Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(color: context.hues.bloom, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2.4)),
-            child: Icon(Icons.arrow_back_rounded, size: 18, color: context.hues.onBloom),
-          ),
+    child: Sway(
+      slide: (t) => Offset(-4 - 4 * math.sin(t * 3), 0),
+      child: Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          color: context.hues.bloom,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2.4),
         ),
-      );
+        child: Icon(Icons.arrow_back_rounded, size: 18, color: context.hues.onBloom),
+      ),
+    ),
+  );
 }

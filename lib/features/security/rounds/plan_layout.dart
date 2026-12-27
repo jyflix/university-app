@@ -20,7 +20,8 @@ class PlanLayout {
   /// How large a building is drawn.
   late final double unit = (map.height / 5.4).clamp(26, 46);
 
-  Offset spot(double x, double y) => Offset(map.left + map.width * ((x - .12) / .76), map.top + map.height * ((y - .10) / .83));
+  Offset spot(double x, double y) =>
+      Offset(map.left + map.width * ((x - .12) / .76), map.top + map.height * ((y - .10) / .83));
 
   /// The door of a place, where the path ends.
   Offset at(String id) {
@@ -34,7 +35,10 @@ class PlanLayout {
     final n = points.length;
     final path = Path()..moveTo(points.first.dx, points.first.dy);
     for (var i = 0; i < n; i++) {
-      final a = points[(i - 1 + n) % n], b = points[i], c = points[(i + 1) % n], d = points[(i + 2) % n];
+      final a = points[(i - 1 + n) % n],
+          b = points[i],
+          c = points[(i + 1) % n],
+          d = points[(i + 2) % n];
       final p = b + (c - a) / 6, q = c - (d - b) / 6;
       path.cubicTo(p.dx, p.dy, q.dx, q.dy, c.dx, c.dy);
     }
@@ -95,7 +99,11 @@ class PlanLayout {
   }
 
   @override
-  bool operator ==(Object other) => other is PlanLayout && other.size == size && other.clear == clear && other.stops.join() == stops.join();
+  bool operator ==(Object other) =>
+      other is PlanLayout &&
+      other.size == size &&
+      other.clear == clear &&
+      other.stops.join() == stops.join();
 
   @override
   int get hashCode => Object.hash(size, clear, stops.length);

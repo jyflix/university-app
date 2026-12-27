@@ -34,7 +34,10 @@ class _TeacherTodayState extends State<TeacherToday> {
     super.dispose();
   }
 
-  void _closed() => setState(() => _folding = Timer(const Duration(milliseconds: 700), () => setState(() => _folding = null)));
+  void _closed() => setState(
+    () =>
+        _folding = Timer(const Duration(milliseconds: 700), () => setState(() => _folding = null)),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -65,26 +68,49 @@ class _TeacherTodayState extends State<TeacherToday> {
         open: taking,
         hint: taking && lesson.untouched && !_swept,
         label: _spoken(lesson),
-        tag: lesson.stage == LessonStage.quiet || hands == null ? null : (i) => on ? hands.tag(context, i) : lesson.people[i].first,
+        tag: lesson.stage == LessonStage.quiet || hands == null
+            ? null
+            : (i) => on ? hands.tag(context, i) : lesson.people[i].first,
         onSweep: taking
             ? (i) {
                 if (!_swept) setState(() => _swept = true);
                 hands!.sweep(context, i);
               }
             : null,
-        onTap: taking ? (i) => hands!.tap(context, i) : (lesson.stage == LessonStage.quiet ? null : (_) {}),
+        onTap: taking
+            ? (i) => hands!.tap(context, i)
+            : (lesson.stage == LessonStage.quiet ? null : (_) {}),
         onHold: on ? (i) => hands!.hold(context, i) : null,
       ),
       headline: SceneHeadline(
-        like: const SceneTitle('Who is here?', above: 'The class', below: 'So many', ink: HallPalette.chalk, size: 33),
+        like: const SceneTitle(
+          'Who is here?',
+          above: 'The class',
+          below: 'So many',
+          ink: HallPalette.chalk,
+          size: 33,
+        ),
         child: Padding(
-          padding: EdgeInsets.only(right: (width * (1 - Hall.boardWide) - 8).clamp(0, double.infinity)),
-          child: LessonBoard(lesson, above: '${Fmt.greeting(now.hour + now.minute / 60)}, ${me.first}'),
+          padding: EdgeInsets.only(
+            right: (width * (1 - Hall.boardWide) - 8).clamp(0, double.infinity),
+          ),
+          child: LessonBoard(
+            lesson,
+            above: '${Fmt.greeting(now.hour + now.minute / 60)}, ${me.first}',
+          ),
         ),
       ),
       children: [
-        Fold(open: taking, child: on ? _TakeRegister(lesson, onClosed: _closed) : const SizedBox(width: double.infinity)),
-        Fold(open: lesson.stage == LessonStage.taken, child: on ? _After(lesson) : const SizedBox(width: double.infinity)),
+        Fold(
+          open: taking,
+          child: on
+              ? _TakeRegister(lesson, onClosed: _closed)
+              : const SizedBox(width: double.infinity),
+        ),
+        Fold(
+          open: lesson.stage == LessonStage.taken,
+          child: on ? _After(lesson) : const SizedBox(width: double.infinity),
+        ),
         const OutageLine('banyan'),
         for (final part in [
           const TeacherDesk(),
@@ -102,16 +128,19 @@ class _TeacherTodayState extends State<TeacherToday> {
   void _openRegisters(BuildContext context, DateTime now) {
     final c = context.campus;
     for (final s in c.timetable.teacherDay(context.me.id, now)) {
-      if (!s.cancelled && s.teacherId == context.me.id && !s.start.isAfter(now)) c.attendance.registerFor(s);
+      if (!s.cancelled && s.teacherId == context.me.id && !s.start.isAfter(now)) {
+        c.attendance.registerFor(s);
+      }
     }
   }
 
   static String _spoken(Lesson l) => switch (l.stage) {
-        LessonStage.taking => 'The hall. ${l.marked} of ${l.total} marked. To mark people one by one, open the register as a list.',
-        LessonStage.taken => 'The hall. ${l.came} of ${l.total} came.',
-        LessonStage.gathering => 'The hall. People are coming in.',
-        LessonStage.quiet => 'The hall is empty.',
-      };
+    LessonStage.taking =>
+      'The hall. ${l.marked} of ${l.total} marked. To mark people one by one, open the register as a list.',
+    LessonStage.taken => 'The hall. ${l.came} of ${l.total} came.',
+    LessonStage.gathering => 'The hall. People are coming in.',
+    LessonStage.quiet => 'The hall is empty.',
+  };
 }
 
 /// Closes the register from the home page.
@@ -122,18 +151,40 @@ class _TakeRegister extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Resize(alignment: Alignment.topLeft, child: Text(registerLine(lesson), style: T.body.tint(context.hues.inkSoft))),
-          const SizedBox(height: 12),
-          RegisterButton(lesson, onClosed: onClosed),
-          const SizedBox(height: 4),
-          Row(children: [
-            Expanded(child: CampusButton('Larger hall', small: true, tone: Tone.ghost, onTap: () => context.openLink(AppLink(LinkKind.register, lesson.session!.id)))),
-            Expanded(child: CampusButton('As a list', small: true, tone: Tone.ghost, onTap: () => context.push(RegisterPage(lesson.session!.id, asList: true)))),
-          ]),
-        ]),
-      );
+    padding: const EdgeInsets.only(top: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Resize(
+          alignment: Alignment.topLeft,
+          child: Text(registerLine(lesson), style: T.body.tint(context.hues.inkSoft)),
+        ),
+        const SizedBox(height: 12),
+        RegisterButton(lesson, onClosed: onClosed),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Expanded(
+              child: CampusButton(
+                'Larger hall',
+                small: true,
+                tone: Tone.ghost,
+                onTap: () => context.openLink(AppLink(LinkKind.register, lesson.session!.id)),
+              ),
+            ),
+            Expanded(
+              child: CampusButton(
+                'As a list',
+                small: true,
+                tone: Tone.ghost,
+                onTap: () => context.push(RegisterPage(lesson.session!.id, asList: true)),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
 }
 
 /// Who was away, right after closing.
@@ -143,14 +194,19 @@ class _After extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final away = [for (final p in lesson.people) if (lesson.register!.marks[p.id] == Mark.absent) p];
+    final away = [
+      for (final p in lesson.people)
+        if (lesson.register!.marks[p.id] == Mark.absent) p,
+    ];
     if (away.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: CampusRow(
         leading: FaceStack(away, size: 34, max: 3, edge: context.hues.ground),
         title: '${Fmt.plural(away.length, 'person', 'people')} absent',
-        sub: away.length > 3 ? '${away.take(3).map((p) => p.first).join(', ')} and ${away.length - 3} more' : away.map((p) => p.first).join(', '),
+        sub: away.length > 3
+            ? '${away.take(3).map((p) => p.first).join(', ')} and ${away.length - 3} more'
+            : away.map((p) => p.first).join(', '),
         trailing: Icon(Icons.chevron_right_rounded, color: context.hues.inkFaint),
         onTap: () => context.openLink(AppLink(LinkKind.register, lesson.session!.id)),
         rule: false,

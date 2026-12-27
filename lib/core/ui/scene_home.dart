@@ -68,9 +68,17 @@ class SceneHome extends StatelessWidget {
 
   /// The scene height that will be used on this screen, for painters that need
   /// it before layout.
-  static double heightOf(BuildContext context, {double height = 420, double share = _share, double picture = _picture, Widget? headline}) {
+  static double heightOf(
+    BuildContext context, {
+    double height = 420,
+    double share = _share,
+    double picture = _picture,
+    Widget? headline,
+  }) {
     final tall = math.min(height, math.max(MediaQuery.sizeOf(context).height * share, 300.0));
-    return headline == null ? tall : math.max(tall, SceneTitle.clearOf(context, headline) + picture);
+    return headline == null
+        ? tall
+        : math.max(tall, SceneTitle.clearOf(context, headline) + picture);
   }
 
   @override
@@ -78,7 +86,9 @@ class SceneHome extends StatelessWidget {
     final h = context.hues;
     final over = ModalRoute.canPopOf(context) ?? false;
     final page = TweenAnimationBuilder<double>(
-      tween: Tween(end: heightOf(context, height: height, share: share, picture: picture, headline: headline)),
+      tween: Tween(
+        end: heightOf(context, height: height, share: share, picture: picture, headline: headline),
+      ),
       duration: context.motion(Moves.brisk),
       curve: Moves.ease,
       builder: (context, height, _) => SceneFrame(
@@ -96,11 +106,19 @@ class SceneHome extends StatelessWidget {
         children: children,
       ),
     );
-    return over ? Scaffold(backgroundColor: h.ground, body: page) : ColoredBox(color: h.ground, child: page);
+    return over
+        ? Scaffold(backgroundColor: h.ground, body: page)
+        : ColoredBox(color: h.ground, child: page);
   }
 }
 
-Widget _back(BuildContext context, Color fill, Color ink) => RoundButton(Icons.arrow_back_rounded, label: 'Back', onTap: () => Navigator.of(context).maybePop(), fill: fill, ink: ink);
+Widget _back(BuildContext context, Color fill, Color ink) => RoundButton(
+  Icons.arrow_back_rounded,
+  label: 'Back',
+  onTap: () => Navigator.of(context).maybePop(),
+  fill: fill,
+  ink: ink,
+);
 
 /// A page opened over the tabs that starts with a scene. The same manners as
 /// [SceneHome], with a way back in place of the face.
@@ -157,34 +175,58 @@ class ScenePage extends StatelessWidget {
     final h = context.hues;
     final clear = SceneTitle.clearOf(context, headline);
     return TweenAnimationBuilder<Offset>(
-      tween: Tween(end: Offset(clear, SceneHome.heightOf(context, height: height, share: share, picture: picture, headline: headline))),
+      tween: Tween(
+        end: Offset(
+          clear,
+          SceneHome.heightOf(
+            context,
+            height: height,
+            share: share,
+            picture: picture,
+            headline: headline,
+          ),
+        ),
+      ),
       duration: context.motion(Moves.brisk),
       curve: Moves.ease,
       builder: (context, at, _) => Scaffold(
         backgroundColor: h.ground,
-        body: Column(children: [
-          Expanded(
-            child: SceneFrame(
-              scene: scene(context, at.dx),
-              headline: headline,
-              title: title,
-              height: at.dy,
-              ink: ink,
-              edge: edge,
-              spill: spill,
-              actions: actions,
-              controller: controller,
-              padBottom: footer == null,
-              leading: _back,
-              children: children,
+        body: Column(
+          children: [
+            Expanded(
+              child: SceneFrame(
+                scene: scene(context, at.dx),
+                headline: headline,
+                title: title,
+                height: at.dy,
+                ink: ink,
+                edge: edge,
+                spill: spill,
+                actions: actions,
+                controller: controller,
+                padBottom: footer == null,
+                leading: _back,
+                children: children,
+              ),
             ),
-          ),
-          if (footer != null)
-            DecoratedBox(
-              decoration: BoxDecoration(color: h.ground, border: Border(top: BorderSide(color: h.line))),
-              child: Padding(padding: EdgeInsets.fromLTRB(Gap.page, 12, Gap.page, math.max(14, MediaQuery.paddingOf(context).bottom)), child: footer),
-            ),
-        ]),
+            if (footer != null)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: h.ground,
+                  border: Border(top: BorderSide(color: h.line)),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    Gap.page,
+                    12,
+                    Gap.page,
+                    math.max(14, MediaQuery.paddingOf(context).bottom),
+                  ),
+                  child: footer,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

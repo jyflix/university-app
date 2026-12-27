@@ -36,7 +36,15 @@ void main() {
     testWidgets('pulse $name', (tester) async {
       usePhone(tester, size: size);
       final t = testCampus(role: Role.admin, at: at);
-      await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: b, textScale: scale, child: const PulsePage()));
+      await tester.pumpWidget(
+        stage(
+          campus: t.campus,
+          session: t.session,
+          brightness: b,
+          textScale: scale,
+          child: const PulsePage(),
+        ),
+      );
       await settle(tester);
       await shoot(tester, 'pulse_$name', dpr: 2);
     });
@@ -92,13 +100,27 @@ void main() {
   });
 
   /// Every page once by day, and once small, large-lettered and by night.
-  void pages(String name, Widget Function(Campus c) page, {double tall = 844, void Function(Campus c)? set, Future<void> Function(WidgetTester tester)? then}) {
+  void pages(
+    String name,
+    Widget Function(Campus c) page, {
+    double tall = 844,
+    void Function(Campus c)? set,
+    Future<void> Function(WidgetTester tester)? then,
+  }) {
     for (final small in [false, true]) {
       testWidgets('$name ${small ? 'small night' : 'day'}', (tester) async {
         usePhone(tester, size: small ? Size(360, math.max(690, tall * 1.1)) : Size(390, tall));
         final t = testCampus(role: Role.admin);
         set?.call(t.campus);
-        await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: small ? Brightness.dark : Brightness.light, textScale: small ? 1.3 : 1, child: page(t.campus)));
+        await tester.pumpWidget(
+          stage(
+            campus: t.campus,
+            session: t.session,
+            brightness: small ? Brightness.dark : Brightness.light,
+            textScale: small ? 1.3 : 1,
+            child: page(t.campus),
+          ),
+        );
         await settle(tester);
         await then?.call(tester);
         await shoot(tester, '${name}_${small ? 'n' : 'd'}', dpr: 1.6);
@@ -119,57 +141,100 @@ void main() {
   pages('leave_first', (_) => const LeaveDeskPage('lv-1'));
   pages('leave_staff', (_) => const LeaveDeskPage('lv-2'));
   pages('leaves', (_) => const LeavesPage());
-  pages('leave_granted', (_) => const LeaveDeskPage('lv-1'), tall: 1300, then: (tester) async {
-    await tester.tap(find.textContaining('Grant'));
-    await settle(tester);
-  });
+  pages(
+    'leave_granted',
+    (_) => const LeaveDeskPage('lv-1'),
+    tall: 1300,
+    then: (tester) async {
+      await tester.tap(find.textContaining('Grant'));
+      await settle(tester);
+    },
+  );
   pages('desk', (_) => const DeskPage(), tall: 1000);
   pages('desk_clear', (_) => const DeskPage(), set: clear);
   pages('alarm', (_) => const AlarmPage(), tall: 1000);
-  pages('alarm_on', (_) => const AlarmPage(), set: (c) => c.safety
-    ..broadcast('This is a drill. Walk to Palash Grounds and say that you are safe.', Cast.admin)
-    ..markSafe(Cast.guard));
+  pages(
+    'alarm_on',
+    (_) => const AlarmPage(),
+    set: (c) => c.safety
+      ..broadcast('This is a drill. Walk to Palash Grounds and say that you are safe.', Cast.admin)
+      ..markSafe(Cast.guard),
+  );
   pages('notice', (_) => const NoticeForm());
   pages('people', (_) => const PeoplePage(), tall: 1100);
-  pages('people_role', (_) => const PeoplePage(), then: (tester) async {
-    await tester.tap(find.textContaining('Teachers').first);
-    await settle(tester);
-  });
+  pages(
+    'people_role',
+    (_) => const PeoplePage(),
+    then: (tester) async {
+      await tester.tap(find.textContaining('Teachers').first);
+      await settle(tester);
+    },
+  );
   pages('person', (_) => const PersonPage(Cast.teacher), tall: 1200);
-  pages('person_paused', (_) => const PersonPage(Cast.student), set: (c) => c.people.setActive(Cast.student, false));
-  pages('refuse', (_) => const SealPage('pp-1'), then: (tester) async {
-    await tester.tap(find.text('Not this time'));
-    await settle(tester);
-  });
-  pages('class_sheet', (c) => Builder(builder: (context) => Center(child: CampusButton('Open', onTap: () => showClass(context, c.timetable.sectionDay('CS-2B', DateTime(2026, 7, 14)).last)))), then: (tester) async {
-    await tester.tap(find.text('Open'));
-    await settle(tester);
-    await tester.tap(find.text('Move it to another room'));
-    await settle(tester);
-  });
-  pages('notice_for', (_) => const NoticeForm(), then: (tester) async {
-    for (final text in ['Marks are due on Friday', 'Hand them in before 5 at the Clock Tower.']) {
-      await tester.enterText(find.byType(EditableText).first, text);
+  pages(
+    'person_paused',
+    (_) => const PersonPage(Cast.student),
+    set: (c) => c.people.setActive(Cast.student, false),
+  );
+  pages(
+    'refuse',
+    (_) => const SealPage('pp-1'),
+    then: (tester) async {
+      await tester.tap(find.text('Not this time'));
       await settle(tester);
-      await tester.tap(find.text('Next'));
+    },
+  );
+  pages(
+    'class_sheet',
+    (c) => Builder(
+      builder: (context) => Center(
+        child: CampusButton(
+          'Open',
+          onTap: () =>
+              showClass(context, c.timetable.sectionDay('CS-2B', DateTime(2026, 7, 14)).last),
+        ),
+      ),
+    ),
+    then: (tester) async {
+      await tester.tap(find.text('Open'));
       await settle(tester);
-    }
-    await tester.tap(find.text('General'));
-    await settle(tester);
-    await tester.tap(find.text('Teachers'));
-    await settle(tester);
-  });
-  pages('front', (_) => const PulsePage(), then: (tester) async {
-    await tester.tapAt(const Offset(12, 330));
-    await settle(tester, const Duration(seconds: 3));
-  });
+      await tester.tap(find.text('Move it to another room'));
+      await settle(tester);
+    },
+  );
+  pages(
+    'notice_for',
+    (_) => const NoticeForm(),
+    then: (tester) async {
+      for (final text in ['Marks are due on Friday', 'Hand them in before 5 at the Clock Tower.']) {
+        await tester.enterText(find.byType(EditableText).first, text);
+        await settle(tester);
+        await tester.tap(find.text('Next'));
+        await settle(tester);
+      }
+      await tester.tap(find.text('General'));
+      await settle(tester);
+      await tester.tap(find.text('Teachers'));
+      await settle(tester);
+    },
+  );
+  pages(
+    'front',
+    (_) => const PulsePage(),
+    then: (tester) async {
+      await tester.tapAt(const Offset(12, 330));
+      await settle(tester, const Duration(seconds: 3));
+    },
+  );
   pages('files', (_) => const FilesPage());
   pages('applicant', (c) => ApplicantPage(c.admissions.at(Stage.offered).first.id), tall: 1300);
 
   testWidgets('sealing', (tester) async {
     usePhone(tester);
     final t = testCampus(role: Role.admin);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: const SealPage('pp-1')));
+    await tester.pumpWidget(
+      stage(campus: t.campus, session: t.session, child: const SealPage('pp-1')),
+    );
     await settle(tester);
     Future<void> run(int ms) async {
       for (var i = 0; i < ms; i += 20) {

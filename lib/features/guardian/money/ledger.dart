@@ -13,37 +13,55 @@ class SendLine extends StatelessWidget {
     campus.wallet.topUp(ward.id, sum, byId: context.me.id);
     Buzz.thud(context);
     fill.empty();
-    say(context, '${ward.first} knows the ${Fmt.rupees(sum)} came from you.', icon: Icons.savings_rounded);
+    say(
+      context,
+      '${ward.first} knows the ${Fmt.rupees(sum)} came from you.',
+      icon: Icons.savings_rounded,
+    );
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: fill,
-        builder: (context, _) {
-          final line = Padding(
-            padding: const EdgeInsets.only(top: 18),
-            child: fill.sum == 0
-                ? Text('Drag coins and notes into the pot, or tap them. No real money moves in this app.', style: T.body.tint(context.hues.inkSoft))
-                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    CampusButton('Send ${Fmt.rupees(fill.sum)} to ${ward.first}', icon: Icons.savings_rounded, onTap: () => _send(context)),
-                    CampusButton('Take it out again', tone: Tone.ghost, onTap: fill.empty),
-                  ]),
-          );
-          return Resize(child: line);
-        },
+    listenable: fill,
+    builder: (context, _) {
+      final line = Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: fill.sum == 0
+            ? Text(
+                'Drag coins and notes into the pot, or tap them. No real money moves in this app.',
+                style: T.body.tint(context.hues.inkSoft),
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  CampusButton(
+                    'Send ${Fmt.rupees(fill.sum)} to ${ward.first}',
+                    icon: Icons.savings_rounded,
+                    onTap: () => _send(context),
+                  ),
+                  CampusButton('Take it out again', tone: Tone.ghost, onTap: fill.empty),
+                ],
+              ),
       );
+      return Resize(child: line);
+    },
+  );
 }
 
 /// How long the balance lasts at the pace of the last seven days, or null when
 /// there is too little to go by.
 String? lasts(WalletStore wallet, String id, DateTime now) {
-  final days = [for (var i = 1; i <= 7; i++) wallet.spentOn(id, DateTime(now.year, now.month, now.day - i))];
+  final days = [
+    for (var i = 1; i <= 7; i++) wallet.spentOn(id, DateTime(now.year, now.month, now.day - i)),
+  ];
   final pace = days.fold(0, (s, v) => s + v) / days.length;
   if (pace < 5) return null;
   final left = (wallet.balance(id) / pace).floor();
   if (left < 1) return 'Less than a day of spending';
   // The number stays with its word when the line has to turn.
-  return left > 60 ? 'Enough for two months and more' : 'Lasts about ${Fmt.plural(left, 'day').replaceAll(' ', '\u00A0')}';
+  return left > 60
+      ? 'Enough for two months and more'
+      : 'Lasts about ${Fmt.plural(left, 'day').replaceAll(' ', '\u00A0')}';
 }
 
 /// What was spent on each of the last seven days.
@@ -66,14 +84,36 @@ class _SpentWeekState extends State<SpentWeek> {
     final spent = [for (final d in days) wallet.spentOn(widget.studentId, d)];
     // Today is often still empty, so the chart opens on yesterday then.
     final on = _on ?? (spent.last > 0 ? 6 : 5);
-    final where = [for (final e in wallet.entries(widget.studentId)) if (e.amount < 0 && sameDay(e.at, days[on])) e.what.split(',').first];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('${Fmt.rupees(spent.fold(0, (s, v) => s + v))} in seven days, ${Fmt.rupees((spent.fold(0, (s, v) => s + v) / 7).round())} a day.', style: T.body.tint(context.hues.inkSoft)),
-      const SizedBox(height: 8),
-      Columns(values: spent, labels: [for (final d in days) Fmt.weekdayShort(d)], format: (v) => Fmt.rupees(v.round()), height: 118, initial: on, name: 'Spent each day', onPick: (i) => setState(() => _on = i)),
-      const SizedBox(height: 6),
-      Text(where.isEmpty ? '${Fmt.day(days[on], now)}: nothing spent.' : '${Fmt.day(days[on], now)}: ${{...where}.join(', ')}.', style: T.body.tint(context.hues.inkSoft)),
-    ]);
+    final where = [
+      for (final e in wallet.entries(widget.studentId))
+        if (e.amount < 0 && sameDay(e.at, days[on])) e.what.split(',').first,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          '${Fmt.rupees(spent.fold(0, (s, v) => s + v))} in seven days, ${Fmt.rupees((spent.fold(0, (s, v) => s + v) / 7).round())} a day.',
+          style: T.body.tint(context.hues.inkSoft),
+        ),
+        const SizedBox(height: 8),
+        Columns(
+          values: spent,
+          labels: [for (final d in days) Fmt.weekdayShort(d)],
+          format: (v) => Fmt.rupees(v.round()),
+          height: 118,
+          initial: on,
+          name: 'Spent each day',
+          onPick: (i) => setState(() => _on = i),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          where.isEmpty
+              ? '${Fmt.day(days[on], now)}: nothing spent.'
+              : '${Fmt.day(days[on], now)}: ${{...where}.join(', ')}.',
+          style: T.body.tint(context.hues.inkSoft),
+        ),
+      ],
+    );
   }
 }
 
@@ -94,7 +134,10 @@ class EntryRow extends StatelessWidget {
     return CampusRow(
       title: e.what,
       sub: dated ? Fmt.dayTime(e.at, now) : Fmt.time(e.at),
-      trailing: Text('${gain ? '+' : ''}${Fmt.rupees(e.amount)}', style: T.figureSmall.size(17).tint(gain ? h.good : h.ink)),
+      trailing: Text(
+        '${gain ? '+' : ''}${Fmt.rupees(e.amount)}',
+        style: T.figureSmall.size(17).tint(gain ? h.good : h.ink),
+      ),
       pad: 10,
       rule: rule,
     );

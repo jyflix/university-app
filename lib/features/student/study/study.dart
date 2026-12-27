@@ -18,12 +18,14 @@ class StudyTab extends StatelessWidget {
 
 /// Pages of the study area.
 Widget? studyPage(BuildContext context, AppLink link) => switch (link) {
-      AppLink(kind: LinkKind.register, :final id?) => ClassPage(id),
-      AppLink(kind: LinkKind.register) => const StudentWeek(),
-      AppLink(kind: LinkKind.work, :final id?) when context.campus.work.all.any((a) => a.id == id) => AssignmentPage(id),
-      AppLink(kind: LinkKind.work) => const WorkPage(),
-      AppLink(kind: LinkKind.result, :final id?) when ExamStore.terms.any((t) => t.id == id) => ResultPage(id),
-      AppLink(kind: LinkKind.result) => const GradesPage(),
-      AppLink(kind: LinkKind.poll, :final id) => PollPage(id),
-      _ => null,
-    };
+  AppLink(kind: LinkKind.register, :final id?) => ClassPage(id),
+  AppLink(kind: LinkKind.register) => const StudentWeek(),
+  AppLink(kind: LinkKind.work, :final id?) when context.campus.work.all.any((a) => a.id == id) =>
+    AssignmentPage(id),
+  AppLink(kind: LinkKind.work) => const WorkPage(),
+  AppLink(kind: LinkKind.result, :final id?) when ExamStore.terms.any((t) => t.id == id) =>
+    ResultPage(id),
+  AppLink(kind: LinkKind.result) => const GradesPage(),
+  AppLink(kind: LinkKind.poll, :final id) => PollPage(id),
+  _ => null,
+};

@@ -23,7 +23,8 @@ class Glide extends StatefulWidget {
 
   /// Whether something that is built now comes to a page that was there before.
   /// Then it is brought in by a [Glide], and needs no beginning of its own.
-  static bool comes(BuildContext context) => context.findAncestorStateOfType<_GlideState>()?._comes ?? false;
+  static bool comes(BuildContext context) =>
+      context.findAncestorStateOfType<_GlideState>()?._comes ?? false;
 
   /// Measures where things will lie once they have come to rest, for scrolling
   /// to one of them.
@@ -49,7 +50,11 @@ class _GlideListState extends State<GlideList> with _Parts {
   // The boundary of a Glide is inside of it: from outside it would never be
   // painted when only its place has changed.
   @override
-  Widget build(BuildContext context) => GlideFloor(child: SliverList(delegate: SliverChildListDelegate(_glides(widget.children), addRepaintBoundaries: false)));
+  Widget build(BuildContext context) => GlideFloor(
+    child: SliverList(
+      delegate: SliverChildListDelegate(_glides(widget.children), addRepaintBoundaries: false),
+    ),
+  );
 }
 
 /// The same as a [GlideList] for a part of a page: a heading and its rows, or
@@ -64,7 +69,12 @@ class GlideColumn extends StatefulWidget {
 
 class _GlideColumnState extends State<GlideColumn> with _Parts {
   @override
-  Widget build(BuildContext context) => Glide(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _glides(widget.children)));
+  Widget build(BuildContext context) => Glide(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: _glides(widget.children),
+    ),
+  );
 }
 
 mixin _Parts<T extends StatefulWidget> on State<T> {
@@ -90,7 +100,12 @@ mixin _Parts<T extends StatefulWidget> on State<T> {
       _moves.update(name, (n) => n + 1, ifAbsent: () => 1);
     }
     return [
-      for (final (i, part) in children.indexed) Glide(key: ValueKey((names[i], _moves[names[i]])), fresh: !stays.contains(names[i]), child: part),
+      for (final (i, part) in children.indexed)
+        Glide(
+          key: ValueKey((names[i], _moves[names[i]])),
+          fresh: !stays.contains(names[i]),
+          child: part,
+        ),
     ];
   }
 }
@@ -100,7 +115,10 @@ mixin _Parts<T extends StatefulWidget> on State<T> {
 /// here instead.
 Set<Object> _inOrder(List<Object> before, List<Object> now) {
   final at = {for (final (i, one) in before.indexed) one: i};
-  final both = [for (final one in now) if (at.containsKey(one)) one];
+  final both = [
+    for (final one in now)
+      if (at.containsKey(one)) one,
+  ];
   // The longest row that ends with each of them: how many are in it, and which
   // comes before.
   final length = <int>[], last = <int>[];
@@ -123,7 +141,9 @@ class _GlideState extends State<Glide> {
   late final bool _fresh;
 
   /// It, or something that it lies on, has just come.
-  bool get _comes => _born == SchedulerBinding.instance.currentSystemFrameTimeStamp && (_fresh || (_around?._comes ?? false));
+  bool get _comes =>
+      _born == SchedulerBinding.instance.currentSystemFrameTimeStamp &&
+      (_fresh || (_around?._comes ?? false));
 
   @override
   void initState() {
@@ -133,5 +153,11 @@ class _GlideState extends State<Glide> {
   }
 
   @override
-  Widget build(BuildContext context) => GlideBox(calm: context.calm, fresh: _fresh, letters: MediaQuery.textScalerOf(context), scroll: Scrollable.maybeOf(context)?.position, child: GlideSheet(child: widget.child));
+  Widget build(BuildContext context) => GlideBox(
+    calm: context.calm,
+    fresh: _fresh,
+    letters: MediaQuery.textScalerOf(context),
+    scroll: Scrollable.maybeOf(context)?.position,
+    child: GlideSheet(child: widget.child),
+  );
 }

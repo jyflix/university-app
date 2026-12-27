@@ -10,17 +10,27 @@ import '../support/stage.dart';
 
 typedef _T = ({Campus campus, Session session});
 
-Future<_T> _open(WidgetTester tester, AppLink link, {Role role = Role.student, bool calm = false, void Function(Campus)? before, List<AppLink>? opened}) async {
+Future<_T> _open(
+  WidgetTester tester,
+  AppLink link, {
+  Role role = Role.student,
+  bool calm = false,
+  void Function(Campus)? before,
+  List<AppLink>? opened,
+}) async {
   usePhone(tester, dpr: 1);
   final t = testCampus(role: role);
   before?.call(t.campus);
-  await tester.pumpWidget(stage(
-    campus: t.campus,
-    session: t.session,
-    calm: calm,
-    onLink: (context, link) => opened == null ? context.push(mePage(context, link)!) : opened.add(link),
-    child: Builder(builder: (context) => mePage(context, link)!),
-  ));
+  await tester.pumpWidget(
+    stage(
+      campus: t.campus,
+      session: t.session,
+      calm: calm,
+      onLink: (context, link) =>
+          opened == null ? context.push(mePage(context, link)!) : opened.add(link),
+      child: Builder(builder: (context) => mePage(context, link)!),
+    ),
+  );
   await settle(tester);
   return t;
 }
@@ -29,18 +39,32 @@ Future<_T> _open(WidgetTester tester, AppLink link, {Role role = Role.student, b
 Future<_T> _app(WidgetTester tester, {Role role = Role.student, VoidCallback? onUnder}) async {
   usePhone(tester, dpr: 1);
   final t = testCampus(role: role);
-  await tester.pumpWidget(CampusScope(
-    campus: t.campus,
-    session: t.session,
-    child: MaterialApp(
-      theme: campusTheme(role, Brightness.light),
-      builder: (context, page) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: context.watch<Session>().calm),
-        child: Ambient(child: LinkScope(open: (_, _) {}, child: Material(type: MaterialType.transparency, child: EmergencyHost(child: page!)))),
+  await tester.pumpWidget(
+    CampusScope(
+      campus: t.campus,
+      session: t.session,
+      child: MaterialApp(
+        theme: campusTheme(role, Brightness.light),
+        builder: (context, page) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: context.watch<Session>().calm),
+          child: Ambient(
+            child: LinkScope(
+              open: (_, _) {},
+              child: Material(
+                type: MaterialType.transparency,
+                child: EmergencyHost(child: page!),
+              ),
+            ),
+          ),
+        ),
+        home: Scaffold(
+          body: Center(
+            child: TextButton(onPressed: onUnder, child: const Text('Under')),
+          ),
+        ),
       ),
-      home: Scaffold(body: Center(child: TextButton(onPressed: onUnder, child: const Text('Under')))),
     ),
-  ));
+  );
   await settle(tester);
   return t;
 }
@@ -50,7 +74,13 @@ void main() {
 
   for (final role in Role.values) {
     testWidgets('every page opens for ${role.name}', (tester) async {
-      for (final kind in [LinkKind.card, LinkKind.inbox, LinkKind.thread, LinkKind.settings, LinkKind.sos]) {
+      for (final kind in [
+        LinkKind.card,
+        LinkKind.inbox,
+        LinkKind.thread,
+        LinkKind.settings,
+        LinkKind.sos,
+      ]) {
         await _open(tester, AppLink(kind), role: role, calm: true);
         expect(tester.takeException(), isNull, reason: kind);
       }
@@ -62,10 +92,16 @@ void main() {
       final t = await _open(tester, const AppLink(LinkKind.card));
       final semantics = tester.ensureSemantics();
       await settle(tester, const Duration(seconds: 5));
-      final before = find.textContaining(t.session.me.blood!, skipOffstage: false).evaluate().length;
+      final before = find
+          .textContaining(t.session.me.blood!, skipOffstage: false)
+          .evaluate()
+          .length;
       await tester.tapAt(const Offset(195, 420));
       await settle(tester, const Duration(seconds: 3));
-      expect(find.textContaining(t.session.me.blood!, skipOffstage: false).evaluate().length, greaterThan(before));
+      expect(
+        find.textContaining(t.session.me.blood!, skipOffstage: false).evaluate().length,
+        greaterThan(before),
+      );
       semantics.dispose();
     });
 
@@ -97,7 +133,12 @@ void main() {
       final t = await _open(tester, const AppLink(LinkKind.inbox));
       final inbox = t.campus.inbox, first = inbox.of(Cast.student).firstWhere((i) => !i.read);
       inbox
-        ..send(to: Cast.student, glyph: InboxGlyph.parcel, title: 'A box from home', body: 'At the gate.')
+        ..send(
+          to: Cast.student,
+          glyph: InboxGlyph.parcel,
+          title: 'A box from home',
+          body: 'At the gate.',
+        )
         ..markRead(first.id);
       await tester.pump(const Duration(milliseconds: 16));
       expect(tester.takeException(), isNull);
@@ -126,7 +167,8 @@ void main() {
     testWidgets('writing to somebody new starts a conversation', (tester) async {
       final t = await _open(tester, const AppLink(LinkKind.write, Cast.guard), role: Role.guardian);
       final chat = t.campus.chat;
-      ChatThread? thread() => chat.of(Cast.guardian).where((t) => t.members.contains(Cast.guard)).firstOrNull;
+      ChatThread? thread() =>
+          chat.of(Cast.guardian).where((t) => t.members.contains(Cast.guard)).firstOrNull;
       expect(thread(), isNull, reason: 'nothing was said yet');
       await tester.enterText(find.byType(EditableText), 'Is the gate open at six?');
       await tester.pump();
@@ -180,7 +222,10 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Send'));
       await settle(tester);
       expect(t.campus.chat.threads.length, threads + 1);
-      expect(t.campus.chat.between(t.session.me.id, cook.id).lines.single.text, 'Two teas for the desk');
+      expect(
+        t.campus.chat.between(t.session.me.id, cook.id).lines.single.text,
+        'Two teas for the desk',
+      );
     });
   });
 
@@ -218,7 +263,11 @@ void main() {
 
     testWidgets('look, switches and a fresh day', (tester) async {
       final t = await _open(tester, link);
-      await tester.scrollUntilVisible(find.text('Dark'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+        find.text('Dark'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
       await settle(tester);
       await tester.tap(find.text('Dark'));
@@ -229,7 +278,11 @@ void main() {
       expect(t.session.haptics, isFalse);
 
       t.campus.safety.broadcast('Stay indoors.', Cast.admin);
-      await tester.scrollUntilVisible(find.text('Start the day again'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+        find.text('Start the day again'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
       await settle(tester);
       await tester.tap(find.text('Start the day again'));
@@ -267,11 +320,17 @@ void main() {
       await finger.up();
       await settle(tester);
       final alert = t.campus.safety.alerts.first;
-      expect((alert.personId, alert.place, alert.what), (t.session.me.id, 'Clock Tower', 'I feel unsafe'));
+      expect(
+        (alert.personId, alert.place, alert.what),
+        (t.session.me.id, 'Clock Tower', 'I feel unsafe'),
+      );
       expect(find.text('Help is called'), findsWidgets);
       // The page carries the name of the alert, so the app keeps news about it
       // from dropping in over it.
-      expect(ModalRoute.of(tester.element(find.text('I am safe now')))!.settings.name, '${AppLink(LinkKind.alert, alert.id)}');
+      expect(
+        ModalRoute.of(tester.element(find.text('I am safe now')))!.settings.name,
+        '${AppLink(LinkKind.alert, alert.id)}',
+      );
       t.campus.safety.respond(alert.id, Cast.guard);
       await settle(tester);
       expect(find.text('${t.campus.people.byId(Cast.guard).first} is on the way'), findsWidgets);
@@ -282,11 +341,21 @@ void main() {
     });
 
     testWidgets('the warden can go', (tester) async {
-      final t = await _open(tester, const AppLink(LinkKind.alert, 'x'), role: Role.warden, before: (c) => c.safety.alerts.insert(0, SosAlert(id: 'x', personId: Cast.student, place: 'Kaveri House', at: c.clock.now)));
+      final t = await _open(
+        tester,
+        const AppLink(LinkKind.alert, 'x'),
+        role: Role.warden,
+        before: (c) => c.safety.alerts.insert(
+          0,
+          SosAlert(id: 'x', personId: Cast.student, place: 'Kaveri House', at: c.clock.now),
+        ),
+      );
       await tester.tap(find.text('I am on my way'));
       await settle(tester);
       expect(t.campus.safety.alert('x').responderId, Cast.warden);
-      final finger = await tester.startGesture(tester.getCenter(find.textContaining('is safe now')));
+      final finger = await tester.startGesture(
+        tester.getCenter(find.textContaining('is safe now')),
+      );
       await settle(tester, const Duration(milliseconds: 1500));
       await finger.up();
       await settle(tester);
@@ -331,7 +400,10 @@ void main() {
 
     testWidgets('a long message comes round in the bar, or stands there in full', (tester) async {
       final t = await _app(tester);
-      t.campus.safety.broadcast('Leave Banyan Block now. Smoke on the third floor, and the lift does not work. Meet at Palash Grounds.', Cast.guard);
+      t.campus.safety.broadcast(
+        'Leave Banyan Block now. Smoke on the third floor, and the lift does not work. Meet at Palash Grounds.',
+        Cast.guard,
+      );
       await settle(tester);
       await tester.drag(find.text('I am safe'), const Offset(330, 0));
       await settle(tester);
@@ -339,7 +411,12 @@ void main() {
       await settle(tester, const Duration(seconds: 1));
       final seen = <String>{};
       for (var i = 0; i < 12; i++) {
-        seen.addAll([for (final w in tester.widgetList<Text>(find.descendant(of: find.byType(SlabBar), matching: find.byType(Text)))) w.data ?? '']);
+        seen.addAll([
+          for (final w in tester.widgetList<Text>(
+            find.descendant(of: find.byType(SlabBar), matching: find.byType(Text)),
+          ))
+            w.data ?? '',
+        ]);
         await settle(tester, const Duration(seconds: 1));
       }
       expect(seen, containsAll(['Leave Banyan Block now.', 'Meet at Palash Grounds.']));
@@ -352,8 +429,14 @@ void main() {
 
     test('the bar keeps sentences whole while they fit', () {
       bool fits(String s) => s.length <= 30;
-      expect(SlabBar.split('Fire. Leave the building. Meet at the gate.', fits), ['Fire. Leave the building.', 'Meet at the gate.']);
-      expect(SlabBar.split('The roads on campus are not safe at all until tonight. Stay in.', fits), ['The roads on campus are not', 'safe at all until tonight.', 'Stay in.']);
+      expect(SlabBar.split('Fire. Leave the building. Meet at the gate.', fits), [
+        'Fire. Leave the building.',
+        'Meet at the gate.',
+      ]);
+      expect(
+        SlabBar.split('The roads on campus are not safe at all until tonight. Stay in.', fits),
+        ['The roads on campus are not', 'safe at all until tonight.', 'Stay in.'],
+      );
       expect(SlabBar.split('Stay', fits), ['Stay']);
     });
 
@@ -370,7 +453,9 @@ void main() {
       expect(find.text('I am safe'), findsOneWidget);
       t.session.enter(Role.admin);
       await settle(tester);
-      final finger = await tester.startGesture(tester.getCenter(find.text('Tell everyone it is over')));
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('Tell everyone it is over')),
+      );
       await settle(tester, const Duration(milliseconds: 1500));
       await finger.up();
       await settle(tester, const Duration(seconds: 4));

@@ -44,12 +44,21 @@ class _DeskPageState extends State<DeskPage> {
 
   void _lend(LendJob job) {
     final loan = context.campus.library.issue(job.book!.id, job.who!.id);
-    if (loan != null) setState(() => _news = ('Due back ${Fmt.dayMonth(loan.dueAt)}', '${job.who!.first} has ${shortTitle(job.book!.title, 28)}'));
+    if (loan != null) {
+      setState(
+        () => _news = (
+          'Due back ${Fmt.dayMonth(loan.dueAt)}',
+          '${job.who!.first} has ${shortTitle(job.book!.title, 28)}',
+        ),
+      );
+    }
   }
 
   void _takeBack(BackJob job) {
     context.campus.library.giveBack(job.loan.id);
-    setState(() => _news = ('Back on the shelf', '${shortTitle(job.book!.title, 28)}, ${job.book!.shelf}'));
+    setState(
+      () => _news = ('Back on the shelf', '${shortTitle(job.book!.title, 28)}, ${job.book!.shelf}'),
+    );
   }
 
   /// Calls the reader of one reservation up to the desk.
@@ -57,10 +66,23 @@ class _DeskPageState extends State<DeskPage> {
     if (!context.campus.library.kept(h)) return unawaited(context.push(BookPage(h.bookId)));
     final all = deskQueue(context.campus, context.campus.clock.now);
     final at = all.indexWhere((j) => j.who?.id == h.personId && j.book?.id == h.bookId);
-    if (at < 0) return unawaited(context.push(LendPage(who: context.campus.people.byId(h.personId), book: context.campus.library.book(h.bookId))));
+    if (at < 0) {
+      return unawaited(
+        context.push(
+          LendPage(
+            who: context.campus.people.byId(h.personId),
+            book: context.campus.library.book(h.bookId),
+          ),
+        ),
+      );
+    }
     Buzz.tap(context);
     setState(() => _turn = at);
-    if (_scroll.hasClients) context.calm ? _scroll.jumpTo(0) : unawaited(_scroll.animateTo(0, duration: Moves.brisk, curve: Moves.ease));
+    if (_scroll.hasClients) {
+      context.calm
+          ? _scroll.jumpTo(0)
+          : unawaited(_scroll.animateTo(0, duration: Moves.brisk, curve: Moves.ease));
+    }
   }
 
   (String, String) _say(List<DeskJob> queue, DateTime now) {
@@ -68,9 +90,24 @@ class _DeskPageState extends State<DeskPage> {
     final late = context.campus.library.overdue;
     return switch (queue.firstOrNull) {
       LendJob(:final who?, :final book?) => ('Kept for ${who.first}', shortTitle(book.title)),
-      BackJob(:final who?, :final book?, :final loan) => ('Back from ${who.first}', '${shortTitle(book.title, 28)}, due ${Fmt.dayIn(loan.dueAt, now)}'),
-      _ when late.isNotEmpty => ('${Fmt.plural(late.length, 'book')} ${late.length == 1 ? 'is' : 'are'} late', late.length == 1 ? 'It is the gap on the shelf. Touch it.' : 'They are the gaps on the shelf. Touch one.'),
-      _ => ('A quiet ${switch (now.hour) { < 12 => 'morning', < 17 => 'afternoon', _ => 'evening' }}', 'Nobody at the desk, and no book is late.'),
+      BackJob(:final who?, :final book?, :final loan) => (
+        'Back from ${who.first}',
+        '${shortTitle(book.title, 28)}, due ${Fmt.dayIn(loan.dueAt, now)}',
+      ),
+      _ when late.isNotEmpty => (
+        '${Fmt.plural(late.length, 'book')} ${late.length == 1 ? 'is' : 'are'} late',
+        late.length == 1
+            ? 'It is the gap on the shelf. Touch it.'
+            : 'They are the gaps on the shelf. Touch one.',
+      ),
+      _ => (
+        'A quiet ${switch (now.hour) {
+          < 12 => 'morning',
+          < 17 => 'afternoon',
+          _ => 'evening',
+        }}',
+        'Nobody at the desk, and no book is late.',
+      ),
     };
   }
 
@@ -80,7 +117,13 @@ class _DeskPageState extends State<DeskPage> {
     final library = context.watch<LibraryStore>();
     final queue = _queue(now);
     final (line, below) = _say(queue, now);
-    final title = SceneTitle(line, above: University.library, below: below, ink: Colors.white, oneLine: true);
+    final title = SceneTitle(
+      line,
+      above: University.library,
+      below: below,
+      ink: Colors.white,
+      oneLine: true,
+    );
     final job = queue.firstOrNull;
     return SceneHome(
       title: 'Desk',
@@ -93,7 +136,10 @@ class _DeskPageState extends State<DeskPage> {
         height: SceneHome.heightOf(context, height: 470, headline: title),
         clear: SceneTitle.clearOf(context, title),
         queue: queue,
-        kept: [for (final j in queue.skip(1)) if (j is LendJob) j.book!],
+        kept: [
+          for (final j in queue.skip(1))
+            if (j is LendJob) j.book!,
+        ],
         onLend: _lend,
         onBack: _takeBack,
         onDone: (_) => setState(() => _news = null),
@@ -126,21 +172,38 @@ class _Actions extends StatelessWidget {
     final due = Fmt.dayMonth(dayPlus(context.watchNow(), LibraryStore.loanDays));
     void lend() => unawaited(context.push(const LendPage()));
     void back() => unawaited(context.push(const TakeBackPage()));
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      switch (job) {
-        LendJob() => CampusButton('Stamp $due', icon: Icons.approval_rounded, onTap: busy ? null : onAct),
-        BackJob() => CampusButton('Take it back', icon: Icons.move_to_inbox_rounded, onTap: busy ? null : onAct),
-        null => CampusButton('Lend a book', icon: Icons.menu_book_rounded, onTap: lend),
-      },
-      const SizedBox(height: 10),
-      if (job == null)
-        CampusButton('Take a book back', tone: Tone.quiet, onTap: back)
-      else
-        Row(children: [
-          Expanded(child: CampusButton('Lend a book', small: true, tone: Tone.quiet, onTap: lend)),
-          const SizedBox(width: 10),
-          Expanded(child: CampusButton('Take one back', small: true, tone: Tone.quiet, onTap: back)),
-        ]),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        switch (job) {
+          LendJob() => CampusButton(
+            'Stamp $due',
+            icon: Icons.approval_rounded,
+            onTap: busy ? null : onAct,
+          ),
+          BackJob() => CampusButton(
+            'Take it back',
+            icon: Icons.move_to_inbox_rounded,
+            onTap: busy ? null : onAct,
+          ),
+          null => CampusButton('Lend a book', icon: Icons.menu_book_rounded, onTap: lend),
+        },
+        const SizedBox(height: 10),
+        if (job == null)
+          CampusButton('Take a book back', tone: Tone.quiet, onTap: back)
+        else
+          Row(
+            children: [
+              Expanded(
+                child: CampusButton('Lend a book', small: true, tone: Tone.quiet, onTap: lend),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: CampusButton('Take one back', small: true, tone: Tone.quiet, onTap: back),
+              ),
+            ],
+          ),
+      ],
+    );
   }
 }

@@ -12,15 +12,30 @@ import '../support/shots.dart';
 import '../support/stage.dart';
 
 /// Opens the app with nobody signed in. [last] has been somebody before.
-Future<Session> _open(WidgetTester tester, {Role? last, bool calm = false, Size size = const Size(390, 844), double text = 1}) async {
+Future<Session> _open(
+  WidgetTester tester, {
+  Role? last,
+  bool calm = false,
+  Size size = const Size(390, 844),
+  double text = 1,
+}) async {
   usePhone(tester, size: size);
   tester.platformDispatcher
     ..accessibilityFeaturesTestValue = FakeAccessibilityFeatures(disableAnimations: calm)
     ..textScaleFactorTestValue = text;
   addTearDown(tester.platformDispatcher.clearAllTestValues);
   final t = testCampus();
-  if (last != null) t.session..enter(last)..leave();
-  await tester.pumpWidget(RepaintBoundary(key: shotKey, child: CampusApp(campus: t.campus, session: t.session, alive: false)));
+  if (last != null) {
+    t.session
+      ..enter(last)
+      ..leave();
+  }
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: shotKey,
+      child: CampusApp(campus: t.campus, session: t.session, alive: false),
+    ),
+  );
   await tester.pump();
   return t.session;
 }
@@ -50,28 +65,45 @@ void main() {
     expect(RoleList.order.length, Role.values.length);
   });
 
-  testWidgets('the first picture is the launch screen, and the list needs no tap and hardly any time', (tester) async {
-    final session = await _open(tester);
-    final flower = find.byWidgetPredicate((w) => w is Blossom && w.spec == Flowers.gulmohar && w.size == Bouquet.flower);
-    final first = tester.element(flower);
-    // Android and iOS show it 192 wide in the middle of the screen.
-    expect(tester.getRect(flower), rectMoreOrLessEquals(Rect.fromCenter(center: const Offset(195, 422), width: 192, height: 192), epsilon: .5));
-    await settle(tester, const Duration(milliseconds: 200));
-    expect(tester.element(flower), same(first), reason: 'the list comes without a new start for the flowers');
-    await settle(tester, const Duration(milliseconds: 800));
-    expect(find.text('Student').hitTestable(), findsOneWidget);
-    await settle(tester, const Duration(milliseconds: 300));
-    expect(find.byType(Bouquet), findsNothing);
-    for (final role in RoleList.order) {
-      expect(find.text(role.label), findsOneWidget);
-      expect(find.text(role.line), findsOneWidget);
-    }
-    expect(find.byType(MeButton), findsNothing);
-    expect(find.bySemanticsLabel('Back'), findsNothing);
-    expect(session.signedIn, isFalse);
-  });
+  testWidgets(
+    'the first picture is the launch screen, and the list needs no tap and hardly any time',
+    (tester) async {
+      final session = await _open(tester);
+      final flower = find.byWidgetPredicate(
+        (w) => w is Blossom && w.spec == Flowers.gulmohar && w.size == Bouquet.flower,
+      );
+      final first = tester.element(flower);
+      // Android and iOS show it 192 wide in the middle of the screen.
+      expect(
+        tester.getRect(flower),
+        rectMoreOrLessEquals(
+          Rect.fromCenter(center: const Offset(195, 422), width: 192, height: 192),
+          epsilon: .5,
+        ),
+      );
+      await settle(tester, const Duration(milliseconds: 200));
+      expect(
+        tester.element(flower),
+        same(first),
+        reason: 'the list comes without a new start for the flowers',
+      );
+      await settle(tester, const Duration(milliseconds: 800));
+      expect(find.text('Student').hitTestable(), findsOneWidget);
+      await settle(tester, const Duration(milliseconds: 300));
+      expect(find.byType(Bouquet), findsNothing);
+      for (final role in RoleList.order) {
+        expect(find.text(role.label), findsOneWidget);
+        expect(find.text(role.line), findsOneWidget);
+      }
+      expect(find.byType(MeButton), findsNothing);
+      expect(find.bySemanticsLabel('Back'), findsNothing);
+      expect(session.signedIn, isFalse);
+    },
+  );
 
-  testWidgets('a touch hurries the flowers, and picks nobody who is not to be seen yet', (tester) async {
+  testWidgets('a touch hurries the flowers, and picks nobody who is not to be seen yet', (
+    tester,
+  ) async {
     final session = await _open(tester);
     await settle(tester, const Duration(milliseconds: 200));
     await tester.tapAt(const Offset(195, 420));
@@ -92,7 +124,11 @@ void main() {
       tester.element(find.byType(BloomNavBar)).signOut();
       await _travelled(tester);
       expect(session.signedIn, isFalse);
-      expect(find.text(role.label).hitTestable(), findsOneWidget, reason: 'the list opens where you left');
+      expect(
+        find.text(role.label).hitTestable(),
+        findsOneWidget,
+        reason: 'the list opens where you left',
+      );
     }
   });
 
@@ -121,7 +157,8 @@ void main() {
     tester.element(find.byType(BloomNavBar)).openLink(const AppLink(LinkKind.settings));
     await j.wait();
     await j.tap('Switch role');
-    SemanticsNode row(Role role) => tester.getSemantics(find.bySemanticsLabel(RegExp('^${role.label}, ')));
+    SemanticsNode row(Role role) =>
+        tester.getSemantics(find.bySemanticsLabel(RegExp('^${role.label}, ')));
     expect(find.text('Accounts').hitTestable(), findsOneWidget, reason: 'the last row of the list');
     expect(row(Role.accounts), isSemantics(isSelected: true));
     expect(row(Role.admin), isSemantics(isSelected: false));
@@ -143,41 +180,57 @@ void main() {
   });
 
   for (final calm in [false, true]) {
-    testWidgets('whoever takes the phone finds nothing of the one before${calm ? ', also without motion' : ''}', (tester) async {
-      final j = await Journey.begin(tester, Role.guardian, before: (c) => c.outpass.consent('op-2'));
-      j.session.calm = calm;
-      await j.wait();
-      tester.element(find.byType(BloomNavBar)).openLink(const AppLink(LinkKind.outpass, 'op-2'));
-      await j.wait();
-      j.sees('Open as warden');
-      final page = find.byType(OutpassSlip).evaluate().first;
-      await j.tap('Open as warden', then: 0);
-      while (j.session.role == Role.guardian) {
-        // Somebody impatient presses the back button on the way.
-        await tester.binding.handlePopRoute();
-        await tester.pump(const Duration(milliseconds: 40));
-      }
-      await tester.pump();
-      expect(page.mounted, isFalse, reason: 'a page that slides out slowly would speak to the wrong person');
-      await j.wait(2000);
-      j.sees('Ira asks to go out');
-    });
+    testWidgets(
+      'whoever takes the phone finds nothing of the one before${calm ? ', also without motion' : ''}',
+      (tester) async {
+        final j = await Journey.begin(
+          tester,
+          Role.guardian,
+          before: (c) => c.outpass.consent('op-2'),
+        );
+        j.session.calm = calm;
+        await j.wait();
+        tester.element(find.byType(BloomNavBar)).openLink(const AppLink(LinkKind.outpass, 'op-2'));
+        await j.wait();
+        j.sees('Open as warden');
+        final page = find.byType(OutpassSlip).evaluate().first;
+        await j.tap('Open as warden', then: 0);
+        while (j.session.role == Role.guardian) {
+          // Somebody impatient presses the back button on the way.
+          await tester.binding.handlePopRoute();
+          await tester.pump(const Duration(milliseconds: 40));
+        }
+        await tester.pump();
+        expect(
+          page.mounted,
+          isFalse,
+          reason: 'a page that slides out slowly would speak to the wrong person',
+        );
+        await j.wait(2000);
+        j.sees('Ira asks to go out');
+      },
+    );
   }
 
-  testWidgets('what opens behind the curtain is there when it opens, and leaves like any other page', (tester) async {
-    final j = await Journey.begin(tester, Role.student);
-    tester.element(find.byType(BloomNavBar)).switchTo(Role.guardian, open: const AppLink(LinkKind.outpass, 'op-2'));
-    while (find.text('Ira asks to go out').evaluate().isEmpty) {
-      await tester.pump(const Duration(milliseconds: 20));
-    }
-    final page = ModalRoute.of(tester.element(find.text('Ira asks to go out')))!;
-    expect(tester.state<CurtainState>(find.byType(Curtain)).travelling, isTrue);
-    expect(page.animation!.value, 1);
-    await j.wait(1500);
-    await j.back();
-    expect(find.text('Ira asks to go out'), findsNothing);
-    expect(page.animation!.value, 0);
-  });
+  testWidgets(
+    'what opens behind the curtain is there when it opens, and leaves like any other page',
+    (tester) async {
+      final j = await Journey.begin(tester, Role.student);
+      tester
+          .element(find.byType(BloomNavBar))
+          .switchTo(Role.guardian, open: const AppLink(LinkKind.outpass, 'op-2'));
+      while (find.text('Ira asks to go out').evaluate().isEmpty) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      final page = ModalRoute.of(tester.element(find.text('Ira asks to go out')))!;
+      expect(tester.state<CurtainState>(find.byType(Curtain)).travelling, isTrue);
+      expect(page.animation!.value, 1);
+      await j.wait(1500);
+      await j.back();
+      expect(find.text('Ira asks to go out'), findsNothing);
+      expect(page.animation!.value, 0);
+    },
+  );
 
   testWidgets('without motion everything is there at once', (tester) async {
     final session = await _open(tester, calm: true);

@@ -71,35 +71,45 @@ class _StretchTextState extends State<StretchText> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     final full = widget.style.weight(_weight).width(_width);
-    return Stack(children: [
-      // Holds the final size, so nothing around the line moves, and is what a
-      // screen reader reads.
-      Opacity(opacity: 0, alwaysIncludeSemantics: true, child: Text(widget.text, style: full, maxLines: _lines, overflow: TextOverflow.ellipsis)),
-      Positioned.fill(
-        child: ExcludeSemantics(
-          child: LayoutBuilder(builder: (context, box) {
-            // Every word keeps its line, also where the spring makes the type a
-            // little wider than its place.
-            final broken = _broken(context, full, box.maxWidth);
-            return AnimatedBuilder(
-              animation: _c,
-              builder: (_, _) {
-                final t = Moves.spring.transform(_c.value);
-                return Opacity(
-                  opacity: Curves.easeOut.transform((_c.value * 3.2).clamp(0, 1)),
-                  child: Text(
-                    broken ?? widget.text,
-                    softWrap: broken == null,
-                    maxLines: _lines,
-                    overflow: broken == null ? TextOverflow.ellipsis : TextOverflow.visible,
-                    style: widget.style.weight(lerpDouble(380, _weight, t)!.clamp(100, 800)).width(lerpDouble(78, _width, t)!.clamp(75, 125)),
-                  ),
+    return Stack(
+      children: [
+        // Holds the final size, so nothing around the line moves, and is what a
+        // screen reader reads.
+        Opacity(
+          opacity: 0,
+          alwaysIncludeSemantics: true,
+          child: Text(widget.text, style: full, maxLines: _lines, overflow: TextOverflow.ellipsis),
+        ),
+        Positioned.fill(
+          child: ExcludeSemantics(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // Every word keeps its line, also where the spring makes the type a
+                // little wider than its place.
+                final broken = _broken(context, full, box.maxWidth);
+                return AnimatedBuilder(
+                  animation: _c,
+                  builder: (_, _) {
+                    final t = Moves.spring.transform(_c.value);
+                    return Opacity(
+                      opacity: Curves.easeOut.transform((_c.value * 3.2).clamp(0, 1)),
+                      child: Text(
+                        broken ?? widget.text,
+                        softWrap: broken == null,
+                        maxLines: _lines,
+                        overflow: broken == null ? TextOverflow.ellipsis : TextOverflow.visible,
+                        style: widget.style
+                            .weight(lerpDouble(380, _weight, t)!.clamp(100, 800))
+                            .width(lerpDouble(78, _width, t)!.clamp(75, 125)),
+                      ),
+                    );
+                  },
                 );
               },
-            );
-          }),
+            ),
+          ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }

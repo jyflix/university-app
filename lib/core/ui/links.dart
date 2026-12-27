@@ -22,7 +22,13 @@ Rect placeOnScreen(GlobalKey key) {
 /// it. The app shell decides, because a pass looks different to a student and
 /// to a warden.
 class LinkScope extends InheritedWidget {
-  const LinkScope({super.key, required this.open, this.travel, this.deeds = const [], required super.child});
+  const LinkScope({
+    super.key,
+    required this.open,
+    this.travel,
+    this.deeds = const [],
+    required super.child,
+  });
   final void Function(BuildContext context, AppLink link) open;
 
   /// Moves to another role behind a flower that fills the screen. Null signs
@@ -32,7 +38,8 @@ class LinkScope extends InheritedWidget {
   /// What the role signed in can do, for the search.
   final List<Deed> deeds;
 
-  static LinkScope? maybeOf(BuildContext context) => context.getInheritedWidgetOfExactType<LinkScope>();
+  static LinkScope? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<LinkScope>();
 
   @override
   bool updateShouldNotify(LinkScope old) => old.open != open;
@@ -40,7 +47,8 @@ class LinkScope extends InheritedWidget {
 
 extension CampusNavigation on BuildContext {
   /// Opens a page over the tabs.
-  Future<R?> push<R>(Widget page) => Navigator.of(this).push<R>(MaterialPageRoute(builder: (_) => page));
+  Future<R?> push<R>(Widget page) =>
+      Navigator.of(this).push<R>(MaterialPageRoute(builder: (_) => page));
 
   /// Opens the screen that shows [link] for the role signed in.
   void openLink(AppLink link) => LinkScope.maybeOf(this)?.open(this, link);
@@ -55,7 +63,9 @@ extension CampusNavigation on BuildContext {
 
   /// Goes on from a form to what became of it. [page] shows [link] and takes
   /// the place of the form, so the way back stays short.
-  void goOn(AppLink link, Widget page) => Navigator.of(this).pushReplacement(MaterialPageRoute<void>(settings: shown(link), builder: (_) => page));
+  void goOn(AppLink link, Widget page) =>
+      Navigator.of(this)
+          .pushReplacement(MaterialPageRoute<void>(settings: shown(link), builder: (_) => page));
 
   /// Shows who somebody is, where they are now and how to reach them.
   void showPerson(Person p) => openLink(AppLink(LinkKind.person, p.id));

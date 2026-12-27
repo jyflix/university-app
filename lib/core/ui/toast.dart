@@ -41,11 +41,21 @@ class ToastHost extends StatefulWidget {
 }
 
 /// Confirms something that just happened: `Sent to Meera Kurup`.
-void say(BuildContext context, String text, {IconData icon = Icons.check_rounded, Paper paper = Paper.white}) =>
-    context.findAncestorStateOfType<_ToastHostState>()?._show(_Note(title: text, icon: icon, tone: paper));
+void say(
+  BuildContext context,
+  String text, {
+  IconData icon = Icons.check_rounded,
+  Paper paper = Paper.white,
+}) => context.findAncestorStateOfType<_ToastHostState>()?._show(
+  _Note(title: text, icon: icon, tone: paper),
+);
 
 class _ToastHostState extends State<ToastHost> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 640), reverseDuration: const Duration(milliseconds: 200));
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 640),
+    reverseDuration: const Duration(milliseconds: 200),
+  );
   final _waiting = <_Note>[];
   StreamSubscription<InboxItem>? _sub;
   _Note? _now;
@@ -79,7 +89,9 @@ class _ToastHostState extends State<ToastHost> with SingleTickerProviderStateMix
       if (link != null && (widget.onScreen?.call(link) ?? false)) {
         inbox.markRead(i.id);
       } else {
-        _show(_Note(title: i.title, body: i.body, icon: i.glyph.icon, link: link, tone: i.glyph.paper));
+        _show(
+          _Note(title: i.title, body: i.body, icon: i.glyph.icon, link: link, tone: i.glyph.paper),
+        );
       }
     });
   }
@@ -134,61 +146,85 @@ class _ToastHostState extends State<ToastHost> with SingleTickerProviderStateMix
   Widget build(BuildContext context) {
     final note = _now;
     final top = MediaQuery.paddingOf(context).top + 8;
-    return Stack(children: [
-      widget.child,
-      if (note != null)
-        Positioned(
-          top: top,
-          left: 14,
-          right: 14,
-          child: AnimatedBuilder(
-            animation: _c,
-            builder: (context, child) {
-              final t = _c.status == AnimationStatus.reverse ? Curves.easeIn.flipped.transform(_c.value) : const SpringCurve(bounce: .3).transform(_c.value);
-              // It starts just above the edge of the screen, however tall it is.
-              return Transform.translate(
-                offset: Offset(0, -(top + 10) * (1 - t)),
-                child: FractionalTranslation(
-                  translation: Offset(0, t - 1),
-                  child: Transform.rotate(angle: math.sin((1 - _c.value) * 9) * .03 * (1 - _c.value), alignment: Alignment.topCenter, child: child),
+    return Stack(
+      children: [
+        widget.child,
+        if (note != null)
+          Positioned(
+            top: top,
+            left: 14,
+            right: 14,
+            child: AnimatedBuilder(
+              animation: _c,
+              builder: (context, child) {
+                final t = _c.status == AnimationStatus.reverse
+                    ? Curves.easeIn.flipped.transform(_c.value)
+                    : const SpringCurve(bounce: .3).transform(_c.value);
+                // It starts just above the edge of the screen, however tall it is.
+                return Transform.translate(
+                  offset: Offset(0, -(top + 10) * (1 - t)),
+                  child: FractionalTranslation(
+                    translation: Offset(0, t - 1),
+                    child: Transform.rotate(
+                      angle: math.sin((1 - _c.value) * 9) * .03 * (1 - _c.value),
+                      alignment: Alignment.topCenter,
+                      child: child,
+                    ),
+                  ),
+                );
+              },
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: _drag),
+                duration: _held ? Duration.zero : context.motion(Moves.quick),
+                curve: Moves.ease,
+                builder: (_, by, child) => Transform.translate(offset: Offset(0, by), child: child),
+                child: GestureDetector(
+                  onVerticalDragUpdate: (d) =>
+                      setState(() => (_drag = math.min(6, _drag + d.delta.dy), _held = true)),
+                  onVerticalDragEnd: (d) => _letGo(d.primaryVelocity ?? 0),
+                  onVerticalDragCancel: () => _letGo(0),
+                  child: Semantics(liveRegion: true, child: _slip(context, note)),
                 ),
-              );
-            },
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: _drag),
-              duration: _held ? Duration.zero : context.motion(Moves.quick),
-              curve: Moves.ease,
-              builder: (_, by, child) => Transform.translate(offset: Offset(0, by), child: child),
-              child: GestureDetector(
-                onVerticalDragUpdate: (d) => setState(() => (_drag = math.min(6, _drag + d.delta.dy), _held = true)),
-                onVerticalDragEnd: (d) => _letGo(d.primaryVelocity ?? 0),
-                onVerticalDragCancel: () => _letGo(0),
-                child: Semantics(liveRegion: true, child: _slip(context, note)),
               ),
             ),
           ),
-        ),
-    ]);
+      ],
+    );
   }
 
   Widget _slip(BuildContext context, _Note note) => Press(
-        onTap: () {
-          _hide();
-          if (note.link != null) context.openLink(note.link!);
-        },
-        child: Slip(
-          paper: note.tone ?? Paper.white,
-          lift: 1.6,
-          padding: const EdgeInsets.fromLTRB(14, 12, 16, 13),
-          child: Row(children: [
-            if (note.icon != null) ...[Icon(note.icon, size: 24, color: const Color(0xFF241C30)), const SizedBox(width: 12)],
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+    onTap: () {
+      _hide();
+      if (note.link != null) context.openLink(note.link!);
+    },
+    child: Slip(
+      paper: note.tone ?? Paper.white,
+      lift: 1.6,
+      padding: const EdgeInsets.fromLTRB(14, 12, 16, 13),
+      child: Row(
+        children: [
+          if (note.icon != null) ...[
+            Icon(note.icon, size: 24, color: const Color(0xFF241C30)),
+            const SizedBox(width: 12),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 Text(note.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.lead),
-                if (note.body != null) Text(note.body!, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.small.tint(const Color(0xFF5A4F68))),
-              ]),
+                if (note.body != null)
+                  Text(
+                    note.body!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: T.small.tint(const Color(0xFF5A4F68)),
+                  ),
+              ],
             ),
-          ]),
-        ),
-      );
+          ),
+        ],
+      ),
+    ),
+  );
 }

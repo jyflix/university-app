@@ -22,13 +22,16 @@ class PilePage extends StatefulWidget {
 
 class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
   /// 1 where the finger let go, 0 back on the pile.
-  late final AnimationController _back = AnimationController.unbounded(vsync: this)..addListener(() => _at.value = _let * _back.value);
+  late final AnimationController _back = AnimationController.unbounded(vsync: this)
+    ..addListener(() => _at.value = _let * _back.value);
   late final _pen = AnimationController(vsync: this, duration: const Duration(milliseconds: 430));
   late final _fly = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
 
   late final WorkStore _work = context.campus.work;
   late final Assignment _a = _work.byId(widget.assignmentId);
-  late final List<Submission> _queue = widget.only == null ? (_work.unmarked(_a.id)..sort((a, b) => a.at.compareTo(b.at))) : [?_work.submission(_a.id, widget.only!)];
+  late final List<Submission> _queue = widget.only == null
+      ? (_work.unmarked(_a.id)..sort((a, b) => a.at.compareTo(b.at)))
+      : [?_work.submission(_a.id, widget.only!)];
   final List<Submission> _done = [];
 
   /// Where the top sheet is, away from its place on the pile.
@@ -40,7 +43,13 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
   final Set<String> _said = {};
   String _own = '';
 
-  static const _ready = ['Clean work', 'Show your steps', 'Check the edge cases', 'Say why it works', 'Come and see me'];
+  static const _ready = [
+    'Clean work',
+    'Show your steps',
+    'Check the edge cases',
+    'Say why it works',
+    'Come and see me',
+  ];
 
   @override
   void initState() {
@@ -49,7 +58,9 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
       _score = _queue.first.score;
       _own = _queue.first.feedback ?? '';
     }
-    _fly.addListener(() => _at.value = Offset.lerp(_let, _toss, Curves.easeOut.transform(_fly.value))!);
+    _fly.addListener(
+      () => _at.value = Offset.lerp(_let, _toss, Curves.easeOut.transform(_fly.value))!,
+    );
   }
 
   @override
@@ -65,7 +76,12 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
     final top = _queue.firstOrNull;
     bool isGone(Submission s) => _work.submission(_a.id, s.studentId) != s;
     _queue.removeWhere((s) => s != top && isGone(s));
-    if (widget.only == null) _queue.addAll([for (final s in _work.unmarked(_a.id)) if (!_queue.contains(s)) s]);
+    if (widget.only == null) {
+      _queue.addAll([
+        for (final s in _work.unmarked(_a.id))
+          if (!_queue.contains(s)) s,
+      ]);
+    }
     if (top == null || !isGone(top)) return;
     _busy = true;
     afterFrame(this, _pulled);
@@ -74,7 +90,11 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
   Future<void> _pulled() async {
     _back.stop();
     Buzz.tap(context);
-    say(context, '${context.campus.people.byId(_queue.first.studentId).first} took the sheet back', icon: Icons.undo_rounded);
+    say(
+      context,
+      '${context.campus.people.byId(_queue.first.studentId).first} took the sheet back',
+      icon: Icons.undo_rounded,
+    );
     await _throwTo(Offset(_at.value.dx, -MediaQuery.sizeOf(context).height), Offset.zero);
     if (mounted) _next(() => _queue.removeAt(0));
   }
@@ -127,7 +147,14 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
       }
       // The spring takes over with the speed the finger had.
       final speed = (v.dx * at.dx + v.dy * at.dy) / at.distanceSquared;
-      _back.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 210, damping: 21), 1, 0, speed.clamp(-20, 20)));
+      _back.animateWith(
+        SpringSimulation(
+          const SpringDescription(mass: 1, stiffness: 210, damping: 21),
+          1,
+          0,
+          speed.clamp(-20, 20),
+        ),
+      );
       if (far > 130) say(context, 'Set a score first, then throw it', icon: Icons.edit_rounded);
     }
   }
@@ -148,7 +175,11 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
     _work.grade(_a.id, sub.studentId, score: score, feedback: words.isEmpty ? null : words);
     if (!mounted) return;
     if (widget.only != null) {
-      say(context, '${context.campus.people.byId(sub.studentId).first} has the mark now', icon: Icons.edit_rounded);
+      say(
+        context,
+        '${context.campus.people.byId(sub.studentId).first} has the mark now',
+        icon: Icons.edit_rounded,
+      );
       if (ModalRoute.isCurrentOf(context) ?? false) Navigator.of(context).pop();
       return;
     }
@@ -202,7 +233,8 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
     final text = await showCampusSheet<String>(
       context,
       title: 'In red pen',
-      lead: '${context.campus.people.byId(_queue.first.studentId).first} reads this next to the mark.',
+      lead:
+          '${context.campus.people.byId(_queue.first.studentId).first} reads this next to the mark.',
       builder: (_) => _OwnWords(_own),
     );
     if (text != null && mounted) setState(() => _own = text.trim());
@@ -224,7 +256,10 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
               // The sheet takes whatever the pen and the ruler leave free.
               child: SizedBox(
                 height: math.max(250, box.viewportMainAxisExtent - box.precedingScrollExtent - 34),
-                child: AnimatedBuilder(animation: Listenable.merge([_at, _pen]), builder: (context, _) => _pile(context)),
+                child: AnimatedBuilder(
+                  animation: Listenable.merge([_at, _pen]),
+                  builder: (context, _) => _pile(context),
+                ),
               ),
             ),
           ),
@@ -238,60 +273,122 @@ class _PilePageState extends State<PilePage> with TickerProviderStateMixin {
     final width = MediaQuery.sizeOf(context).width;
     final at = _at.value;
     // The others move up as it leaves, to a side or, pulled away, to the top.
-    final gone = math.max(at.dx.abs() / (width * .7), _busy ? -at.dy / width : 0).clamp(0.0, 1.0).toDouble();
+    final gone = math
+        .max(at.dx.abs() / (width * .7), _busy ? -at.dy / width : 0)
+        .clamp(0.0, 1.0)
+        .toDouble();
     final turn = (at.dx / width * .34).clamp(-.5, .5);
     Widget sheet(int i, {bool top = false}) {
       final s = _queue[i];
-      return WorkSheet(key: ValueKey(s.studentId), assignment: _a, submission: s, person: people.byId(s.studentId), score: top ? _score : null, feedback: top ? _feedback : '', ring: top ? _pen.value : 0, lift: top ? 1 + gone : .5);
+      return WorkSheet(
+        key: ValueKey(s.studentId),
+        assignment: _a,
+        submission: s,
+        person: people.byId(s.studentId),
+        score: top ? _score : null,
+        feedback: top ? _feedback : '',
+        ring: top ? _pen.value : 0,
+        lift: top ? 1 + gone : .5,
+      );
     }
 
     final under = math.min(3, _queue.length - 1);
-    return Stack(clipBehavior: Clip.none, children: [
-      for (var i = under; i >= 1; i--)
-        Positioned.fill(
-          child: IgnorePointer(
-            child: ExcludeSemantics(
-              child: Transform.translate(
-                offset: Offset(0, 5.0 * (i - gone)),
-                child: Transform.rotate(
-                  angle: (i.isOdd ? .021 : -.016) * (i == 1 ? 1 - gone : 1),
-                  child: Transform.scale(scale: 1 - .012 * (i - gone), child: i == 1 ? sheet(i) : const Slip(paper: Paper.white, lift: .5, child: SizedBox.expand())),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        for (var i = under; i >= 1; i--)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: Transform.translate(
+                  offset: Offset(0, 5.0 * (i - gone)),
+                  child: Transform.rotate(
+                    angle: (i.isOdd ? .021 : -.016) * (i == 1 ? 1 - gone : 1),
+                    child: Transform.scale(
+                      scale: 1 - .012 * (i - gone),
+                      child: i == 1
+                          ? sheet(i)
+                          : const Slip(paper: Paper.white, lift: .5, child: SizedBox.expand()),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
+        Positioned.fill(
+          child: GestureDetector(
+            onPanStart: (_) => _grab(),
+            onPanUpdate: (d) => _drag(d.delta),
+            onPanEnd: (d) => _release(d.velocity.pixelsPerSecond),
+            onPanCancel: () => _release(Offset.zero),
+            child: Transform.translate(
+              offset: at,
+              child: Transform.rotate(angle: turn, child: sheet(0, top: true)),
+            ),
+          ),
         ),
-      Positioned.fill(
-        child: GestureDetector(
-          onPanStart: (_) => _grab(),
-          onPanUpdate: (d) => _drag(d.delta),
-          onPanEnd: (d) => _release(d.velocity.pixelsPerSecond),
-          onPanCancel: () => _release(Offset.zero),
-          child: Transform.translate(offset: at, child: Transform.rotate(angle: turn, child: sheet(0, top: true))),
-        ),
-      ),
-    ]);
+      ],
+    );
   }
 
-  Widget _controls(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        ScoreDial(key: ValueKey(_queue.first.studentId), value: _score, max: _a.points, onChanged: (v) => setState(() => _score = v)),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 46 + 10 * (MediaQuery.textScalerOf(context).scale(1) - 1),
-          child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
-            ChoicePill(_own.isEmpty ? 'Write' : 'Rewrite', icon: Icons.edit_rounded, on: _own.isNotEmpty, onTap: _writeOwn),
-            for (final r in _ready) Padding(padding: const EdgeInsets.only(left: 8), child: ChoicePill(r, on: _said.contains(r), onTap: () => setState(() => _said.contains(r) ? _said.remove(r) : _said.add(r)))),
-          ]),
+  Widget _controls(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ScoreDial(
+        key: ValueKey(_queue.first.studentId),
+        value: _score,
+        max: _a.points,
+        onChanged: (v) => setState(() => _score = v),
+      ),
+      const SizedBox(height: 10),
+      SizedBox(
+        height: 46 + 10 * (MediaQuery.textScalerOf(context).scale(1) - 1),
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          children: [
+            ChoicePill(
+              _own.isEmpty ? 'Write' : 'Rewrite',
+              icon: Icons.edit_rounded,
+              on: _own.isNotEmpty,
+              onTap: _writeOwn,
+            ),
+            for (final r in _ready)
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: ChoicePill(
+                  r,
+                  on: _said.contains(r),
+                  onTap: () => setState(() => _said.contains(r) ? _said.remove(r) : _said.add(r)),
+                ),
+              ),
+          ],
         ),
-        const SizedBox(height: 12),
-        Row(children: [
+      ),
+      const SizedBox(height: 12),
+      Row(
+        children: [
           if (_queue.length > 1) ...[
-            CampusButton('Later', tone: Tone.quiet, wide: false, onTap: _busy ? null : () => _later(Offset.zero)),
+            CampusButton(
+              'Later',
+              tone: Tone.quiet,
+              wide: false,
+              onTap: _busy ? null : () => _later(Offset.zero),
+            ),
             const SizedBox(width: 10),
           ],
-          Expanded(child: CampusButton(_score == null ? 'Set a score' : 'Give $_score of ${_a.points}', icon: Icons.edit_rounded, onTap: _score == null || _busy ? null : () => _finish(Offset.zero))),
-        ]),
-      ]);
+          Expanded(
+            child: CampusButton(
+              _score == null ? 'Set a score' : 'Give $_score of ${_a.points}',
+              icon: Icons.edit_rounded,
+              onTap: _score == null || _busy ? null : () => _finish(Offset.zero),
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
 }
 
 /// A remark that is not among the ready ones.
@@ -313,11 +410,21 @@ class _OwnWordsState extends State<_OwnWords> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        CampusField(label: 'Feedback', controller: _text, hint: 'What was good, and what comes next', lines: 3, maxLength: 140, autofocus: true),
-        const SizedBox(height: 14),
-        CampusButton('Write it on the sheet', onTap: () => Navigator.pop(context, _text.text)),
-      ]);
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      CampusField(
+        label: 'Feedback',
+        controller: _text,
+        hint: 'What was good, and what comes next',
+        lines: 3,
+        maxLength: 140,
+        autofocus: true,
+      ),
+      const SizedBox(height: 14),
+      CampusButton('Write it on the sheet', onTap: () => Navigator.pop(context, _text.text)),
+    ],
+  );
 }
 
 /// Sheets still on the pile.
@@ -327,21 +434,27 @@ class _Left extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: '$count left',
-        child: ExcludeSemantics(
-          child: Container(
-            height: 44,
-            // Ends where the sheet below ends.
-            padding: const EdgeInsets.only(right: Gap.page - 14),
-            child: Center(
-              child: Row(children: [
-                RollingNumber(count, style: T.figure.size(23).tint(context.hues.ink), duration: const Duration(milliseconds: 420)),
-                Text(' left', style: T.label.tint(context.hues.inkSoft)),
-              ]),
-            ),
+    label: '$count left',
+    child: ExcludeSemantics(
+      child: Container(
+        height: 44,
+        // Ends where the sheet below ends.
+        padding: const EdgeInsets.only(right: Gap.page - 14),
+        child: Center(
+          child: Row(
+            children: [
+              RollingNumber(
+                count,
+                style: T.figure.size(23).tint(context.hues.ink),
+                duration: const Duration(milliseconds: 420),
+              ),
+              Text(' left', style: T.label.tint(context.hues.inkSoft)),
+            ],
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// The pile is gone: how the class did.
@@ -353,15 +466,27 @@ class _Finished extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final work = context.campus.work;
-    final marked = [for (final s in work.submissions(a.id)) if (s.marked) s];
+    final marked = [
+      for (final s in work.submissions(a.id))
+        if (s.marked) s,
+    ];
     return CampusPage(
       title: done.isEmpty ? 'Nothing to mark' : 'The pile is gone',
-      lead: done.isEmpty ? '${a.title} has no unmarked sheets.' : '${Fmt.plural(done.length, 'sheet')} marked. Everyone can see theirs now.',
-      footer: CampusButton('Done', icon: Icons.check_rounded, onTap: () => Navigator.maybePop(context)),
+      lead: done.isEmpty
+          ? '${a.title} has no unmarked sheets.'
+          : '${Fmt.plural(done.length, 'sheet')} marked. Everyone can see theirs now.',
+      footer: CampusButton(
+        'Done',
+        icon: Icons.check_rounded,
+        onTap: () => Navigator.maybePop(context),
+      ),
       children: [
         const SizedBox(height: 10),
         if (marked.isNotEmpty) Spread(a, marked),
-        if (done.any((s) => s.studentId == Cast.student)) ...[const SizedBox(height: 22), Handoff(to: Role.student, doing: 'to read the mark', link: AppLink(LinkKind.work, a.id))],
+        if (done.any((s) => s.studentId == Cast.student)) ...[
+          const SizedBox(height: 22),
+          Handoff(to: Role.student, doing: 'to read the mark', link: AppLink(LinkKind.work, a.id)),
+        ],
       ],
     );
   }

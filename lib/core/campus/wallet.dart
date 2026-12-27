@@ -28,14 +28,17 @@ class WalletStore extends CampusStore {
   /// Most that can be spent in one day. Zero means no limit.
   int dailyLimit(String personId) => _limit[personId] ?? 0;
 
-  int spentOn(String personId, DateTime day) => entries(personId)
-      .where((e) => e.amount < 0 && sameDay(e.at, day))
-      .fold(0, (s, e) => s - e.amount);
+  int spentOn(String personId, DateTime day) =>
+      entries(personId)
+          .where((e) => e.amount < 0 && sameDay(e.at, day))
+          .fold(0, (s, e) => s - e.amount);
   int spentToday(String personId) => spentOn(personId, now);
 
   /// Why a payment would be refused, or null when it would go through.
   String? refusal(String personId, int amount) {
-    if (balance(personId) < amount) return 'The wallet is short by ${Fmt.rupees(amount - balance(personId))}.';
+    if (balance(personId) < amount) {
+      return 'The wallet is short by ${Fmt.rupees(amount - balance(personId))}.';
+    }
     final cap = dailyLimit(personId);
     if (cap > 0 && spentToday(personId) + amount > cap) {
       return 'This goes over the daily limit of ${Fmt.rupees(cap)}.';
@@ -58,11 +61,12 @@ class WalletStore extends CampusStore {
     _credit(studentId, amount, byId == studentId ? 'Added by UPI' : 'From ${by.name}');
     if (byId != studentId) {
       campus.inbox.send(
-          to: studentId,
-          glyph: InboxGlyph.money,
-          title: '${Fmt.rupees(amount)} added to your wallet',
-          body: 'From ${by.name}.',
-          link: const AppLink(LinkKind.wallet));
+        to: studentId,
+        glyph: InboxGlyph.money,
+        title: '${Fmt.rupees(amount)} added to your wallet',
+        body: 'From ${by.name}.',
+        link: const AppLink(LinkKind.wallet),
+      );
     }
   }
 
@@ -84,7 +88,9 @@ class WalletStore extends CampusStore {
           to: personId,
           glyph: InboxGlyph.money,
           title: '${by.first} changed your daily limit',
-          body: amount == 0 ? 'There is none any more.' : '${Fmt.rupees(amount)} a day from now on.',
+          body: amount == 0
+              ? 'There is none any more.'
+              : '${Fmt.rupees(amount)} a day from now on.',
           link: limit,
         );
     }
@@ -127,12 +133,15 @@ class WalletStore extends CampusStore {
 
   @override
   Json toJson() => {
-        'b': _balance,
-        'l': _limit,
-        'e': {
-          for (final e in _entries.entries) e.key: [for (final x in e.value) [x.amount, x.what, toMs(x.at)]],
-        },
-      };
+    'b': _balance,
+    'l': _limit,
+    'e': {
+      for (final e in _entries.entries)
+        e.key: [
+          for (final x in e.value) [x.amount, x.what, toMs(x.at)],
+        ],
+    },
+  };
 
   @override
   void fromJson(Json json) {

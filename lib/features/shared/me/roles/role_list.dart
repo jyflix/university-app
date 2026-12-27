@@ -21,7 +21,18 @@ class RoleList extends StatefulWidget {
 
   static const groups = [
     ('Class and home', [Role.student, Role.teacher, Role.guardian]),
-    ('Around campus', [Role.cafeteria, Role.security, Role.warden, Role.librarian, Role.transport, Role.health, Role.facilities]),
+    (
+      'Around campus',
+      [
+        Role.cafeteria,
+        Role.security,
+        Role.warden,
+        Role.librarian,
+        Role.transport,
+        Role.health,
+        Role.facilities,
+      ],
+    ),
     ('In the office', [Role.admin, Role.admissions, Role.accounts]),
   ];
 
@@ -35,7 +46,8 @@ class RoleList extends StatefulWidget {
 
   /// How far row [i] has come when the list has come [t] of the way. Those
   /// below the edge of the screen come together.
-  static double _turn(int i, double t) => ((t - math.min(i, 9) * step) / (1 - 9 * step)).clamp(0.0, 1.0);
+  static double _turn(int i, double t) =>
+      ((t - math.min(i, 9) * step) / (1 - 9 * step)).clamp(0.0, 1.0);
 
   @override
   State<RoleList> createState() => RoleListState();
@@ -70,7 +82,9 @@ class RoleListState extends State<RoleList> with SingleTickerProviderStateMixin 
   /// Brings the row of whoever holds the phone, or held it last, into sight.
   void _look() {
     final role = widget.here ?? context.session.last;
-    if (role != null && spotOf(role).bottom + 28 > MediaQuery.sizeOf(context).height) unawaited(Scrollable.ensureVisible(_badges[role]!.currentContext!, alignment: .5));
+    if (role != null && spotOf(role).bottom + 28 > MediaQuery.sizeOf(context).height) {
+      unawaited(Scrollable.ensureVisible(_badges[role]!.currentContext!, alignment: .5));
+    }
   }
 
   /// Where the badge of [role] is on the screen.
@@ -87,40 +101,59 @@ class RoleListState extends State<RoleList> with SingleTickerProviderStateMixin 
   Widget build(BuildContext context) {
     final h = context.hues;
     var i = 0;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (final (name, roles) in RoleList.groups) ...[
-        _come(
-          i,
-          Padding(
-            padding: EdgeInsets.only(top: i == 0 ? 12 : 22, bottom: 5),
-            child: Semantics(header: true, child: Text(name, style: T.label.tint(h.inkSoft))),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (name, roles) in RoleList.groups) ...[
+          _come(
+            i,
+            Padding(
+              padding: EdgeInsets.only(top: i == 0 ? 12 : 22, bottom: 5),
+              child: Semantics(header: true, child: Text(name, style: T.label.tint(h.inkSoft))),
+            ),
+            _slide,
           ),
-          _slide,
-        ),
-        for (final role in roles) _row(context, i++, role),
+          for (final role in roles) _row(context, i++, role),
+        ],
       ],
-    ]);
+    );
   }
 
   /// Brings in one part of row [i].
-  Widget _come(int i, Widget part, Widget Function(double t, Widget part) draw) => AnimatedBuilder(animation: _arrival, child: part, builder: (_, part) => draw(RoleList._turn(i, _arrival.value), part!));
+  Widget _come(int i, Widget part, Widget Function(double t, Widget part) draw) => AnimatedBuilder(
+    animation: _arrival,
+    child: part,
+    builder: (_, part) => draw(RoleList._turn(i, _arrival.value), part!),
+  );
 
-  static Widget _slide(double t, Widget part) => Opacity(opacity: Curves.easeOut.transform(math.min(1, t * 2)), child: Transform.translate(offset: Offset(26 * (1 - Moves.spring.transform(t)), 0), child: part));
+  static Widget _slide(double t, Widget part) => Opacity(
+    opacity: Curves.easeOut.transform(math.min(1, t * 2)),
+    child: Transform.translate(
+      offset: Offset(26 * (1 - Moves.spring.transform(t)), 0),
+      child: part,
+    ),
+  );
 
   Widget _row(BuildContext context, int i, Role role) {
     final h = context.hues, person = context.campus.people.persona(role);
     final here = role == widget.here, tone = Hues.of(role, Theme.brightnessOf(context)).bloom;
     final list = Scrollable.maybeOf(context)?.position, calm = context.calm;
     // A little wind, and they roll along with the list.
-    double petals(double time) => calm ? 0 : math.sin(time * .9 + i * 1.7) * .07 + (list != null && list.hasPixels ? list.pixels * .006 : 0);
+    double petals(double time) => calm
+        ? 0
+        : math.sin(time * .9 + i * 1.7) * .07 +
+              (list != null && list.hasPixels ? list.pixels * .006 : 0);
 
     final words = _come(
       i,
-      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(role.label, style: T.lead.size(18).weight(700).tint(h.ink)),
-        const SizedBox(height: 1),
-        EvenText(role.line, style: T.small.size(14).tint(h.inkSoft)),
-      ]),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(role.label, style: T.lead.size(18).weight(700).tint(h.ink)),
+          const SizedBox(height: 1),
+          EvenText(role.line, style: T.small.size(14).tint(h.inkSoft)),
+        ],
+      ),
       _slide,
     );
     final face = SizedBox.square(
@@ -130,11 +163,17 @@ class RoleListState extends State<RoleList> with SingleTickerProviderStateMixin 
           ? null
           : _come(
               i,
-              Stack(clipBehavior: Clip.none, children: [
-                FaceAvatar.of(person, size: RoleList._face),
-                if (here) const Positioned(right: -5, bottom: -4, child: _Tick()),
-              ]),
-              (t, face) => Transform.scale(scale: Moves.bouncy.transform(((t - .2) / .8).clamp(0, 1)), child: face),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  FaceAvatar.of(person, size: RoleList._face),
+                  if (here) const Positioned(right: -5, bottom: -4, child: _Tick()),
+                ],
+              ),
+              (t, face) => Transform.scale(
+                scale: Moves.bouncy.transform(((t - .2) / .8).clamp(0, 1)),
+                child: face,
+              ),
             ),
     );
     return Press.builder(
@@ -147,23 +186,31 @@ class RoleListState extends State<RoleList> with SingleTickerProviderStateMixin 
           painter: _Warmth(tone, here ? 1 : pressed, h.dark ? .22 : .13),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(children: [
-              SizedBox.square(
-                key: _badges[role],
-                dimension: RoleList.badge,
-                child: _come(
-                  i,
-                  Transform.rotate(angle: pressed * -.5, child: RoleBadge(role, size: RoleList.badge, turn: petals, also: list)),
-                  widget.carried
-                      ? (t, badge) => Opacity(opacity: t > .3 ? 1 : 0, child: badge)
-                      : (t, badge) => Transform.scale(scale: Moves.bouncy.transform(t), child: Transform.rotate(angle: 1.6 * (t - 1), child: badge)),
+            child: Row(
+              children: [
+                SizedBox.square(
+                  key: _badges[role],
+                  dimension: RoleList.badge,
+                  child: _come(
+                    i,
+                    Transform.rotate(
+                      angle: pressed * -.5,
+                      child: RoleBadge(role, size: RoleList.badge, turn: petals, also: list),
+                    ),
+                    widget.carried
+                        ? (t, badge) => Opacity(opacity: t > .3 ? 1 : 0, child: badge)
+                        : (t, badge) => Transform.scale(
+                            scale: Moves.bouncy.transform(t),
+                            child: Transform.rotate(angle: 1.6 * (t - 1), child: badge),
+                          ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(child: words),
-              const SizedBox(width: 12),
-              face,
-            ]),
+                const SizedBox(width: 14),
+                Expanded(child: words),
+                const SizedBox(width: 12),
+                face,
+              ],
+            ),
           ),
         ),
       ),
@@ -186,7 +233,11 @@ class _Warmth extends CustomPainter {
     canvas
       ..save()
       ..clipPath(Corners.soft(20).getOuterPath(room))
-      ..drawCircle(Offset(RoleList.badge / 2, size.height / 2), (size.width + 20) * t, Paint()..color = color.withValues(alpha: strength))
+      ..drawCircle(
+        Offset(RoleList.badge / 2, size.height / 2),
+        (size.width + 20) * t,
+        Paint()..color = color.withValues(alpha: strength),
+      )
       ..restore();
   }
 
@@ -200,9 +251,17 @@ class _Tick extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: 20,
-        height: 20,
-        decoration: BoxDecoration(color: context.hues.good, shape: BoxShape.circle, border: Border.all(color: context.hues.ground, width: 2)),
-        child: Icon(Icons.check_rounded, size: 13, color: context.hues.dark ? context.hues.ground : Colors.white),
-      );
+    width: 20,
+    height: 20,
+    decoration: BoxDecoration(
+      color: context.hues.good,
+      shape: BoxShape.circle,
+      border: Border.all(color: context.hues.ground, width: 2),
+    ),
+    child: Icon(
+      Icons.check_rounded,
+      size: 13,
+      color: context.hues.dark ? context.hues.ground : Colors.white,
+    ),
+  );
 }

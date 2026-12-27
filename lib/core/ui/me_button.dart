@@ -23,11 +23,11 @@ class MeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Press(
-        onTap: () => _open(context),
-        give: .9,
-        label: '${context.me.styled}, your campus card',
-        child: FaceAvatar.of(context.me, size: 44),
-      );
+    onTap: () => _open(context),
+    give: .9,
+    label: '${context.me.styled}, your campus card',
+    child: FaceAvatar.of(context.me, size: 44),
+  );
 }
 
 /// Says once, beside the face on the very first home, what a tap on it is for.
@@ -70,29 +70,33 @@ class _MeHintState extends State<MeHint> {
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(end: _on ? 1 : 0),
-        duration: context.motion(Moves.settle),
-        curve: Moves.calm,
-        child: Press(
-          onTap: () => MeButton._open(context),
-          child: DecoratedBox(
-            decoration: ShapeDecoration(color: widget.fill, shape: const StadiumBorder()),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-              child: Text('Tap to switch role', maxLines: 1, style: T.label.tint(Hues.on(widget.fill))),
+    tween: Tween(end: _on ? 1 : 0),
+    duration: context.motion(Moves.settle),
+    curve: Moves.calm,
+    child: Press(
+      onTap: () => MeButton._open(context),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(color: widget.fill, shape: const StadiumBorder()),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+          child: Text('Tap to switch role', maxLines: 1, style: T.label.tint(Hues.on(widget.fill))),
+        ),
+      ),
+    ),
+    // It unrolls out of the face and goes back the same way.
+    builder: (context, t, pill) => t <= 0
+        ? const SizedBox.shrink()
+        : FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: ClipPath(
+              clipper: const ShapeBorderClipper(shape: StadiumBorder()),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                widthFactor: t.clamp(0, 1),
+                child: Opacity(opacity: (t * 1.6 - .4).clamp(0, 1), child: pill),
+              ),
             ),
           ),
-        ),
-        // It unrolls out of the face and goes back the same way.
-        builder: (context, t, pill) => t <= 0
-            ? const SizedBox.shrink()
-            : FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: ClipPath(
-                  clipper: const ShapeBorderClipper(shape: StadiumBorder()),
-                  child: Align(alignment: Alignment.centerLeft, widthFactor: t.clamp(0, 1), child: Opacity(opacity: (t * 1.6 - .4).clamp(0, 1), child: pill)),
-                ),
-              ),
-      );
+  );
 }

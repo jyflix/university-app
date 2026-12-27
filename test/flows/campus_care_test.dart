@@ -51,11 +51,16 @@ void main() {
   });
 
   testWidgets('the bus leaves late, and everyone sees where it is', (tester) async {
-    final j = await Journey.begin(tester, Role.transport, at: DateTime(2026, 7, 14, 16, 25), before: (c) {
-      for (final i in TransitStore.checklist) {
-        c.transit.check('r-lake', i, ok: true);
-      }
-    });
+    final j = await Journey.begin(
+      tester,
+      Role.transport,
+      at: DateTime(2026, 7, 14, 16, 25),
+      before: (c) {
+        for (final i in TransitStore.checklist) {
+          c.transit.check('r-lake', i, ok: true);
+        }
+      },
+    );
     await j.lookUp('Tell riders I am late');
     await j.tap('10');
     await j.tap('Flat tyre');
@@ -89,7 +94,13 @@ void main() {
       ..sees('There at 4:55 pm');
 
     await j.become(Role.transport);
-    for (final stop in ['Banyan Gate', 'Lake Road circle', 'Civil Lines', 'Municipal market', 'Boat Club']) {
+    for (final stop in [
+      'Banyan Gate',
+      'Lake Road circle',
+      'Civil Lines',
+      'Municipal market',
+      'Boat Club',
+    ]) {
       await j.later(const Duration(minutes: 5));
       await j.tap('We are at $stop');
     }
@@ -131,7 +142,10 @@ void main() {
     // Called in, Ira finds the clinic on top of everything else.
     await j.become(Role.student);
     j.sees('Dr. Ao will see you now');
-    expect(tester.widget<SlipPile>(find.byType(SlipPile)).slips.first.key, ValueKey('${LinkKind.visit}-${health.inRoom!.id}'));
+    expect(
+      tester.widget<SlipPile>(find.byType(SlipPile)).slips.first.key,
+      ValueKey('${LinkKind.visit}-${health.inRoom!.id}'),
+    );
     await j.mail('It is your turn');
     j.sees('Go in, room 1');
 
@@ -160,7 +174,9 @@ void main() {
     await j.become(Role.student);
     await j.mail('Your note from Neem House');
     j.sees('Rest for 2 days');
-    await j.look('Sunil, Dr. Kavya Raman and Meera got a message about this. Your registers say excused until then.');
+    await j.look(
+      'Sunil, Dr. Kavya Raman and Meera got a message about this. Your registers say excused until then.',
+    );
 
     await j.become(Role.guardian);
     j.sees('Ira is resting');
@@ -240,7 +256,11 @@ void main() {
         ..sees('I need help');
       await j.drag(find.byType(SlideToAct), const Offset(320, 0), then: 500);
       expect(j.campus.safety.emergency!.safe.length, ++safe, reason: '$role');
-      j.sees(role == Role.guardian ? 'of 120 people are safe. Ira is one of them' : 'of 120 people are safe, and you are one of them');
+      j.sees(
+        role == Role.guardian
+            ? 'of 120 people are safe. Ira is one of them'
+            : 'of 120 people are safe, and you are one of them',
+      );
     }
 
     await j.become(Role.admin);
@@ -274,7 +294,12 @@ void main() {
     await j.become(Role.security);
     await j.mail('6 were not at roll call');
     await j.look('Not in at roll call');
-    await j.tap(find.descendant(of: find.widgetWithText(CampusRow, 'Ira Sen'), matching: find.text('Came in')));
+    await j.tap(
+      find.descendant(
+        of: find.widgetWithText(CampusRow, 'Ira Sen'),
+        matching: find.text('Came in'),
+      ),
+    );
     j
       ..sees('Meera knows that Ira is back')
       ..misses('Ira Sen');
@@ -299,7 +324,13 @@ void main() {
     }
 
     await tell('Third floor');
-    expect([for (final id in [Cast.student, Cast.guardian]) j.campus.inbox.of(id).any((m) => m.title == 'Quiet hours from tonight')], [false, false]);
+    expect(
+      [
+        for (final id in [Cast.student, Cast.guardian])
+          j.campus.inbox.of(id).any((m) => m.title == 'Quiet hours from tonight'),
+      ],
+      [false, false],
+    );
     await tell('Second floor');
     await j.look('Second floor, just now, not read yet');
 
@@ -353,7 +384,10 @@ void main() {
     j.sees('Room 206');
 
     // Now the house is full, and Riya hears no.
-    j.campus.hostel.askForBed(j.campus.people.inRoom('508').firstWhere((p) => p.id != Cast.student).id, why: 'I want to live with a friend');
+    j.campus.hostel.askForBed(
+      j.campus.people.inRoom('508').firstWhere((p) => p.id != Cast.student).id,
+      why: 'I want to live with a friend',
+    );
     await j.become(Role.warden);
     j.sees(RegExp(r'of 80 are in$'));
     await j.lookUp('Give someone a bed');

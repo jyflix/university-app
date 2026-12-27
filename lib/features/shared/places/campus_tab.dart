@@ -53,7 +53,8 @@ class _CampusTabState extends State<CampusTab> with TickerProviderStateMixin {
 
   /// The buildings hop once from left to right, to show that they are alive.
   void _ripple() {
-    final row = [...Layout.order]..sort((a, b) => Layout.top(a.id).dx.compareTo(Layout.top(b.id).dx));
+    final row = [...Layout.order]
+      ..sort((a, b) => Layout.top(a.id).dx.compareTo(Layout.top(b.id).dx));
     var i = 0;
     _hello = Timer.periodic(const Duration(milliseconds: 70), (beat) {
       if (_learned || context.calm || i == row.length) return beat.cancel();
@@ -85,14 +86,23 @@ class _CampusTabState extends State<CampusTab> with TickerProviderStateMixin {
       if (scene == null || !scene.mounted || over == null) return last;
       final box = scene.findRenderObject()! as RenderBox;
       final frame = scene.findAncestorRenderObjectOfType<RenderClipRect>() ?? box;
-      return last = (rect: frame.localToGlobal(Offset.zero, ancestor: over) & frame.size, view: Camera(box.localToGlobal(_camera.value.origin, ancestor: over), _camera.value.zoom));
+      return last = (
+        rect: frame.localToGlobal(Offset.zero, ancestor: over) & frame.size,
+        view: Camera(box.localToGlobal(_camera.value.origin, ancestor: over), _camera.value.zoom),
+      );
     }
 
-    Navigator.of(context).push(MapRoute(open: id, window: window, onChoose: (id) {
-      if (!mounted || id == _chosen) return;
-      _springs.choose(id, calm: true);
-      setState(() => _chosen = id);
-    }));
+    Navigator.of(context).push(
+      MapRoute(
+        open: id,
+        window: window,
+        onChoose: (id) {
+          if (!mounted || id == _chosen) return;
+          _springs.choose(id, calm: true);
+          setState(() => _chosen = id);
+        },
+      ),
+    );
   }
 
   /// Fits the campus into the lower half of a scene of [size].
@@ -130,21 +140,39 @@ class _CampusTabState extends State<CampusTab> with TickerProviderStateMixin {
               final id = CampusView.placeAt(d.localPosition, _camera.value);
               if (id != null) _choose(id);
             },
-            child: Stack(fit: StackFit.expand, children: [
-              Sky(hour: life.hour, dim: context.hues.dark ? .22 : 0, sun: life.sunOrMoon, horizon: .52, peak: .08),
-              CampusView(life: life, camera: _camera, springs: _springs, onOpen: _open),
-            ]),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Sky(
+                  hour: life.hour,
+                  dim: context.hues.dark ? .22 : 0,
+                  sun: life.sunOrMoon,
+                  horizon: .52,
+                  peak: .08,
+                ),
+                CampusView(life: life, camera: _camera, springs: _springs, onOpen: _open),
+              ],
+            ),
           );
         },
       ),
       headline: SceneTitle(
         line,
-        above: chosen == null ? '${Fmt.weekday(now)}, ${Fmt.time(now)}' : University.place(chosen).name,
+        above: chosen == null
+            ? '${Fmt.weekday(now)}, ${Fmt.time(now)}'
+            : University.place(chosen).name,
         below: here?.below ?? (_learned ? all.below : 'Run a finger over the buildings'),
         ink: tone.inkOver(.8, 1),
         oneLine: true,
       ),
-      children: const [AlertStrip(), SizedBox(height: 6), SearchDoor(), NoticeStrip(), PosterStrip(), _Doors()],
+      children: const [
+        AlertStrip(),
+        SizedBox(height: 6),
+        SearchDoor(),
+        NoticeStrip(),
+        PosterStrip(),
+        _Doors(),
+      ],
     );
   }
 }
@@ -162,8 +190,10 @@ class _Doors extends StatelessWidget {
     final free = context.select<LibraryStore, int>((l) => l.seatsTotal - l.seatsTaken);
     final bus = placeNow(c, University.place('bus'));
     // Roles with their own page for a desk go there, the others to the place.
-    AppLink desk(String kind, String place, Set<Role> own) => own.contains(role) ? AppLink(kind) : AppLink(LinkKind.map, place);
-    Widget door(IconData icon, String title, String sub, VoidCallback open, {bool last = false}) => CampusRow(
+    AppLink desk(String kind, String place, Set<Role> own) =>
+        own.contains(role) ? AppLink(kind) : AppLink(LinkKind.map, place);
+    Widget door(IconData icon, String title, String sub, VoidCallback open, {bool last = false}) =>
+        CampusRow(
           leading: SizedBox(width: 34, child: Icon(icon, size: 26, color: h.bloomText)),
           title: title,
           sub: sub,
@@ -171,14 +201,50 @@ class _Doors extends StatelessWidget {
           onTap: open,
           rule: !last,
         );
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionHead('Around campus'),
-      door(Icons.people_alt_rounded, 'People', '${c.people.all.where((p) => mayFind(context.me, p)).length} faces and where to find them', () => context.push(const PeoplePage())),
-      door(Icons.umbrella_rounded, 'Lost and found', shelf == 0 ? 'The shelf is empty' : '${Fmt.plural(shelf, 'thing')} on the shelf', () => context.openLink(const AppLink(LinkKind.found))),
-      door(Icons.directions_bus_rounded, 'Buses', bus.line, () => context.openLink(const AppLink(LinkKind.trip))),
-      door(Icons.local_library_rounded, University.library, '${Fmt.plural(free, 'seat')} free', () => context.openLink(desk(LinkKind.loan, 'library', const {Role.student, Role.librarian}))),
-      door(Icons.sos_rounded, 'Get help', 'Security comes to where you are', () => context.openLink(const AppLink(LinkKind.sos))),
-      door(Icons.tune_rounded, 'Settings', 'Theme, motion and time of day', () => context.openLink(const AppLink(LinkKind.settings)), last: true),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHead('Around campus'),
+        door(
+          Icons.people_alt_rounded,
+          'People',
+          '${c.people.all.where((p) => mayFind(context.me, p)).length} faces and where to find them',
+          () => context.push(const PeoplePage()),
+        ),
+        door(
+          Icons.umbrella_rounded,
+          'Lost and found',
+          shelf == 0 ? 'The shelf is empty' : '${Fmt.plural(shelf, 'thing')} on the shelf',
+          () => context.openLink(const AppLink(LinkKind.found)),
+        ),
+        door(
+          Icons.directions_bus_rounded,
+          'Buses',
+          bus.line,
+          () => context.openLink(const AppLink(LinkKind.trip)),
+        ),
+        door(
+          Icons.local_library_rounded,
+          University.library,
+          '${Fmt.plural(free, 'seat')} free',
+          () => context.openLink(
+            desk(LinkKind.loan, 'library', const {Role.student, Role.librarian}),
+          ),
+        ),
+        door(
+          Icons.sos_rounded,
+          'Get help',
+          'Security comes to where you are',
+          () => context.openLink(const AppLink(LinkKind.sos)),
+        ),
+        door(
+          Icons.tune_rounded,
+          'Settings',
+          'Theme, motion and time of day',
+          () => context.openLink(const AppLink(LinkKind.settings)),
+          last: true,
+        ),
+      ],
+    );
   }
 }

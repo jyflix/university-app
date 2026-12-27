@@ -28,18 +28,30 @@ void main() {
     void Function(Campus)? set,
   }) async {
     usePhone(tester, size: size);
-    final t = at == null ? testCampus(role: Role.guardian) : testCampus(role: Role.guardian, at: at);
+    final t = at == null
+        ? testCampus(role: Role.guardian)
+        : testCampus(role: Role.guardian, at: at);
     set?.call(t.campus);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, brightness: brightness, calm: calm, textScale: scale, onLink: onLink, child: page));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        brightness: brightness,
+        calm: calm,
+        textScale: scale,
+        onLink: onLink,
+        child: page,
+      ),
+    );
     await settle(tester, const Duration(seconds: 3));
     return t.campus;
   }
 
   List<String> toIra(Campus c) => [
-        for (final t in c.chat.threads)
-          if (t.members.contains(Cast.guardian) && t.members.contains(Cast.student))
-            for (final l in t.lines) l.text,
-      ];
+    for (final t in c.chat.threads)
+      if (t.members.contains(Cast.guardian) && t.members.contains(Cast.student))
+        for (final l in t.lines) l.text,
+  ];
 
   Future<void> tug(WidgetTester tester, Offset kite) async {
     final g = await tester.startGesture(kite);
@@ -52,7 +64,9 @@ void main() {
   }
 
   for (final calm in [false, true]) {
-    testWidgets('pulling the kite sends one thought, and only one${calm ? ', calmly' : ''}', (tester) async {
+    testWidgets('pulling the kite sends one thought, and only one${calm ? ', calmly' : ''}', (
+      tester,
+    ) async {
       final c = await open(tester, const IraPage(), calm: calm);
       await tug(tester, const Offset(278, 160));
       await settle(tester, const Duration(seconds: 3));
@@ -65,7 +79,12 @@ void main() {
   }
 
   testWidgets('the button does the same, and says good night at night', (tester) async {
-    final c = await open(tester, const IraPage(), at: DateTime(2026, 7, 14, 22, 10), set: (c) => c.hostel.setPresence(Cast.student, Presence.room));
+    final c = await open(
+      tester,
+      const IraPage(),
+      at: DateTime(2026, 7, 14, 22, 10),
+      set: (c) => c.hostel.setPresence(Cast.student, Presence.room),
+    );
     expect(find.text('Ira is in for the night'), findsWidgets);
     await tester.ensureVisible(find.text('Say good night'));
     await tester.tap(find.text('Say good night'));
@@ -77,7 +96,11 @@ void main() {
     AppLink? link;
     final c = await open(tester, const IraPage(), onLink: (_, l) => link = l);
     final warden = c.people.persona(Role.warden);
-    await tester.scrollUntilVisible(find.text(warden.styled), 300, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text(warden.styled),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -160));
     await settle(tester);
     await tester.tap(find.text(warden.styled));
@@ -88,7 +111,11 @@ void main() {
   testWidgets('a visit is booked from the page', (tester) async {
     await open(tester, const IraPage());
     expect(find.text('Your visit'), findsNothing);
-    await tester.scrollUntilVisible(find.text('Visit Ira'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('Visit Ira'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -160));
     await settle(tester);
     await tester.tap(find.text('Visit Ira'));
@@ -102,7 +129,14 @@ void main() {
       tester,
       const IraPage(),
       onLink: (_, l) => link = l,
-      set: (c) => c.gate.invite(name: c.people.byId(Cast.guardian).name, phone: '9845012345', purpose: 'Coming to see Ira', hostId: Cast.student, expectedAt: DateTime(2026, 7, 18, 11), by: Cast.guardian),
+      set: (c) => c.gate.invite(
+        name: c.people.byId(Cast.guardian).name,
+        phone: '9845012345',
+        purpose: 'Coming to see Ira',
+        hostId: Cast.student,
+        expectedAt: DateTime(2026, 7, 18, 11),
+        by: Cast.guardian,
+      ),
     );
     final v = c.gate.visitors.first;
     expect(find.text('Show ${v.code} at ${University.mainGate}'), findsOneWidget);
@@ -140,7 +174,13 @@ void main() {
 
   for (final calm in [false, true]) {
     testWidgets('the name can be written for them${calm ? ', calmly' : ''}', (tester) async {
-      final c = await open(tester, const PassPage('op-2'), size: const Size(360, 690), scale: 1.3, calm: calm);
+      final c = await open(
+        tester,
+        const PassPage('op-2'),
+        size: const Size(360, 690),
+        scale: 1.3,
+        calm: calm,
+      );
       await tester.tap(find.text('Sign for me'));
       await settle(tester, const Duration(seconds: 3));
       await tester.tap(find.text('Sign'));
@@ -163,7 +203,9 @@ void main() {
   });
 
   for (final calm in [false, true]) {
-    testWidgets('money is dragged and tapped into the pot${calm ? ', calmly' : ''}', (tester) async {
+    testWidgets('money is dragged and tapped into the pot${calm ? ', calmly' : ''}', (
+      tester,
+    ) async {
       final c = await open(tester, const MoneyPage(), calm: calm);
       final before = c.wallet.balance(Cast.student);
       final scene = tester.getRect(find.byType(PotScene));
@@ -199,7 +241,9 @@ void main() {
     final scene = tester.getRect(find.byType(PotScene));
     final g = await tester.startGesture(Offset(195, scene.bottom - 40));
     for (var i = 1; i <= 10; i++) {
-      await g.moveTo(Offset.lerp(Offset(195, scene.bottom - 40), Offset(scene.width * .725, 150), i / 10)!);
+      await g.moveTo(
+        Offset.lerp(Offset(195, scene.bottom - 40), Offset(scene.width * .725, 150), i / 10)!,
+      );
       await settle(tester, const Duration(milliseconds: 32));
     }
     await settle(tester);
@@ -213,7 +257,13 @@ void main() {
     final before = c.wallet.balance(Cast.student);
     final node = tester.getSemantics(find.bySemanticsLabel('Put ₹500 in the pot'));
     for (var i = 0; i < 11; i++) {
-      tester.binding.performSemanticsAction(SemanticsActionEvent(type: SemanticsAction.tap, nodeId: node.id, viewId: tester.view.viewId));
+      tester.binding.performSemanticsAction(
+        SemanticsActionEvent(
+          type: SemanticsAction.tap,
+          nodeId: node.id,
+          viewId: tester.view.viewId,
+        ),
+      );
     }
     await settle(tester);
     expect(find.text('Send ₹5,000 to Ira'), findsOneWidget);
@@ -236,7 +286,13 @@ void main() {
     expect(c.wallet.dailyLimit(Cast.student), 350);
     final dial = tester.getCenter(find.text('a day')) - const Offset(0, 14);
     final g = await tester.startGesture(dial + const Offset(-80, 0));
-    for (final o in const [Offset(-56, -56), Offset(0, -80), Offset(56, -56), Offset(80, 0), Offset(56, 60)]) {
+    for (final o in const [
+      Offset(-56, -56),
+      Offset(0, -80),
+      Offset(56, -56),
+      Offset(80, 0),
+      Offset(56, 60),
+    ]) {
       await g.moveTo(dial + o);
       await settle(tester, const Duration(milliseconds: 40));
     }
@@ -247,8 +303,19 @@ void main() {
   });
 
   for (final calm in [false, true]) {
-    testWidgets('a bill is paid by sliding, and prints a receipt${calm ? ', calmly' : ''}', (tester) async {
-      final c = await open(tester, Builder(builder: (context) => Press(onTap: () => context.push(const BillPage('iv-2')), child: const Text('The bill'))), calm: calm);
+    testWidgets('a bill is paid by sliding, and prints a receipt${calm ? ', calmly' : ''}', (
+      tester,
+    ) async {
+      final c = await open(
+        tester,
+        Builder(
+          builder: (context) => Press(
+            onTap: () => context.push(const BillPage('iv-2')),
+            child: const Text('The bill'),
+          ),
+        ),
+        calm: calm,
+      );
       await tester.tap(find.text('The bill'));
       await settle(tester);
       await tester.tap(find.text('Card'));
@@ -306,10 +373,12 @@ void main() {
     late List<int> badges;
     final c = await open(
       tester,
-      Builder(builder: (context) {
-        badges = [for (final t in guardianModule.tabs) t.badge?.call(context) ?? 0];
-        return const SizedBox();
-      }),
+      Builder(
+        builder: (context) {
+          badges = [for (final t in guardianModule.tabs) t.badge?.call(context) ?? 0];
+          return const SizedBox();
+        },
+      ),
     );
     expect(badges, [1, 0, 2]);
     c.outpass.consent('op-2');
@@ -329,7 +398,8 @@ void main() {
       'invoice unknown': (_) => const AppLink(LinkKind.invoice, 'iv-gone'),
       'wallet': (_) => const AppLink(LinkKind.wallet),
       'register': (_) => const AppLink(LinkKind.register),
-      'register of a class': (c) => AppLink(LinkKind.register, c.timetable.sectionDay('CS-2A', c.clock.now).first.id),
+      'register of a class': (c) =>
+          AppLink(LinkKind.register, c.timetable.sectionDay('CS-2A', c.clock.now).first.id),
       'register unknown': (_) => const AppLink(LinkKind.register, 'nothing'),
       'visit': (_) => const AppLink(LinkKind.visit),
       'visit done': (_) => const AppLink(LinkKind.visit, 'vt-7'),
@@ -339,7 +409,13 @@ void main() {
     };
     for (final MapEntry(key: name, value: link) in links.entries) {
       testWidgets(name, (tester) async {
-        final c = await open(tester, Builder(builder: (context) => guardianModule.pageFor!(context, link(context.campus))!), size: const Size(360, 690), scale: 1.3, brightness: Brightness.dark);
+        final c = await open(
+          tester,
+          Builder(builder: (context) => guardianModule.pageFor!(context, link(context.campus))!),
+          size: const Size(360, 690),
+          scale: 1.3,
+          brightness: Brightness.dark,
+        );
         expect(c, isNotNull);
         await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
         await settle(tester, const Duration(seconds: 1));

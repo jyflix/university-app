@@ -68,18 +68,22 @@ class WorkStore extends CampusStore {
 
   Assignment byId(String id) => all.firstWhere((a) => a.id == id);
 
-  List<Assignment> forSection(String section) =>
-      [for (final a in all) if (a.section == section) a]..sort((a, b) => a.due.compareTo(b.due));
+  List<Assignment> forSection(String section) => [
+    for (final a in all)
+      if (a.section == section) a,
+  ]..sort((a, b) => a.due.compareTo(b.due));
 
-  List<Assignment> byTeacher(String teacherId) =>
-      [for (final a in all) if (campus.timetable.course(a.code).teacherId == teacherId) a]
-        ..sort((a, b) => b.due.compareTo(a.due));
+  List<Assignment> byTeacher(String teacherId) => [
+    for (final a in all)
+      if (campus.timetable.course(a.code).teacherId == teacherId) a,
+  ]..sort((a, b) => b.due.compareTo(a.due));
 
   /// What somebody still has to hand in, by the day it is due. Late work comes
   /// first.
   List<Assignment> toHandIn(Person p) => [
-        for (final a in forSection(p.section!)) if (stateOf(a, p.id) case WorkState.open || WorkState.late) a,
-      ];
+    for (final a in forSection(p.section!))
+      if (stateOf(a, p.id) case WorkState.open || WorkState.late) a,
+  ];
 
   Submission? submission(String assignmentId, String studentId) {
     for (final s in _subs) {
@@ -88,16 +92,22 @@ class WorkStore extends CampusStore {
     return null;
   }
 
-  List<Submission> submissions(String assignmentId) =>
-      [for (final s in _subs) if (s.assignmentId == assignmentId) s];
+  List<Submission> submissions(String assignmentId) => [
+    for (final s in _subs)
+      if (s.assignmentId == assignmentId) s,
+  ];
 
-  List<Submission> unmarked(String assignmentId) =>
-      [for (final s in _subs) if (s.assignmentId == assignmentId && !s.marked) s];
+  List<Submission> unmarked(String assignmentId) => [
+    for (final s in _subs)
+      if (s.assignmentId == assignmentId && !s.marked) s,
+  ];
 
   WorkState stateOf(Assignment a, String studentId) {
     final s = submission(a.id, studentId);
     if (s != null) return s.marked ? WorkState.marked : WorkState.submitted;
-    return a.shut.isBefore(now) ? WorkState.missed : (a.due.isBefore(now) ? WorkState.late : WorkState.open);
+    return a.shut.isBefore(now)
+        ? WorkState.missed
+        : (a.due.isBefore(now) ? WorkState.late : WorkState.open);
   }
 
   Assignment post({
@@ -135,7 +145,15 @@ class WorkStore extends CampusStore {
   void submit(String assignmentId, String studentId, {required String fileName, String note = ''}) {
     final a = byId(assignmentId);
     if (submission(assignmentId, studentId) != null || a.shut.isBefore(now)) return;
-    _subs.add(Submission(assignmentId: assignmentId, studentId: studentId, at: now, fileName: fileName, note: note));
+    _subs.add(
+      Submission(
+        assignmentId: assignmentId,
+        studentId: studentId,
+        at: now,
+        fileName: fileName,
+        note: note,
+      ),
+    );
     final late = a.lateAt(now);
     campus.inbox.send(
       to: campus.timetable.course(a.code).teacherId,
@@ -147,12 +165,18 @@ class WorkStore extends CampusStore {
     commit();
   }
 
-  String _handedIn(Assignment a, String studentId) => '${campus.people.byId(studentId).name} handed in ${a.title}';
+  String _handedIn(Assignment a, String studentId) =>
+      '${campus.people.byId(studentId).name} handed in ${a.title}';
 
   /// Takes work back while it is unmarked and before the deadline.
   void withdraw(String assignmentId, String studentId) {
-    _subs.removeWhere((s) => s.assignmentId == assignmentId && s.studentId == studentId && !s.marked);
-    campus.inbox.forget(AppLink(LinkKind.work, assignmentId), title: _handedIn(byId(assignmentId), studentId));
+    _subs.removeWhere(
+      (s) => s.assignmentId == assignmentId && s.studentId == studentId && !s.marked,
+    );
+    campus.inbox.forget(
+      AppLink(LinkKind.work, assignmentId),
+      title: _handedIn(byId(assignmentId), studentId),
+    );
     commit();
   }
 
@@ -186,29 +210,106 @@ class WorkStore extends CampusStore {
   @override
   void seed() {
     final t = campus.clock.today;
-    DateTime due(int days, [int hour = 23, int minute = 59]) => DateTime(t.year, t.month, t.day + days, hour, minute);
+    DateTime due(int days, [int hour = 23, int minute = 59]) =>
+        DateTime(t.year, t.month, t.day + days, hour, minute);
     all
       ..clear()
       ..addAll([
-        Assignment(id: 'w-1', code: 'CS201', title: 'Linked list toolkit', brief: 'Write insert, delete and reverse for a singly linked list. Give the cost of each in one line.', due: due(-3), points: 20, postedAt: due(-12, 10)),
-        Assignment(id: 'w-2', code: 'CS201', title: 'Stack machine', brief: 'Evaluate postfix expressions with a stack you wrote yourself. Handle divide by zero without crashing.', due: due(1), points: 20, postedAt: due(-6, 10)),
-        Assignment(id: 'w-3', code: 'CS201', title: 'Binary search tree', brief: 'Insert, delete and in-order walk. Draw the tree after each of the ten operations in the sheet.', due: due(6), points: 30, postedAt: due(-1, 10)),
-        Assignment(id: 'w-4', code: 'MA202', title: 'Problem set 5: Bayes', brief: 'Questions 1 to 8. Show the prior and the posterior for each one.', due: due(0), points: 10, postedAt: due(-7, 10)),
-        Assignment(id: 'w-5', code: 'CS203', title: 'Pipeline hazards', brief: 'Find every hazard in the listing and say how you would remove it.', due: due(3), points: 15, postedAt: due(-4, 10)),
-        Assignment(id: 'w-6', code: 'HS204', title: 'Price the canteen', brief: 'An op-ed of 600 words: should the thali cost more? Use one real number from campus.', due: due(8), points: 25, postedAt: due(-2, 10)),
-        Assignment(id: 'w-7', code: 'CS205', title: 'Graph colouring proof', brief: 'Prove that every planar graph on this sheet can be coloured with four colours.', due: due(-6), points: 10, postedAt: due(-14, 10)),
-        Assignment(id: 'w-8', code: 'CS401', section: 'CS-4A', title: 'Interval scheduling', brief: 'Give a greedy algorithm, then prove that it is optimal.', due: due(2), points: 25, postedAt: due(-5, 10)),
+        Assignment(
+          id: 'w-1',
+          code: 'CS201',
+          title: 'Linked list toolkit',
+          brief: 'Write insert, delete and reverse for a singly linked list. Give the cost of each in one line.',
+          due: due(-3),
+          points: 20,
+          postedAt: due(-12, 10),
+        ),
+        Assignment(
+          id: 'w-2',
+          code: 'CS201',
+          title: 'Stack machine',
+          brief: 'Evaluate postfix expressions with a stack you wrote yourself. Handle divide by zero without crashing.',
+          due: due(1),
+          points: 20,
+          postedAt: due(-6, 10),
+        ),
+        Assignment(
+          id: 'w-3',
+          code: 'CS201',
+          title: 'Binary search tree',
+          brief: 'Insert, delete and in-order walk. Draw the tree after each of the ten operations in the sheet.',
+          due: due(6),
+          points: 30,
+          postedAt: due(-1, 10),
+        ),
+        Assignment(
+          id: 'w-4',
+          code: 'MA202',
+          title: 'Problem set 5: Bayes',
+          brief: 'Questions 1 to 8. Show the prior and the posterior for each one.',
+          due: due(0),
+          points: 10,
+          postedAt: due(-7, 10),
+        ),
+        Assignment(
+          id: 'w-5',
+          code: 'CS203',
+          title: 'Pipeline hazards',
+          brief: 'Find every hazard in the listing and say how you would remove it.',
+          due: due(3),
+          points: 15,
+          postedAt: due(-4, 10),
+        ),
+        Assignment(
+          id: 'w-6',
+          code: 'HS204',
+          title: 'Price the canteen',
+          brief:
+              'An op-ed of 600 words: should the thali cost more? Use one real number from campus.',
+          due: due(8),
+          points: 25,
+          postedAt: due(-2, 10),
+        ),
+        Assignment(
+          id: 'w-7',
+          code: 'CS205',
+          title: 'Graph colouring proof',
+          brief: 'Prove that every planar graph on this sheet can be coloured with four colours.',
+          due: due(-6),
+          points: 10,
+          postedAt: due(-14, 10),
+        ),
+        Assignment(
+          id: 'w-8',
+          code: 'CS401',
+          section: 'CS-4A',
+          title: 'Interval scheduling',
+          brief: 'Give a greedy algorithm, then prove that it is optimal.',
+          due: due(2),
+          points: 25,
+          postedAt: due(-5, 10),
+        ),
       ]);
     _subs.clear();
-    void hand(String a, String who, int minutesAgo, String file, [int? score, String? feedback]) => _subs.add(Submission(
-          assignmentId: a,
-          studentId: who,
-          at: ago(minutesAgo),
-          fileName: file,
-          score: score,
-          feedback: feedback,
-        ));
-    hand('w-1', Cast.student, 5200, 'ira_list_toolkit.pdf', 17, 'Clean reverse. Say why inserting at the tail is linear here.');
+    void hand(String a, String who, int minutesAgo, String file, [int? score, String? feedback]) =>
+        _subs.add(
+          Submission(
+            assignmentId: a,
+            studentId: who,
+            at: ago(minutesAgo),
+            fileName: file,
+            score: score,
+            feedback: feedback,
+          ),
+        );
+    hand(
+      'w-1',
+      Cast.student,
+      5200,
+      'ira_list_toolkit.pdf',
+      17,
+      'Clean reverse. Say why inserting at the tail is linear here.',
+    );
     hand('w-5', Cast.student, 900, 'hazards_ira.pdf');
     hand('w-7', Cast.student, 9200, 'colouring.pdf', 9, 'Nice case split.');
     final sec = campus.people.section('CS-2A').where((p) => p.id != Cast.student).toList();
@@ -226,45 +327,68 @@ class WorkStore extends CampusStore {
 
   @override
   Json toJson() => {
-        'all': [
-          for (final a in all)
-            {'id': a.id, 'c': a.code, 's': a.section, 't': a.title, 'b': a.brief, 'd': toMs(a.due), 'p': a.points, 'at': toMs(a.postedAt)},
-        ],
-        'subs': [
-          for (final s in _subs)
-            {'a': s.assignmentId, 'who': s.studentId, 'at': toMs(s.at), 'f': s.fileName, 'n': s.note, 'sc': s.score, 'fb': s.feedback},
-        ],
-      };
+    'all': [
+      for (final a in all)
+        {
+          'id': a.id,
+          'c': a.code,
+          's': a.section,
+          't': a.title,
+          'b': a.brief,
+          'd': toMs(a.due),
+          'p': a.points,
+          'at': toMs(a.postedAt),
+        },
+    ],
+    'subs': [
+      for (final s in _subs)
+        {
+          'a': s.assignmentId,
+          'who': s.studentId,
+          'at': toMs(s.at),
+          'f': s.fileName,
+          'n': s.note,
+          'sc': s.score,
+          'fb': s.feedback,
+        },
+    ],
+  };
 
   @override
   void fromJson(Json json) {
     all
       ..clear()
-      ..addAll(listOf(
+      ..addAll(
+        listOf(
           json['all'],
           (j) => Assignment(
-                id: j['id'] as String,
-                code: j['c'] as String,
-                section: j['s'] as String,
-                title: j['t'] as String,
-                brief: j['b'] as String,
-                due: fromMs(j['d'])!,
-                points: j['p'] as int,
-                postedAt: fromMs(j['at'])!,
-              )));
+            id: j['id'] as String,
+            code: j['c'] as String,
+            section: j['s'] as String,
+            title: j['t'] as String,
+            brief: j['b'] as String,
+            due: fromMs(j['d'])!,
+            points: j['p'] as int,
+            postedAt: fromMs(j['at'])!,
+          ),
+        ),
+      );
     _subs
       ..clear()
-      ..addAll(listOf(
+      ..addAll(
+        listOf(
           json['subs'],
           (j) => Submission(
-                assignmentId: j['a'] as String,
-                studentId: j['who'] as String,
-                at: fromMs(j['at'])!,
-                fileName: j['f'] as String,
-                note: j['n'] as String? ?? '',
-                score: j['sc'] as int?,
-                feedback: j['fb'] as String?,
-              )));
+            assignmentId: j['a'] as String,
+            studentId: j['who'] as String,
+            at: fromMs(j['at'])!,
+            fileName: j['f'] as String,
+            note: j['n'] as String? ?? '',
+            score: j['sc'] as int?,
+            feedback: j['fb'] as String?,
+          ),
+        ),
+      );
     notifyListeners();
   }
 }

@@ -33,9 +33,14 @@ class TrafficPainter extends CustomPainter {
   /// Faces right, wheels on the origin's line, [h] tall.
   void _auto(Canvas c, double h, double t) {
     final p = Paint();
-    final green = tone.on(const Color(0xFF1F7F55)), yellow = tone.on(const Color(0xFFF5BE2C)), dark = tone.on(const Color(0xFF2A2438));
+    final green = tone.on(const Color(0xFF1F7F55)),
+        yellow = tone.on(const Color(0xFFF5BE2C)),
+        dark = tone.on(const Color(0xFF2A2438));
     c
-      ..drawOval(Rect.fromCenter(center: const Offset(0, 1), width: h * 1.35, height: h * .1), p..color = const Color(0xFF120C20).withValues(alpha: .28))
+      ..drawOval(
+        Rect.fromCenter(center: const Offset(0, 1), width: h * 1.35, height: h * .1),
+        p..color = const Color(0xFF120C20).withValues(alpha: .28),
+      )
       ..translate(0, math.sin(t * 17) * .7);
     final hood = Path()
       ..moveTo(-h * .62, -h * .52)
@@ -48,37 +53,55 @@ class TrafficPainter extends CustomPainter {
     c
       ..drawPath(hood, p..color = yellow)
       ..drawPath(
-          Path()
-            ..moveTo(-h * .3, -h * .5)
-            ..lineTo(-h * .3, -h * .84)
-            ..lineTo(h * .02, -h * .84)
-            ..lineTo(h * .02, -h * .5)
-            ..close(),
-          p..color = dark)
-      ..drawPath(Path()..addPolygon([Offset(h * .1, -h * .5), Offset(h * .1, -h * .84), Offset(h * .27, -h * .84), Offset(h * .42, -h * .5)], true), p..color = tone.on(const Color(0xFFBFE3F2)))
+        Path()
+          ..moveTo(-h * .3, -h * .5)
+          ..lineTo(-h * .3, -h * .84)
+          ..lineTo(h * .02, -h * .84)
+          ..lineTo(h * .02, -h * .5)
+          ..close(),
+        p..color = dark,
+      )
+      ..drawPath(
+        Path()..addPolygon([
+          Offset(h * .1, -h * .5),
+          Offset(h * .1, -h * .84),
+          Offset(h * .27, -h * .84),
+          Offset(h * .42, -h * .5),
+        ], true),
+        p..color = tone.on(const Color(0xFFBFE3F2)),
+      )
       // The driver.
       ..drawCircle(Offset(h * .12, -h * .66), h * .085, p..color = tone.on(const Color(0xFF8D5A3B)))
-      ..drawRRect(RRect.fromLTRBR(-h * .02, -h * .58, h * .24, -h * .36, Radius.circular(h * .07)), p..color = tone.on(const Color(0xFFC9A577)))
+      ..drawRRect(
+        RRect.fromLTRBR(-h * .02, -h * .58, h * .24, -h * .36, Radius.circular(h * .07)),
+        p..color = tone.on(const Color(0xFFC9A577)),
+      )
       ..drawPath(
-          Path()
-            ..moveTo(-h * .64, -h * .54)
-            ..lineTo(h * .5, -h * .54)
-            ..quadraticBezierTo(h * .72, -h * .42, h * .72, -h * .18)
-            ..lineTo(-h * .6, -h * .14)
-            ..close(),
-          p..color = green)
+        Path()
+          ..moveTo(-h * .64, -h * .54)
+          ..lineTo(h * .5, -h * .54)
+          ..quadraticBezierTo(h * .72, -h * .42, h * .72, -h * .18)
+          ..lineTo(-h * .6, -h * .14)
+          ..close(),
+        p..color = green,
+      )
       ..drawRect(Rect.fromLTRB(-h * .63, -h * .54, h * .5, -h * .47), p..color = yellow);
     if (tone.night > .25) {
       final lamp = Offset(h * .68, -h * .34);
       c
         ..drawPath(
-            Path()
-              ..moveTo(lamp.dx, lamp.dy - 3)
-              ..lineTo(lamp.dx + h * 2, lamp.dy - h * .12)
-              ..lineTo(lamp.dx + h * 2, lamp.dy + h * .42)
-              ..lineTo(lamp.dx, lamp.dy + 3)
-              ..close(),
-            Paint()..shader = ui.Gradient.linear(lamp, lamp + Offset(h * 2, 0), [const Color(0xA0FFF0B8), const Color(0x00FFF0B8)]))
+          Path()
+            ..moveTo(lamp.dx, lamp.dy - 3)
+            ..lineTo(lamp.dx + h * 2, lamp.dy - h * .12)
+            ..lineTo(lamp.dx + h * 2, lamp.dy + h * .42)
+            ..lineTo(lamp.dx, lamp.dy + 3)
+            ..close(),
+          Paint()
+            ..shader = ui.Gradient.linear(lamp, lamp + Offset(h * 2, 0), [
+              const Color(0xA0FFF0B8),
+              const Color(0x00FFF0B8),
+            ]),
+        )
         ..drawCircle(lamp, h * .06, p..color = const Color(0xFFFFF6D6));
     }
     for (final x in [-h * .38, h * .56]) {

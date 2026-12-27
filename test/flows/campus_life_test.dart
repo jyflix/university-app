@@ -97,7 +97,10 @@ void main() {
     // Now the kitchen has to say no, and says why in the same words.
     await j.become(Role.cafeteria);
     expect(j.badge('Rail'), 4);
-    await j.tap(find.descendant(of: find.byType(OrderRow), matching: find.text('1 Paneer roll')), last: true);
+    await j.tap(
+      find.descendant(of: find.byType(OrderRow), matching: find.text('1 Paneer roll')),
+      last: true,
+    );
     await j.tap('Cancel token 49');
     await j.tap('Paneer roll ran out');
     expect(j.badge('Rail'), 3);
@@ -220,7 +223,10 @@ void main() {
       alive.beat();
     }
     await j.wait();
-    expect((j.campus.jobs.byId('jb-1').status, j.campus.jobs.byId('jb-2').status), (JobStatus.confirmed, JobStatus.confirmed));
+    expect(
+      (j.campus.jobs.byId('jb-1').status, j.campus.jobs.byId('jb-2').status),
+      (JobStatus.confirmed, JobStatus.confirmed),
+    );
   });
 
   testWidgets('a guest of Ira comes in and goes home', (tester) async {
@@ -293,7 +299,7 @@ void main() {
     await j.lookUp('Take a parcel in');
     await j.type('ira sen');
     await j.tap('Ira Sen', last: true);
-    await j.tap('DTDC');
+    await j.tap('Redstart');
     await j.tap('Next');
     await j.tap('Large box');
     await j.tap('Put it on the shelf', then: 1600);
@@ -310,7 +316,7 @@ void main() {
     await j.tap(find.byType(InboxBell));
     // An older one from another courier waits as well.
     j.sees('A parcel is waiting at Banyan Gate', times: 2);
-    await j.tap('DTDC. Read out the code to collect it.');
+    await j.tap('Redstart. Read out the code to collect it.');
     j.sees('A parcel for you');
     await j.handOver(Role.security);
     await type(parcel.otp == '1234' ? '4321' : '1234');
@@ -319,7 +325,7 @@ void main() {
     await type(parcel.otp);
     j.sees('The code was right, so it went home with Ira.');
     await j.tap('One more for Ira');
-    j.sees(RegExp('from BlueDart'));
+    j.sees(RegExp('from Hoopoe'));
 
     await j.become(Role.student);
     await j.mail('Parcel collected');
@@ -337,8 +343,11 @@ void main() {
     j.sees('Banyan Block next');
     await j.tap('Tag Banyan Block', then: 1600);
     // The torch goes on to the library.
-    final walk = tester.widget<TorchWalk>(find.byType(TorchWalk)), room = tester.getRect(find.byType(TorchWalk));
-    final torch = await tester.startGesture(room.topLeft + PlanLayout(room.size, walk.clear, const []).at('library'));
+    final walk = tester.widget<TorchWalk>(find.byType(TorchWalk)),
+        room = tester.getRect(find.byType(TorchWalk));
+    final torch = await tester.startGesture(
+      room.topLeft + PlanLayout(room.size, walk.clear, const []).at('library'),
+    );
     await j.wait(1200);
     await torch.up();
     await j.wait(1600);

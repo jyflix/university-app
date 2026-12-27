@@ -42,7 +42,15 @@ class SpringCurve extends Curve {
   @override
   double transformInternal(double t) {
     final (sim, end) = _cache.putIfAbsent(bounce, () {
-      final s = SpringSimulation(SpringDescription.withDurationAndBounce(duration: const Duration(milliseconds: 500), bounce: bounce), 0, 1, 0);
+      final s = SpringSimulation(
+        SpringDescription.withDurationAndBounce(
+          duration: const Duration(milliseconds: 500),
+          bounce: bounce,
+        ),
+        0,
+        1,
+        0,
+      );
       return (s, .5 * (1 + bounce * 1.6));
     });
     // Blend to exactly 1 at the end so nothing jumps on the last frame.

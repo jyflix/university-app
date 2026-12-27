@@ -29,7 +29,12 @@ String get shotsDir => Platform.environment['SHOTS_DIR'] ?? 'build/shots';
 final shotKey = GlobalKey();
 
 /// Sets the screen to a phone of [size] logical pixels.
-void usePhone(WidgetTester tester, {Size size = const Size(390, 844), double dpr = 2, EdgeInsets inset = const EdgeInsets.only(top: 47, bottom: 34)}) {
+void usePhone(
+  WidgetTester tester, {
+  Size size = const Size(390, 844),
+  double dpr = 2,
+  EdgeInsets inset = const EdgeInsets.only(top: 47, bottom: 34),
+}) {
   tester.view
     ..devicePixelRatio = dpr
     ..physicalSize = size * dpr

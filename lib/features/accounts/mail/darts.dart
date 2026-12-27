@@ -19,9 +19,13 @@ class Darts extends StatefulWidget {
 class _DartsState extends State<Darts> with SingleTickerProviderStateMixin {
   static const _flight = 860, _gap = 130;
   late final int _long = _flight + _gap * (widget.to.length - 1);
-  late final _c = AnimationController(vsync: this, duration: Duration(milliseconds: _long))
-    ..addListener(_arrive)
-    ..forward().whenComplete(() => widget.onLand(null));
+  late final _c =
+      AnimationController(
+          vsync: this,
+          duration: Duration(milliseconds: _long),
+        )
+        ..addListener(_arrive)
+        ..forward().whenComplete(() => widget.onLand(null));
   int _landed = 0;
 
   void _arrive() {
@@ -38,7 +42,12 @@ class _DartsState extends State<Darts> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(child: CustomPaint(size: Size.infinite, painter: _DartsPainter(_c, _long, widget.from, widget.to)));
+  Widget build(BuildContext context) => IgnorePointer(
+    child: CustomPaint(
+      size: Size.infinite,
+      painter: _DartsPainter(_c, _long, widget.from, widget.to),
+    ),
+  );
 }
 
 class _DartsPainter extends CustomPainter {
@@ -74,10 +83,27 @@ class _DartsPainter extends CustomPainter {
   static void _plane(Canvas canvas) {
     const nose = Offset(0, -20);
     canvas
-      ..drawPath(Path()..addPolygon(const [Offset(2, -13), Offset(19, 21), Offset(2, 27), Offset(-15, 21)], true), Paint()..color = const Color(0x2E1C1030))
-      ..drawPath(Path()..addPolygon(const [nose, Offset(-17, 14), Offset(-3, 10)], true), Paint()..color = const Color(0xFFFFFFFF))
-      ..drawPath(Path()..addPolygon(const [nose, Offset(17, 14), Offset(3, 10)], true), Paint()..color = const Color(0xFFE4E9F5))
-      ..drawPath(Path()..addPolygon(const [nose, Offset(-3, 10), Offset(0, 19), Offset(3, 10)], true), Paint()..color = const Color(0xFF9DB9DE));
+      ..drawPath(
+        Path()..addPolygon(const [
+          Offset(2, -13),
+          Offset(19, 21),
+          Offset(2, 27),
+          Offset(-15, 21),
+        ], true),
+        Paint()..color = const Color(0x2E1C1030),
+      )
+      ..drawPath(
+        Path()..addPolygon(const [nose, Offset(-17, 14), Offset(-3, 10)], true),
+        Paint()..color = const Color(0xFFFFFFFF),
+      )
+      ..drawPath(
+        Path()..addPolygon(const [nose, Offset(17, 14), Offset(3, 10)], true),
+        Paint()..color = const Color(0xFFE4E9F5),
+      )
+      ..drawPath(
+        Path()..addPolygon(const [nose, Offset(-3, 10), Offset(0, 19), Offset(3, 10)], true),
+        Paint()..color = const Color(0xFF9DB9DE),
+      );
   }
 
   @override

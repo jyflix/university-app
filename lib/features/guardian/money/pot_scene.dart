@@ -82,7 +82,11 @@ class _PotSceneState extends State<PotScene> with SingleTickerProviderStateMixin
 
   bool _take(int worth) {
     if (widget.fill.take(worth)) return true;
-    say(context, 'That is ${Fmt.rupees(PotFill.most)}, the most for one go. Send it first.', icon: Icons.savings_rounded);
+    say(
+      context,
+      'That is ${Fmt.rupees(PotFill.most)}, the most for one go. Send it first.',
+      icon: Icons.savings_rounded,
+    );
     return false;
   }
 
@@ -130,24 +134,47 @@ class _PotSceneState extends State<PotScene> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     final light = RoomLight(widget.hour, dim: context.hues.dark ? .24 : 0);
-    return LayoutBuilder(builder: (context, box) {
-      final plan = PotPlan(box.biggest, top: widget.top);
-      _sim.plan = plan;
-      return EagerDrag(
-        catches: (at) => _under(at) != null,
-        onStart: _start,
-        onMove: _move,
-        onEnd: _end,
-        child: Stack(children: [
-          Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: NichePainter(plan, light, Ambient.of(context))))),
-          Positioned.fill(child: CustomPaint(painter: PotPainter(_sim, plan: plan, light: light, waiting: widget.fill.sum, scaler: MediaQuery.textScalerOf(context)))),
-          for (final worth in purse)
-            Positioned.fromRect(
-              rect: plan.reach(worth),
-              child: Semantics(button: true, label: 'Put ${Fmt.rupees(worth)} in the pot', onTap: () => _add(worth), child: const SizedBox.expand()),
-            ),
-        ]),
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, box) {
+        final plan = PotPlan(box.biggest, top: widget.top);
+        _sim.plan = plan;
+        return EagerDrag(
+          catches: (at) => _under(at) != null,
+          onStart: _start,
+          onMove: _move,
+          onEnd: _end,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: CustomPaint(painter: NichePainter(plan, light, Ambient.of(context))),
+                ),
+              ),
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: PotPainter(
+                    _sim,
+                    plan: plan,
+                    light: light,
+                    waiting: widget.fill.sum,
+                    scaler: MediaQuery.textScalerOf(context),
+                  ),
+                ),
+              ),
+              for (final worth in purse)
+                Positioned.fromRect(
+                  rect: plan.reach(worth),
+                  child: Semantics(
+                    button: true,
+                    label: 'Put ${Fmt.rupees(worth)} in the pot',
+                    onTap: () => _add(worth),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }

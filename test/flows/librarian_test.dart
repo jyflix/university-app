@@ -15,18 +15,31 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
-Future<Campus> _open(WidgetTester tester, Widget Function(Campus c) page, {bool calm = false, void Function(Campus c)? first, void Function(AppLink)? onLink}) async {
+Future<Campus> _open(
+  WidgetTester tester,
+  Widget Function(Campus c) page, {
+  bool calm = false,
+  void Function(Campus c)? first,
+  void Function(AppLink)? onLink,
+}) async {
   usePhone(tester);
   final t = testCampus(role: Role.librarian);
   first?.call(t.campus);
   // A page under it, so that pages which close themselves have somewhere to go.
-  await tester.pumpWidget(stage(
-    campus: t.campus,
-    session: t.session,
-    calm: calm,
-    onLink: (_, link) => onLink?.call(link),
-    child: Navigator(onGenerateInitialRoutes: (_, _) => [MaterialPageRoute<void>(builder: (_) => const SizedBox()), MaterialPageRoute<void>(builder: (_) => page(t.campus))]),
-  ));
+  await tester.pumpWidget(
+    stage(
+      campus: t.campus,
+      session: t.session,
+      calm: calm,
+      onLink: (_, link) => onLink?.call(link),
+      child: Navigator(
+        onGenerateInitialRoutes: (_, _) => [
+          MaterialPageRoute<void>(builder: (_) => const SizedBox()),
+          MaterialPageRoute<void>(builder: (_) => page(t.campus)),
+        ],
+      ),
+    ),
+  );
   await settle(tester);
   return t.campus;
 }
@@ -37,11 +50,17 @@ Future<void> _reach(WidgetTester tester, Finder it) async {
     await tester.dragFrom(const Offset(8, 600), const Offset(0, -260));
     await tester.pump(const Duration(milliseconds: 500));
   }
-  if (Scrollable.maybeOf(tester.element(it.last)) != null) await Scrollable.ensureVisible(tester.element(it.last), alignment: .6);
+  if (Scrollable.maybeOf(tester.element(it.last)) != null) {
+    await Scrollable.ensureVisible(tester.element(it.last), alignment: .6);
+  }
   await settle(tester, const Duration(milliseconds: 400));
 }
 
-Future<void> _press(WidgetTester tester, String text, {Duration then = const Duration(seconds: 2)}) async {
+Future<void> _press(
+  WidgetTester tester,
+  String text, {
+  Duration then = const Duration(seconds: 2),
+}) async {
   await _reach(tester, find.text(text));
   await tester.tap(find.text(text).last);
   await settle(tester, then);
@@ -50,7 +69,10 @@ Future<void> _press(WidgetTester tester, String text, {Duration then = const Dur
 /// Where a thing on the desk is, on the screen.
 Offset _on(WidgetTester tester, Offset Function(DeskPlan p) spot) {
   final desk = tester.widget<IssueDesk>(find.byType(IssueDesk));
-  final plan = DeskPlan(Size(tester.view.physicalSize.width / tester.view.devicePixelRatio, desk.height), desk.clear);
+  final plan = DeskPlan(
+    Size(tester.view.physicalSize.width / tester.view.devicePixelRatio, desk.height),
+    desk.clear,
+  );
   return plan.px(spot(plan));
 }
 
@@ -60,7 +82,8 @@ void main() {
   testWidgets('pulling the stamp onto the slip lends the book that was kept', (tester) async {
     final c = await _open(tester, (_) => const DeskPage());
     expect(find.text('Kept for Rohan'), findsWidgets);
-    final from = _on(tester, (p) => p.pad - const Offset(0, 40)), to = _on(tester, (p) => p.slip - const Offset(0, 40));
+    final from = _on(tester, (p) => p.pad - const Offset(0, 40)),
+        to = _on(tester, (p) => p.slip - const Offset(0, 40));
     final hand = await tester.startGesture(from);
     for (var i = 1; i <= 12; i++) {
       await hand.moveTo(Offset.lerp(from, to, i / 12)!);
@@ -108,7 +131,9 @@ void main() {
 
   testWidgets('late readers are reminded one by one, then all', (tester) async {
     final c = await _open(tester, (_) => const DeskPage(), calm: true);
-    int told() => c.library.overdue.where((l) => c.inbox.of(l.personId).any((i) => i.link == AppLink(LinkKind.loan, l.id))).length;
+    int told() => c.library.overdue
+        .where((l) => c.inbox.of(l.personId).any((i) => i.link == AppLink(LinkKind.loan, l.id)))
+        .length;
     expect(told(), 0);
     await _reach(tester, find.bySemanticsLabel('Remind Manav'));
     await tester.tap(find.bySemanticsLabel('Remind Manav'));
@@ -137,15 +162,29 @@ void main() {
   });
 
   testWidgets('it says why a book cannot go, and offers the queue', (tester) async {
-    final c = await _open(tester, (c) => LendPage(who: c.people.byId('s-12'), book: c.library.book('b4')), calm: true);
+    final c = await _open(
+      tester,
+      (c) => LendPage(who: c.people.byId('s-12'), book: c.library.book('b4')),
+      calm: true,
+    );
     expect(find.textContaining('Every copy is out'), findsOneWidget);
-    expect(tester.widget<CampusButton>(find.widgetWithText(CampusButton, 'Stamp 28 Jul')).onTap, isNull);
+    expect(
+      tester.widget<CampusButton>(find.widgetWithText(CampusButton, 'Stamp 28 Jul')).onTap,
+      isNull,
+    );
     await _press(tester, 'Put them in the queue');
     expect(c.library.held('b4', 's-12'), isTrue);
   });
 
-  testWidgets('when every copy is out, somebody can wait for one, and change their mind', (tester) async {
-    final c = await _open(tester, (_) => const BookPage('b4'), calm: true, first: (c) => c.library.holds.clear());
+  testWidgets('when every copy is out, somebody can wait for one, and change their mind', (
+    tester,
+  ) async {
+    final c = await _open(
+      tester,
+      (_) => const BookPage('b4'),
+      calm: true,
+      first: (c) => c.library.holds.clear(),
+    );
     await tester.tap(find.text('Put someone in the queue'));
     await settle(tester);
     await tester.enterText(find.byType(TextField), 'Jai Shetty');
@@ -164,7 +203,11 @@ void main() {
   });
 
   testWidgets('the last copy stays with whoever it is kept for', (tester) async {
-    await _open(tester, (c) => LendPage(who: c.people.byId('s-12'), book: c.library.book('b16')), calm: true);
+    await _open(
+      tester,
+      (c) => LendPage(who: c.people.byId('s-12'), book: c.library.book('b16')),
+      calm: true,
+    );
     expect(find.text('The last copy is kept for Rohan.'), findsOneWidget);
   });
 
@@ -184,7 +227,9 @@ void main() {
     await tester.tap(find.text('Take it back').last);
     await settle(tester);
     expect(c.library.loan('ln-4').finePaid, isFalse);
-    Navigator.of(tester.element(find.byType(TakeBackPage))).push(MaterialPageRoute<void>(builder: (_) => const LoanPage('ln-4'))).ignore();
+    Navigator.of(tester.element(find.byType(TakeBackPage)))
+        .push(MaterialPageRoute<void>(builder: (_) => const LoanPage('ln-4')))
+        .ignore();
     await settle(tester);
     await _press(tester, 'Take ₹16');
     expect(c.library.loan('ln-4').finePaid, isTrue);
@@ -226,7 +271,13 @@ void main() {
     expect(c.library.books.length, n + 1);
     final b = c.library.books.first;
     expect((b.title, b.author, b.shelf, b.tone), ('The Hungry Tide', 'Amitav Ghosh', 'LT 15', 2));
-    expect(find.descendant(of: find.byType(BookCase), matching: find.bySemanticsLabel('The Hungry Tide, 1 of 1 in')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BookCase),
+        matching: find.bySemanticsLabel('The Hungry Tide, 1 of 1 in'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('search leaves only the books that match', (tester) async {
@@ -259,7 +310,11 @@ void main() {
     expect(find.text('Closed for the night.'), findsOneWidget);
     expect(find.text('The lamps are out and the cat has the room.'), findsOneWidget);
     // Somebody who comes back to the room finds it as they left it.
-    Navigator.of(tester.element(find.byType(RoomPage))).pushReplacement(MaterialPageRoute<void>(builder: (_) => const RoomPage(key: ValueKey('again')))).ignore();
+    Navigator.of(tester.element(find.byType(RoomPage)))
+        .pushReplacement(
+          MaterialPageRoute<void>(builder: (_) => const RoomPage(key: ValueKey('again'))),
+        )
+        .ignore();
     await settle(tester);
     expect(find.text('Closed for the night.'), findsOneWidget);
     await _press(tester, 'Open the room again');

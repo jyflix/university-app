@@ -57,11 +57,14 @@ class Lesson {
   int get came => count(Mark.present) + count(Mark.late);
 
   Seat seat(int i, DateTime now) => switch (stage) {
-        LessonStage.taking => Seat(lit: register!.marks[people[i].id] != null, mark: register!.marks[people[i].id]),
-        LessonStage.taken => Seat(mark: register!.marks[people[i].id]),
-        LessonStage.gathering => Seat(here: _arrived(people[i], now)),
-        LessonStage.quiet => const Seat(here: false),
-      };
+    LessonStage.taking => Seat(
+      lit: register!.marks[people[i].id] != null,
+      mark: register!.marks[people[i].id],
+    ),
+    LessonStage.taken => Seat(mark: register!.marks[people[i].id]),
+    LessonStage.gathering => Seat(here: _arrived(people[i], now)),
+    LessonStage.quiet => const Seat(here: false),
+  };
 
   /// The keen ones are early and most come in the last minutes.
   bool _arrived(Person p, DateTime now) {

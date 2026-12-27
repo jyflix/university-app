@@ -59,15 +59,15 @@ class Session extends ChangeNotifier {
 
   /// Signs in as [role]. With [open], the new home opens that item first.
   void enter(Role role, {AppLink? open}) => _set(() {
-        _role = _last = role;
-        _pending = open;
-      });
+    _role = _last = role;
+    _pending = open;
+  });
 
   /// Signs out. The list of roles comes next.
   void leave() => _set(() {
-        _role = null;
-        _pending = null;
-      });
+    _role = null;
+    _pending = null;
+  });
 
   /// The link a new home should open, handed out once.
   AppLink? takePending() {
@@ -108,16 +108,17 @@ class Session extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
-          _key,
-          jsonEncode({
-            'role': _role?.name,
-            'last': _last?.name,
-            'look': _look.name,
-            'calm': _calm,
-            'haptics': _haptics,
-            'live': _live,
-            'met': _met,
-          }));
+        _key,
+        jsonEncode({
+          'role': _role?.name,
+          'last': _last?.name,
+          'look': _look.name,
+          'calm': _calm,
+          'haptics': _haptics,
+          'live': _live,
+          'met': _met,
+        }),
+      );
     } catch (e) {
       debugPrint('Could not save the session: $e');
     }

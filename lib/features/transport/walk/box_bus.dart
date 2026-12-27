@@ -17,7 +17,8 @@ class BusView {
     // with the luggage and the ladder below the headline.
     final side = math.cos(turn * math.pi / 2).abs();
     final room = size.height - 36 - clear, tall = (room * .88 - 20) / 111;
-    final long = math.min((size.width - 52) / busLength, math.min(tall, room * .0066)), short = math.min((size.width * .5) / _wide, math.min(tall, room * .0068));
+    final long = math.min((size.width - 52) / busLength, math.min(tall, room * .0066)),
+        short = math.min((size.width * .5) / _wide, math.min(tall, room * .0068));
     scale = short + (long - short) * Curves.easeInOut.transform(side);
     ground = size.height - 50 - (room - 100 * scale) * .12;
     _view = Matrix4.identity()
@@ -39,17 +40,20 @@ class BusView {
   Matrix4 onto(Side side) {
     final m = switch (side) {
       Side.door => (Matrix4.identity()..translateByDouble(-busLength / 2, -60, _wide / 2, 1)),
-      Side.front => (Matrix4.identity()
-        ..translateByDouble(busLength / 2 - 11, -60, _wide / 2, 1)
-        ..rotateY(math.pi / 2)
-        // The windscreen leans back.
-        ..multiply(Matrix4.identity()..setEntry(2, 1, 11 / 86))),
-      Side.driver => (Matrix4.identity()
-        ..translateByDouble(busLength / 2, -60, -_wide / 2, 1)
-        ..rotateY(math.pi)),
-      Side.back => (Matrix4.identity()
-        ..translateByDouble(-busLength / 2, -60, -_wide / 2, 1)
-        ..rotateY(-math.pi / 2)),
+      Side.front =>
+        (Matrix4.identity()
+          ..translateByDouble(busLength / 2 - 11, -60, _wide / 2, 1)
+          ..rotateY(math.pi / 2)
+          // The windscreen leans back.
+          ..multiply(Matrix4.identity()..setEntry(2, 1, 11 / 86))),
+      Side.driver =>
+        (Matrix4.identity()
+          ..translateByDouble(busLength / 2, -60, -_wide / 2, 1)
+          ..rotateY(math.pi)),
+      Side.back =>
+        (Matrix4.identity()
+          ..translateByDouble(-busLength / 2, -60, -_wide / 2, 1)
+          ..rotateY(-math.pi / 2)),
     };
     return _view.multiplied(m);
   }
@@ -63,17 +67,23 @@ class BusView {
   /// across it, from its middle, [y] down from its middle.
   Offset point(Offset at, double y) {
     final m = _view.storage, w = depth(at);
-    return Offset((m[0] * at.dx + m[4] * y + m[8] * at.dy + m[12]) / w, (m[1] * at.dx + m[5] * y + m[9] * at.dy + m[13]) / w);
+    return Offset(
+      (m[0] * at.dx + m[4] * y + m[8] * at.dy + m[12]) / w,
+      (m[1] * at.dx + m[5] * y + m[9] * at.dy + m[13]) / w,
+    );
   }
 
   /// How far away something is that stands [at] a place. It grows with the
   /// distance and is 1 in the middle of the bus.
-  double depth(Offset at) => _view.storage[3] * at.dx + _view.storage[11] * at.dy + _view.storage[15];
+  double depth(Offset at) =>
+      _view.storage[3] * at.dx + _view.storage[11] * at.dy + _view.storage[15];
 
   /// The ground around the bus, as a sheet with the bus in the middle.
-  Matrix4 get floor => _view.multiplied(Matrix4.identity()
-    ..translateByDouble(0, 40, 0, 1)
-    ..rotateX(math.pi / 2));
+  Matrix4 get floor => _view.multiplied(
+    Matrix4.identity()
+      ..translateByDouble(0, 40, 0, 1)
+      ..rotateX(math.pi / 2),
+  );
 }
 
 /// What the parts of the bus are doing, each from 0 to 1.
@@ -82,7 +92,14 @@ typedef Poke = ({Check? part, double t});
 /// The bus as a box you can walk around. Each side is a flat drawing, put in
 /// its place in space.
 class BoxBusPainter extends CustomPainter {
-  BoxBusPainter({required this.view, required this.art, required this.tone, required ValueNotifier<double> time, required this.poke, required this.driver}) : super(repaint: Listenable.merge([time, poke]));
+  BoxBusPainter({
+    required this.view,
+    required this.art,
+    required this.tone,
+    required ValueNotifier<double> time,
+    required this.poke,
+    required this.driver,
+  }) : super(repaint: Listenable.merge([time, poke]));
   final BusView view;
   final BusSides art;
   final SkyTone tone;
@@ -104,17 +121,42 @@ class BoxBusPainter extends CustomPainter {
         ..transform(view.onto(side).storage);
       switch (side) {
         case Side.door:
-          art.paintSide(canvas, tone, door: _of(Check.doors), aid: _of(Check.aid), kick: _of(Check.tyres));
+          art.paintSide(
+            canvas,
+            tone,
+            door: _of(Check.doors),
+            aid: _of(Check.aid),
+            kick: _of(Check.tyres),
+          );
         case Side.driver:
-          art.paintSide(canvas, tone, mirrored: true, driver: driver, braking: _of(Check.brakes) > .3);
+          art.paintSide(
+            canvas,
+            tone,
+            mirrored: true,
+            driver: driver,
+            braking: _of(Check.brakes) > .3,
+          );
         case Side.front:
           art.paintFront(canvas, tone, driver: driver, lamps: _of(Check.lights));
         case Side.back:
-          art.paintBack(canvas, tone, braking: _of(Check.brakes) > .3, swing: _of(Check.extinguisher));
+          art.paintBack(
+            canvas,
+            tone,
+            braking: _of(Check.brakes) > .3,
+            swing: _of(Check.extinguisher),
+          );
       }
       // Sides that turn away from the light get darker.
       canvas
-        ..drawPath(BusSides.outlineOf(side == Side.door || side == Side.driver, mirrored: side == Side.driver), Paint()..color = const Color(0xFF16143A).withValues(alpha: .34 * (1 - view.facing(side)).clamp(0, 1)))
+        ..drawPath(
+          BusSides.outlineOf(
+            side == Side.door || side == Side.driver,
+            mirrored: side == Side.driver,
+          ),
+          Paint()
+            ..color = const Color(0xFF16143A)
+                .withValues(alpha: .34 * (1 - view.facing(side)).clamp(0, 1)),
+        )
         ..restore();
     }
     if (!behind) roof.paintLadder(canvas);
@@ -125,7 +167,10 @@ class BoxBusPainter extends CustomPainter {
     final far = view.ground - 40;
     final p = Paint();
     canvas
-      ..drawRect(Rect.fromLTRB(0, far, size.width, size.height), p..color = tone.on(const Color(0xFF8D8798)))
+      ..drawRect(
+        Rect.fromLTRB(0, far, size.width, size.height),
+        p..color = tone.on(const Color(0xFF8D8798)),
+      )
       ..save()
       ..clipRect(Rect.fromLTRB(0, far, size.width, size.height))
       ..transform(view.floor.storage);
@@ -134,20 +179,33 @@ class BoxBusPainter extends CustomPainter {
       ..strokeWidth = 5
       ..color = tone.on(const Color(0xFFFFD23F));
     canvas
-      ..drawRect(const Rect.fromLTRB(-146, -66, 146, 66), p..color = tone.on(const Color(0xFF7D778A)))
+      ..drawRect(
+        const Rect.fromLTRB(-146, -66, 146, 66),
+        p..color = tone.on(const Color(0xFF7D778A)),
+      )
       ..drawRect(const Rect.fromLTRB(-146, -66, 146, 66), line)
-      ..drawRRect(RRect.fromLTRBR(-130, -48, 130, 48, const Radius.circular(12)), p..color = const Color(0xFF120C20).withValues(alpha: .4))
+      ..drawRRect(
+        RRect.fromLTRBR(-130, -48, 130, 48, const Radius.circular(12)),
+        p..color = const Color(0xFF120C20).withValues(alpha: .4),
+      )
       ..restore();
   }
 
   @override
-  bool shouldRepaint(BoxBusPainter old) => old.view.turn != view.turn || old.view.size != view.size || old.view.ground != view.ground || old.tone != tone || old.art != art;
+  bool shouldRepaint(BoxBusPainter old) =>
+      old.view.turn != view.turn ||
+      old.view.size != view.size ||
+      old.view.ground != view.ground ||
+      old.tone != tone ||
+      old.art != art;
 }
 
 extension on BusView {
   /// With perspective a side goes out of sight a little before it is edge on.
   bool spotFacesAway(Side side) {
-    final a = spot(side, Offset.zero), b = spot(side, const Offset(60, 0)), c = spot(side, const Offset(0, 60));
+    final a = spot(side, Offset.zero),
+        b = spot(side, const Offset(60, 0)),
+        c = spot(side, const Offset(0, 60));
     final u = b - a, v = c - a;
     return u.dx * v.dy - u.dy * v.dx <= 0;
   }

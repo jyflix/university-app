@@ -50,7 +50,11 @@ void main() {
     });
 
     testWidgets('that is late costs a fine, which Ira pays from her wallet', (tester) async {
-      final j = await Journey.begin(tester, Role.librarian, before: (c) => c.library.loan('ln-1').dueAt = dayPlus(c.clock.now, -3));
+      final j = await Journey.begin(
+        tester,
+        Role.librarian,
+        before: (c) => c.library.loan('ln-1').dueAt = dayPlus(c.clock.now, -3),
+      );
       final late = j.badge('Shelves');
       await open(j, const AppLink(LinkKind.loan, 'ln-1'));
       j.sees('3 days late');
@@ -83,7 +87,11 @@ void main() {
     });
 
     testWidgets('goes to the next in the queue, and only they are told', (tester) async {
-      final j = await Journey.begin(tester, Role.student, before: (c) => c.library.reserve('b4', Cast.student));
+      final j = await Journey.begin(
+        tester,
+        Role.student,
+        before: (c) => c.library.reserve('b4', Cast.student),
+      );
       await open(j, const AppLink(LinkKind.loan));
       await j.look('You are number 2 in the queue');
       j.campus.library.giveBack('ln-9');
@@ -104,90 +112,108 @@ void main() {
     });
   });
 
-  testWidgets('a result is sealed for Sunil until Ira has opened it, then both read the same marks', (tester) async {
-    final j = await Journey.begin(tester, Role.guardian);
-    await j.tab('Studies');
-    await j.look('Semester 3 is out');
-    await j.tap('Semester 3 is out', then: 1200);
-    j.sees('Ira has not opened this yet');
-    await j.handOver(Role.student);
-    await j.tap(find.bySemanticsLabel(RegExp('^Sealed envelope')), then: 9000);
-    final marks = [for (final m in const [91, 78, 95, 86, 83]) RegExp('\\b$m\\b')];
-    marks.forEach(j.sees);
-    final average = j.campus.exams.term('t3').sgpa.toStringAsFixed(2);
-    await j.home();
-    expect(j.unread, isNot(contains('Semester 3 results are out')));
+  testWidgets(
+    'a result is sealed for Sunil until Ira has opened it, then both read the same marks',
+    (tester) async {
+      final j = await Journey.begin(tester, Role.guardian);
+      await j.tab('Studies');
+      await j.look('Semester 3 is out');
+      await j.tap('Semester 3 is out', then: 1200);
+      j.sees('Ira has not opened this yet');
+      await j.handOver(Role.student);
+      await j.tap(find.bySemanticsLabel(RegExp('^Sealed envelope')), then: 9000);
+      final marks = [
+        for (final m in const [91, 78, 95, 86, 83]) RegExp('\\b$m\\b'),
+      ];
+      marks.forEach(j.sees);
+      final average = j.campus.exams.term('t3').sgpa.toStringAsFixed(2);
+      await j.home();
+      expect(j.unread, isNot(contains('Semester 3 results are out')));
 
-    await j.become(Role.guardian);
-    expect(j.letters.first.body, '$average out of 10, over 5 courses.');
-    await j.mail('Ira opened the Semester 3 result');
-    [...marks, average].forEach(j.sees);
-  });
+      await j.become(Role.guardian);
+      expect(j.letters.first.body, '$average out of 10, over 5 courses.');
+      await j.mail('Ira opened the Semester 3 result');
+      [...marks, average].forEach(j.sees);
+    },
+  );
 
-  testWidgets('a line from Ira is read and answered as Priya, and an unanswered call leaves a note', (tester) async {
-    final j = await Journey.begin(tester, Role.student);
-    await open(j, const AppLink(LinkKind.write, Cast.accounts));
-    await j.type('May we pay the mess fee in two parts?');
-    await j.tap(find.bySemanticsLabel('Send'), then: 1800);
-    j.sees('10:20 am. Sent');
-    await j.tap('Read it as Priya', then: 2800);
-    expect(j.session.role, Role.accounts);
-    j.sees('May we pay the mess fee in two parts?');
-    expect(j.unread, isNot(contains('Ira Sen')), reason: 'she reads it now');
+  testWidgets(
+    'a line from Ira is read and answered as Priya, and an unanswered call leaves a note',
+    (tester) async {
+      final j = await Journey.begin(tester, Role.student);
+      await open(j, const AppLink(LinkKind.write, Cast.accounts));
+      await j.type('May we pay the mess fee in two parts?');
+      await j.tap(find.bySemanticsLabel('Send'), then: 1800);
+      j.sees('10:20 am. Sent');
+      await j.tap('Read it as Priya', then: 2800);
+      expect(j.session.role, Role.accounts);
+      j.sees('May we pay the mess fee in two parts?');
+      expect(j.unread, isNot(contains('Ira Sen')), reason: 'she reads it now');
 
-    await j.later(const Duration(minutes: 1));
-    await j.type('Yes, half now and half in August.');
-    await j.tap(find.bySemanticsLabel('Send'), then: 1800);
-    await j.become(Role.student);
-    expect(j.letters.first.title, 'Priya Bansal');
-    await j.mail('Priya Bansal');
-    j.sees('Yes, half now and half in August.');
-    j.sees('10:20 am. Seen');
+      await j.later(const Duration(minutes: 1));
+      await j.type('Yes, half now and half in August.');
+      await j.tap(find.bySemanticsLabel('Send'), then: 1800);
+      await j.become(Role.student);
+      expect(j.letters.first.title, 'Priya Bansal');
+      await j.mail('Priya Bansal');
+      j.sees('Yes, half now and half in August.');
+      j.sees('10:20 am. Seen');
 
-    // What comes in while the page is open is on the page, and nowhere else.
-    j.campus.chat.send(j.campus.chat.of(Cast.student).first.id, Cast.accounts, 'Bring the slip along.');
-    await j.wait(1200);
-    j.sees('Bring the slip along.', times: 1);
-    expect(j.unread, isNot(contains('Priya Bansal')));
+      // What comes in while the page is open is on the page, and nowhere else.
+      j.campus.chat.send(
+        j.campus.chat.of(Cast.student).first.id,
+        Cast.accounts,
+        'Bring the slip along.',
+      );
+      await j.wait(1200);
+      j.sees('Bring the slip along.', times: 1);
+      expect(j.unread, isNot(contains('Priya Bansal')));
 
-    await j.tap(find.bySemanticsLabel('Call Priya'), then: 1200);
-    j.sees('Ringing');
-    await j.tap(find.bySemanticsLabel('Hang up'), then: 1000);
-    await j.become(Role.accounts);
-    await j.mail('Ira Sen tried to call you');
-    j.sees('Write to Ira');
-  });
+      await j.tap(find.bySemanticsLabel('Call Priya'), then: 1200);
+      j.sees('Ringing');
+      await j.tap(find.bySemanticsLabel('Hang up'), then: 1000);
+      await j.become(Role.accounts);
+      await j.mail('Ira Sen tried to call you');
+      j.sees('Write to Ira');
+    },
+  );
 
   group('pocket money', () {
-    testWidgets('over the daily limit: Ira asks, Sunil turns the knob, and the tray is still full', (tester) async {
-      final j = await Journey.begin(tester, Role.student);
-      await open(j, const AppLink(LinkKind.order));
-      for (var i = 0; i < 3; i++) {
-        await j.tap('Chicken biryani', then: 1200);
-      }
-      j.sees('This goes over the daily limit of ₹300.');
-      j.misses('Pay and send it in');
-      await j.tap('Ask Sunil', then: 1200);
-      j.sees('Asked just now');
+    testWidgets(
+      'over the daily limit: Ira asks, Sunil turns the knob, and the tray is still full',
+      (tester) async {
+        final j = await Journey.begin(tester, Role.student);
+        await open(j, const AppLink(LinkKind.order));
+        for (var i = 0; i < 3; i++) {
+          await j.tap('Chicken biryani', then: 1200);
+        }
+        j.sees('This goes over the daily limit of ₹300.');
+        j.misses('Pay and send it in');
+        await j.tap('Ask Sunil', then: 1200);
+        j.sees('Asked just now');
 
-      await j.become(Role.guardian);
-      await j.mail('Ira Sen');
-      j.sees('Could you raise my daily limit? It is ₹300 now, and today needs more.');
-      await j.tap('Turn the knob', then: 1200);
-      for (var i = 0; i < 2; i++) {
-        await j.tap(find.bySemanticsLabel('Raise the daily limit'), then: 500);
-      }
-      j.sees('₹400');
-      await j.handOver(Role.student);
-      expect(j.letters.where((l) => l.title == 'Sunil changed your daily limit').map((l) => l.body), ['₹400 a day from now on.']);
-      await j.tap('Pay and send it in', then: 4000);
-      j.sees('On the rail');
-      expect(j.campus.wallet.balance(Cast.student), 640 - 360);
+        await j.become(Role.guardian);
+        await j.mail('Ira Sen');
+        j.sees('Could you raise my daily limit? It is ₹300 now, and today needs more.');
+        await j.tap('Turn the knob', then: 1200);
+        for (var i = 0; i < 2; i++) {
+          await j.tap(find.bySemanticsLabel('Raise the daily limit'), then: 500);
+        }
+        j.sees('₹400');
+        await j.handOver(Role.student);
+        expect(
+          j.letters.where((l) => l.title == 'Sunil changed your daily limit').map((l) => l.body),
+          ['₹400 a day from now on.'],
+        );
+        await j.tap('Pay and send it in', then: 4000);
+        j.sees('On the rail');
+        expect(j.campus.wallet.balance(Cast.student), 640 - 360);
 
-      await j.become(Role.guardian);
-      await j.tab('Money');
-      await j.look('−₹360');
-    });
+        await j.become(Role.guardian);
+        await j.tab('Money');
+        await j.look('−₹360');
+      },
+    );
 
     testWidgets('that is short: Ira asks, and Sunil drops a note into the pot', (tester) async {
       final j = await Journey.begin(tester, Role.student);

@@ -27,13 +27,15 @@ class HatchLayout {
   static const reach = .56;
 
   /// The middle of the stub once it is in their hand, and how wide it is there.
-  ({Offset at, double wide}) get hand => (at: feet + const Offset(69, -81) * unit, wide: _stub.width * unit);
+  ({Offset at, double wide}) get hand =>
+      (at: feet + const Offset(69, -81) * unit, wide: _stub.width * unit);
   static final _stub = RRect.fromLTRBR(-6, -14, 48, 2, const Radius.circular(1.2));
 
   double get printer => math.min(size.width - 2 * Gap.page, 420);
 
   @override
-  bool operator ==(Object other) => other is HatchLayout && other.size == size && other.clear == clear;
+  bool operator ==(Object other) =>
+      other is HatchLayout && other.size == size && other.clear == clear;
 
   @override
   int get hashCode => Object.hash(size, clear);
@@ -42,7 +44,17 @@ class HatchLayout {
 /// The hatch from the cook's side: whoever has just paid waits in front of it,
 /// and the printer on the counter feeds their token into the page below.
 class CustomerScene extends StatefulWidget {
-  const CustomerScene({super.key, required this.clear, required this.light, required this.face, required this.name, required this.token, required this.reaching, required this.given, required this.printing});
+  const CustomerScene({
+    super.key,
+    required this.clear,
+    required this.light,
+    required this.face,
+    required this.name,
+    required this.token,
+    required this.reaching,
+    required this.given,
+    required this.printing,
+  });
   final double clear;
   final KitchenLight light;
   final Face face;
@@ -80,7 +92,10 @@ class CustomerSceneState extends State<CustomerScene> {
     canvas
       ..save()
       ..rotate(-.1)
-      ..drawRRect(HatchLayout._stub.shift(const Offset(.6, 1.2)), fill..color = const Color(0x33101028))
+      ..drawRRect(
+        HatchLayout._stub.shift(const Offset(.6, 1.2)),
+        fill..color = const Color(0x33101028),
+      )
       ..drawRRect(HatchLayout._stub, fill..color = widget.light.paper(Paper.pink.day));
     final number = _ink.of('${widget.token}', T.figure.size(14).tint(Hues.slipInk));
     number.paint(canvas, Offset(6.5, -6 - number.height / 2));
@@ -95,9 +110,13 @@ class CustomerSceneState extends State<CustomerScene> {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final l = _layout = HatchLayout(box.biggest, widget.clear), light = widget.light;
-        return Stack(fit: StackFit.expand, clipBehavior: Clip.hardEdge, children: [
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final l = _layout = HatchLayout(box.biggest, widget.clear), light = widget.light;
+      return Stack(
+        fit: StackFit.expand,
+        clipBehavior: Clip.hardEdge,
+        children: [
           RepaintBoundary(child: CustomPaint(painter: _OutsidePainter(l, light))),
           SceneFigure(
             widget.face,
@@ -107,11 +126,17 @@ class CustomerSceneState extends State<CustomerScene> {
             tone: light.dark || light.sky.night > .3 ? SkyTone.at(12, dim: .16) : null,
             raise: widget.reaching || widget.given ? HatchLayout.reach : 0,
             held: widget.given ? _held : null,
-            label: widget.given ? '${widget.name} has the number' : '${widget.name} waits at the counter',
+            label: widget.given
+                ? '${widget.name} has the number'
+                : '${widget.name} waits at the counter',
           ),
-          RepaintBoundary(child: CustomPaint(painter: _CounterPainter(l, light, printing: widget.printing))),
-        ]);
-      });
+          RepaintBoundary(
+            child: CustomPaint(painter: _CounterPainter(l, light, printing: widget.printing)),
+          ),
+        ],
+      );
+    },
+  );
 }
 
 /// What the cook sees through the hatch, and the enamel wall over it.
@@ -128,20 +153,52 @@ class _OutsidePainter extends CustomPainter {
     canvas
       ..save()
       ..clipRect(view)
-      ..drawRect(view, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [tone.top, tone.middle, tone.low]).createShader(view));
+      ..drawRect(
+        view,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [tone.top, tone.middle, tone.low],
+          ).createShader(view),
+      );
     if (tone.night > .5) {
       final star = Paint()..color = KitchenLight.cream.withValues(alpha: .8);
       final d = Dice(9);
       for (var i = 0; i < 26; i++) {
-        canvas.drawCircle(Offset(d.unit() * w, view.top + d.unit() * room * .6), .7 + d.unit() * .8, star);
+        canvas.drawCircle(
+          Offset(d.unit() * w, view.top + d.unit() * room * .6),
+          .7 + d.unit() * .8,
+          star,
+        );
       }
     } else {
-      paintCloud(canvas, Offset(w * .62, view.top + room * .32), 58, Colors.white.withValues(alpha: .8));
-      paintCloud(canvas, Offset(w * .08, view.top + room * .46), 40, Colors.white.withValues(alpha: .6));
+      paintCloud(
+        canvas,
+        Offset(w * .62, view.top + room * .32),
+        58,
+        Colors.white.withValues(alpha: .8),
+      );
+      paintCloud(
+        canvas,
+        Offset(w * .08, view.top + room * .46),
+        40,
+        Colors.white.withValues(alpha: .6),
+      );
     }
-    paintHills(canvas, Size(w, l.counter + 60), tone, y: l.counter - room * .24, seed: 6, layers: 2);
+    paintHills(
+      canvas,
+      Size(w, l.counter + 60),
+      tone,
+      y: l.counter - room * .24,
+      seed: 6,
+      layers: 2,
+    );
     final square = l.counter - 15;
-    canvas.drawRect(Rect.fromLTRB(0, square, w, l.counter + 2), Paint()..color = tone.on(const Color(0xFFE4B98C)));
+    canvas.drawRect(
+      Rect.fromLTRB(0, square, w, l.counter + 2),
+      Paint()..color = tone.on(const Color(0xFFE4B98C)),
+    );
     paintLamp(canvas, Offset(w * .11, square + 3), room * .62, tone);
     paintGulmohar(canvas, Offset(w * .87, square + 5), room * .84, tone, seed: 6);
     canvas.restore();
@@ -157,9 +214,15 @@ class _OutsidePainter extends CustomPainter {
         ..close();
       canvas
         ..drawPath(cloth.shift(const Offset(0, 3)), Paint()..color = const Color(0x24101028))
-        ..drawPath(cloth, Paint()..color = light.on(i.isEven ? const Color(0xFFD8301F) : KitchenLight.cream));
+        ..drawPath(
+          cloth,
+          Paint()..color = light.on(i.isEven ? const Color(0xFFD8301F) : KitchenLight.cream),
+        );
     }
-    canvas.drawRect(Rect.fromLTRB(0, l.lintel - 10, w, l.lintel - 6), Paint()..color = light.hoodDeep);
+    canvas.drawRect(
+      Rect.fromLTRB(0, l.lintel - 10, w, l.lintel - 6),
+      Paint()..color = light.hoodDeep,
+    );
   }
 
   @override
@@ -184,13 +247,14 @@ class _CounterPainter extends CustomPainter {
     fill.color = light.on(KitchenLight.steelShine).withValues(alpha: .6);
     for (final (x, wide) in [(.04, .1), (.17, .03), (.6, .12), (.76, .025)]) {
       canvas.drawPath(
-          Path()
-            ..moveTo(w * x + 14, y + 2.5)
-            ..lineTo(w * (x + wide) + 14, y + 2.5)
-            ..lineTo(w * (x + wide) - 8, size.height)
-            ..lineTo(w * x - 8, size.height)
-            ..close(),
-          fill);
+        Path()
+          ..moveTo(w * x + 14, y + 2.5)
+          ..lineTo(w * (x + wide) + 14, y + 2.5)
+          ..lineTo(w * (x + wide) - 8, size.height)
+          ..lineTo(w * x - 8, size.height)
+          ..close(),
+        fill,
+      );
     }
     _bottle(canvas, Offset(w * .075, y + 13), const Color(0xFFD8301F));
     _bottle(canvas, Offset(w * .075 + 21, y + 16), const Color(0xFF3F8A52));
@@ -200,41 +264,140 @@ class _CounterPainter extends CustomPainter {
 
   /// Ketchup, and the green one that is hotter than it looks.
   void _bottle(Canvas canvas, Offset foot, Color sauce) {
-    final body = Paint()..color = light.on(sauce), shade = Paint()..color = light.on(Color.lerp(sauce, const Color(0xFF2A1038), .28)!);
+    final body = Paint()..color = light.on(sauce),
+        shade = Paint()..color = light.on(Color.lerp(sauce, const Color(0xFF2A1038), .28)!);
     canvas
-      ..drawOval(Rect.fromCenter(center: foot + const Offset(2, 0), width: 22, height: 6), Paint()..color = const Color(0x33101028))
-      ..drawPath(Path()..addPolygon([foot + const Offset(-1.6, -47), foot + const Offset(1.6, -47), foot + const Offset(4.4, -34), foot + const Offset(-4.4, -34)], true), body)
-      ..drawRRect(RRect.fromLTRBR(foot.dx - 8, foot.dy - 35, foot.dx + 8, foot.dy, const Radius.circular(4)), body)
-      ..drawRRect(RRect.fromLTRBAndCorners(foot.dx + 3, foot.dy - 35, foot.dx + 8, foot.dy, topRight: const Radius.circular(4), bottomRight: const Radius.circular(4)), shade)
-      ..drawRRect(RRect.fromLTRBR(foot.dx - 8, foot.dy - 23, foot.dx + 8, foot.dy - 11, const Radius.circular(1)), Paint()..color = light.on(KitchenLight.cream));
+      ..drawOval(
+        Rect.fromCenter(center: foot + const Offset(2, 0), width: 22, height: 6),
+        Paint()..color = const Color(0x33101028),
+      )
+      ..drawPath(
+        Path()..addPolygon([
+          foot + const Offset(-1.6, -47),
+          foot + const Offset(1.6, -47),
+          foot + const Offset(4.4, -34),
+          foot + const Offset(-4.4, -34),
+        ], true),
+        body,
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(foot.dx - 8, foot.dy - 35, foot.dx + 8, foot.dy, const Radius.circular(4)),
+        body,
+      )
+      ..drawRRect(
+        RRect.fromLTRBAndCorners(
+          foot.dx + 3,
+          foot.dy - 35,
+          foot.dx + 8,
+          foot.dy,
+          topRight: const Radius.circular(4),
+          bottomRight: const Radius.circular(4),
+        ),
+        shade,
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(
+          foot.dx - 8,
+          foot.dy - 23,
+          foot.dx + 8,
+          foot.dy - 11,
+          const Radius.circular(1),
+        ),
+        Paint()..color = light.on(KitchenLight.cream),
+      );
   }
 
   /// Steel tumblers, one in the other.
   void _tumblers(Canvas canvas, Offset foot) {
-    canvas.drawOval(Rect.fromCenter(center: foot + const Offset(2, 0), width: 26, height: 7), Paint()..color = const Color(0x33101028));
+    canvas.drawOval(
+      Rect.fromCenter(center: foot + const Offset(2, 0), width: 26, height: 7),
+      Paint()..color = const Color(0x33101028),
+    );
     for (var i = 0; i < 4; i++) {
       final y = foot.dy - i * 8.5;
       canvas
-        ..drawPath(Path()..addPolygon([Offset(foot.dx - 11, y - 25), Offset(foot.dx + 11, y - 25), Offset(foot.dx + 8.6, y), Offset(foot.dx - 8.6, y)], true), Paint()..color = light.on(KitchenLight.steelMid))
-        ..drawPath(Path()..addPolygon([Offset(foot.dx - 8, y - 25), Offset(foot.dx - 3, y - 25), Offset(foot.dx - 2.6, y), Offset(foot.dx - 6.4, y)], true), Paint()..color = light.on(KitchenLight.steelShine))
-        ..drawRRect(RRect.fromLTRBR(foot.dx - 12, y - 27, foot.dx + 12, y - 23.6, const Radius.circular(2)), Paint()..color = light.on(KitchenLight.steel))
-        ..drawRect(Rect.fromLTRB(foot.dx - 11, y - 24, foot.dx + 11, y - 23), Paint()..color = light.on(KitchenLight.steelDeep));
+        ..drawPath(
+          Path()..addPolygon([
+            Offset(foot.dx - 11, y - 25),
+            Offset(foot.dx + 11, y - 25),
+            Offset(foot.dx + 8.6, y),
+            Offset(foot.dx - 8.6, y),
+          ], true),
+          Paint()..color = light.on(KitchenLight.steelMid),
+        )
+        ..drawPath(
+          Path()..addPolygon([
+            Offset(foot.dx - 8, y - 25),
+            Offset(foot.dx - 3, y - 25),
+            Offset(foot.dx - 2.6, y),
+            Offset(foot.dx - 6.4, y),
+          ], true),
+          Paint()..color = light.on(KitchenLight.steelShine),
+        )
+        ..drawRRect(
+          RRect.fromLTRBR(foot.dx - 12, y - 27, foot.dx + 12, y - 23.6, const Radius.circular(2)),
+          Paint()..color = light.on(KitchenLight.steel),
+        )
+        ..drawRect(
+          Rect.fromLTRB(foot.dx - 11, y - 24, foot.dx + 11, y - 23),
+          Paint()..color = light.on(KitchenLight.steelDeep),
+        );
     }
   }
 
   void _printer(Canvas canvas, Size size) {
     final left = (size.width - l.printer) / 2, right = left + l.printer;
-    final box = RRect.fromLTRBAndCorners(left, size.height - 37, right, size.height, topLeft: const Radius.circular(11), topRight: const Radius.circular(11));
+    final box = RRect.fromLTRBAndCorners(
+      left,
+      size.height - 37,
+      right,
+      size.height,
+      topLeft: const Radius.circular(11),
+      topRight: const Radius.circular(11),
+    );
     canvas
-      ..drawRRect(box.shift(const Offset(0, -3)).inflate(1), Paint()..color = const Color(0x24101028))
+      ..drawRRect(
+        box.shift(const Offset(0, -3)).inflate(1),
+        Paint()..color = const Color(0x24101028),
+      )
       ..drawRRect(box, Paint()..color = light.on(KitchenLight.iron))
-      ..drawRRect(RRect.fromLTRBAndCorners(left, size.height - 37, right, size.height - 29, topLeft: const Radius.circular(11), topRight: const Radius.circular(11)), Paint()..color = light.on(KitchenLight.panLight))
+      ..drawRRect(
+        RRect.fromLTRBAndCorners(
+          left,
+          size.height - 37,
+          right,
+          size.height - 29,
+          topLeft: const Radius.circular(11),
+          topRight: const Radius.circular(11),
+        ),
+        Paint()..color = light.on(KitchenLight.panLight),
+      )
       // The slot, and a lamp that is on while it works.
-      ..drawRRect(RRect.fromLTRBR(left + 10, size.height - 9, right - 10, size.height + 6, const Radius.circular(4)), Paint()..color = const Color(0xFF120D1C))
-      ..drawCircle(Offset(right - 20, size.height - 19), 3.4, Paint()..color = printing ? const Color(0xFFFFC23C) : const Color(0xFF63C98A));
-    if (printing) canvas.drawCircle(Offset(right - 20, size.height - 19), 7, Paint()..color = const Color(0x44FFC23C));
+      ..drawRRect(
+        RRect.fromLTRBR(
+          left + 10,
+          size.height - 9,
+          right - 10,
+          size.height + 6,
+          const Radius.circular(4),
+        ),
+        Paint()..color = const Color(0xFF120D1C),
+      )
+      ..drawCircle(
+        Offset(right - 20, size.height - 19),
+        3.4,
+        Paint()..color = printing ? const Color(0xFFFFC23C) : const Color(0xFF63C98A),
+      );
+    if (printing) {
+      canvas.drawCircle(
+        Offset(right - 20, size.height - 19),
+        7,
+        Paint()..color = const Color(0x44FFC23C),
+      );
+    }
   }
 
   @override
-  bool shouldRepaint(_CounterPainter old) => old.l != l || old.light != light || old.printing != printing;
+  bool shouldRepaint(_CounterPainter old) =>
+      old.l != l || old.light != light || old.printing != printing;
 }

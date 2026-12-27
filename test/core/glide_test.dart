@@ -11,28 +11,53 @@ const _frame = Duration(milliseconds: 16);
 
 /// A page with a row of [_tall] for every name, and one twice as high for every
 /// capital letter. Names in one string lie together on one part of the page.
-Future<void> _show(WidgetTester tester, List<String> parts, {double wide = 400, double letters = 1, bool calm = false, ScrollController? scroll}) => tester.pumpWidget(Directionality(
-      textDirection: TextDirection.ltr,
-      child: MediaQuery(
-        data: MediaQueryData(size: Size(wide, 600), textScaler: TextScaler.linear(letters), disableAnimations: calm),
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: wide,
-            height: 600,
-            child: CustomScrollView(controller: scroll, slivers: [
-              GlideList(children: [
-                for (final part in parts)
-                  if (part.length == 1)
-                    _Row(part, key: ValueKey(part.toLowerCase()))
-                  else
-                    Column(key: ValueKey(part[0]), crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final name in part.substring(1).split('')) Glide(key: ValueKey(name), child: _Row(name))]),
-              ]),
-            ]),
+Future<void> _show(
+  WidgetTester tester,
+  List<String> parts, {
+  double wide = 400,
+  double letters = 1,
+  bool calm = false,
+  ScrollController? scroll,
+}) => tester.pumpWidget(
+  Directionality(
+    textDirection: TextDirection.ltr,
+    child: MediaQuery(
+      data: MediaQueryData(
+        size: Size(wide, 600),
+        textScaler: TextScaler.linear(letters),
+        disableAnimations: calm,
+      ),
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: wide,
+          height: 600,
+          child: CustomScrollView(
+            controller: scroll,
+            slivers: [
+              GlideList(
+                children: [
+                  for (final part in parts)
+                    if (part.length == 1)
+                      _Row(part, key: ValueKey(part.toLowerCase()))
+                    else
+                      Column(
+                        key: ValueKey(part[0]),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final name in part.substring(1).split(''))
+                            Glide(key: ValueKey(name), child: _Row(name)),
+                        ],
+                      ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
-    ));
+    ),
+  ),
+);
 
 class _Row extends StatelessWidget {
   const _Row(this.name, {super.key});
@@ -40,7 +65,10 @@ class _Row extends StatelessWidget {
 
   /// The words are 20 high, and more with larger letters.
   @override
-  Widget build(BuildContext context) => Padding(padding: EdgeInsets.only(bottom: (name == name.toLowerCase() ? 1 : 2) * _tall - 20), child: Text(name.toLowerCase(), style: const TextStyle(fontSize: 20, height: 1)));
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: (name == name.toLowerCase() ? 1 : 2) * _tall - 20),
+    child: Text(name.toLowerCase(), style: const TextStyle(fontSize: 20, height: 1)),
+  );
 }
 
 double _top(WidgetTester tester, String name) => tester.getTopLeft(find.text(name)).dy;
@@ -48,12 +76,17 @@ double _top(WidgetTester tester, String name) => tester.getTopLeft(find.text(nam
 /// From where to where something is seen that comes or goes, or that has grown.
 /// Its clip is known by the room it leaves for shadows.
 List<(double, double)> _passing(WidgetTester tester, {bool grown = false}) => [
-      for (final open in tester.layers.whereType<ClipRectLayer>())
-        if (open.clipRect!.left == -24 && (open.firstChild is OpacityLayer) != grown) (_down(open) + open.clipRect!.top + 24, _down(open) + open.clipRect!.bottom),
-    ];
+  for (final open in tester.layers.whereType<ClipRectLayer>())
+    if (open.clipRect!.left == -24 && (open.firstChild is OpacityLayer) != grown)
+      (_down(open) + open.clipRect!.top + 24, _down(open) + open.clipRect!.bottom),
+];
 
 /// How far down a layer begins.
-double _down(Layer layer) => switch (layer.parent) { null => 0, final OffsetLayer up => up.offset.dy + _down(up), final up => _down(up) };
+double _down(Layer layer) => switch (layer.parent) {
+  null => 0,
+  final OffsetLayer up => up.offset.dy + _down(up),
+  final up => _down(up),
+};
 
 void main() {
   setUpAll(loadFonts);
@@ -103,19 +136,36 @@ void main() {
     ('rows on one part of the page', ['a', '1bcd', 'e'], ['a', '1bxd', 'e'], 2),
     ('the end of a part, and a part after it', ['a', '1bc', 'd'], ['a', '1b', 'x', 'd'], 2),
     ('a longer part, and none after it', ['a', '1bc', 'd', 'e'], ['a', '1bcx', 'e'], 2),
-    ('one that changes its place among the others', ['a', 'b', 'c', 'd', 'e'], ['a', 'd', 'b', 'c', 'e'], 2),
-    ('rows from below the edge of the screen', 'abcdefghijklmnopq'.split(''), 'afghijklmnopq'.split(''), 4),
+    (
+      'one that changes its place among the others',
+      ['a', 'b', 'c', 'd', 'e'],
+      ['a', 'd', 'b', 'c', 'e'],
+      2,
+    ),
+    (
+      'rows from below the edge of the screen',
+      'abcdefghijklmnopq'.split(''),
+      'afghijklmnopq'.split(''),
+      4,
+    ),
   ]) {
     testWidgets('nothing lies over anything else on the way: $what', (tester) async {
       await _show(tester, before);
       await tester.pump(_frame);
       await _show(tester, after);
       final kept = {...before.join().split('')}.intersection({...after.join().split('')})
-        ..removeWhere((name) => find.text(name).evaluate().isEmpty || what.startsWith('one that changes') && name == 'd');
+        ..removeWhere(
+          (name) =>
+              find.text(name).evaluate().isEmpty ||
+              what.startsWith('one that changes') && name == 'd',
+        );
       var most = 0;
       for (var i = 0; i < 24; i++) {
         most = math.max(most, _passing(tester).length);
-        final all = [for (final name in kept) (_top(tester, name), _top(tester, name) + 20), ..._passing(tester)]..sort((a, b) => a.$1.compareTo(b.$1));
+        final all = [
+          for (final name in kept) (_top(tester, name), _top(tester, name) + 20),
+          ..._passing(tester),
+        ]..sort((a, b) => a.$1.compareTo(b.$1));
         for (var k = 1; k < all.length; k++) {
           expect(all[k].$1, greaterThanOrEqualTo(all[k - 1].$2 - 12.5), reason: 'frame $i: $all');
         }
@@ -176,7 +226,9 @@ void main() {
     await still('turned');
   });
 
-  testWidgets('a page scrolls to where something will be, not to where it is on its way', (tester) async {
+  testWidgets('a page scrolls to where something will be, not to where it is on its way', (
+    tester,
+  ) async {
     final scroll = PageScroll(), names = 'abcdefghijklmnopqrstuvwxyz'.split('');
     addTearDown(scroll.dispose);
     await _show(tester, names, scroll: scroll);
@@ -206,18 +258,31 @@ void main() {
 
   group('what is taken somewhere else', () {
     final row = GlobalKey(), scroll = PageScroll();
-    Future<void> put(WidgetTester tester, int? part) => tester.pumpWidget(Directionality(
-          textDirection: TextDirection.ltr,
-          child: MediaQuery(
-            data: const MediaQueryData(),
-            child: CustomScrollView(controller: scroll, slivers: [
-              GlideList(children: [
-                for (var i = 0; i < 2; i++) Column(children: [if (part == i) Glide(key: row, child: const _Row('a')), const _Row('b')]),
-                const SizedBox(height: 700),
-              ]),
-            ]),
+    Future<void> put(WidgetTester tester, int? part) => tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: const MediaQueryData(),
+          child: CustomScrollView(
+            controller: scroll,
+            slivers: [
+              GlideList(
+                children: [
+                  for (var i = 0; i < 2; i++)
+                    Column(
+                      children: [
+                        if (part == i) Glide(key: row, child: const _Row('a')),
+                        const _Row('b'),
+                      ],
+                    ),
+                  const SizedBox(height: 700),
+                ],
+              ),
+            ],
           ),
-        ));
+        ),
+      ),
+    );
 
     testWidgets('leaves nothing behind', (tester) async {
       await put(tester, 0);

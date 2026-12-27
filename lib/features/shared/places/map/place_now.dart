@@ -18,10 +18,14 @@ typedef PlaceNow = ({
 PlaceNow placeNow(Campus c, Place place) {
   final now = c.clock.now;
   final next = c.board.upcoming.where((e) => placeOf(e.place) == place.id).firstOrNull;
-  final hosts = [if (next != null) (Icons.local_activity_rounded, '${next.title}, ${Fmt.dayTimeIn(next.start, now)}')];
+  final hosts = [
+    if (next != null)
+      (Icons.local_activity_rounded, '${next.title}, ${Fmt.dayTimeIn(next.start, now)}'),
+  ];
   final jobs = c.jobs.openJobs.where((j) => j.placeId == place.id).length;
   final repairs = [
-    for (final o in c.outages.offAt(place.id)) (o.supply.icon, '${o.supply.gone} until ${Fmt.time(o.until)}. ${o.why}'),
+    for (final o in c.outages.offAt(place.id))
+      (o.supply.icon, '${o.supply.gone} until ${Fmt.time(o.until)}. ${o.why}'),
     if (jobs > 0) (Icons.handyman_rounded, '${Fmt.plural(jobs, 'repair')} on the list here'),
   ];
   switch (place.id) {
@@ -32,11 +36,16 @@ PlaceNow placeNow(Campus c, Place place) {
       final best = c.canteen.bestSellers.firstOrNull?.$1.name;
       return (
         line: 'Food in ${c.canteen.waitMinutes} min',
-        below: rail == 0 ? 'Nothing on the rail, so order now' : '${Fmt.plural(rail, 'token')} on the rail',
+        below: rail == 0
+            ? 'Nothing on the rail, so order now'
+            : '${Fmt.plural(rail, 'token')} on the rail',
         facts: [
-          if (hour < Meal.breakfast.from || hour >= Meal.dinner.to) (Icons.nights_stay_rounded, 'The night counter is open'),
-          if (best != null) (Icons.restaurant_rounded, 'Most asked for today: ${listFood([best], inside: true)}'),
-          if (gone.isNotEmpty) (Icons.remove_shopping_cart_rounded, 'Sold out: ${listFood(gone, inside: true)}'),
+          if (hour < Meal.breakfast.from || hour >= Meal.dinner.to)
+            (Icons.nights_stay_rounded, 'The night counter is open'),
+          if (best != null)
+            (Icons.restaurant_rounded, 'Most asked for today: ${listFood([best], inside: true)}'),
+          if (gone.isNotEmpty)
+            (Icons.remove_shopping_cart_rounded, 'Sold out: ${listFood(gone, inside: true)}'),
           ...hosts,
           ...repairs,
         ],
@@ -48,7 +57,10 @@ PlaceNow placeNow(Campus c, Place place) {
         line: taken == all ? 'Every seat is taken' : '${Fmt.plural(all - taken, 'seat')} free',
         below: 'Each lit window is someone reading',
         facts: [
-          (Icons.menu_book_rounded, '${Fmt.plural(c.library.openLoans.length, 'book')} out on loan'),
+          (
+            Icons.menu_book_rounded,
+            '${Fmt.plural(c.library.openLoans.length, 'book')} out on loan',
+          ),
           ...hosts,
           ...repairs,
         ],
@@ -60,9 +72,15 @@ PlaceNow placeNow(Campus c, Place place) {
       final doctor = c.people.persona(Role.health).styled;
       return (
         line: q == 0 ? 'Nobody is waiting' : '${Fmt.plural(q, 'person', 'people')} waiting',
-        below: busy ? '$doctor is with someone now' : (q == 0 ? 'Walk straight in' : '$doctor calls the next one soon'),
+        below: busy
+            ? '$doctor is with someone now'
+            : (q == 0 ? 'Walk straight in' : '$doctor calls the next one soon'),
         facts: [
-          if (c.health.seenToday > 0) (Icons.healing_rounded, '${Fmt.plural(c.health.seenToday, 'person', 'people')} seen today'),
+          if (c.health.seenToday > 0)
+            (
+              Icons.healing_rounded,
+              '${Fmt.plural(c.health.seenToday, 'person', 'people')} seen today',
+            ),
           (Icons.nights_stay_rounded, 'Open all night'),
           ...repairs,
         ],
@@ -76,7 +94,12 @@ PlaceNow placeNow(Campus c, Place place) {
         line: '$inside of $people are in',
         below: 'A lit window means someone is home',
         facts: [
-          (Icons.door_front_door_rounded, out == 0 ? 'Nobody is out on a pass' : '${Fmt.plural(out, 'person', 'people')} out on a pass'),
+          (
+            Icons.door_front_door_rounded,
+            out == 0
+                ? 'Nobody is out on a pass'
+                : '${Fmt.plural(out, 'person', 'people')} out on a pass',
+          ),
           (Icons.bedtime_rounded, 'Doors close at ${University.curfewHour - 12} pm'),
           ...hosts,
           ...repairs,
@@ -84,7 +107,10 @@ PlaceNow placeNow(Campus c, Place place) {
         full: (inside / people, '$inside of $people in their rooms'),
       );
     case 'narmada':
-      final warden = c.people.ofRole(Role.warden).where((p) => p.title.contains(place.name)).firstOrNull;
+      final warden = c.people
+          .ofRole(Role.warden)
+          .where((p) => p.title.contains(place.name))
+          .firstOrNull;
       return (
         line: 'Quiet over there',
         below: warden == null ? place.note : '${warden.name} is the warden',
@@ -92,15 +118,28 @@ PlaceNow placeNow(Campus c, Place place) {
         full: null,
       );
     case 'banyan':
-      final classes = [for (final s in const ['CS-2A', 'CS-2B', 'CS-4A']) ...c.timetable.sectionDay(s, now)]..sort((a, b) => a.start.compareTo(b.start));
-      final live = [for (final s in classes) if (s.phase(now) == SessionPhase.live) s];
+      final classes = [
+        for (final s in const ['CS-2A', 'CS-2B', 'CS-4A']) ...c.timetable.sectionDay(s, now),
+      ]..sort((a, b) => a.start.compareTo(b.start));
+      final live = [
+        for (final s in classes)
+          if (s.phase(now) == SessionPhase.live) s,
+      ];
       final then = classes.where((s) => s.start.isAfter(now) && !s.cancelled).firstOrNull;
       return (
-        line: live.isNotEmpty ? '${Fmt.plural(live.length, 'class is', 'classes are')} on' : (then != null ? 'Next class at ${Fmt.time(then.start)}' : (classes.isEmpty ? 'No classes today' : 'Classes are over')),
-        below: live.isNotEmpty ? '${live.first.course.name} until ${Fmt.time(live.first.end)}' : (then == null ? 'The rooms are free' : '${then.course.name}, ${then.room}'),
+        line: live.isNotEmpty
+            ? '${Fmt.plural(live.length, 'class is', 'classes are')} on'
+            : (then != null
+                  ? 'Next class at ${Fmt.time(then.start)}'
+                  : (classes.isEmpty ? 'No classes today' : 'Classes are over')),
+        below: live.isNotEmpty
+            ? '${live.first.course.name} until ${Fmt.time(live.first.end)}'
+            : (then == null ? 'The rooms are free' : '${then.course.name}, ${then.room}'),
         facts: [
-          for (final s in live) (Icons.co_present_rounded, '${s.course.name}, ${s.room}, until ${Fmt.time(s.end)}'),
-          if (live.isNotEmpty && then != null) (Icons.schedule_rounded, 'Then ${then.course.name} at ${Fmt.time(then.start)}'),
+          for (final s in live)
+            (Icons.co_present_rounded, '${s.course.name}, ${s.room}, until ${Fmt.time(s.end)}'),
+          if (live.isNotEmpty && then != null)
+            (Icons.schedule_rounded, 'Then ${then.course.name} at ${Fmt.time(then.start)}'),
           ...hosts,
           ...repairs,
         ],
@@ -120,21 +159,34 @@ PlaceNow placeNow(Campus c, Place place) {
         },
         facts: [
           for (final r in const [Role.admin, Role.accounts, Role.admissions])
-            if (c.people.persona(r) case final p) (RoleLook.of(r).icon, '${p.styled}, ${p.title.toLowerCase()}'),
+            if (c.people.persona(r) case final p)
+              (RoleLook.of(r).icon, '${p.styled}, ${p.title.toLowerCase()}'),
           ...repairs,
         ],
         full: null,
       );
     case 'bus':
-      final held = [for (final r in TransitStore.routes) if (c.transit.faults(r.id).isNotEmpty) r];
-      final soon = [for (final r in TransitStore.routes) if (!held.contains(r)) (r, c.transit.nextDeparture(r.id))]..sort((a, b) => a.$2.compareTo(b.$2));
-      final road = TransitStore.routes.where((r) => c.transit.trip(r.id).status != TripStatus.parked).length;
+      final held = [
+        for (final r in TransitStore.routes)
+          if (c.transit.faults(r.id).isNotEmpty) r,
+      ];
+      final soon = [
+        for (final r in TransitStore.routes)
+          if (!held.contains(r)) (r, c.transit.nextDeparture(r.id)),
+      ]..sort((a, b) => a.$2.compareTo(b.$2));
+      final road = TransitStore.routes
+          .where((r) => c.transit.trip(r.id).status != TripStatus.parked)
+          .length;
       final wait = Fmt.minutesTo(soon.first.$2, now);
       return (
-        line: wait < 60 ? '${soon.first.$1.name} bus in $wait min' : '${soon.first.$1.name} bus at ${Fmt.time(soon.first.$2)}',
-        below: 'The next bus out. ${road == 0 ? 'All three are in the bay' : '${Fmt.plural(road, 'bus is', 'buses are')} on the road'}',
+        line: wait < 60
+            ? '${soon.first.$1.name} bus in $wait min'
+            : '${soon.first.$1.name} bus at ${Fmt.time(soon.first.$2)}',
+        below:
+            'The next bus out. ${road == 0 ? 'All three are in the bay' : '${Fmt.plural(road, 'bus is', 'buses are')} on the road'}',
         facts: [
-          for (final (r, at) in soon) (Icons.directions_bus_rounded, '${r.name} leaves ${Fmt.dayTimeIn(at, now)}'),
+          for (final (r, at) in soon)
+            (Icons.directions_bus_rounded, '${r.name} leaves ${Fmt.dayTimeIn(at, now)}'),
           for (final r in held) (Icons.build_rounded, '${r.name} waits for a repair'),
         ],
         full: null,
@@ -143,22 +195,38 @@ PlaceNow placeNow(Campus c, Place place) {
       final last = c.gate.book.firstOrNull;
       return (
         line: c.gate.inToday == 0 ? 'Nobody came in yet' : '${c.gate.inToday} came in today',
-        below: last == null ? 'The gate book is empty' : 'The last person passed ${Fmt.ago(last.at, now)}',
+        below: last == null
+            ? 'The gate book is empty'
+            : 'The last person passed ${Fmt.ago(last.at, now)}',
         facts: [
-          (Icons.logout_rounded, c.gate.outToday == 0 ? 'Nobody went out today' : '${c.gate.outToday} went out today'),
-          (Icons.badge_rounded, '${Fmt.plural(c.gate.visitorsWith(VisitorStatus.inside).length, 'visitor')} on campus'),
-          (Icons.inventory_2_rounded, '${Fmt.plural(c.gate.waitingParcels.length, 'parcel')} to collect'),
+          (
+            Icons.logout_rounded,
+            c.gate.outToday == 0 ? 'Nobody went out today' : '${c.gate.outToday} went out today',
+          ),
+          (
+            Icons.badge_rounded,
+            '${Fmt.plural(c.gate.visitorsWith(VisitorStatus.inside).length, 'visitor')} on campus',
+          ),
+          (
+            Icons.inventory_2_rounded,
+            '${Fmt.plural(c.gate.waitingParcels.length, 'parcel')} to collect',
+          ),
         ],
         full: null,
       );
     default:
       final live = next != null && !next.start.isAfter(now);
       return (
-        line: next == null ? 'Free all week' : (live ? 'On now' : '${place.kind == PlaceKind.sport ? 'Match' : 'Show'} ${Fmt.onDay(next.start, now)}'),
+        line: next == null
+            ? 'Free all week'
+            : (live
+                  ? 'On now'
+                  : '${place.kind == PlaceKind.sport ? 'Match' : 'Show'} ${Fmt.onDay(next.start, now)}'),
         below: next == null ? place.note : '${next.title}, ${Fmt.time(next.start)}',
         facts: [
           for (final e in c.board.upcoming)
-            if (placeOf(e.place) == place.id) (Icons.local_activity_rounded, '${e.title}, ${Fmt.dayTimeIn(e.start, now)}'),
+            if (placeOf(e.place) == place.id)
+              (Icons.local_activity_rounded, '${e.title}, ${Fmt.dayTimeIn(e.start, now)}'),
           ...repairs,
         ],
         full: null,
@@ -179,7 +247,9 @@ DateTime? countersOpen(DateTime now) {
 ({String line, String below}) campusNow(Campus c, CampusLife life) {
   final h = life.hour;
   final event = c.board.upcoming.where((e) => sameDay(e.start, c.clock.now)).firstOrNull;
-  final tonight = event == null ? null : '${event.title.split(': ').first} ${event.start.isAfter(c.clock.now) ? 'at ${Fmt.time(event.start)}' : 'is on'}, ${event.place}';
+  final tonight = event == null
+      ? null
+      : '${event.title.split(': ').first} ${event.start.isAfter(c.clock.now) ? 'at ${Fmt.time(event.start)}' : 'is on'}, ${event.place}';
   final meal = Meal.around(h);
   final eating = h >= meal.from && h < meal.to;
   final classes = life.classrooms.length;
@@ -192,5 +262,9 @@ DateTime? countersOpen(DateTime now) {
     >= 18.6 => 'The lamps are on',
     _ => 'A quiet hour',
   };
-  return (line: line, below: tonight ?? '${Fmt.plural(life.rooms.length, 'light is', 'lights are')} on in Kaveri House');
+  return (
+    line: line,
+    below:
+        tonight ?? '${Fmt.plural(life.rooms.length, 'light is', 'lights are')} on in Kaveri House',
+  );
 }

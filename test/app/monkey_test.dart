@@ -22,7 +22,11 @@ void main() {
   final [from, to] = [for (final n in (env['MONKEYS'] ?? '1-2').split('-')) int.parse(n)];
   for (final role in Role.values) {
     for (var seed = from; seed <= to; seed++) {
-      testWidgets('${role.name}, monkey $seed', (tester) => _Monkey(tester, role, seed).play(steps), timeout: const Timeout(Duration(minutes: 5)));
+      testWidgets(
+        '${role.name}, monkey $seed',
+        (tester) => _Monkey(tester, role, seed).play(steps),
+        timeout: const Timeout(Duration(minutes: 5)),
+      );
     }
   }
 }
@@ -42,7 +46,16 @@ class _Monkey {
 
   late Size _screen;
 
-  static final _words = ['Tea', '', 'For my cousin’s wedding in Nagpur, back on Sunday', '7', '4711', 'ira', 'गुलमोहर', 'x' * 90];
+  static final _words = [
+    'Tea',
+    '',
+    'For my cousin’s wedding in Nagpur, back on Sunday',
+    '7',
+    '4711',
+    'ira',
+    'गुलमोहर',
+    'x' * 90,
+  ];
   static const _hours = [9, 13, 18, 21, 3, 7];
 
   int _n(int max) => _dice.nextInt(max);
@@ -53,10 +66,17 @@ class _Monkey {
     _screen = second ? const Size(360, 640) : const Size(390, 844);
     usePhone(tester, size: _screen, dpr: 1);
     tester.platformDispatcher.textScaleFactorTestValue = second ? 1.3 : 1;
-    tester.platformDispatcher.platformBrightnessTestValue = seed % 4 > 1 ? Brightness.dark : Brightness.light;
+    tester.platformDispatcher.platformBrightnessTestValue = seed % 4 > 1
+        ? Brightness.dark
+        : Brightness.light;
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     // The second one plays on past midnight.
-    final t = testCampus(role: role, at: second ? DateTime(2026, 7, 14, 23, 57) : DateTime(2026, 7, 14, _hours[(seed ~/ 2) % _hours.length], 20));
+    final t = testCampus(
+      role: role,
+      at: second
+          ? DateTime(2026, 7, 14, 23, 57)
+          : DateTime(2026, 7, 14, _hours[(seed ~/ 2) % _hours.length], 20),
+    );
     t.session.calm = seed % 4 == 2;
     final live = LiveCampus(t.campus, t.session, seed: seed);
     await tester.pumpWidget(CampusApp(campus: t.campus, session: t.session, alive: false));
@@ -83,18 +103,37 @@ class _Monkey {
     if (Platform.environment['SAY'] != null) print(_deeds.join('\n')); // ignore: avoid_print
     if (_faults.isEmpty) return;
     final f = _faults.first;
-    final lines = '${f.stack}'.split('\n'), ours = [for (final line in lines) if (line.contains('package:campus')) line.trim()];
+    final lines = '${f.stack}'.split('\n'),
+        ours = [
+          for (final line in lines)
+            if (line.contains('package:campus')) line.trim(),
+        ];
     final where = (ours.isEmpty ? lines.take(16) : ours.take(6)).join('\n');
-    fail('${f.exceptionAsString()}\n${f.context ?? ''}\n$where\nStep ${_deeds.length}, after:\n${_deeds.skip(math.max(0, _deeds.length - 14)).join('\n')}');
+    fail(
+      '${f.exceptionAsString()}\n${f.context ?? ''}\n$where\nStep ${_deeds.length}, after:\n${_deeds.skip(math.max(0, _deeds.length - 14)).join('\n')}',
+    );
   }
 
-  Offset get _anywhere => Offset(_dice.nextDouble() * _screen.width, _dice.nextDouble() * _screen.height);
+  Offset get _anywhere =>
+      Offset(_dice.nextDouble() * _screen.width, _dice.nextDouble() * _screen.height);
 
   /// Everything on the screen that answers to a finger, and what is written on
   /// it.
   List<(Offset, String)> get _things {
     final all = <(Offset, String)>[];
-    for (final e in find.byWidgetPredicate((w) => w is GestureDetector && (w.onTap ?? w.onTapUp ?? w.onPanUpdate ?? w.onVerticalDragUpdate ?? w.onHorizontalDragUpdate) != null).evaluate()) {
+    for (final e
+        in find
+            .byWidgetPredicate(
+              (w) =>
+                  w is GestureDetector &&
+                  (w.onTap ??
+                          w.onTapUp ??
+                          w.onPanUpdate ??
+                          w.onVerticalDragUpdate ??
+                          w.onHorizontalDragUpdate) !=
+                      null,
+            )
+            .evaluate()) {
       final box = e.renderObject! as RenderBox;
       if (!box.attached || !box.hasSize || box.size.isEmpty) continue;
       final at = box.localToGlobal(box.size.center(Offset.zero));
@@ -107,7 +146,9 @@ class _Monkey {
     final says = StringBuffer();
     void read(Element e) {
       if (says.length > 40) return;
-      if (e.widget case final RichText t) says.write('${t.text.toPlainText(includePlaceholders: false)} ');
+      if (e.widget case final RichText t) {
+        says.write('${t.text.toPlainText(includePlaceholders: false)} ');
+      }
       e.visitChildren(read);
     }
 
@@ -133,7 +174,12 @@ class _Monkey {
         return 'dragged "$says" at ${_at(at)} by ${_at(by)}';
       case < 78:
         final by = Offset(0, (_n(3) == 0 ? 1 : -1) * (120.0 + _n(400)));
-        await tester.timedDragFrom(_screen.center(Offset.zero), by, Duration(milliseconds: 80 + _n(200)), frequency: 30);
+        await tester.timedDragFrom(
+          _screen.center(Offset.zero),
+          by,
+          Duration(milliseconds: 80 + _n(200)),
+          frequency: 30,
+        );
         return 'scrolled by ${_at(by)}';
       case < 82:
         final at = _anywhere, by = Offset(_n(2) == 0 ? 220 : -220, 0);
@@ -147,7 +193,8 @@ class _Monkey {
         return 'held ${_at(at)}';
       case < 88:
         final mid = _screen.center(Offset.zero);
-        final a = await tester.startGesture(mid - const Offset(40, 0)), b = await tester.startGesture(mid + const Offset(40, 0));
+        final a = await tester.startGesture(mid - const Offset(40, 0)),
+            b = await tester.startGesture(mid + const Offset(40, 0));
         final by = Offset(_n(200) - 60, 0);
         await a.moveBy(-by / 2);
         await b.moveBy(by / 2);

@@ -17,7 +17,11 @@ class RepairScene extends StatefulWidget {
 }
 
 class RepairSceneState extends State<RepairScene> with SingleTickerProviderStateMixin {
-  late final _run = AnimationController(vsync: this, duration: const Duration(milliseconds: 420), reverseDuration: const Duration(milliseconds: 700));
+  late final _run = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+    reverseDuration: const Duration(milliseconds: 700),
+  );
 
   bool get _works => !widget.job.open;
 
@@ -43,7 +47,9 @@ class RepairSceneState extends State<RepairScene> with SingleTickerProviderState
   @override
   Widget build(BuildContext context) {
     final job = widget.job;
-    final now = context.watchNow(), hour = now.hour + now.minute / 60, dim = context.hues.dark ? .22 : 0.0;
+    final now = context.watchNow(),
+        hour = now.hour + now.minute / 60,
+        dim = context.hues.dark ? .22 : 0.0;
     final tone = SkyTone.at(hour, dim: dim), outdoors = job.kind.outdoors;
     final light = outdoors ? IndoorLight(night: tone.night > .5) : IndoorLight.of(context);
     final clear = widget.clear + 10;
@@ -51,42 +57,56 @@ class RepairSceneState extends State<RepairScene> with SingleTickerProviderState
     final at = job.status == JobStatus.started ? widget.fixer : null;
     return Semantics(
       button: _works,
-      label: _works ? 'The repaired ${job.kind.thing.toLowerCase()}. ${job.kind.tryIt}' : 'A picture of what is broken: ${job.title}',
+      label: _works
+          ? 'The repaired ${job.kind.thing.toLowerCase()}. ${job.kind.tryIt}'
+          : 'A picture of what is broken: ${job.title}',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _works ? tryIt : null,
-        child: Stack(fit: StackFit.expand, children: [
-          if (outdoors) ...[
-            Sky(hour: hour, dim: dim, horizon: .62, peak: .06, seed: 3, clouds: 2),
-            CustomPaint(painter: _GroundPainter(tone, clear, road: job.kind == JobKind.bus)),
-          ] else
-            CustomPaint(painter: _RoomPainter(light, clear, wet: job.kind == JobKind.water)),
-          TweenAnimationBuilder<double>(
-            tween: Tween(end: at == null ? 0 : 1),
-            duration: context.motion(const Duration(milliseconds: 700)),
-            curve: Moves.spring,
-            builder: (context, here, _) => AnimatedBuilder(
-              animation: _run,
-              builder: (context, _) => LivePaint(
-                of: (job.kind, fault, light, here, _run.value, at),
-                (canvas, size, time) {
-                  final floor = size.height - 22;
-                  final u = math.min((floor - clear) / 100, size.width * .72 / job.kind.wide);
-                  // Makes room for whoever repairs it. Beside a bus that takes
-                  // more of it.
-                  final x = size.width * (.52 + (outdoors ? .19 : .12) * here) - job.kind.wide * u / 2;
-                  canvas
-                    ..save()
-                    ..translate(x, floor - 100 * u + (job.kind == JobKind.network ? 12 * u : 0))
-                    ..scale(u);
-                  paintThing(canvas, job.kind, light, time, fault: fault, was: was, run: _run.value);
-                  canvas.restore();
-                  if (here > 0 && at != null) _paintFixer(canvas, size, at.face, here, u, time);
-                },
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (outdoors) ...[
+              Sky(hour: hour, dim: dim, horizon: .62, peak: .06, seed: 3, clouds: 2),
+              CustomPaint(painter: _GroundPainter(tone, clear, road: job.kind == JobKind.bus)),
+            ] else
+              CustomPaint(painter: _RoomPainter(light, clear, wet: job.kind == JobKind.water)),
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: at == null ? 0 : 1),
+              duration: context.motion(const Duration(milliseconds: 700)),
+              curve: Moves.spring,
+              builder: (context, here, _) => AnimatedBuilder(
+                animation: _run,
+                builder: (context, _) => LivePaint(
+                  of: (job.kind, fault, light, here, _run.value, at),
+                  (canvas, size, time) {
+                    final floor = size.height - 22;
+                    final u = math.min((floor - clear) / 100, size.width * .72 / job.kind.wide);
+                    // Makes room for whoever repairs it. Beside a bus that takes
+                    // more of it.
+                    final x =
+                        size.width * (.52 + (outdoors ? .19 : .12) * here) - job.kind.wide * u / 2;
+                    canvas
+                      ..save()
+                      ..translate(x, floor - 100 * u + (job.kind == JobKind.network ? 12 * u : 0))
+                      ..scale(u);
+                    paintThing(
+                      canvas,
+                      job.kind,
+                      light,
+                      time,
+                      fault: fault,
+                      was: was,
+                      run: _run.value,
+                    );
+                    canvas.restore();
+                    if (here > 0 && at != null) _paintFixer(canvas, size, at.face, here, u, time);
+                  },
+                ),
               ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
   }
@@ -112,16 +132,27 @@ class RepairSceneState extends State<RepairScene> with SingleTickerProviderState
       ..translate(86, 96)
       ..rotate(-.5 + work * .16)
       ..drawLine(Offset.zero, const Offset(18, -15), arm)
-      ..drawLine(const Offset(-2, 1.4), const Offset(3, -2.6), arm
-        ..color = const Color(0xFF1F6E78)
-        ..strokeWidth = 16)
+      ..drawLine(
+        const Offset(-2, 1.4),
+        const Offset(3, -2.6),
+        arm
+          ..color = const Color(0xFF1F6E78)
+          ..strokeWidth = 16,
+      )
       ..translate(20, -17)
       ..rotate(.5);
-    final head = Path.combine(PathOperation.difference, Path()..addOval(Rect.fromCircle(center: const Offset(0, -34), radius: 8.4)), Path()..addRect(const Rect.fromLTRB(-3.2, -46, 3.2, -34)));
+    final head = Path.combine(
+      PathOperation.difference,
+      Path()..addOval(Rect.fromCircle(center: const Offset(0, -34), radius: 8.4)),
+      Path()..addRect(const Rect.fromLTRB(-3.2, -46, 3.2, -34)),
+    );
     final steel = Paint()..color = const Color(0xFFA9B6C6);
     canvas
       ..drawPath(head, steel)
-      ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(-2.8, -30, 2.8, 9), const Radius.circular(2.8)), steel)
+      ..drawRRect(
+        RRect.fromRectAndRadius(const Rect.fromLTRB(-2.8, -30, 2.8, 9), const Radius.circular(2.8)),
+        steel,
+      )
       ..drawCircle(Offset.zero, 6.4, Paint()..color = skin)
       ..restore();
   }
@@ -141,16 +172,26 @@ class _GroundPainter extends CustomPainter {
     paintHills(canvas, size, tone, y: ground - 10, seed: 5, layers: 2);
     paintTree(canvas, Offset(size.width * .06, ground + 4), tall * .62, tone, far: .12, seed: 4);
     paintTree(canvas, Offset(size.width * .93, ground + 4), tall * .74, tone, far: .06, seed: 2);
-    canvas.drawRect(Rect.fromLTRB(0, ground, size.width, size.height), p..color = tone.on(const Color(0xFF7DB35E)));
+    canvas.drawRect(
+      Rect.fromLTRB(0, ground, size.width, size.height),
+      p..color = tone.on(const Color(0xFF7DB35E)),
+    );
     if (road) {
       canvas
-        ..drawRect(Rect.fromLTRB(0, ground + 14, size.width, size.height), p..color = tone.on(const Color(0xFF8D8798)))
-        ..drawRect(Rect.fromLTRB(0, ground + 14, size.width, ground + 18), p..color = tone.on(const Color(0xFFFFF4E2)));
+        ..drawRect(
+          Rect.fromLTRB(0, ground + 14, size.width, size.height),
+          p..color = tone.on(const Color(0xFF8D8798)),
+        )
+        ..drawRect(
+          Rect.fromLTRB(0, ground + 14, size.width, ground + 18),
+          p..color = tone.on(const Color(0xFFFFF4E2)),
+        );
     }
   }
 
   @override
-  bool shouldRepaint(_GroundPainter old) => old.tone != tone || old.clear != clear || old.road != road;
+  bool shouldRepaint(_GroundPainter old) =>
+      old.tone != tone || old.clear != clear || old.road != road;
 }
 
 class _RoomPainter extends CustomPainter {
@@ -166,7 +207,10 @@ class _RoomPainter extends CustomPainter {
     final p = Paint();
     canvas
       ..drawRect(Offset.zero & size, p..color = light.wall(const Color(0xFFFCE8C9)))
-      ..drawRect(Rect.fromLTRB(0, wet ? clear + 4 : dado, size.width, floor), p..color = light.wall(wet ? const Color(0xFFCFE8DF) : const Color(0xFFF4C39B)));
+      ..drawRect(
+        Rect.fromLTRB(0, wet ? clear + 4 : dado, size.width, floor),
+        p..color = light.wall(wet ? const Color(0xFFCFE8DF) : const Color(0xFFF4C39B)),
+      );
     if (wet) {
       final grout = Paint()
         ..color = light.wall(const Color(0xFFB2D3C9))
@@ -178,16 +222,32 @@ class _RoomPainter extends CustomPainter {
       for (var i = 1; i < 11; i++) {
         canvas.drawLine(Offset(step * i, clear + 4), Offset(step * i, floor), grout);
       }
-      canvas.drawRect(Rect.fromLTRB(0, clear, size.width, clear + 5), p..color = light.wall(const Color(0xFF7DB8AA)));
+      canvas.drawRect(
+        Rect.fromLTRB(0, clear, size.width, clear + 5),
+        p..color = light.wall(const Color(0xFF7DB8AA)),
+      );
     } else {
-      canvas.drawRect(Rect.fromLTRB(0, dado - 3, size.width, dado + 1), p..color = light.wall(const Color(0xFFD98E62)));
+      canvas.drawRect(
+        Rect.fromLTRB(0, dado - 3, size.width, dado + 1),
+        p..color = light.wall(const Color(0xFFD98E62)),
+      );
     }
     canvas
-      ..drawRect(Rect.fromLTRB(0, floor, size.width, size.height), p..color = light.wall(const Color(0xFFC96F55)))
-      ..drawRect(Rect.fromLTRB(0, floor - 7, size.width, floor), p..color = light.wall(const Color(0xFFFFF4E2)))
-      ..drawRect(Rect.fromLTRB(0, floor, size.width, floor + 3), p..color = light.wall(const Color(0xFFA95642)));
+      ..drawRect(
+        Rect.fromLTRB(0, floor, size.width, size.height),
+        p..color = light.wall(const Color(0xFFC96F55)),
+      )
+      ..drawRect(
+        Rect.fromLTRB(0, floor - 7, size.width, floor),
+        p..color = light.wall(const Color(0xFFFFF4E2)),
+      )
+      ..drawRect(
+        Rect.fromLTRB(0, floor, size.width, floor + 3),
+        p..color = light.wall(const Color(0xFFA95642)),
+      );
   }
 
   @override
-  bool shouldRepaint(_RoomPainter old) => old.light != light || old.clear != clear || old.wet != wet;
+  bool shouldRepaint(_RoomPainter old) =>
+      old.light != light || old.clear != clear || old.wet != wet;
 }

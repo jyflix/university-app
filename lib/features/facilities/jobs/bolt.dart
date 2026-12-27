@@ -24,9 +24,17 @@ class Bolt extends StatefulWidget {
 class BoltState extends State<Bolt> with TickerProviderStateMixin {
   /// How far it is in, 0 to 1, and the angle of the spanner.
   final _turned = ValueNotifier<({double depth, double arm})>((depth: 0, arm: _rest));
-  late final AnimationController _back = AnimationController.unbounded(vsync: this)..addListener(() => _turned.value = (depth: _turned.value.depth, arm: _back.value));
-  late final AnimationController _alone = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
-  late final AnimationController _thud = AnimationController(vsync: this, duration: const Duration(milliseconds: 420), value: 1);
+  late final AnimationController _back = AnimationController.unbounded(vsync: this)
+    ..addListener(() => _turned.value = (depth: _turned.value.depth, arm: _back.value));
+  late final AnimationController _alone = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  );
+  late final AnimationController _thud = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+    value: 1,
+  );
   double? _finger;
   bool _done = false;
   int _click = 0;
@@ -125,7 +133,9 @@ class BoltState extends State<Bolt> with TickerProviderStateMixin {
     final arm = _turned.value.arm, turn = math.pi * 2;
     final rest = _rest + ((arm - _rest) / turn).round() * turn;
     _back.value = arm;
-    _back.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 46, damping: 9), arm, rest, 0));
+    _back.animateWith(
+      SpringSimulation(const SpringDescription(mass: 1, stiffness: 46, damping: 9), arm, rest, 0),
+    );
   }
 
   void _seat() {
@@ -138,26 +148,40 @@ class BoltState extends State<Bolt> with TickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final middle = box.biggest.center(Offset.zero);
-        return Semantics(
-          container: true,
-          button: true,
-          label: widget.tight ? 'The bolt is tight' : 'Tighten the bolt',
-          onTap: widget.tight ? null : tighten,
-          child: EagerDrag(
-            catches: (at) => !_done && (at - middle).distance < box.biggest.shortestSide * .5,
-            onStart: (at) => _grab(at, middle),
-            onMove: (d) => _drag(d.localPosition, middle),
-            onEnd: (_) => _drop(),
-            child: RepaintBoundary(child: CustomPaint(size: Size.infinite, painter: _BoltPainter(_turned, _thud, PlanInk.of(context), IndoorLight.of(context), widget.tight))),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final middle = box.biggest.center(Offset.zero);
+      return Semantics(
+        container: true,
+        button: true,
+        label: widget.tight ? 'The bolt is tight' : 'Tighten the bolt',
+        onTap: widget.tight ? null : tighten,
+        child: EagerDrag(
+          catches: (at) => !_done && (at - middle).distance < box.biggest.shortestSide * .5,
+          onStart: (at) => _grab(at, middle),
+          onMove: (d) => _drag(d.localPosition, middle),
+          onEnd: (_) => _drop(),
+          child: RepaintBoundary(
+            child: CustomPaint(
+              size: Size.infinite,
+              painter: _BoltPainter(
+                _turned,
+                _thud,
+                PlanInk.of(context),
+                IndoorLight.of(context),
+                widget.tight,
+              ),
+            ),
           ),
-        );
-      });
+        ),
+      );
+    },
+  );
 }
 
 class _BoltPainter extends CustomPainter {
-  _BoltPainter(this.turned, this.thud, this.ink, this.light, this.tight) : super(repaint: Listenable.merge([turned, thud]));
+  _BoltPainter(this.turned, this.thud, this.ink, this.light, this.tight)
+    : super(repaint: Listenable.merge([turned, thud]));
   final ValueNotifier<({double depth, double arm})> turned;
   final Animation<double> thud;
   final PlanInk ink;
@@ -166,7 +190,9 @@ class _BoltPainter extends CustomPainter {
   /// The spanner is put away once it is.
   final bool tight;
 
-  static Path _hex(double r) => Path()..addPolygon([for (var i = 0; i < 6; i++) Offset.fromDirection(i * math.pi / 3, r)], true);
+  static Path _hex(double r) =>
+      Path()
+        ..addPolygon([for (var i = 0; i < 6; i++) Offset.fromDirection(i * math.pi / 3, r)], true);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -185,23 +211,43 @@ class _BoltPainter extends CustomPainter {
     const ring = Rect.fromLTRB(-64, -64, 64, 64);
     for (var i = 0; i <= 24; i++) {
       final a = -math.pi / 2 + i / 24 * math.pi * 2;
-      canvas.drawLine(Offset.fromDirection(a, 70), Offset.fromDirection(a, i % 6 == 0 ? 78 : 74), arc
-        ..strokeWidth = 1.4
-        ..color = ink.soft.withValues(alpha: .8));
+      canvas.drawLine(
+        Offset.fromDirection(a, 70),
+        Offset.fromDirection(a, i % 6 == 0 ? 78 : 74),
+        arc
+          ..strokeWidth = 1.4
+          ..color = ink.soft.withValues(alpha: .8),
+      );
     }
     canvas
-      ..drawArc(ring, 0, math.pi * 2, false, arc
-        ..strokeWidth = 5
-        ..color = ink.shade)
-      ..drawArc(ring, -math.pi / 2, math.pi * 2 * depth, false, arc
-        ..strokeWidth = 5
-        ..color = tight ? const Color(0xFF8CE0A6) : ink.mark);
+      ..drawArc(
+        ring,
+        0,
+        math.pi * 2,
+        false,
+        arc
+          ..strokeWidth = 5
+          ..color = ink.shade,
+      )
+      ..drawArc(
+        ring,
+        -math.pi / 2,
+        math.pi * 2 * depth,
+        false,
+        arc
+          ..strokeWidth = 5
+          ..color = tight ? const Color(0xFF8CE0A6) : ink.mark,
+      );
     // The plate it goes into, the washer, and the bolt sinking onto it.
     final gap = (1 - depth) * 9;
     canvas
       ..drawCircle(Offset.zero, 52, p..color = light.on(const Color(0xFFAEB8C2)))
       ..drawCircle(const Offset(0, 0), 46, p..color = light.on(const Color(0xFFC6CFD8)))
-      ..drawCircle(Offset(gap * .7, gap), 36, p..color = const Color(0xFF1B1440).withValues(alpha: .26))
+      ..drawCircle(
+        Offset(gap * .7, gap),
+        36,
+        p..color = const Color(0xFF1B1440).withValues(alpha: .26),
+      )
       ..drawCircle(Offset(-gap * .2, -gap * .4), 35, p..color = light.on(const Color(0xFFE7ECF0)))
       ..drawCircle(Offset(-gap * .2, -gap * .4), 29, p..color = light.on(const Color(0xFFB4BEC9)))
       ..save()
@@ -210,9 +256,13 @@ class _BoltPainter extends CustomPainter {
       ..drawPath(_hex(27), p..color = light.on(const Color(0xFF7C8794)))
       ..drawPath(_hex(23.5), p..color = light.on(const Color(0xFF98A4B1)))
       ..drawCircle(Offset.zero, 17, p..color = light.on(const Color(0xFFA9B5C1)))
-      ..drawLine(const Offset(-7, 0), const Offset(7, 0), arc
-        ..strokeWidth = 3
-        ..color = light.on(const Color(0xFF7C8794)))
+      ..drawLine(
+        const Offset(-7, 0),
+        const Offset(7, 0),
+        arc
+          ..strokeWidth = 3
+          ..color = light.on(const Color(0xFF7C8794)),
+      )
       ..restore();
     if (!tight) {
       canvas
@@ -230,20 +280,32 @@ class _BoltPainter extends CustomPainter {
       ..addPath(_hex(28), Offset.zero);
     final handle = RRect.fromLTRBR(30, -10, 97, 10, const Radius.circular(10));
     canvas
-      ..drawRRect(handle.shift(const Offset(3, 5)), p..color = const Color(0xFF1B1440).withValues(alpha: .28))
+      ..drawRRect(
+        handle.shift(const Offset(3, 5)),
+        p..color = const Color(0xFF1B1440).withValues(alpha: .28),
+      )
       ..drawRRect(handle, p..color = light.on(const Color(0xFFE05A2B)))
-      ..drawRRect(RRect.fromLTRBR(32, -9, 96, -4, const Radius.circular(4)), p..color = light.on(const Color(0xFFF58A5C)))
+      ..drawRRect(
+        RRect.fromLTRBR(32, -9, 96, -4, const Radius.circular(4)),
+        p..color = light.on(const Color(0xFFF58A5C)),
+      )
       ..drawCircle(const Offset(88, 0), 4.4, p..color = ink.shade)
       ..drawRect(const Rect.fromLTRB(28, -12, 48, 12), p..color = light.on(const Color(0xFFD5DCE3)))
       ..drawPath(body, p..color = light.on(const Color(0xFFE4E9EE)))
-      ..drawArc(Rect.fromCircle(center: Offset.zero, radius: 38.4), math.pi * .9, math.pi * .8, false, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.6
-        ..strokeCap = StrokeCap.round
-        ..color = Colors.white.withValues(alpha: .8));
+      ..drawArc(
+        Rect.fromCircle(center: Offset.zero, radius: 38.4),
+        math.pi * .9,
+        math.pi * .8,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.6
+          ..strokeCap = StrokeCap.round
+          ..color = Colors.white.withValues(alpha: .8),
+      );
   }
 
   @override
-  bool shouldRepaint(_BoltPainter old) => old.tight != tight || old.ink != ink || old.light != light;
+  bool shouldRepaint(_BoltPainter old) =>
+      old.tight != tight || old.ink != ink || old.light != light;
 }
-

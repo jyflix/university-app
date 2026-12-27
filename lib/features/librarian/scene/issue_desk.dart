@@ -23,7 +23,18 @@ import 'props_painter.dart';
 /// on the slip. To the left they come back: the book is pushed through the
 /// slit under the cat, and slides into its own gap on the shelf.
 class IssueDesk extends StatefulWidget {
-  const IssueDesk({super.key, required this.height, required this.clear, required this.queue, required this.onLend, required this.onBack, this.onDone, this.onGap, this.onBell, this.kept = const []});
+  const IssueDesk({
+    super.key,
+    required this.height,
+    required this.clear,
+    required this.queue,
+    required this.onLend,
+    required this.onBack,
+    this.onDone,
+    this.onGap,
+    this.onBell,
+    this.kept = const [],
+  });
 
   /// Height of the scene, and where the headline ends in it.
   final double height;
@@ -56,10 +67,14 @@ class IssueDesk extends StatefulWidget {
 
 class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
   final _motion = DeskMotion();
-  late final AnimationController _x = AnimationController.unbounded(vsync: this)..addListener(_stampMoved);
-  late final AnimationController _y = AnimationController.unbounded(vsync: this)..addListener(_stampMoved);
-  late final AnimationController _lift = AnimationController.unbounded(vsync: this)..addListener(() => _set(() => _motion.lift = _lift.value));
-  late final AnimationController _push = AnimationController.unbounded(vsync: this)..addListener(() => _set(() => _motion.push = math.max(0, _push.value)));
+  late final AnimationController _x = AnimationController.unbounded(vsync: this)
+    ..addListener(_stampMoved);
+  late final AnimationController _y = AnimationController.unbounded(vsync: this)
+    ..addListener(_stampMoved);
+  late final AnimationController _lift = AnimationController.unbounded(vsync: this)
+    ..addListener(() => _set(() => _motion.lift = _lift.value));
+  late final AnimationController _push = AnimationController.unbounded(vsync: this)
+    ..addListener(() => _set(() => _motion.push = math.max(0, _push.value)));
   final _glides = <AnimationController>[];
   DateStampArt? _art;
   DeskBook? _book;
@@ -85,7 +100,8 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
 
   DeskJob? get _job => _playing ?? widget.queue.firstOrNull;
 
-  DeskPlan get _plan => DeskPlan(Size(MediaQuery.sizeOf(context).width, widget.height), widget.clear);
+  DeskPlan get _plan =>
+      DeskPlan(Size(MediaQuery.sizeOf(context).width, widget.height), widget.clear);
 
   void _set(VoidCallback f) {
     f();
@@ -112,7 +128,9 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
     super.didUpdateWidget(oldWidget);
     if (_playing != null) return;
     final was = oldWidget.queue.firstOrNull, now = widget.queue.firstOrNull;
-    if (was?.who != null && !widget.queue.any((j) => j.who?.id == was!.who!.id)) _walkOff(was!.who!, null, right: false);
+    if (was?.who != null && !widget.queue.any((j) => j.who?.id == was!.who!.id)) {
+      _walkOff(was!.who!, null, right: false);
+    }
     if (was != now) _next(was?.book?.id != now?.book?.id);
     if (oldWidget.height != widget.height || oldWidget.clear != widget.clear) _park();
   }
@@ -165,7 +183,10 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
   /// taken off the screen.
   Future<void> _glide(int ms, ValueChanged<double> apply) async {
     if (context.calm) return _set(() => apply(1));
-    final c = AnimationController(vsync: this, duration: Duration(milliseconds: ms));
+    final c = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: ms),
+    );
     _glides.add(c);
     c.addListener(() => _set(() => apply(c.value)));
     await c.forward().orCancel.catchError((_) {}, test: (e) => e is TickerCanceled);
@@ -216,7 +237,9 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
   void _shrug() {
     if (_busy || context.calm) return;
     Buzz.tick(context);
-    _lift.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 320, damping: 14), 0, 0, 190));
+    _lift.animateWith(
+      SpringSimulation(const SpringDescription(mass: 1, stiffness: 320, damping: 14), 0, 0, 190),
+    );
   }
 
   Future<void> _slam(LendJob job) async {
@@ -239,7 +262,11 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
     setState(() => _playing = job);
     widget.onLend(job);
     unawaited(_glide(300, (t) => _motion.jolt = t));
-    await _glide(230, (t) => _motion.press = math.sin(math.min(t * 1.25, 1) * math.pi * .5) * (t < .8 ? 1 : (1 - t) * 5));
+    await _glide(
+      230,
+      (t) => _motion.press =
+          math.sin(math.min(t * 1.25, 1) * math.pi * .5) * (t < .8 ? 1 : (1 - t) * 5),
+    );
     if (!mounted) return;
     _home(Offset.zero);
     await _glide(620, (_) {});
@@ -258,7 +285,15 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
     if (context.calm) return _park();
     _x.animateWith(SpringSimulation(_spring, _x.value, to.dx, speed.dx, snapToEnd: true));
     _y.animateWith(SpringSimulation(_spring, _y.value, to.dy, speed.dy, snapToEnd: true));
-    _lift.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 120, damping: 20), _lift.value, 0, 130, snapToEnd: true));
+    _lift.animateWith(
+      SpringSimulation(
+        const SpringDescription(mass: 1, stiffness: 120, damping: 20),
+        _lift.value,
+        0,
+        130,
+        snapToEnd: true,
+      ),
+    );
   }
 
   // The book that comes back.
@@ -268,7 +303,10 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
     _pushed = true;
     final from = _motion.push, far = _plan.book.dx - DeskPlan.slit + DeskBook.wide * .62;
     _push.stop();
-    await _glide(from > 20 ? 260 : 720, (t) => _push.value = lerpDouble(from, far, Curves.easeInOutCubic.transform(t))!);
+    await _glide(
+      from > 20 ? 260 : 720,
+      (t) => _push.value = lerpDouble(from, far, Curves.easeInOutCubic.transform(t))!,
+    );
     if (!mounted) return;
     Buzz.thud(context);
     _motion.shelved = 0;
@@ -309,7 +347,13 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
     return r.contains(_plan.unit(at));
   }
 
-  bool _onBook(Offset at) => _job is BackJob && Rect.fromCenter(center: _plan.book - Offset(_motion.push, 0), width: 84, height: 84).contains(_plan.unit(at));
+  bool _onBook(Offset at) =>
+      _job is BackJob &&
+      Rect.fromCenter(
+        center: _plan.book - Offset(_motion.push, 0),
+        width: 84,
+        height: 84,
+      ).contains(_plan.unit(at));
 
   void _grab(Offset at) {
     _travel = 0;
@@ -323,7 +367,9 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
     if (_holding!) {
       _x.stop();
       _y.stop();
-      context.calm ? _lift.value = 26 : _lift.animateWith(SpringSimulation(_spring, _lift.value, 26, 60));
+      context.calm
+          ? _lift.value = 26
+          : _lift.animateWith(SpringSimulation(_spring, _lift.value, 26, 60));
     } else {
       _push.stop();
     }
@@ -369,7 +415,12 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
       Buzz.tick(context);
       return setState(() => _awakeUntil = Ambient.of(context).value + 3.4);
     }
-    if (widget.queue.length > 1 && !_busy && (spot.dx - p.stand(1).dx).abs() < 44 && spot.dy < DeskPlan.counter) return _ring();
+    if (widget.queue.length > 1 &&
+        !_busy &&
+        (spot.dx - p.stand(1).dx).abs() < 44 &&
+        spot.dy < DeskPlan.counter) {
+      return _ring();
+    }
     if (shelf.gapAt(spot)?.loan case final loan?) {
       Buzz.tap(context);
       widget.onGap?.call(loan);
@@ -386,57 +437,115 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final library = context.watch<LibraryStore>();
     // The light moves on every ten minutes.
-    final light = LibraryLight(context.select<CampusClock, double>((c) => (c.hour * 6).floor() / 6), dark: context.hues.dark);
+    final light = LibraryLight(
+      context.select<CampusClock, double>((c) => (c.hour * 6).floor() / 6),
+      dark: context.hues.dark,
+    );
     final plan = _plan, job = _job;
     final shelf = HallCase(library, plan);
     final time = Ambient.of(context);
     final people = context.campus.people;
     final reading = [for (final id in library.seats.values.take(3)) ?people.find(id)];
-    final others = [for (final j in widget.queue) if (j.who != null && j.who!.id != job?.who?.id) j];
-    final worst = shelf.slots.where((s) => s.late).fold<Slot?>(null, (m, s) => m == null || s.days > m.days ? s : m);
+    final others = [
+      for (final j in widget.queue)
+        if (j.who != null && j.who!.id != job?.who?.id) j,
+    ];
+    final worst = shelf.slots
+        .where((s) => s.late)
+        .fold<Slot?>(null, (m, s) => m == null || s.days > m.days ? s : m);
     return ColoredBox(
       color: light.wallDeep,
       child: Align(
         alignment: Alignment.bottomCenter,
         child: SizedBox(
           height: widget.height,
-          child: Stack(fit: StackFit.expand, children: [
-            RepaintBoundary(child: CustomPaint(painter: HallPainter(plan, shelf, light, reading))),
-            RepaintBoundary(child: CustomPaint(painter: HallLifePainter(plan, light, time, worst: worst, words: _tagWords(worst)))),
-            if (others.firstOrNull?.who case final who?) _person(plan, who, 1, others.first),
-            if (job?.who case final who? when _leaving?.who.id != who.id) _person(plan, who, 0, job!),
-            if (_leaving case final l?)
-              SceneFigure(
-                l.who.face,
-                key: ValueKey(l.who.id),
-                seed: stableHash(l.who.id),
-                at: plan.px(l.right ? plan.out : plan.stand(2)),
-                height: DeskPlan.reader * plan.u,
-                raise: l.book == null ? 0 : .46,
-                held: l.book == null ? null : (canvas) => paintCarried(canvas, l.book!),
-                leaves: true,
-                onArrive: () => setState(() => _leaving = null),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              RepaintBoundary(
+                child: CustomPaint(painter: HallPainter(plan, shelf, light, reading)),
               ),
-            RepaintBoundary(child: CustomPaint(painter: CounterPainter(plan, light, widget.kept))),
-            RepaintBoundary(child: CustomPaint(painter: CatPainter(plan.px(plan.cat), plan.u, light, time, awakeUntil: _awakeUntil))),
-            RepaintBoundary(
-              child: CustomPaint(
-                painter: PropsPainter(plan: plan, light: light, motion: _motion, job: job, book: _book, stamp: _art!, shelf: shelf, time: time, hint: !context.calm && !_busy && job != null && job.ready && !(job is LendJob ? _stamped : _pushed)),
+              RepaintBoundary(
+                child: CustomPaint(
+                  painter: HallLifePainter(
+                    plan,
+                    light,
+                    time,
+                    worst: worst,
+                    words: _tagWords(worst),
+                  ),
+                ),
               ),
-            ),
-            GestureDetector(
-              excludeFromSemantics: true,
-              onTapUp: (d) => _tap(d.localPosition, shelf),
-              child: EagerDrag(
-                catches: (at) => !_busy && (_onStamp(at) || _onBook(at)),
-                onStart: _grab,
-                onMove: _drag,
-                onEnd: _drop,
-                child: const SizedBox.expand(),
+              if (others.firstOrNull?.who case final who?) _person(plan, who, 1, others.first),
+              if (job?.who case final who? when _leaving?.who.id != who.id)
+                _person(plan, who, 0, job!),
+              if (_leaving case final l?)
+                SceneFigure(
+                  l.who.face,
+                  key: ValueKey(l.who.id),
+                  seed: stableHash(l.who.id),
+                  at: plan.px(l.right ? plan.out : plan.stand(2)),
+                  height: DeskPlan.reader * plan.u,
+                  raise: l.book == null ? 0 : .46,
+                  held: l.book == null ? null : (canvas) => paintCarried(canvas, l.book!),
+                  leaves: true,
+                  onArrive: () => setState(() => _leaving = null),
+                ),
+              RepaintBoundary(
+                child: CustomPaint(painter: CounterPainter(plan, light, widget.kept)),
               ),
-            ),
-            DeskSpots(plan, shelf, job, onAct: act, onBell: widget.onBell == null ? null : _ring, onGap: widget.onGap),
-          ]),
+              RepaintBoundary(
+                child: CustomPaint(
+                  painter: CatPainter(
+                    plan.px(plan.cat),
+                    plan.u,
+                    light,
+                    time,
+                    awakeUntil: _awakeUntil,
+                  ),
+                ),
+              ),
+              RepaintBoundary(
+                child: CustomPaint(
+                  painter: PropsPainter(
+                    plan: plan,
+                    light: light,
+                    motion: _motion,
+                    job: job,
+                    book: _book,
+                    stamp: _art!,
+                    shelf: shelf,
+                    time: time,
+                    hint:
+                        !context.calm &&
+                        !_busy &&
+                        job != null &&
+                        job.ready &&
+                        !(job is LendJob ? _stamped : _pushed),
+                  ),
+                ),
+              ),
+              GestureDetector(
+                excludeFromSemantics: true,
+                onTapUp: (d) => _tap(d.localPosition, shelf),
+                child: EagerDrag(
+                  catches: (at) => !_busy && (_onStamp(at) || _onBook(at)),
+                  onStart: _grab,
+                  onMove: _drag,
+                  onEnd: _drop,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+              DeskSpots(
+                plan,
+                shelf,
+                job,
+                onAct: act,
+                onBell: widget.onBell == null ? null : _ring,
+                onGap: widget.onGap,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -453,7 +562,8 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
       height: DeskPlan.reader * plan.u,
       raise: place > 0 && job is BackJob ? .4 : 0,
       held: place > 0 && job is BackJob ? (canvas) => paintCarried(canvas, job.book!) : null,
-      label: '${who.name}, ${job is BackJob ? 'brings back' : 'is here for'} ${job.book?.title ?? 'a book'}',
+      label:
+          '${who.name}, ${job is BackJob ? 'brings back' : 'is here for'} ${job.book?.title ?? 'a book'}',
     );
   }
 
@@ -461,7 +571,10 @@ class IssueDeskState extends State<IssueDesk> with TickerProviderStateMixin {
     if (worst == null) return null;
     final text = '${Fmt.plural(worst.days, 'day')} late';
     if (_words?.text?.toPlainText() != text) {
-      _words = TextPainter(text: TextSpan(text: text, style: T.figureSmall.size(13).weight(720).tint(Hues.slipInk)), textDirection: TextDirection.ltr)..layout();
+      _words = TextPainter(
+        text: TextSpan(text: text, style: T.figureSmall.size(13).weight(720).tint(Hues.slipInk)),
+        textDirection: TextDirection.ltr,
+      )..layout();
     }
     return _words;
   }

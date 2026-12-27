@@ -8,28 +8,39 @@ import '../support/shots.dart';
 import '../support/stage.dart';
 
 /// The library, the bus and the registrar, as the app opens them for Ira.
-Widget? _page(BuildContext context, AppLink link) => errandsPage(context, link) ?? placesPage(context, link);
+Widget? _page(BuildContext context, AppLink link) =>
+    errandsPage(context, link) ?? placesPage(context, link);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadFonts);
 
   /// Opens [link] and lets links lead to further errands, as the shell does.
-  Future<({Campus campus, List<AppLink> followed})> open(WidgetTester tester, AppLink link, {void Function(Campus)? before, bool calm = false, Size size = const Size(390, 844)}) async {
+  Future<({Campus campus, List<AppLink> followed})> open(
+    WidgetTester tester,
+    AppLink link, {
+    void Function(Campus)? before,
+    bool calm = false,
+    Size size = const Size(390, 844),
+  }) async {
     usePhone(tester, size: size);
     final t = testCampus(role: Role.student);
     before?.call(t.campus);
     final followed = <AppLink>[];
-    await tester.pumpWidget(stage(
-      campus: t.campus,
-      session: t.session,
-      calm: calm,
-      onLink: (context, to) {
-        followed.add(to);
-        if (_page(context, to) case final page?) Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
-      },
-      child: Builder(builder: (context) => _page(context, link)!),
-    ));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        calm: calm,
+        onLink: (context, to) {
+          followed.add(to);
+          if (_page(context, to) case final page?) {
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+          }
+        },
+        child: Builder(builder: (context) => _page(context, link)!),
+      ),
+    );
     await settle(tester);
     return (campus: t.campus, followed: followed);
   }
@@ -48,7 +59,8 @@ void main() {
       expect(tester.takeException(), isNull, reason: '$link');
       await tester.pumpWidget(const SizedBox());
     }
-    final loan = testCampus(role: Role.student).campus.library.loans.firstWhere((l) => l.personId == Cast.student && l.returnedAt == null);
+    final loan = testCampus(role: Role.student).campus.library.loans
+        .firstWhere((l) => l.personId == Cast.student && l.returnedAt == null);
     await open(tester, AppLink(LinkKind.loan, loan.id), calm: true);
     expect(tester.takeException(), isNull);
   });
@@ -57,13 +69,26 @@ void main() {
     final t = await open(tester, const AppLink(LinkKind.loan));
     final library = t.campus.library;
     // Any book in sight that is not at home already.
-    bool free(Book b) => !library.held(b.id, Cast.student) && !library.loans.any((l) => l.bookId == b.id && l.personId == Cast.student && l.returnedAt == null);
+    bool free(Book b) =>
+        !library.held(b.id, Cast.student) &&
+        !library.loans.any(
+          (l) => l.bookId == b.id && l.personId == Cast.student && l.returnedAt == null,
+        );
     Finder spine(Book b) => find.bySemanticsLabel(RegExp('^${RegExp.escape(b.title)}, '));
-    final book = library.books.firstWhere((b) => free(b) && spine(b).evaluate().isNotEmpty && const Rect.fromLTRB(30, 280, 360, 460).contains(tester.getCenter(spine(b))));
+    final book = library.books.firstWhere(
+      (b) =>
+          free(b) &&
+          spine(b).evaluate().isNotEmpty &&
+          const Rect.fromLTRB(30, 280, 360, 460).contains(tester.getCenter(spine(b))),
+    );
     await tester.dragFrom(tester.getCenter(spine(book)), const Offset(0, 90));
     await settle(tester);
     expect(find.text('Put it back'), findsOneWidget);
-    await tester.tap(find.byWidgetPredicate((w) => w is CampusButton && (w.label == 'Keep it for me' || w.label == 'Join the queue')));
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is CampusButton && (w.label == 'Keep it for me' || w.label == 'Join the queue'),
+      ),
+    );
     await settle(tester);
     expect(t.campus.library.held(book.id, Cast.student), isTrue);
     // It was pulled down by hand, and goes home to its own gap.
@@ -79,7 +104,9 @@ void main() {
     expect(find.text('Put it back'), findsNothing);
   });
 
-  testWidgets('a book found by its name grows out of its row and shrinks back into it', (tester) async {
+  testWidgets('a book found by its name grows out of its row and shrinks back into it', (
+    tester,
+  ) async {
     final t = await open(tester, const AppLink(LinkKind.loan));
     final book = t.campus.library.books[4];
     await tester.tap(find.byIcon(Icons.search_rounded));
@@ -87,7 +114,12 @@ void main() {
     await tester.enterText(find.byType(EditableText), book.title);
     await settle(tester);
     final row = find.descendant(of: find.byType(CampusRow), matching: find.text(book.title));
-    final cover = tester.getCenter(find.descendant(of: find.ancestor(of: row, matching: find.byType(CampusRow)), matching: find.byType(BookThumb)));
+    final cover = tester.getCenter(
+      find.descendant(
+        of: find.ancestor(of: row, matching: find.byType(CampusRow)),
+        matching: find.byType(BookThumb),
+      ),
+    );
     await tester.tap(row);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
@@ -104,7 +136,9 @@ void main() {
     expect((last - cover).distance, lessThan(12));
   });
 
-  testWidgets('a sign on the road becomes your stop, and boarding puts you on the bus', (tester) async {
+  testWidgets('a sign on the road becomes your stop, and boarding puts you on the bus', (
+    tester,
+  ) async {
     final t = await open(tester, const AppLink(LinkKind.trip, 'r-town'));
     expect(find.textContaining('reaches Clock market'), findsWidgets);
     await tester.drag(find.text('Your stop'), const Offset(0, -260));
@@ -129,7 +163,20 @@ void main() {
     int? tapped;
     await tester.pumpWidget(const SizedBox());
     final t = testCampus(role: Role.student);
-    await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: RoadView(route: road.route, progress: .3, hour: 10, stop: 2, inset: road.inset, onStop: (i) => tapped = i)));
+    await tester.pumpWidget(
+      stage(
+        campus: t.campus,
+        session: t.session,
+        child: RoadView(
+          route: road.route,
+          progress: .3,
+          hour: 10,
+          stop: 2,
+          inset: road.inset,
+          onStop: (i) => tapped = i,
+        ),
+      ),
+    );
     await settle(tester);
     for (var y = 230.0; y < 500 && tapped == null; y += 20) {
       for (var x = 100.0; x < 300 && tapped == null; x += 40) {
@@ -141,7 +188,14 @@ void main() {
 
   testWidgets('renewing a loan moves its date', (tester) async {
     final all = testCampus(role: Role.student).campus.library;
-    final loan = all.loans.firstWhere((l) => l.personId == Cast.student && l.returnedAt == null && l.renewals == 0 && l.daysLate(DateTime(2026, 7, 14, 10, 20)) <= 0 && !all.holds.any((h) => h.bookId == l.bookId));
+    final loan = all.loans.firstWhere(
+      (l) =>
+          l.personId == Cast.student &&
+          l.returnedAt == null &&
+          l.renewals == 0 &&
+          l.daysLate(DateTime(2026, 7, 14, 10, 20)) <= 0 &&
+          !all.holds.any((h) => h.bookId == l.bookId),
+    );
     final due = loan.dueAt;
     final t = await open(tester, AppLink(LinkKind.loan, loan.id));
     // The second tap comes while the stamp is still falling.
@@ -191,7 +245,10 @@ void main() {
     await tester.tap(find.text('Tear off and send'));
     await settle(tester, const Duration(seconds: 3));
     final paper = t.campus.papers.of(Cast.student).first;
-    expect((paper.kind, paper.why, paper.status), (PaperKind.transcript, 'An internship', PaperStatus.asked));
+    expect(
+      (paper.kind, paper.why, paper.status),
+      (PaperKind.transcript, 'An internship', PaperStatus.asked),
+    );
     expect(find.byType(Handoff), findsOneWidget);
 
     // The registrar seals it while the page is open.
@@ -215,7 +272,10 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Tear off and send'));
     await settle(tester, const Duration(seconds: 3));
-    expect(t.campus.papers.of(Cast.student).first.why, 'It should read Ira Senn, as on the passport.');
+    expect(
+      t.campus.papers.of(Cast.student).first.why,
+      'It should read Ira Senn, as on the passport.',
+    );
   });
 
   testWidgets('a refused paper is asked for again with what was written', (tester) async {
@@ -224,10 +284,15 @@ void main() {
       (PaperKind.nameChange, 'It should read Ira Senn, as on the passport.', ['Ira Senn']),
     ]) {
       late PaperRequest paper;
-      final t = await open(tester, const AppLink(LinkKind.paper), size: const Size(390, 1200), before: (c) {
-        paper = c.papers.ask(Cast.student, kind, why);
-        c.papers.decide(paper.id, seal: false, reason: 'The bank needs a date on it.');
-      });
+      final t = await open(
+        tester,
+        const AppLink(LinkKind.paper),
+        size: const Size(390, 1200),
+        before: (c) {
+          paper = c.papers.ask(Cast.student, kind, why);
+          c.papers.decide(paper.id, seal: false, reason: 'The bank needs a date on it.');
+        },
+      );
       await tester.tap(find.text(why).last);
       await settle(tester);
       expect(find.textContaining('The bank needs a date on it.'), findsOneWidget);
@@ -237,20 +302,29 @@ void main() {
         expect(find.text(words), findsWidgets, reason: words);
       }
       while (find.text('Next').evaluate().isNotEmpty || find.text('Done').evaluate().isNotEmpty) {
-        await tester.tap(find.text('Next').evaluate().isNotEmpty ? find.text('Next') : find.text('Done'));
+        await tester.tap(
+          find.text('Next').evaluate().isNotEmpty ? find.text('Next') : find.text('Done'),
+        );
         await settle(tester);
       }
       await tester.tap(find.text('Tear off and send'));
       await settle(tester, const Duration(seconds: 3));
       final again = t.campus.papers.of(Cast.student).first;
-      expect((again.id != paper.id, again.kind, again.why, again.status), (true, kind, why, PaperStatus.asked));
+      expect(
+        (again.id != paper.id, again.kind, again.why, again.status),
+        (true, kind, why, PaperStatus.asked),
+      );
       await tester.pumpWidget(const SizedBox());
     }
   });
 
   testWidgets('a sealed paper tilts under the finger and springs back', (tester) async {
     await open(tester, const AppLink(LinkKind.paper, 'pp-3'));
-    Matrix4 held() => tester.widget<Transform>(find.descendant(of: find.byType(HeldPaper), matching: find.byType(Transform)).first).transform;
+    Matrix4 held() => tester
+        .widget<Transform>(
+          find.descendant(of: find.byType(HeldPaper), matching: find.byType(Transform)).first,
+        )
+        .transform;
     final flat = held();
     final g = await tester.startGesture(tester.getCenter(find.byType(HeldPaper)));
     await g.moveBy(const Offset(40, 0));
@@ -269,7 +343,10 @@ void main() {
     await tester.tap(find.text('Gets a copy to look at'));
     await settle(tester);
     final news = t.campus.inbox.of(Cast.guardian).first;
-    expect((news.title, news.link), ('Ira shares a bonafide certificate', const AppLink(LinkKind.paper, 'pp-3')));
+    expect(
+      (news.title, news.link),
+      ('Ira shares a bonafide certificate', const AppLink(LinkKind.paper, 'pp-3')),
+    );
     expect(find.text('Sunil has a copy now'), findsOneWidget);
   });
 }

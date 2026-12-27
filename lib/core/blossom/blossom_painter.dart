@@ -45,7 +45,12 @@ class BlossomPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(BlossomPainter old) =>
-      old.spec != spec || old.next != next || old.morph != morph || old.open != open || old.spin != spin || old.shade != shade;
+      old.spec != spec ||
+      old.next != next ||
+      old.morph != morph ||
+      old.open != open ||
+      old.spin != spin ||
+      old.shade != shade;
 }
 
 /// Paints a flower of radius [r] around the origin.
@@ -90,7 +95,9 @@ void paintBlossom(
       final turn = ui.lerpDouble(angleA, angleB, morph)! + offset / s.petals;
 
       final late = (k / s.petals) * .35 + ring * .1;
-      final grown = Curves.easeOutBack.transform(((open * (1.35 + ring * .1)) - late).clamp(0.0, 1.0));
+      final grown = Curves.easeOutBack.transform(
+        ((open * (1.35 + ring * .1)) - late).clamp(0.0, 1.0),
+      );
       if (grown <= 0) continue;
 
       final isCrown = k == 0 && ring == 0 && (s.crown != 1 || s.crownEdge != s.edge);
@@ -99,13 +106,18 @@ void paintBlossom(
       canvas
         ..save()
         ..rotate(turn * 2 * math.pi);
-      _petal(canvas, paint, s, len,
-          edge: isCrown ? s.crownEdge : edge,
-          base: isCrown ? s.crownBase : s.base,
-          wide: isCrown ? s.crownWidth : 1,
-          speckled: isCrown && s.speckle > .05,
-          shade: shade,
-          steps: r > 60 ? 40 : 18);
+      _petal(
+        canvas,
+        paint,
+        s,
+        len,
+        edge: isCrown ? s.crownEdge : edge,
+        base: isCrown ? s.crownBase : s.base,
+        wide: isCrown ? s.crownWidth : 1,
+        speckled: isCrown && s.speckle > .05,
+        shade: shade,
+        steps: r > 60 ? 40 : 18,
+      );
       canvas.restore();
     }
   }
@@ -178,11 +190,26 @@ Path _cut(BlossomSpec s, double wide, int half, int steps) {
 
 ui.Shader _fill(Color base, Color edge) {
   if (_fills.length > 200) _fills.clear();
-  return _fills[(base, edge)] ??= ui.Gradient.radial(Offset.zero, 1, [base, Color.lerp(base, edge, .82)!, edge], const [0, .52, 1]);
+  return _fills[(base, edge)] ??= ui.Gradient.radial(
+    Offset.zero,
+    1,
+    [base, Color.lerp(base, edge, .82)!, edge],
+    const [0, .52, 1],
+  );
 }
 
-void _petal(Canvas canvas, Paint paint, BlossomSpec s, double len,
-    {required Color edge, required Color base, required double wide, required bool speckled, required bool shade, required int steps}) {
+void _petal(
+  Canvas canvas,
+  Paint paint,
+  BlossomSpec s,
+  double len, {
+  required Color edge,
+  required Color base,
+  required double wide,
+  required bool speckled,
+  required bool shade,
+  required int steps,
+}) {
   final folded = shade && len > 9;
   paint
     ..style = PaintingStyle.fill
@@ -193,7 +220,12 @@ void _petal(Canvas canvas, Paint paint, BlossomSpec s, double len,
     ..scale(len)
     ..drawPath(_cut(s, wide, 0, steps), paint);
   paint.shader = null;
-  if (folded) canvas.drawPath(_cut(s, wide, 1, steps), paint..color = s.vein.withValues(alpha: s.vein.a * .42));
+  if (folded) {
+    canvas.drawPath(
+      _cut(s, wide, 1, steps),
+      paint..color = s.vein.withValues(alpha: s.vein.a * .42),
+    );
+  }
   canvas.restore();
 
   if (folded && len > 26 && s.vein.a > 0) {
@@ -207,10 +239,16 @@ void _petal(Canvas canvas, Paint paint, BlossomSpec s, double len,
       final spread = side * w * .46;
       final sweep = s.curl * len;
       canvas.drawPath(
-          Path()
-            ..moveTo(0, -len * .16)
-            ..quadraticBezierTo(spread * .9 + sweep * .2, -len * .45, spread + sweep * .62, -len * (side == 0 ? .84 : .74)),
-          paint);
+        Path()
+          ..moveTo(0, -len * .16)
+          ..quadraticBezierTo(
+            spread * .9 + sweep * .2,
+            -len * .45,
+            spread + sweep * .62,
+            -len * (side == 0 ? .84 : .74),
+          ),
+        paint,
+      );
     }
     paint.style = PaintingStyle.fill;
   }
@@ -242,10 +280,11 @@ void _heart(Canvas canvas, Paint paint, BlossomSpec s, double r, double open) {
       final tip = Offset(math.sin(a) * reach, -math.cos(a) * reach);
       final bend = Offset(math.sin(a + .22) * reach * .55, -math.cos(a + .22) * reach * .55);
       canvas.drawPath(
-          Path()
-            ..moveTo(0, 0)
-            ..quadraticBezierTo(bend.dx, bend.dy, tip.dx, tip.dy),
-          paint);
+        Path()
+          ..moveTo(0, 0)
+          ..quadraticBezierTo(bend.dx, bend.dy, tip.dx, tip.dy),
+        paint,
+      );
       canvas.drawCircle(tip, math.max(.8, r * .028), dot);
     }
     paint.style = PaintingStyle.fill;
@@ -257,11 +296,19 @@ void _heart(Canvas canvas, Paint paint, BlossomSpec s, double r, double open) {
   if (c > 5) {
     // Seeds, packed the way a sunflower packs them.
     final n = (s.core * 150).round().clamp(5, 90);
-    paint.color = Color.lerp(s.coreColor, s.core > .4 ? s.edge : const Color(0xFF3A1A00), s.core > .4 ? .7 : .28)!;
+    paint.color = Color.lerp(
+      s.coreColor,
+      s.core > .4 ? s.edge : const Color(0xFF3A1A00),
+      s.core > .4 ? .7 : .28,
+    )!;
     for (var i = 0; i < n; i++) {
       final a = i * 2.39996;
       final d = c * .9 * math.sqrt((i + .5) / n);
-      canvas.drawCircle(Offset(math.cos(a) * d, math.sin(a) * d), c * (s.core > .4 ? .045 : .075), paint);
+      canvas.drawCircle(
+        Offset(math.cos(a) * d, math.sin(a) * d),
+        c * (s.core > .4 ? .045 : .075),
+        paint,
+      );
     }
   }
 }
@@ -275,7 +322,8 @@ Path blossomOutline(BlossomSpec spec, double r, {double spin = 0, double heart =
   final out = Path();
   final petal = _cut(spec, 1, 0, r > 60 ? 40 : 18);
   for (var i = 0; i < spec.petals; i++) {
-    final m = Matrix4.rotationZ((i / spec.petals + spec.turn + spin) * 2 * math.pi)..scaleByDouble(r, r, 1, 1);
+    final m = Matrix4.rotationZ((i / spec.petals + spec.turn + spin) * 2 * math.pi)
+      ..scaleByDouble(r, r, 1, 1);
     out.addPath(petal.transform(m.storage), Offset.zero);
   }
   out.addOval(Rect.fromCircle(center: Offset.zero, radius: r * heart));

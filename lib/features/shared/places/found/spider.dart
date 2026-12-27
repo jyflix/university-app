@@ -9,7 +9,10 @@ class Spider extends StatelessWidget {
   final double height;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size(double.infinity, height), painter: _SpiderPainter(Ambient.of(context)));
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size(double.infinity, height),
+    painter: _SpiderPainter(Ambient.of(context)),
+  );
 }
 
 class _SpiderPainter extends CustomPainter {
@@ -42,16 +45,25 @@ class _SpiderPainter extends CustomPainter {
       for (var i = 0; i < 4; i++) {
         final kick = math.sin(t * 2.6 + i * 1.7 + s) * 1.6;
         canvas.drawPath(
-            Path()
-              ..moveTo(at.dx + s * 6, at.dy + 1 + i * 3)
-              ..quadraticBezierTo(at.dx + s * (19 + i % 2 * 3), at.dy - 15 + i * 10 + kick, at.dx + s * (24 - (i - 1.5).abs() * 2), at.dy + 1 + i * 11 + kick),
-            leg);
+          Path()
+            ..moveTo(at.dx + s * 6, at.dy + 1 + i * 3)
+            ..quadraticBezierTo(
+              at.dx + s * (19 + i % 2 * 3),
+              at.dy - 15 + i * 10 + kick,
+              at.dx + s * (24 - (i - 1.5).abs() * 2),
+              at.dy + 1 + i * 11 + kick,
+            ),
+          leg,
+        );
       }
     }
     final p = Paint();
     canvas
       ..drawCircle(at, 13, p..color = _coat)
-      ..drawOval(Rect.fromCenter(center: at + const Offset(-4, -5), width: 7, height: 5), p..color = const Color(0xFF6B5470))
+      ..drawOval(
+        Rect.fromCenter(center: at + const Offset(-4, -5), width: 7, height: 5),
+        p..color = const Color(0xFF6B5470),
+      )
       ..drawCircle(at + const Offset(0, 14), 9, p..color = _coat);
     // It looks round, and now and then it blinks.
     final look = Offset(math.sin(t * .8) * 1.5, 1);
@@ -59,9 +71,13 @@ class _SpiderPainter extends CustomPainter {
     for (final s in const [-1.0, 1.0]) {
       final eye = at + Offset(s * 4, 15);
       if (shut) {
-        canvas.drawLine(eye - const Offset(2.4, 0), eye + const Offset(2.4, 0), Paint()
-          ..color = const Color(0xFFFFF4E2)
-          ..strokeWidth = 1.6);
+        canvas.drawLine(
+          eye - const Offset(2.4, 0),
+          eye + const Offset(2.4, 0),
+          Paint()
+            ..color = const Color(0xFFFFF4E2)
+            ..strokeWidth = 1.6,
+        );
       } else {
         canvas
           ..drawCircle(eye, 3.5, p..color = const Color(0xFFFFF4E2))
@@ -71,7 +87,10 @@ class _SpiderPainter extends CustomPainter {
   }
 
   void _web(Canvas canvas, Paint silk) {
-    Offset on(int ray, double far) => _corner + Offset(math.cos(ray * math.pi / 8), math.sin(ray * math.pi / 8)) * (far * (ray.isEven ? 78 : 70));
+    Offset on(int ray, double far) =>
+        _corner +
+        Offset(math.cos(ray * math.pi / 8), math.sin(ray * math.pi / 8)) *
+            (far * (ray.isEven ? 78 : 70));
     for (var i = 0; i < 5; i++) {
       canvas.drawLine(_corner, on(i, 1), silk);
     }

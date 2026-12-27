@@ -1,4 +1,5 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransition, CupertinoPageTransitionsBuilder;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransition, CupertinoPageTransitionsBuilder;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -29,10 +30,7 @@ abstract final class Gap {
 
 ThemeData campusTheme(Role? role, Brightness brightness) {
   final h = Hues.of(role, brightness);
-  final scheme = ColorScheme.fromSeed(
-    seedColor: h.bloom,
-    brightness: brightness,
-  ).copyWith(
+  final scheme = ColorScheme.fromSeed(seedColor: h.bloom, brightness: brightness).copyWith(
     primary: h.bloom,
     onPrimary: h.onBloom,
     surface: h.ground,
@@ -82,9 +80,15 @@ ThemeData campusTheme(Role? role, Brightness brightness) {
       backgroundColor: h.paper,
       surfaceTintColor: Colors.transparent,
       modalBackgroundColor: h.paper,
-      shape: const RoundedSuperellipseBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Corners.sheet))),
+      shape: const RoundedSuperellipseBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Corners.sheet)),
+      ),
     ),
-    dialogTheme: DialogThemeData(backgroundColor: h.paper, surfaceTintColor: Colors.transparent, shape: Corners.soft(26)),
+    dialogTheme: DialogThemeData(
+      backgroundColor: h.paper,
+      surfaceTintColor: Colors.transparent,
+      shape: Corners.soft(26),
+    ),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: h.bloom,
       selectionColor: h.bloom.withValues(alpha: .25),
@@ -97,10 +101,22 @@ ThemeData campusTheme(Role? role, Brightness brightness) {
       labelStyle: T.body.tint(h.inkSoft),
       floatingLabelStyle: T.small.tint(h.bloomText),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(Corners.control), borderSide: BorderSide.none),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(Corners.control), borderSide: BorderSide(color: h.bloom, width: 2)),
-      errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(Corners.control), borderSide: BorderSide(color: h.bad, width: 1.5)),
-      focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(Corners.control), borderSide: BorderSide(color: h.bad, width: 2)),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(Corners.control),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(Corners.control),
+        borderSide: BorderSide(color: h.bloom, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(Corners.control),
+        borderSide: BorderSide(color: h.bad, width: 1.5),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(Corners.control),
+        borderSide: BorderSide(color: h.bad, width: 2),
+      ),
       errorStyle: T.small.tint(h.bad),
     ),
     sliderTheme: SliderThemeData(
@@ -112,14 +128,20 @@ ThemeData campusTheme(Role? role, Brightness brightness) {
       valueIndicatorTextStyle: T.label.tint(h.onBloom),
     ),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? h.onBloom : h.paper),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? h.bloom : h.inkFaint.withValues(alpha: .55)),
+      thumbColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? h.onBloom : h.paper,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? h.bloom : h.inkFaint.withValues(alpha: .55),
+      ),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
-    pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: _Passage(_Sheets()),
-      TargetPlatform.iOS: _Passage(CupertinoPageTransitionsBuilder()),
-    }),
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: _Passage(_Sheets()),
+        TargetPlatform.iOS: _Passage(CupertinoPageTransitionsBuilder()),
+      },
+    ),
   );
 }
 
@@ -136,13 +158,28 @@ class _Passage extends PageTransitionsBuilder {
   Duration get reverseTransitionDuration => own.reverseTransitionDuration;
 
   @override
-  DelegatedTransitionBuilder? get delegatedTransition => (context, animation, secondary, snapshots, child) => context.calm ? child : own.delegatedTransition?.call(context, animation, secondary, snapshots, child);
+  DelegatedTransitionBuilder? get delegatedTransition =>
+      (context, animation, secondary, snapshots, child) => context.calm
+      ? child
+      : own.delegatedTransition?.call(context, animation, secondary, snapshots, child);
 
   @override
-  Widget buildTransitions<R>(PageRoute<R> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+  Widget buildTransitions<R>(
+    PageRoute<R> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
     final fades = context.calm && !route.popGestureInProgress;
     if (fades && animation.isAnimating) return FadeTransition(opacity: animation, child: child);
-    return own.buildTransitions(route, context, animation, fades ? kAlwaysDismissedAnimation : secondaryAnimation, child);
+    return own.buildTransitions(
+      route,
+      context,
+      animation,
+      fades ? kAlwaysDismissedAnimation : secondaryAnimation,
+      child,
+    );
   }
 }
 
@@ -163,7 +200,13 @@ class _Sheets extends PageTransitionsBuilder {
   Duration get reverseTransitionDuration => const Duration(milliseconds: 380);
 
   @override
-  Widget buildTransitions<R>(PageRoute<R> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+  Widget buildTransitions<R>(
+    PageRoute<R> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
     // Both are there all the while, one of them at rest, so a page keeps its
     // place among the widgets.
     const open = kAlwaysCompleteAnimation, uncovered = kAlwaysDismissedAnimation;
@@ -187,7 +230,8 @@ class _Sheets extends PageTransitionsBuilder {
 /// Android phone, read on a dark or a light ground. Around the top of a page it
 /// speaks for the status bar only, and the look of the app for the rest.
 SystemUiOverlayStyle overlayFor({required bool onDark}) {
-  final ground = onDark ? Brightness.dark : Brightness.light, icons = onDark ? Brightness.light : Brightness.dark;
+  final ground = onDark ? Brightness.dark : Brightness.light,
+      icons = onDark ? Brightness.light : Brightness.dark;
   return SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarBrightness: ground,

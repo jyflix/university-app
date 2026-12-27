@@ -34,12 +34,12 @@ class SkyTone {
   }
 
   static SkyTone lerp(SkyTone a, SkyTone b, double t) => SkyTone(
-        Color.lerp(a.top, b.top, t)!,
-        Color.lerp(a.middle, b.middle, t)!,
-        Color.lerp(a.low, b.low, t)!,
-        a.night + (b.night - a.night) * t,
-        glow: a.glow + (b.glow - a.glow) * t,
-      );
+    Color.lerp(a.top, b.top, t)!,
+    Color.lerp(a.middle, b.middle, t)!,
+    Color.lerp(a.low, b.low, t)!,
+    a.night + (b.night - a.night) * t,
+    glow: a.glow + (b.glow - a.glow) * t,
+  );
 
   final Color top;
   final Color middle;
@@ -57,8 +57,10 @@ class SkyTone {
   /// (0) to its middle (1). In the evening it is far brighter down there than
   /// at the top, so the one wins that reads better at its worse end.
   Color inkOver(double from, double to) {
-    final a = Color.lerp(top, middle, from)!.computeLuminance(), b = Color.lerp(top, middle, to)!.computeLuminance();
-    final dark = (math.min(a, b) + .05) / (_night.computeLuminance() + .05), light = 1.05 / (math.max(a, b) + .05);
+    final a = Color.lerp(top, middle, from)!.computeLuminance(),
+        b = Color.lerp(top, middle, to)!.computeLuminance();
+    final dark = (math.min(a, b) + .05) / (_night.computeLuminance() + .05),
+        light = 1.05 / (math.max(a, b) + .05);
     return dark > light ? _night : _day;
   }
 
@@ -74,7 +76,12 @@ class SkyTone {
   /// turn the lawns to mud.
   Color on(Color color, [double strength = 1]) {
     final g = glow * strength;
-    final lit = Color.from(alpha: color.a, red: math.min(1, color.r * (1 + .05 * g)), green: color.g * (1 - .16 * g), blue: color.b * (1 - .13 * g));
+    final lit = Color.from(
+      alpha: color.a,
+      red: math.min(1, color.r * (1 + .05 * g)),
+      green: color.g * (1 - .16 * g),
+      blue: color.b * (1 - .13 * g),
+    );
     final dark = shade(strength);
     return Color.lerp(lit, dark.withValues(alpha: color.a), dark.a)!;
   }
@@ -83,7 +90,11 @@ class SkyTone {
   /// colours of their own.
   Color shade([double strength = 1]) {
     final g = glow * strength;
-    return Color.lerp(const Color(0xFF16143A), const Color(0xFF43246E), g)!.withValues(alpha: night * (.66 - .1 * g) * strength);
+    return Color.lerp(
+      const Color(0xFF16143A),
+      const Color(0xFF43246E),
+      g,
+    )!.withValues(alpha: night * (.66 - .1 * g) * strength);
   }
 
   /// Something far away: it fades into the horizon. [far] runs from 0 to 1.
@@ -112,7 +123,12 @@ class SkyTone {
 
   @override
   bool operator ==(Object other) =>
-      other is SkyTone && other.top == top && other.middle == middle && other.low == low && other.night == night && other.glow == glow;
+      other is SkyTone &&
+      other.top == top &&
+      other.middle == middle &&
+      other.low == low &&
+      other.night == night &&
+      other.glow == glow;
 
   @override
   int get hashCode => Object.hash(top, middle, low, night, glow);
@@ -136,7 +152,10 @@ Offset moonAt(Size size, double hour, {double horizon = .78, double peak = .16})
   final since = (hour - 18.8 + 24) % 24;
   final t = since / 11;
   final a = math.pi * (1 - t);
-  return Offset(size.width / 2 + math.cos(a) * size.width * .42, size.height * horizon - math.sin(a) * size.height * (horizon - peak));
+  return Offset(
+    size.width / 2 + math.cos(a) * size.width * .42,
+    size.height * horizon - math.sin(a) * size.height * (horizon - peak),
+  );
 }
 
 /// Seed of a sky whose clouds all sail above the words of a headline and never
@@ -145,7 +164,16 @@ const clearSky = 4002;
 
 /// Gradient, stars, sun, moon and clouds. Fills its box.
 class Sky extends StatelessWidget {
-  const Sky({super.key, required this.hour, this.dim = 0, this.sun = true, this.clouds = 5, this.horizon = .78, this.peak = .2, this.seed = clearSky});
+  const Sky({
+    super.key,
+    required this.hour,
+    this.dim = 0,
+    this.sun = true,
+    this.clouds = 5,
+    this.horizon = .78,
+    this.peak = .2,
+    this.seed = clearSky,
+  });
   final double hour;
   final double dim;
   final bool sun;
@@ -156,12 +184,35 @@ class Sky extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(size: Size.infinite, painter: SkyPainter(hour: hour, time: Ambient.of(context), dim: dim, sun: sun, clouds: clouds, horizon: horizon, peak: peak, seed: seed, lift: SkyPainter.bar - MediaQuery.paddingOf(context).top)),
-      );
+    child: CustomPaint(
+      size: Size.infinite,
+      painter: SkyPainter(
+        hour: hour,
+        time: Ambient.of(context),
+        dim: dim,
+        sun: sun,
+        clouds: clouds,
+        horizon: horizon,
+        peak: peak,
+        seed: seed,
+        lift: SkyPainter.bar - MediaQuery.paddingOf(context).top,
+      ),
+    ),
+  );
 }
 
 class SkyPainter extends CustomPainter {
-  SkyPainter({required this.hour, required this.time, this.dim = 0, this.sun = true, this.clouds = 5, this.horizon = .78, this.peak = .2, this.seed = clearSky, this.lift = 0}) : super(repaint: time);
+  SkyPainter({
+    required this.hour,
+    required this.time,
+    this.dim = 0,
+    this.sun = true,
+    this.clouds = 5,
+    this.horizon = .78,
+    this.peak = .2,
+    this.seed = clearSky,
+    this.lift = 0,
+  }) : super(repaint: time);
   final double hour;
   final ValueNotifier<double> time;
   final double dim;
@@ -183,9 +234,15 @@ class SkyPainter extends CustomPainter {
     final tone = SkyTone.at(hour, dim: dim);
     final frame = Offset.zero & size;
     canvas.drawRect(
-        frame,
-        Paint()
-          ..shader = ui.Gradient.linear(frame.topCenter, Offset(size.width / 2, size.height * math.min(1, horizon + .08)), [tone.top, tone.middle, tone.low], const [0, .56, 1]));
+      frame,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          frame.topCenter,
+          Offset(size.width / 2, size.height * math.min(1, horizon + .08)),
+          [tone.top, tone.middle, tone.low],
+          const [0, .56, 1],
+        ),
+    );
     if (tone.night > .15) _stars(canvas, size, tone.night);
     if (sun) {
       _sun(canvas, size, tone);
@@ -201,7 +258,8 @@ class SkyPainter extends CustomPainter {
       final o = Offset(d.unit() * size.width, d.unit() * d.unit() * size.height * horizon);
       final r = .5 + d.unit() * 1.1;
       final beat = .55 + .45 * math.sin(time.value * (.7 + d.unit() * 1.6) + i * 1.9);
-      p.color = const Color(0xFFFFFFFF).withValues(alpha: ((night - .15) / .85).clamp(0, 1) * (.35 + .65 * beat));
+      p.color = const Color(0xFFFFFFFF)
+          .withValues(alpha: ((night - .15) / .85).clamp(0, 1) * (.35 + .65 * beat));
       canvas.drawCircle(o, r, p);
     }
   }
@@ -212,9 +270,26 @@ class SkyPainter extends CustomPainter {
     final low = tone.glow;
     final core = Color.lerp(const Color(0xFFFFF3C4), const Color(0xFFFFB05C), low)!;
     canvas
-      ..drawCircle(c, 88, Paint()..shader = ui.Gradient.radial(c, 88, [core.withValues(alpha: .55), core.withValues(alpha: 0)]))
+      ..drawCircle(
+        c,
+        88,
+        Paint()
+          ..shader = ui.Gradient.radial(c, 88, [
+            core.withValues(alpha: .55),
+            core.withValues(alpha: 0),
+          ]),
+      )
       ..drawCircle(c, 25, Paint()..color = core)
-      ..drawCircle(c, 20.5, Paint()..color = Color.lerp(const Color(0xFFFFFFFF), const Color(0xFFFFD27E), low)!.withValues(alpha: .85));
+      ..drawCircle(
+        c,
+        20.5,
+        Paint()
+          ..color = Color.lerp(
+            const Color(0xFFFFFFFF),
+            const Color(0xFFFFD27E),
+            low,
+          )!.withValues(alpha: .85),
+      );
   }
 
   void _moon(Canvas canvas, Size size, SkyTone tone) {
@@ -228,7 +303,15 @@ class SkyPainter extends CustomPainter {
       Path()..addOval(Rect.fromCircle(center: c + const Offset(10, -6), radius: 17)),
     );
     canvas
-      ..drawCircle(c, 62, Paint()..shader = ui.Gradient.radial(c, 62, [pale.withValues(alpha: .3 * fade), pale.withValues(alpha: 0)]))
+      ..drawCircle(
+        c,
+        62,
+        Paint()
+          ..shader = ui.Gradient.radial(c, 62, [
+            pale.withValues(alpha: .3 * fade),
+            pale.withValues(alpha: 0),
+          ]),
+      )
       ..drawPath(body, Paint()..color = pale.withValues(alpha: fade));
   }
 
@@ -243,12 +326,24 @@ class SkyPainter extends CustomPainter {
       // A strip of sky has no headline.
       final y = size.height * (.1 + d.unit() * .4) - (size.height > 300 ? lift : 0);
       final tint = Color.lerp(const Color(0xFFFFFFFF), tone.middle, .22 + tone.night * .6)!;
-      paintCloud(canvas, Offset(x, y), w, tint.withValues(alpha: (.5 + depth * .4) * (1 - tone.night * .62)));
+      paintCloud(
+        canvas,
+        Offset(x, y),
+        w,
+        tint.withValues(alpha: (.5 + depth * .4) * (1 - tone.night * .62)),
+      );
     }
   }
 
   @override
-  bool shouldRepaint(SkyPainter old) => old.hour != hour || old.dim != dim || old.sun != sun || old.clouds != clouds || old.horizon != horizon || old.lift != lift || old.time != time;
+  bool shouldRepaint(SkyPainter old) =>
+      old.hour != hour ||
+      old.dim != dim ||
+      old.sun != sun ||
+      old.clouds != clouds ||
+      old.horizon != horizon ||
+      old.lift != lift ||
+      old.time != time;
 }
 
 /// A flat-bottomed cloud, [w] wide, sitting on [at].
@@ -256,9 +351,30 @@ void paintCloud(Canvas canvas, Offset at, double w, Color color) {
   final h = w * .3;
   final p = Path()
     ..moveTo(at.dx, at.dy)
-    ..cubicTo(at.dx - w * .04, at.dy - h * .5, at.dx + w * .12, at.dy - h * .62, at.dx + w * .2, at.dy - h * .46)
-    ..cubicTo(at.dx + w * .24, at.dy - h * 1.05, at.dx + w * .5, at.dy - h * 1.15, at.dx + w * .56, at.dy - h * .62)
-    ..cubicTo(at.dx + w * .68, at.dy - h * .95, at.dx + w * .86, at.dy - h * .7, at.dx + w * .82, at.dy - h * .36)
+    ..cubicTo(
+      at.dx - w * .04,
+      at.dy - h * .5,
+      at.dx + w * .12,
+      at.dy - h * .62,
+      at.dx + w * .2,
+      at.dy - h * .46,
+    )
+    ..cubicTo(
+      at.dx + w * .24,
+      at.dy - h * 1.05,
+      at.dx + w * .5,
+      at.dy - h * 1.15,
+      at.dx + w * .56,
+      at.dy - h * .62,
+    )
+    ..cubicTo(
+      at.dx + w * .68,
+      at.dy - h * .95,
+      at.dx + w * .86,
+      at.dy - h * .7,
+      at.dx + w * .82,
+      at.dy - h * .36,
+    )
     ..cubicTo(at.dx + w * .96, at.dy - h * .4, at.dx + w * 1.02, at.dy - h * .12, at.dx + w, at.dy)
     ..close();
   canvas.drawPath(p, Paint()..color = color);

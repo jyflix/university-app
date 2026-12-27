@@ -19,7 +19,20 @@ import 'traffic.dart';
 /// Hand it somebody in [passing] and the bar goes up, they walk through, and
 /// the bar comes down behind them.
 class GateScene extends StatefulWidget {
-  const GateScene({super.key, required this.clear, required this.callers, this.passing, this.sentAway, this.alarm = false, this.entry, this.more = 0, this.onThrough, this.onPick, this.onMore, this.onRattle});
+  const GateScene({
+    super.key,
+    required this.clear,
+    required this.callers,
+    this.passing,
+    this.sentAway,
+    this.alarm = false,
+    this.entry,
+    this.more = 0,
+    this.onThrough,
+    this.onPick,
+    this.onMore,
+    this.onRattle,
+  });
 
   /// Where the headline ends.
   final double clear;
@@ -53,7 +66,11 @@ class GateScene extends StatefulWidget {
 
 class _GateSceneState extends State<GateScene> with TickerProviderStateMixin {
   late final _lift = AnimationController.unbounded(vsync: this)..addListener(_knock);
-  late final _alarm = AnimationController(vsync: this, duration: const Duration(milliseconds: 420), value: widget.alarm ? 1 : 0);
+  late final _alarm = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+    value: widget.alarm ? 1 : 0,
+  );
   late final Ticker _ticker = createTicker(_tick);
   final _crowd = Crowd();
   final _brushed = ValueNotifier<double?>(null);
@@ -66,9 +83,13 @@ class _GateSceneState extends State<GateScene> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(GateScene old) {
     super.didUpdateWidget(old);
-    if (old.alarm != widget.alarm) context.calm ? _alarm.value = widget.alarm ? 1 : 0 : _alarm.animateTo(widget.alarm ? 1 : 0);
+    if (old.alarm != widget.alarm) {
+      context.calm ? _alarm.value = widget.alarm ? 1 : 0 : _alarm.animateTo(widget.alarm ? 1 : 0);
+    }
     if (_gate == null) return;
-    if (widget.sentAway case final caller? when old.sentAway?.key != caller.key) _crowd[caller.key]?.leaves = true;
+    if (widget.sentAway case final caller? when old.sentAway?.key != caller.key) {
+      _crowd[caller.key]?.leaves = true;
+    }
     if (widget.passing case final caller? when old.passing?.key != caller.key) _open(caller);
     if (widget.entry case final e? when old.entry?.id != e.id) _wicket(e);
     _place();
@@ -107,10 +128,18 @@ class _GateSceneState extends State<GateScene> with TickerProviderStateMixin {
       if (c.key == widget.passing?.key || c.key == widget.sentAway?.key) continue;
       seen.add(c.key);
       // Nobody steps up before the one ahead is through.
-      final to = i == 0 && widget.passing == null ? gate.bar(inside: c.out) : gate.behind(c.out ? inside++ : outside++, inside: c.out);
+      final to = i == 0 && widget.passing == null
+          ? gate.bar(inside: c.out)
+          : gate.behind(c.out ? inside++ : outside++, inside: c.out);
       final w = _crowd[c.key];
       if (w == null) {
-        final fresh = Walker(face: c.face, seed: c.seed, at: still ? to : gate.from(inside: c.out), paper: c.paper.day, bag: c.seed % 3 == 0 ? const Color(0xFF8D5A3A) : null);
+        final fresh = Walker(
+          face: c.face,
+          seed: c.seed,
+          at: still ? to : gate.from(inside: c.out),
+          paper: c.paper.day,
+          bag: c.seed % 3 == 0 ? const Color(0xFF8D5A3A) : null,
+        );
         _crowd.add(c.key, fresh);
         if (!still) fresh.go([to]);
       } else if (still) {
@@ -154,7 +183,14 @@ class _GateSceneState extends State<GateScene> with TickerProviderStateMixin {
     _falling = false;
     _touched = false;
     // Heavy at first, then the weight on the short end does the work.
-    _lift.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 46, damping: 6.6), _lift.value, 1, 0));
+    _lift.animateWith(
+      SpringSimulation(
+        const SpringDescription(mass: 1, stiffness: 46, damping: 6.6),
+        _lift.value,
+        1,
+        0,
+      ),
+    );
     await Future<void>.delayed(const Duration(milliseconds: 520));
     if (!mounted) return;
     final w = _crowd[caller.key];
@@ -176,7 +212,14 @@ class _GateSceneState extends State<GateScene> with TickerProviderStateMixin {
 
   void _close() {
     _falling = true;
-    _lift.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 52, damping: 7), _lift.value, 0, -.2));
+    _lift.animateWith(
+      SpringSimulation(
+        const SpringDescription(mass: 1, stiffness: 52, damping: 7),
+        _lift.value,
+        0,
+        -.2,
+      ),
+    );
   }
 
   /// The bar meets the leaves on its way up and the fork on its way down.
@@ -192,21 +235,33 @@ class _GateSceneState extends State<GateScene> with TickerProviderStateMixin {
   }
 
   void _wicket(GateEntry e) {
-    if (context.calm || e.gate != University.mainGate || e.personId == null || e.note.isNotEmpty) return;
+    if (context.calm || e.gate != University.mainGate || e.personId == null || e.note.isNotEmpty) {
+      return;
+    }
     if (_crowd.ids.where((id) => id.startsWith('ge-')).length > 2) return;
     final who = context.campus.people.byId(e.personId!);
     final way = _gate!.passer(into: e.into, lane: _lane++ % 3);
     _crowd.add(
-        e.id,
-        Walker(face: who.face, seed: stableHash(who.id), at: way.first, bag: stableHash(who.id).isEven ? const Color(0xFF3B3350) : null)
-          ..leaves = true
-          ..go(way.sublist(1)));
+      e.id,
+      Walker(
+          face: who.face,
+          seed: stableHash(who.id),
+          at: way.first,
+          bag: stableHash(who.id).isEven ? const Color(0xFF3B3350) : null,
+        )
+        ..leaves = true
+        ..go(way.sublist(1)),
+    );
     _walk();
   }
 
   bool _onBar(Offset at) {
     final g = _gate!;
-    return widget.onRattle != null && widget.passing == null && at.dx > g.pivot.dx - g.boom && at.dx < g.pivot.dx + 20 && (at.dy - g.pivot.dy).abs() < 22;
+    return widget.onRattle != null &&
+        widget.passing == null &&
+        at.dx > g.pivot.dx - g.boom &&
+        at.dx < g.pivot.dx + 20 &&
+        (at.dy - g.pivot.dy).abs() < 22;
   }
 
   void _drag(DragUpdateDetails d) {
@@ -234,44 +289,59 @@ class _GateSceneState extends State<GateScene> with TickerProviderStateMixin {
     final lit = GateLayout.lamplit(tone);
     final time = Ambient.of(context);
     final guard = context.campus.people.persona(Role.security).face;
-    return LayoutBuilder(builder: (context, box) {
-      final gate = GateLayout(box.biggest, widget.clear);
-      if (_gate != gate) {
-        final before = _gate;
-        _gate = gate;
-        // Built for the first time, or the picture got taller: nobody walks.
-        if (before != null && before.w == gate.w && _crowd.walking) {
-          _crowd.stretch(1, gate.floor - before.floor);
-        } else {
-          _place(jump: true);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final gate = GateLayout(box.biggest, widget.clear);
+        if (_gate != gate) {
+          final before = _gate;
+          _gate = gate;
+          // Built for the first time, or the picture got taller: nobody walks.
+          if (before != null && before.w == gate.w && _crowd.walking) {
+            _crowd.stretch(1, gate.floor - before.floor);
+          } else {
+            _place(jump: true);
+          }
         }
-      }
-      Widget layer(CustomPainter painter) => Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: painter)));
-      return EagerDrag(
-        catches: _onBar,
-        onMove: _drag,
-        onEnd: _letGo,
-        child: Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(child: Sky(hour: hour, dim: dim, clouds: 3, horizon: .72, peak: .2)),
-          layer(CampusBeyond(gate, tone, hour)),
-          layer(CrowdPainter(_crowd, lit, time, inside: true)),
-          layer(GateFront(gate, tone, guard)),
-          layer(BoomPainter(gate, lit, _lift, _alarm, time)),
-          layer(CrowdPainter(_crowd, lit, time, inside: false)),
-          layer(TrafficPainter(gate, tone, time)),
-          layer(BanyanRoots(gate, tone, time, _brushed)),
-          layer(BanyanCrown(gate, tone)),
-          ..._names(gate),
-          Positioned(
-            left: gate.trunk.dx,
-            top: gate.trunk.dy,
-            child: Swap(
-              child: SizedBox.fromSize(key: ValueKey(widget.more > 0), size: MoreNote.size, child: widget.more > 0 ? MoreNote(widget.more, tone: lit, onTap: () => widget.onMore?.call()) : null),
-            ),
+        Widget layer(CustomPainter painter) => Positioned.fill(
+          child: RepaintBoundary(child: CustomPaint(painter: painter)),
+        );
+        return EagerDrag(
+          catches: _onBar,
+          onMove: _drag,
+          onEnd: _letGo,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: Sky(hour: hour, dim: dim, clouds: 3, horizon: .72, peak: .2),
+              ),
+              layer(CampusBeyond(gate, tone, hour)),
+              layer(CrowdPainter(_crowd, lit, time, inside: true)),
+              layer(GateFront(gate, tone, guard)),
+              layer(BoomPainter(gate, lit, _lift, _alarm, time)),
+              layer(CrowdPainter(_crowd, lit, time, inside: false)),
+              layer(TrafficPainter(gate, tone, time)),
+              layer(BanyanRoots(gate, tone, time, _brushed)),
+              layer(BanyanCrown(gate, tone)),
+              ..._names(gate),
+              Positioned(
+                left: gate.trunk.dx,
+                top: gate.trunk.dy,
+                child: Swap(
+                  child: SizedBox.fromSize(
+                    key: ValueKey(widget.more > 0),
+                    size: MoreNote.size,
+                    child: widget.more > 0
+                        ? MoreNote(widget.more, tone: lit, onTap: () => widget.onMore?.call())
+                        : null,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ]),
-      );
-    });
+        );
+      },
+    );
   }
 
   /// A badge on everyone who waits. Whoever stands at the bar is named above.
@@ -281,7 +351,10 @@ class _GateSceneState extends State<GateScene> with TickerProviderStateMixin {
     return [
       for (final (i, c) in widget.callers.indexed)
         if (c.key != widget.passing?.key && c.key != widget.sentAway?.key)
-          if (i == 0 && free ? gate.bar(inside: c.out) : gate.behind(c.out ? inside++ : outside++, inside: c.out) case final s)
+          if (i == 0 && free
+                  ? gate.bar(inside: c.out)
+                  : gate.behind(c.out ? inside++ : outside++, inside: c.out)
+              case final s)
             Positioned(
               key: ValueKey(c.key),
               left: s.at.dx - 50,
@@ -301,7 +374,14 @@ class _GateSceneState extends State<GateScene> with TickerProviderStateMixin {
                         ? null
                         : Padding(
                             padding: EdgeInsets.only(top: s.tall * .43),
-                            child: OverflowBox(minWidth: 0, minHeight: 0, maxWidth: 110, maxHeight: 60, alignment: Alignment.topCenter, child: ExcludeSemantics(child: _Tag(c, timed: s.tall > 112))),
+                            child: OverflowBox(
+                              minWidth: 0,
+                              minHeight: 0,
+                              maxWidth: 110,
+                              maxHeight: 60,
+                              alignment: Alignment.topCenter,
+                              child: ExcludeSemantics(child: _Tag(c, timed: s.tall > 112)),
+                            ),
                           ),
                   ),
                 ),
@@ -320,16 +400,35 @@ class _Tag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-        decoration: BoxDecoration(color: caller.paper.of(context), borderRadius: BorderRadius.circular(4)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(7, 3, 7, 3),
-          child: MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 74), child: Text(caller.short, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.tiny.weight(700).copyWith(height: 1.1).tint(Hues.slipInk))),
-              if (timed) Text(Fmt.time(caller.due), maxLines: 1, style: T.tiny.size(11.5).copyWith(height: 1.1).tint(Hues.slipInkSoft)),
-            ]),
-          ),
+    decoration: BoxDecoration(
+      color: caller.paper.of(context),
+      borderRadius: BorderRadius.circular(4),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(7, 3, 7, 3),
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 74),
+              child: Text(
+                caller.short,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: T.tiny.weight(700).copyWith(height: 1.1).tint(Hues.slipInk),
+              ),
+            ),
+            if (timed)
+              Text(
+                Fmt.time(caller.due),
+                maxLines: 1,
+                style: T.tiny.size(11.5).copyWith(height: 1.1).tint(Hues.slipInkSoft),
+              ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }

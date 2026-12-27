@@ -10,7 +10,14 @@ import 'ticket_art.dart';
 /// its plate back, and a flower with a petal for every mark it got. A cancelled
 /// one ends as a ball of paper.
 class Leftovers extends StatefulWidget {
-  const Leftovers(this.order, {super.key, required this.layout, required this.light, required this.ink, required this.late});
+  const Leftovers(
+    this.order, {
+    super.key,
+    required this.layout,
+    required this.light,
+    required this.ink,
+    required this.late,
+  });
   final Order order;
   final KitchenLayout layout;
   final KitchenLight light;
@@ -57,7 +64,18 @@ class _LeftoversState extends State<Leftovers> with SingleTickerProviderStateMix
     return IgnorePointer(
       child: RepaintBoundary(
         child: CustomPaint(
-          painter: _LeftoversPainter(o.status, o.lines.keys.toList(), o.rating, '${o.token}', widget.layout, widget.light, widget.ink, RoleLook.of(giver).bloom, _in, Ambient.of(context)),
+          painter: _LeftoversPainter(
+            o.status,
+            o.lines.keys.toList(),
+            o.rating,
+            '${o.token}',
+            widget.layout,
+            widget.light,
+            widget.ink,
+            RoleLook.of(giver).bloom,
+            _in,
+            Ambient.of(context),
+          ),
           child: const SizedBox.expand(),
         ),
       ),
@@ -66,7 +84,18 @@ class _LeftoversState extends State<Leftovers> with SingleTickerProviderStateMix
 }
 
 class _LeftoversPainter extends CustomPainter {
-  _LeftoversPainter(this.status, this.dishes, this.mark, this.number, this.layout, this.light, this.ink, this.petal, this.come, this.time) : super(repaint: Listenable.merge([come, time]));
+  _LeftoversPainter(
+    this.status,
+    this.dishes,
+    this.mark,
+    this.number,
+    this.layout,
+    this.light,
+    this.ink,
+    this.petal,
+    this.come,
+    this.time,
+  ) : super(repaint: Listenable.merge([come, time]));
   final OrderStatus status;
   final List<String> dishes;
   final int? mark;
@@ -84,7 +113,8 @@ class _LeftoversPainter extends CustomPainter {
     status == OrderStatus.cancelled ? _thrown(canvas, size) : _eaten(canvas, size);
   }
 
-  double _part(double from, double to, [Curve curve = Curves.linear]) => Interval(from, to, curve: curve).transform(come.value);
+  double _part(double from, double to, [Curve curve = Curves.linear]) =>
+      Interval(from, to, curve: curve).transform(come.value);
 
   void _eaten(Canvas canvas, Size s) {
     final deep = s.height - layout.counter;
@@ -95,8 +125,16 @@ class _LeftoversPainter extends CustomPainter {
     final wide = math.min(148.0, s.width * .35);
     if (food != null) paintEmptyPlate(canvas, plate, wide, food, light);
     for (final (i, d) in drinks.indexed) {
-      final x = food == null ? plate.dx + (i - (drinks.length - 1) / 2) * 42 : plate.dx - wide * .5 - 16 + i * 24;
-      paintEmptyGlass(canvas, Offset(x, layout.counter + deep * (.42 + i * .16)), food == null ? 44 : 36, d, light);
+      final x = food == null
+          ? plate.dx + (i - (drinks.length - 1) / 2) * 42
+          : plate.dx - wide * .5 - 16 + i * 24;
+      paintEmptyGlass(
+        canvas,
+        Offset(x, layout.counter + deep * (.42 + i * .16)),
+        food == null ? 44 : 36,
+        d,
+        light,
+      );
     }
     final up = _part(.1, .36, Moves.bouncy);
     if (up <= 0) return;
@@ -106,7 +144,17 @@ class _LeftoversPainter extends CustomPainter {
       ..translate(foot.dx, foot.dy)
       ..scale(up)
       ..translate(-foot.dx, -foot.dy);
-    paintThanks(canvas, foot, math.min(132, layout.counter - layout.rail - 4), mark: mark, open: _part(.32, .7), fallen: _part(.68, 1), t: time.value, petal: petal, light: light);
+    paintThanks(
+      canvas,
+      foot,
+      math.min(132, layout.counter - layout.rail - 4),
+      mark: mark,
+      open: _part(.32, .7),
+      fallen: _part(.68, 1),
+      t: time.value,
+      petal: petal,
+      light: light,
+    );
     canvas.restore();
   }
 
@@ -114,10 +162,21 @@ class _LeftoversPainter extends CustomPainter {
   void _thrown(Canvas canvas, Size s) {
     const r = 25.0;
     final deep = s.height - layout.counter;
-    final y = layout.counter + deep * .5 - r * .8, fall = _part(0, .5, Curves.bounceOut), roll = _part(0, .68, Curves.easeOut);
-    paintPaperBall(canvas, Offset(s.width * (.34 + .12 * roll), layout.rail + (y - layout.rail) * fall), r, -3.4 * (1 - roll), number, ink, light);
+    final y = layout.counter + deep * .5 - r * .8,
+        fall = _part(0, .5, Curves.bounceOut),
+        roll = _part(0, .68, Curves.easeOut);
+    paintPaperBall(
+      canvas,
+      Offset(s.width * (.34 + .12 * roll), layout.rail + (y - layout.rail) * fall),
+      r,
+      -3.4 * (1 - roll),
+      number,
+      ink,
+      light,
+    );
   }
 
   @override
-  bool shouldRepaint(_LeftoversPainter old) => old.status != status || old.mark != mark || old.layout != layout || old.light != light;
+  bool shouldRepaint(_LeftoversPainter old) =>
+      old.status != status || old.mark != mark || old.layout != layout || old.light != light;
 }

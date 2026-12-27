@@ -39,7 +39,9 @@ class _ThreadPageState extends State<ThreadPage> {
   ChatThread? _find(ChatStore chat, String me) {
     for (final t in chat.threads) {
       if (t.id == widget.id) return t;
-      if (widget.withId != null && t.members.contains(me) && t.members.contains(widget.withId)) return t;
+      if (widget.withId != null && t.members.contains(me) && t.members.contains(widget.withId)) {
+        return t;
+      }
     }
     return null;
   }
@@ -51,7 +53,9 @@ class _ThreadPageState extends State<ThreadPage> {
     _launch = (t.lines.length, from);
     chat.send(t.id, me, text);
     if (_scroll.hasClients && _scroll.offset > 0) {
-      context.calm ? _scroll.jumpTo(0) : _scroll.animateTo(0, duration: Moves.brisk, curve: Moves.ease);
+      context.calm
+          ? _scroll.jumpTo(0)
+          : _scroll.animateTo(0, duration: Moves.brisk, curve: Moves.ease);
     }
   }
 
@@ -73,7 +77,10 @@ class _ThreadPageState extends State<ThreadPage> {
   void _markSeen(ChatThread t, String me) {
     final campus = context.campus;
     final link = AppLink(LinkKind.thread, t.id);
-    final mail = [for (final i in campus.inbox.of(me)) if (!i.read && i.link == link) i.id];
+    final mail = [
+      for (final i in campus.inbox.of(me))
+        if (!i.read && i.link == link) i.id,
+    ];
     if (t.unread(me) == 0 && mail.isEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -88,7 +95,14 @@ class _ThreadPageState extends State<ThreadPage> {
     context.watch<InboxStore>();
     final me = context.me;
     final thread = _find(chat, me.id);
-    if (thread == null && widget.withId == null) return const GonePage(title: 'Messages', line: 'This conversation is gone', action: 'See all messages', link: AppLink(LinkKind.thread));
+    if (thread == null && widget.withId == null) {
+      return const GonePage(
+        title: 'Messages',
+        line: 'This conversation is gone',
+        action: 'See all messages',
+        link: AppLink(LinkKind.thread),
+      );
+    }
     final other = context.campus.people.byId(thread?.other(me.id) ?? widget.withId!);
     final lines = thread?.lines ?? const <ChatLine>[];
     final known = _known ??= lines.length;
@@ -98,31 +112,48 @@ class _ThreadPageState extends State<ThreadPage> {
     return Scaffold(
       // Painted from the bottom up, so a line on its way out of the field
       // passes over it and under the name at the top.
-      body: Column(verticalDirection: VerticalDirection.up, children: [
-        Composer(replies: quickReplies(me: me, other: other, last: lines.lastOrNull), hint: 'Write to ${other.first}', onSend: _send),
-        Expanded(
-          child: lines.isEmpty
-              ? _Hello(other)
-              : _Lines(
-                  id: thread!.id,
-                  lines: lines,
-                  me: me,
-                  other: other,
-                  known: known,
-                  launch: _launch,
-                  typing: typing,
-                  seenAt: thread.seen[other.id],
-                  scroll: _scroll,
-                ),
-        ),
-        _Head(other, typing: typing),
-      ]),
+      body: Column(
+        verticalDirection: VerticalDirection.up,
+        children: [
+          Composer(
+            replies: quickReplies(me: me, other: other, last: lines.lastOrNull),
+            hint: 'Write to ${other.first}',
+            onSend: _send,
+          ),
+          Expanded(
+            child: lines.isEmpty
+                ? _Hello(other)
+                : _Lines(
+                    id: thread!.id,
+                    lines: lines,
+                    me: me,
+                    other: other,
+                    known: known,
+                    launch: _launch,
+                    typing: typing,
+                    seenAt: thread.seen[other.id],
+                    scroll: _scroll,
+                  ),
+          ),
+          _Head(other, typing: typing),
+        ],
+      ),
     );
   }
 }
 
 class _Lines extends StatelessWidget {
-  const _Lines({required this.id, required this.lines, required this.me, required this.other, required this.known, required this.launch, required this.typing, required this.seenAt, required this.scroll});
+  const _Lines({
+    required this.id,
+    required this.lines,
+    required this.me,
+    required this.other,
+    required this.known,
+    required this.launch,
+    required this.typing,
+    required this.seenAt,
+    required this.scroll,
+  });
   final String id;
   final List<ChatLine> lines;
   final Person me;
@@ -133,7 +164,11 @@ class _Lines extends StatelessWidget {
   final DateTime? seenAt;
   final ScrollController scroll;
 
-  bool _joined(int a, int b) => b < lines.length && a >= 0 && lines[a].fromId == lines[b].fromId && lines[b].at.difference(lines[a].at).inMinutes < 5;
+  bool _joined(int a, int b) =>
+      b < lines.length &&
+      a >= 0 &&
+      lines[a].fromId == lines[b].fromId &&
+      lines[b].at.difference(lines[a].at).inMinutes < 5;
 
   @override
   Widget build(BuildContext context) {
@@ -154,7 +189,10 @@ class _Lines extends StatelessWidget {
         final mine = l.fromId == me.id;
         final first = !_joined(i - 1, i), last = !_joined(i, i + 1);
         final newDay = i == 0 || !sameDay(lines[i - 1].at, l.at);
-        final seen = typing || (seenAt != null && !seenAt!.isBefore(l.at)) || lines.skip(i).any((x) => x.fromId != me.id);
+        final seen =
+            typing ||
+            (seenAt != null && !seenAt!.isBefore(l.at)) ||
+            lines.skip(i).any((x) => x.fromId != me.id);
         return Column(
           key: ValueKey(i),
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -162,23 +200,48 @@ class _Lines extends StatelessWidget {
             if (newDay)
               Padding(
                 padding: EdgeInsets.only(top: i == 0 ? 0 : 20, bottom: 12),
-                child: Text(Fmt.day(l.at, now), textAlign: TextAlign.center, style: T.small.weight(600).tint(context.hues.inkSoft)),
+                child: Text(
+                  Fmt.day(l.at, now),
+                  textAlign: TextAlign.center,
+                  style: T.small.weight(600).tint(context.hues.inkSoft),
+                ),
               )
             else if (first)
               const SizedBox(height: 14),
-            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              if (!mine) SizedBox(width: 38, child: last ? Align(alignment: Alignment.bottomLeft, child: FaceAvatar.of(other, size: 30)) : null),
-              Expanded(
-                child: Semantics(
-                  label: '${mine ? 'You' : other.first}, ${Fmt.time(l.at)}',
-                  child: Bubble(l.text, mine: mine, first: first || newDay, fresh: i >= known, from: launch?.$1 == i ? launch!.$2 : null),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (!mine)
+                  SizedBox(
+                    width: 38,
+                    child: last
+                        ? Align(
+                            alignment: Alignment.bottomLeft,
+                            child: FaceAvatar.of(other, size: 30),
+                          )
+                        : null,
+                  ),
+                Expanded(
+                  child: Semantics(
+                    label: '${mine ? 'You' : other.first}, ${Fmt.time(l.at)}',
+                    child: Bubble(
+                      l.text,
+                      mine: mine,
+                      first: first || newDay,
+                      fresh: i >= known,
+                      from: launch?.$1 == i ? launch!.$2 : null,
+                    ),
+                  ),
                 ),
-              ),
-            ]),
+              ],
+            ),
             if (l.about case final link? when context.campus.has(link))
               _Late(
                 wait: i >= known,
-                child: Padding(padding: EdgeInsets.fromLTRB(mine ? 72 : 46, 7, mine ? 4 : 40, 2), child: PinnedSlip(link)),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(mine ? 72 : 46, 7, mine ? 4 : 40, 2),
+                  child: PinnedSlip(link),
+                ),
               ),
             if (last)
               Padding(
@@ -204,7 +267,13 @@ class _Lines extends StatelessWidget {
                     child: Press(
                       onTap: () => context.switchTo(other.role, open: AppLink(LinkKind.thread, id)),
                       hint: 'Switches to ${other.role.label}',
-                      child: Padding(padding: const EdgeInsets.fromLTRB(16, 9, 4, 9), child: Text('Read it as ${other.first}', style: T.label.tint(context.hues.bloomText))),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 9, 4, 9),
+                        child: Text(
+                          'Read it as ${other.first}',
+                          style: T.label.tint(context.hues.bloomText),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -223,7 +292,11 @@ class _Late extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => AnimatedOpacity(opacity: wait && !context.calm ? 0 : 1, duration: context.motion(Moves.brisk), child: child);
+  Widget build(BuildContext context) => AnimatedOpacity(
+    opacity: wait && !context.calm ? 0 : 1,
+    duration: context.motion(Moves.brisk),
+    child: child,
+  );
 }
 
 /// The other person's face and a small bubble, while they write.
@@ -242,15 +315,27 @@ class _Typing extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: Padding(
           padding: const EdgeInsets.only(top: 14),
-          child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-            FaceAvatar.of(other, size: 30),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              decoration: BoxDecoration(color: h.dark ? h.well : h.paper, borderRadius: const BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20), bottomRight: Radius.circular(20), bottomLeft: Radius.circular(6))),
-              child: TypingPetals(other.role),
-            ),
-          ]),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              FaceAvatar.of(other, size: 30),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                decoration: BoxDecoration(
+                  color: h.dark ? h.well : h.paper,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(20),
+                    topRight: Radius.circular(20),
+                    bottomRight: Radius.circular(20),
+                    bottomLeft: Radius.circular(6),
+                  ),
+                ),
+                child: TypingPetals(other.role),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -264,17 +349,28 @@ class _Hello extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(Gap.page),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Blossom(RoleLook.of(other.role).flower, size: 132, bloomIn: true, sway: true),
-            const SizedBox(height: 18),
-            Text('Say something to ${other.first}', textAlign: TextAlign.center, style: T.heading.tint(context.hues.ink)),
-            const SizedBox(height: 5),
-            Text('Pick a line below or write your own. ${RoleLook.of(other.role).flowerName} means ${other.role.label.toLowerCase()}.', textAlign: TextAlign.center, style: T.body.tint(context.hues.inkSoft)),
-          ]),
-        ),
-      );
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(Gap.page),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Blossom(RoleLook.of(other.role).flower, size: 132, bloomIn: true, sway: true),
+          const SizedBox(height: 18),
+          Text(
+            'Say something to ${other.first}',
+            textAlign: TextAlign.center,
+            style: T.heading.tint(context.hues.ink),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            'Pick a line below or write your own. ${RoleLook.of(other.role).flowerName} means ${other.role.label.toLowerCase()}.',
+            textAlign: TextAlign.center,
+            style: T.body.tint(context.hues.inkSoft),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// What somebody is, on one line. Where the whole does not fit it leaves out
@@ -285,12 +381,24 @@ class _Post extends StatelessWidget {
   final TextStyle style;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-        final whole = TextPainter(text: TextSpan(text: title, style: style), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context), maxLines: 1)..layout();
-        final fits = whole.width <= box.maxWidth;
-        whole.dispose();
-        return Text(fits ? title : title.split(',').first, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
-      });
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final whole = TextPainter(
+        text: TextSpan(text: title, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final fits = whole.width <= box.maxWidth;
+      whole.dispose();
+      return Text(
+        fits ? title : title.split(',').first,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      );
+    },
+  );
 }
 
 /// The top of the page belongs to the other person: their colour, their
@@ -309,32 +417,62 @@ class _Head extends StatelessWidget {
       child: ClipRect(
         child: ColoredBox(
           color: fill,
-          child: Stack(children: [
-            // Clear of the status bar, whose icons need the plain colour.
-            Positioned(right: -34, bottom: -70, child: Blossom(RoleLook.of(other.role).flower, size: 138, sway: true)),
-            Padding(
-              padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 14, 13),
-              child: Row(children: [
-                RoundButton(Icons.arrow_back_rounded, label: 'Back', onTap: () => Navigator.of(context).maybePop(), fill: Colors.transparent, ink: ink),
-                const SizedBox(width: 4),
-                FaceAvatar.of(other, size: 48),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(other.styled, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.heading.tint(ink)),
-                    const SizedBox(height: 1),
-                    typing ? Text('Writing back', style: T.small.tint(ink)) : _Post(other.title, T.small.tint(ink)),
-                  ]),
+          child: Stack(
+            children: [
+              // Clear of the status bar, whose icons need the plain colour.
+              Positioned(
+                right: -34,
+                bottom: -70,
+                child: Blossom(RoleLook.of(other.role).flower, size: 138, sway: true),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 14, 13),
+                child: Row(
+                  children: [
+                    RoundButton(
+                      Icons.arrow_back_rounded,
+                      label: 'Back',
+                      onTap: () => Navigator.of(context).maybePop(),
+                      fill: Colors.transparent,
+                      ink: ink,
+                    ),
+                    const SizedBox(width: 4),
+                    FaceAvatar.of(other, size: 48),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            other.styled,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: T.heading.tint(ink),
+                          ),
+                          const SizedBox(height: 1),
+                          typing
+                              ? Text('Writing back', style: T.small.tint(ink))
+                              : _Post(other.title, T.small.tint(ink)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 56),
+                  ],
                 ),
-                const SizedBox(width: 56),
-              ]),
-            ),
-            Positioned(
-              right: 14,
-              bottom: 15,
-              child: RoundButton(Icons.call_rounded, label: 'Call ${other.first}', onTap: () => context.push(CallPage(other)), fill: const Color(0xFFFFF4E2), ink: Hues.slipInk),
-            ),
-          ]),
+              ),
+              Positioned(
+                right: 14,
+                bottom: 15,
+                child: RoundButton(
+                  Icons.call_rounded,
+                  label: 'Call ${other.first}',
+                  onTap: () => context.push(CallPage(other)),
+                  fill: const Color(0xFFFFF4E2),
+                  ink: Hues.slipInk,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

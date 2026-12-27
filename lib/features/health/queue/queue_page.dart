@@ -17,16 +17,24 @@ class QueuePage extends StatelessWidget {
     final people = context.campus.people;
     final queue = health.queue, inside = health.inRoom, next = queue.firstOrNull;
     final booked = health.withStatus(VisitStatus.booked)..sort((a, b) => a.at.compareTo(b.at));
-    final seen = [for (final v in health.withStatus(VisitStatus.done)) if (sameDay(v.seenAt!, now)) v]..sort((a, b) => b.seenAt!.compareTo(a.seenAt!));
+    final seen = [
+      for (final v in health.withStatus(VisitStatus.done))
+        if (sameDay(v.seenAt!, now)) v,
+    ]..sort((a, b) => b.seenAt!.compareTo(a.seenAt!));
     final ink = IndoorLight.of(context).ink;
-    final line = inside != null ? '${people.byId(inside.personId).first} is in' : (next == null ? 'All quiet' : '${people.byId(next.personId).first} is next');
+    final line = inside != null
+        ? '${people.byId(inside.personId).first} is in'
+        : (next == null ? 'All quiet' : '${people.byId(next.personId).first} is next');
     final headline = SceneTitle(
       line,
       oneLine: true,
       below: switch ((inside, next)) {
         (_?, null) => 'Nobody else is waiting',
         (_?, _) => '${Fmt.plural(queue.length, 'person', 'people')} outside',
-        (null, null) => booked.isEmpty ? 'The cat is in charge' : '${people.byId(booked.first.personId).first} comes ${Fmt.dayTimeIn(booked.first.at, now)}',
+        (null, null) =>
+          booked.isEmpty
+              ? 'The cat is in charge'
+              : '${people.byId(booked.first.personId).first} comes ${Fmt.dayTimeIn(booked.first.at, now)}',
         (null, final v?) => 'Token ${v.token}, ${waitedLine(v, now)}',
       },
       ink: ink,
@@ -39,8 +47,18 @@ class QueuePage extends StatelessWidget {
       ink: ink,
       edge: SceneEdge.flat,
       headline: headline,
-      actions: [SceneAction(Icons.folder_shared_rounded, 'Find a file', () => context.push(const FilesPage()))],
-      scene: RoomScene(clear: SceneTitle.clearOf(context, headline), onNote: note, onShelf: () => context.push(const MedicinesPage())),
+      actions: [
+        SceneAction(
+          Icons.folder_shared_rounded,
+          'Find a file',
+          () => context.push(const FilesPage()),
+        ),
+      ],
+      scene: RoomScene(
+        clear: SceneTitle.clearOf(context, headline),
+        onNote: note,
+        onShelf: () => context.push(const MedicinesPage()),
+      ),
       children: [
         const AlertStrip(),
         const OutageLine('clinic'),
@@ -50,30 +68,72 @@ class QueuePage extends StatelessWidget {
           const SizedBox(height: 18),
           PatientFile(inside, key: ValueKey(inside.id)),
         ] else if (next != null)
-          CampusButton('Next, please', icon: Icons.meeting_room_rounded, onTap: () {
-            Buzz.tap(context);
-            context.campus.health.callNext();
-          })
+          CampusButton(
+            'Next, please',
+            icon: Icons.meeting_room_rounded,
+            onTap: () {
+              Buzz.tap(context);
+              context.campus.health.callNext();
+            },
+          )
         else
-          Text('The next person who sits down on the bench shows up here.', style: T.body.tint(context.hues.inkSoft)),
+          Text(
+            'The next person who sits down on the bench shows up here.',
+            style: T.body.tint(context.hues.inkSoft),
+          ),
         if (queue.isNotEmpty) ...[
           const SectionHead('On the bench'),
-          for (final v in queue) _Row(v, key: ValueKey(v.id), sub: v.reason, trailing: waited(v, now) == 0 ? 'Just came' : Fmt.span(Duration(minutes: waited(v, now))), rule: v != queue.last),
+          for (final v in queue)
+            _Row(
+              v,
+              key: ValueKey(v.id),
+              sub: v.reason,
+              trailing: waited(v, now) == 0
+                  ? 'Just came'
+                  : Fmt.span(Duration(minutes: waited(v, now))),
+              rule: v != queue.last,
+            ),
         ],
         if (booked.isNotEmpty) ...[
           const SectionHead('Booked'),
-          for (final v in booked) _Row(v, key: ValueKey(v.id), sub: v.reason, trailing: '${sameDay(v.at, now) ? '' : '${Fmt.weekdayShort(v.at)} '}${Fmt.time(v.at)}', rule: v != booked.last),
+          for (final v in booked)
+            _Row(
+              v,
+              key: ValueKey(v.id),
+              sub: v.reason,
+              trailing:
+                  '${sameDay(v.at, now) ? '' : '${Fmt.weekdayShort(v.at)} '}${Fmt.time(v.at)}',
+              rule: v != booked.last,
+            ),
         ],
-        SectionHead('Seen today', trailing: seen.isEmpty ? null : Text('${seen.length}', style: T.figureSmall.tint(context.hues.inkSoft))),
+        SectionHead(
+          'Seen today',
+          trailing: seen.isEmpty
+              ? null
+              : Text('${seen.length}', style: T.figureSmall.tint(context.hues.inkSoft)),
+        ),
         if (seen.isEmpty) Text('Nobody yet.', style: T.body.tint(context.hues.inkSoft)),
-        for (final v in seen) _Row(v, key: ValueKey(v.id), sub: v.note ?? v.reason, trailing: Fmt.time(v.seenAt!), rule: v != seen.last),
+        for (final v in seen)
+          _Row(
+            v,
+            key: ValueKey(v.id),
+            sub: v.note ?? v.reason,
+            trailing: Fmt.time(v.seenAt!),
+            rule: v != seen.last,
+          ),
       ],
     );
   }
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.visit, {super.key, required this.sub, required this.trailing, required this.rule});
+  const _Row(
+    this.visit, {
+    super.key,
+    required this.sub,
+    required this.trailing,
+    required this.rule,
+  });
   final Visit visit;
   final String sub;
   final String trailing;

@@ -31,13 +31,19 @@ void main() {
         expect(j.campus.over, isFalse);
         expect(made.any(j.campus.has), isFalse);
         expect(j.campus.clock.today, DateTime(2026, 7, 15 + i));
-        expect(tester.widget<BloomNavBar>(find.byType(BloomNavBar)).index, i, reason: 'nobody is sent to another tab');
+        expect(
+          tester.widget<BloomNavBar>(find.byType(BloomNavBar)).index,
+          i,
+          reason: 'nobody is sent to another tab',
+        );
         await j.later(const Duration(hours: 23, minutes: 50));
       }
     });
   }
 
-  testWidgets('what somebody writes stays, can be sent, and only then the day begins', (tester) async {
+  testWidgets('what somebody writes stays, can be sent, and only then the day begins', (
+    tester,
+  ) async {
     final j = await Journey.begin(tester, Role.student, at: _late);
     await j.lookUp('Ask for a repair');
     await j.tap('Door or other');
@@ -75,7 +81,12 @@ void main() {
   });
 
   testWidgets('a bus on the road drives to the end of its day', (tester) async {
-    final j = await Journey.begin(tester, Role.transport, at: _late, before: (c) => c.transit.start('r-lake'));
+    final j = await Journey.begin(
+      tester,
+      Role.transport,
+      at: _late,
+      before: (c) => c.transit.start('r-lake'),
+    );
     await j.later(const Duration(minutes: 10));
     j.misses(_line);
     final stops = TransitStore.routes.first.stops.length;
@@ -134,7 +145,12 @@ void main() {
   });
 
   group('coming back', () {
-    Future<Campus> open(WidgetTester tester, Role role, {bool newDay = false, void Function(Campus)? before}) async {
+    Future<Campus> open(
+      WidgetTester tester,
+      Role role, {
+      bool newDay = false,
+      void Function(Campus)? before,
+    }) async {
       usePhone(tester);
       final t = testCampus(at: _late, role: role);
       before?.call(t.campus);
@@ -152,7 +168,8 @@ void main() {
       await settle(tester);
     }
 
-    bool canPop(WidgetTester tester) => Navigator.of(tester.element(find.byType(RoleShell, skipOffstage: false))).canPop();
+    bool canPop(WidgetTester tester) =>
+        Navigator.of(tester.element(find.byType(RoleShell, skipOffstage: false))).canPop();
 
     testWidgets('after midnight says so, and so does opening the app the next day', (tester) async {
       final c = await open(tester, Role.guardian);
@@ -167,7 +184,9 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('after a few minutes finds the page still open, the next morning the tabs', (tester) async {
+    testWidgets('after a few minutes finds the page still open, the next morning the tabs', (
+      tester,
+    ) async {
       final c = await open(tester, Role.student);
       tester.element(find.byType(RoleShell)).openLink(const AppLink(LinkKind.outpass, 'op-2'));
       await settle(tester);
@@ -190,7 +209,9 @@ void main() {
   });
 
   for (final role in Role.values) {
-    testWidgets('${role.name}: pages about things of yesterday say that they are gone', (tester) async {
+    testWidgets('${role.name}: pages about things of yesterday say that they are gone', (
+      tester,
+    ) async {
       final j = await Journey.begin(tester, role);
       for (var i = 0; i < _made(j.campus).length; i++) {
         final link = _made(j.campus)[i];
@@ -209,23 +230,131 @@ void main() {
 List<AppLink> _made(Campus c) {
   final now = c.clock.now, me = Cast.student;
   return [
-    AppLink(LinkKind.outpass, c.outpass.request(studentId: me, kind: PassKind.outing, reason: 'Tea', destination: 'Old Town', leaveAt: now, backBy: now.add(const Duration(minutes: 5))).id),
+    AppLink(
+      LinkKind.outpass,
+      c.outpass
+          .request(
+            studentId: me,
+            kind: PassKind.outing,
+            reason: 'Tea',
+            destination: 'Old Town',
+            leaveAt: now,
+            backBy: now.add(const Duration(minutes: 5)),
+          )
+          .id,
+    ),
     AppLink(LinkKind.order, c.canteen.walkIn(c.people.section('CS-2A')[3].id, {'coffee': 1}).id),
-    AppLink(LinkKind.work, c.work.post(code: 'CS201', section: 'CS-2A', title: 'Queues', brief: 'Two pages', due: now, points: 20).id),
-    AppLink(LinkKind.invoice, c.finance.raise(studentId: me, title: 'Lab coat', lines: const [InvoiceLine('Coat', 450)], due: now).id),
-    AppLink(LinkKind.visitor, c.gate.invite(name: 'Asha Rao', phone: '98450 55501', purpose: 'Tea', hostId: me, expectedAt: now).id),
-    AppLink(LinkKind.parcel, c.gate.receive(personId: me, carrier: 'DTDC').id),
+    AppLink(
+      LinkKind.work,
+      c.work
+          .post(
+            code: 'CS201',
+            section: 'CS-2A',
+            title: 'Queues',
+            brief: 'Two pages',
+            due: now,
+            points: 20,
+          )
+          .id,
+    ),
+    AppLink(
+      LinkKind.invoice,
+      c.finance
+          .raise(
+            studentId: me,
+            title: 'Lab coat',
+            lines: const [InvoiceLine('Coat', 450)],
+            due: now,
+          )
+          .id,
+    ),
+    AppLink(
+      LinkKind.visitor,
+      c.gate
+          .invite(
+            name: 'Asha Rao',
+            phone: '12450 55501',
+            purpose: 'Tea',
+            hostId: me,
+            expectedAt: now,
+          )
+          .id,
+    ),
+    AppLink(LinkKind.parcel, c.gate.receive(personId: me, carrier: 'Redstart').id),
     AppLink(LinkKind.alert, c.safety.raise(personId: me, place: 'Kaveri House').id),
-    AppLink(LinkKind.job, c.jobs.raise(kind: JobKind.power, title: 'The fan hums', detail: '', place: 'Kaveri 206', by: me).id),
-    AppLink(LinkKind.applicant, c.admissions.enquire(name: 'Asmi Rana', programmeId: AdmissionStore.programmes.first.id, city: 'Leh', phone: '97120 55512', source: 'Website').id),
-    AppLink(LinkKind.loan, [me, for (final p in c.people.section('CS-2B')) p.id].map((id) => c.library.issue('b12', id)).nonNulls.first.id),
+    AppLink(
+      LinkKind.job,
+      c.jobs
+          .raise(
+            kind: JobKind.power,
+            title: 'The fan hums',
+            detail: '',
+            place: 'Kaveri 206',
+            by: me,
+          )
+          .id,
+    ),
+    AppLink(
+      LinkKind.applicant,
+      c.admissions
+          .enquire(
+            name: 'Asmi Rana',
+            programmeId: AdmissionStore.programmes.first.id,
+            city: 'Leh',
+            phone: '13120 55512',
+            source: 'Website',
+          )
+          .id,
+    ),
+    AppLink(
+      LinkKind.loan,
+      [
+        me,
+        for (final p in c.people.section('CS-2B')) p.id,
+      ].map((id) => c.library.issue('b12', id)).nonNulls.first.id,
+    ),
     AppLink(LinkKind.visit, c.health.book(personId: me, reason: 'Cough', at: now).id),
-    AppLink(LinkKind.notice, c.board.post(title: 'Kite day', body: 'Bring string.', byId: Cast.admin, kind: NoticeKind.general).id),
-    AppLink(LinkKind.event, c.board.announce(title: 'Kite day', host: 'Sports Council', about: 'Bring string.', place: 'Palash Grounds', start: now, by: Cast.admin).id),
-    AppLink(LinkKind.leave, c.leave.ask(personId: Cast.teacher, from: now, to: now, reason: 'A wedding').id),
+    AppLink(
+      LinkKind.notice,
+      c.board
+          .post(
+            title: 'Kite day',
+            body: 'Bring string.',
+            byId: Cast.admin,
+            kind: NoticeKind.general,
+          )
+          .id,
+    ),
+    AppLink(
+      LinkKind.event,
+      c.board
+          .announce(
+            title: 'Kite day',
+            host: 'Sports Council',
+            about: 'Bring string.',
+            place: 'Palash Grounds',
+            start: now,
+            by: Cast.admin,
+          )
+          .id,
+    ),
+    AppLink(
+      LinkKind.leave,
+      c.leave.ask(personId: Cast.teacher, from: now, to: now, reason: 'A wedding').id,
+    ),
     AppLink(LinkKind.paper, c.papers.ask(me, PaperKind.values.first, 'For the bank').id),
     AppLink(LinkKind.found, c.board.reportFound(what: 'Umbrella', place: 'Bus Bay', byId: me).id),
     AppLink(LinkKind.bed, c.hostel.askForBed(me, why: 'It is loud at night').id),
-    AppLink(LinkKind.poll, c.polls.ask(byId: Cast.teacher, section: 'CS-2A', question: 'Which week?', options: const ['This', 'Next']).id),
+    AppLink(
+      LinkKind.poll,
+      c.polls
+          .ask(
+            byId: Cast.teacher,
+            section: 'CS-2A',
+            question: 'Which week?',
+            options: const ['This', 'Next'],
+          )
+          .id,
+    ),
   ];
 }

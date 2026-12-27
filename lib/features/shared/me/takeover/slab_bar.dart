@@ -16,12 +16,16 @@ class SlabBar extends StatefulWidget {
   /// Room at both ends, on the screen.
   static const side = 16.0;
 
-  static final _words = T.label.size(15).tint(Colors.white), _number = T.figure.size(18).tint(Colors.white);
+  static final _words = T.label.size(15).tint(Colors.white),
+      _number = T.figure.size(18).tint(Colors.white);
   static const _bell = 26.0, _gap = 12.0, _most = 1.15;
 
   /// [message] cut into what the bar shows at a time, and how tall that is.
   static ({List<String> parts, double height}) _cut(BuildContext context, String message) {
-    final paint = TextPainter(textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: _most));
+    final paint = TextPainter(
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: _most),
+    );
     paint
       ..text = TextSpan(text: '888 safe', style: _number)
       ..layout();
@@ -124,19 +128,30 @@ class _SlabBarState extends State<SlabBar> {
 
   @override
   Widget build(BuildContext context) => Press(
-        onTap: widget.onOpen,
-        give: .99,
-        label: 'Emergency. ${widget.emergency.message} ${Fmt.plural(widget.count, 'person is', 'people are')} safe',
-        hint: 'Opens the message',
-        child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: SlabBar._most,
-          child: Row(children: [
-            const AlarmBell(size: SlabBar._bell, ink: Colors.white, shade: slabDeep),
-            const SizedBox(width: SlabBar._gap),
-            Expanded(child: ClipRect(child: Swap(up: 22, alignment: Alignment.centerLeft, child: Text(_parts[_at], key: ValueKey(_at), style: SlabBar._words)))),
-            const SizedBox(width: SlabBar._gap),
-            RollingNumber(widget.count, style: SlabBar._number, suffix: ' safe'),
-          ]),
-        ),
-      );
+    onTap: widget.onOpen,
+    give: .99,
+    label:
+        'Emergency. ${widget.emergency.message} ${Fmt.plural(widget.count, 'person is', 'people are')} safe',
+    hint: 'Opens the message',
+    child: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: SlabBar._most,
+      child: Row(
+        children: [
+          const AlarmBell(size: SlabBar._bell, ink: Colors.white, shade: slabDeep),
+          const SizedBox(width: SlabBar._gap),
+          Expanded(
+            child: ClipRect(
+              child: Swap(
+                up: 22,
+                alignment: Alignment.centerLeft,
+                child: Text(_parts[_at], key: ValueKey(_at), style: SlabBar._words),
+              ),
+            ),
+          ),
+          const SizedBox(width: SlabBar._gap),
+          RollingNumber(widget.count, style: SlabBar._number, suffix: ' safe'),
+        ],
+      ),
+    ),
+  );
 }

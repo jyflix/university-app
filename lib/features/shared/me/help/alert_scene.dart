@@ -8,7 +8,14 @@ import 'hold_disc.dart' show alarmRed;
 /// out, with the campus passing by; and the two of them together. After dark
 /// the helper carries a torch.
 class AlertScene extends StatefulWidget {
-  const AlertScene({super.key, required this.alert, required this.status, required this.hour, required this.tone, required this.clear});
+  const AlertScene({
+    super.key,
+    required this.alert,
+    required this.status,
+    required this.hour,
+    required this.tone,
+    required this.clear,
+  });
   final SosAlert alert;
   final AlertStatus status;
   final double hour;
@@ -23,10 +30,18 @@ class AlertScene extends StatefulWidget {
 
 class _AlertSceneState extends State<AlertScene> with TickerProviderStateMixin {
   /// From whoever called (0) over to whoever set out (1).
-  late final _pan = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200), value: _coming ? 1 : 0);
+  late final _pan = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+    value: _coming ? 1 : 0,
+  );
 
   /// The last stretch, at a run, until they stand side by side (1).
-  late final _meet = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400), value: _over ? 1 : 0);
+  late final _meet = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+    value: _over ? 1 : 0,
+  );
 
   bool get _coming => widget.status == AlertStatus.responding;
   bool get _over => widget.status == AlertStatus.resolved;
@@ -43,7 +58,11 @@ class _AlertSceneState extends State<AlertScene> with TickerProviderStateMixin {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Whoever looks later finds them well on their way.
-    if (_coming) _since ??= _time - math.max(2.3, context.campus.clock.now.difference(widget.alert.at).inSeconds % 600);
+    if (_coming) {
+      _since ??=
+          _time -
+          math.max(2.3, context.campus.clock.now.difference(widget.alert.at).inSeconds % 600);
+    }
   }
 
   @override
@@ -73,45 +92,58 @@ class _AlertSceneState extends State<AlertScene> with TickerProviderStateMixin {
     final who = people.byId(widget.alert.personId);
     final place = University.places.where((p) => p.name == widget.alert.place).firstOrNull;
     return ExcludeSemantics(
-      child: LayoutBuilder(builder: (context, box) {
-        final plan = _Plan(box.biggest, widget.clear);
-        return Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _ShotPainter(
-                  plan: plan,
-                  tone: widget.tone,
-                  hour: widget.hour,
-                  kind: place?.kind ?? PlaceKind.academic,
-                  who: who.face,
-                  helper: people.find(widget.alert.responderId)?.face,
-                  over: _over,
-                  pan: _pan,
-                  meet: _meet,
-                  time: Ambient.of(context),
-                  walked: _walked,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final plan = _Plan(box.biggest, widget.clear);
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _ShotPainter(
+                      plan: plan,
+                      tone: widget.tone,
+                      hour: widget.hour,
+                      kind: place?.kind ?? PlaceKind.academic,
+                      who: who.face,
+                      helper: people.find(widget.alert.responderId)?.face,
+                      over: _over,
+                      pan: _pan,
+                      meet: _meet,
+                      time: Ambient.of(context),
+                      walked: _walked,
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          Positioned(
-            right: 12,
-            top: plan.ground - plan.tall * 1.42 - 30,
-            child: AnimatedBuilder(
-              animation: Listenable.merge([_pan, _meet]),
-              builder: (context, child) {
-                final come = Curves.easeOutBack.transform(((_pan.value - .66) / .34).clamp(0, 1));
-                return Transform.scale(scale: come * (1 - (_meet.value * 5).clamp(0, 1)), child: child);
-              },
-              child: CustomPaint(
-                painter: _BubblePainter(Ambient.of(context)),
-                child: Padding(padding: const EdgeInsets.fromLTRB(5, 5, 14, 5), child: FaceAvatar.of(who, size: 46)),
+              Positioned(
+                right: 12,
+                top: plan.ground - plan.tall * 1.42 - 30,
+                child: AnimatedBuilder(
+                  animation: Listenable.merge([_pan, _meet]),
+                  builder: (context, child) {
+                    final come = Curves.easeOutBack.transform(
+                      ((_pan.value - .66) / .34).clamp(0, 1),
+                    );
+                    return Transform.scale(
+                      scale: come * (1 - (_meet.value * 5).clamp(0, 1)),
+                      child: child,
+                    );
+                  },
+                  child: CustomPaint(
+                    painter: _BubblePainter(Ambient.of(context)),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(5, 5, 14, 5),
+                      child: FaceAvatar.of(who, size: 46),
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-        ]);
-      }),
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -146,8 +178,19 @@ class _Plan {
 }
 
 class _ShotPainter extends CustomPainter {
-  _ShotPainter({required this.plan, required this.tone, required this.hour, required this.kind, required this.who, required this.helper, required this.over, required this.pan, required this.meet, required this.time, required this.walked})
-      : super(repaint: Listenable.merge([time, pan, meet]));
+  _ShotPainter({
+    required this.plan,
+    required this.tone,
+    required this.hour,
+    required this.kind,
+    required this.who,
+    required this.helper,
+    required this.over,
+    required this.pan,
+    required this.meet,
+    required this.time,
+    required this.walked,
+  }) : super(repaint: Listenable.merge([time, pan, meet]));
   final _Plan plan;
   final SkyTone tone;
   final double hour;
@@ -162,13 +205,19 @@ class _ShotPainter extends CustomPainter {
   /// Seconds on the way.
   final double Function() walked;
 
-  static const _walls = [Color(0xFFE79A86), Color(0xFFF1B98C), Color(0xFFB9A7E0), Color(0xFF8CC3B4)];
+  static const _walls = [
+    Color(0xFFE79A86),
+    Color(0xFFF1B98C),
+    Color(0xFFB9A7E0),
+    Color(0xFF8CC3B4),
+  ];
 
   @override
   void paint(Canvas canvas, Size size) {
     final t = time.value;
     final w = size.width, ground = plan.ground, tall = plan.tall, far = plan.far;
-    final p = Curves.easeInOutCubic.transform(pan.value), m = Curves.easeInOutSine.transform(meet.value);
+    final p = Curves.easeInOutCubic.transform(pan.value),
+        m = Curves.easeInOutSine.transform(meet.value);
 
     // They walk until the call is closed. The rest they run, and stop on both
     // feet.
@@ -181,8 +230,14 @@ class _ShotPainter extends CustomPainter {
     paintHills(canvas, size, tone, y: ground - 44, seed: 4, layers: 2);
     _skyline(canvas, w, (gone - far * p) * .4);
     canvas
-      ..drawRect(Rect.fromLTRB(0, ground - 8, w, size.height), Paint()..color = tone.on(const Color(0xFF5E9C57)))
-      ..drawRect(Rect.fromLTRB(0, ground - 4, w, ground + 12), Paint()..color = tone.on(const Color(0xFFD9BE98)));
+      ..drawRect(
+        Rect.fromLTRB(0, ground - 8, w, size.height),
+        Paint()..color = tone.on(const Color(0xFF5E9C57)),
+      )
+      ..drawRect(
+        Rect.fromLTRB(0, ground - 4, w, ground + 12),
+        Paint()..color = tone.on(const Color(0xFFD9BE98)),
+      );
     final slab = Paint()
       ..color = tone.on(const Color(0xFFBFA17C))
       ..strokeWidth = 1.4;
@@ -190,23 +245,46 @@ class _ShotPainter extends CustomPainter {
       canvas.drawLine(Offset(x + 4, ground - 4), Offset(x, ground + 12), slab);
     }
 
-    if (off > 0) _way(canvas, w, plan.walker - gone - far * (1 - p), p < 1 ? null : off - tall * .6, t);
+    if (off > 0) {
+      _way(canvas, w, plan.walker - gone - far * (1 - p), p < 1 ? null : off - tall * .6, t);
+    }
     if (off < w) {
       canvas
         ..save()
         ..translate(off, 0);
       _place(canvas, t);
       final calling = over ? (1 - m * 1.8).clamp(0.0, 1.0) : 1.0;
-      if (calling > 0) _alarm(canvas, Offset(plan.caller, ground + 5 - tall * .76), tall * .42, calling, t);
+      if (calling > 0) {
+        _alarm(canvas, Offset(plan.caller, ground + 5 - tall * .76), tall * .42, calling, t);
+      }
       final up = over ? 1 - ((m - .55) / .35).clamp(0.0, 1.0) : 1.0;
-      paintFigure(canvas, Offset(plan.caller, ground + 5), tall, who, tone: tone, step: math.sin(t * .9) * .035, raise: (.8 + .1 * math.sin(t * 7)) * up);
+      paintFigure(
+        canvas,
+        Offset(plan.caller, ground + 5),
+        tall,
+        who,
+        tone: tone,
+        step: math.sin(t * .9) * .035,
+        raise: (.8 + .1 * math.sin(t * 7)) * up,
+      );
       canvas.restore();
     }
     if (helper case final face? when p > 0 || over) {
       final x = plan.walker + (plan.beside - plan.walker) * m - (over ? 0 : far * (1 - p));
       final torch = tone.night > .25;
-      if (torch && m < 1) _beam(canvas, Offset(x + tall * .28, ground + 5 - tall * .375), tone.night * (1 - m));
-      paintFigure(canvas, Offset(x, ground + 5), tall, face, tone: tone, step: m == 1 ? math.sin(t * .9 + 2) * .035 : steps, raise: torch ? .3 * (1 - m) : 0, held: torch ? _torch : null);
+      if (torch && m < 1) {
+        _beam(canvas, Offset(x + tall * .28, ground + 5 - tall * .375), tone.night * (1 - m));
+      }
+      paintFigure(
+        canvas,
+        Offset(x, ground + 5),
+        tall,
+        face,
+        tone: tone,
+        step: m == 1 ? math.sin(t * .9 + 2) * .035 : steps,
+        raise: torch ? .3 * (1 - m) : 0,
+        held: torch ? _torch : null,
+      );
     }
     if (over && m > .6) _petals(canvas, w, t, (m - .6) / .4);
   }
@@ -215,8 +293,26 @@ class _ShotPainter extends CustomPainter {
   void _skyline(Canvas canvas, double w, double scroll) {
     const apart = 214.0;
     for (var i = (scroll / apart).floor() - 1; i * apart - scroll < w; i++) {
-      final r = Rect.fromLTWH(i * apart - scroll + i % 3 * 22, plan.ground - plan.tall * (.86 + i % 2 * .2), 116, plan.tall * 1.1);
-      paintBlock(canvas, r, tone, Block(wall: _walls[i % 4], floors: 2 + i % 2, bays: 5, arches: i.isEven, seed: i % 40, lit: .7), far: .38);
+      final r = Rect.fromLTWH(
+        i * apart - scroll + i % 3 * 22,
+        plan.ground - plan.tall * (.86 + i % 2 * .2),
+        116,
+        plan.tall * 1.1,
+      );
+      paintBlock(
+        canvas,
+        r,
+        tone,
+        Block(
+          wall: _walls[i % 4],
+          floors: 2 + i % 2,
+          bays: 5,
+          arches: i.isEven,
+          seed: i % 40,
+          lit: .7,
+        ),
+        far: .38,
+      );
     }
   }
 
@@ -242,11 +338,24 @@ class _ShotPainter extends CustomPainter {
 
   void _gate(Canvas canvas, double x) {
     final ground = plan.ground, tall = plan.tall, half = tall * .55;
-    final stone = Paint()..color = tone.on(const Color(0xFFE9B08A)), beam = Paint()..color = tone.on(const Color(0xFFB4533A));
+    final stone = Paint()..color = tone.on(const Color(0xFFE9B08A)),
+        beam = Paint()..color = tone.on(const Color(0xFFB4533A));
     for (final s in const [-1.0, 1.0]) {
-      canvas.drawRect(Rect.fromLTRB(x + s * half - 9, ground - tall * 1.36, x + s * half + 9, ground), stone);
+      canvas.drawRect(
+        Rect.fromLTRB(x + s * half - 9, ground - tall * 1.36, x + s * half + 9, ground),
+        stone,
+      );
     }
-    canvas.drawRRect(RRect.fromLTRBR(x - half - 18, ground - tall * 1.5, x + half + 18, ground - tall * 1.34, const Radius.circular(5)), beam);
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+        x - half - 18,
+        ground - tall * 1.5,
+        x + half + 18,
+        ground - tall * 1.34,
+        const Radius.circular(5),
+      ),
+      beam,
+    );
   }
 
   /// Where they called from.
@@ -263,7 +372,12 @@ class _ShotPainter extends CustomPainter {
       case PlaceKind.gate:
         _gate(canvas, w * .82);
       case PlaceKind.bus:
-        paintBus(canvas, Rect.fromLTWH(w * .52, ground - tall * .78, w * .56, tall * .78), tone, color: const Color(0xFFF2B21E));
+        paintBus(
+          canvas,
+          Rect.fromLTWH(w * .52, ground - tall * .78, w * .56, tall * .78),
+          tone,
+          color: const Color(0xFFF2B21E),
+        );
       default:
         final wall = switch (kind) {
           PlaceKind.hostel => _walls[2],
@@ -273,7 +387,13 @@ class _ShotPainter extends CustomPainter {
           PlaceKind.hall => const Color(0xFFD98BA0),
           _ => _walls[0],
         };
-        paintBlock(canvas, Rect.fromLTRB(w * .5, ground - tall * 1.42, w * 1.06, ground - 4), tone, Block(wall: wall, floors: 3, bays: 5, arches: true, seed: 5, lit: .8), time: t);
+        paintBlock(
+          canvas,
+          Rect.fromLTRB(w * .5, ground - tall * 1.42, w * 1.06, ground - 4),
+          tone,
+          Block(wall: wall, floors: 3, bays: 5, arches: true, seed: 5, lit: .8),
+          time: t,
+        );
     }
   }
 
@@ -284,29 +404,41 @@ class _ShotPainter extends CustomPainter {
     canvas
       ..drawCircle(c, r, Paint()..color = const Color(0xFFFFF1EC).withValues(alpha: strength))
       ..drawCircle(
-          c,
-          r,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 5
-            ..color = alarmRed.withValues(alpha: strength));
+        c,
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5
+          ..color = alarmRed.withValues(alpha: strength),
+      );
   }
 
   void _beam(Canvas canvas, Offset hand, double strength) {
     final long = plan.tall * 1.5, floor = plan.ground + 12;
     canvas.drawPath(
-        Path()
-          ..moveTo(hand.dx, hand.dy - 2)
-          ..lineTo(hand.dx + long, floor - 40)
-          ..lineTo(hand.dx + long, floor)
-          ..lineTo(hand.dx + long * .22, floor)
-          ..close(),
-        Paint()..shader = ui.Gradient.linear(hand, hand + Offset(long, 24), [const Color(0xFFFFF1C2).withValues(alpha: .5 * strength), const Color(0x00FFF1C2)]));
+      Path()
+        ..moveTo(hand.dx, hand.dy - 2)
+        ..lineTo(hand.dx + long, floor - 40)
+        ..lineTo(hand.dx + long, floor)
+        ..lineTo(hand.dx + long * .22, floor)
+        ..close(),
+      Paint()
+        ..shader = ui.Gradient.linear(hand, hand + Offset(long, 24), [
+          const Color(0xFFFFF1C2).withValues(alpha: .5 * strength),
+          const Color(0x00FFF1C2),
+        ]),
+    );
   }
 
   static void _torch(Canvas canvas) => canvas
-    ..drawRRect(RRect.fromLTRBR(-4, -1, 11, 7, const Radius.circular(2)), Paint()..color = const Color(0xFF2A2438))
-    ..drawRRect(RRect.fromLTRBR(9, -3, 15, 9, const Radius.circular(2)), Paint()..color = const Color(0xFFFFF1C2));
+    ..drawRRect(
+      RRect.fromLTRBR(-4, -1, 11, 7, const Radius.circular(2)),
+      Paint()..color = const Color(0xFF2A2438),
+    )
+    ..drawRRect(
+      RRect.fromLTRBR(9, -3, 15, 9, const Radius.circular(2)),
+      Paint()..color = const Color(0xFFFFF1C2),
+    );
 
   void _petals(Canvas canvas, double w, double t, double strength) {
     final d = Dice(9);
@@ -314,7 +446,10 @@ class _ShotPainter extends CustomPainter {
     for (var i = 0; i < 16; i++) {
       final f = (t * (.07 + d.unit() * .05) + d.unit()) % 1;
       p.color = const Color(0xFFE5391C).withValues(alpha: math.sin(f * math.pi) * strength);
-      final c = Offset(w * (.2 + d.unit() * .7) + math.sin(t + i) * 9, plan.ground - plan.tall * 1.7 * (1 - f));
+      final c = Offset(
+        w * (.2 + d.unit() * .7) + math.sin(t + i) * 9,
+        plan.ground - plan.tall * 1.7 * (1 - f),
+      );
       canvas
         ..save()
         ..translate(c.dx, c.dy)
@@ -325,7 +460,14 @@ class _ShotPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ShotPainter old) => old.plan != plan || old.tone != tone || old.hour != hour || old.kind != kind || old.who != who || old.helper != helper || old.over != over;
+  bool shouldRepaint(_ShotPainter old) =>
+      old.plan != plan ||
+      old.tone != tone ||
+      old.hour != hour ||
+      old.kind != kind ||
+      old.who != who ||
+      old.helper != helper ||
+      old.over != over;
 }
 
 /// Two rings that run out from [r] by [out], one after the other.
@@ -334,11 +476,12 @@ void _rings(Canvas canvas, Offset c, double r, double out, double t, double stre
   for (var i = 0; i < 2; i++) {
     final f = (t * .7 + i / 2) % 1;
     canvas.drawCircle(
-        c,
-        r + out * f,
-        ring
-          ..strokeWidth = 5 * (1 - f) + .5
-          ..color = const Color(0xFFFF4A3A).withValues(alpha: .85 * (1 - f) * strength));
+      c,
+      r + out * f,
+      ring
+        ..strokeWidth = 5 * (1 - f) + .5
+        ..color = const Color(0xFFFF4A3A).withValues(alpha: .85 * (1 - f) * strength),
+    );
   }
 }
 
@@ -356,12 +499,13 @@ class _BubblePainter extends CustomPainter {
     canvas
       ..drawCircle(c, r, red)
       ..drawPath(
-          Path()
-            ..moveTo(c.dx + r * .7, c.dy - r * .7)
-            ..quadraticBezierTo(c.dx + r, c.dy - 4, size.width, c.dy)
-            ..quadraticBezierTo(c.dx + r, c.dy + 4, c.dx + r * .7, c.dy + r * .7)
-            ..close(),
-          red);
+        Path()
+          ..moveTo(c.dx + r * .7, c.dy - r * .7)
+          ..quadraticBezierTo(c.dx + r, c.dy - 4, size.width, c.dy)
+          ..quadraticBezierTo(c.dx + r, c.dy + 4, c.dx + r * .7, c.dy + r * .7)
+          ..close(),
+        red,
+      );
   }
 
   @override

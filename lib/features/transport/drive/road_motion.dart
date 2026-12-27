@@ -92,11 +92,12 @@ class RoadMotion extends ChangeNotifier {
 
   /// Where the bus should be standing, or null while it is on its way.
   static BusStop? _halt(BusRoute route, Trip trip) => switch (trip.status) {
-        TripStatus.parked => route.stops.first,
-        TripStatus.finished => route.stops.last,
-        TripStatus.running when trip.legProgress >= 1 && trip.leg + 1 < route.stops.length => route.stops[trip.leg + 1],
-        TripStatus.running => null,
-      };
+    TripStatus.parked => route.stops.first,
+    TripStatus.finished => route.stops.last,
+    TripStatus.running when trip.legProgress >= 1 && trip.leg + 1 < route.stops.length =>
+      route.stops[trip.leg + 1],
+    TripStatus.running => null,
+  };
 
   /// The engine has just started.
   void start() {
@@ -111,7 +112,13 @@ class RoadMotion extends ChangeNotifier {
   /// Heads for [stop] and brakes beside it. With [open] the door opens there
   /// for as long as it [takes] and, unless it [stays], the bus goes on by
   /// itself.
-  void pullIn(BusStop stop, {bool open = false, bool stays = false, double takes = 1.7, double after = ahead + 40}) {
+  void pullIn(
+    BusStop stop, {
+    bool open = false,
+    bool stays = false,
+    double takes = 1.7,
+    double after = ahead + 40,
+  }) {
     _opens = open || _opens;
     _stays = stays;
     if (sign?.stop == stop && (_gear == _Gear.pullingIn || _gear == _Gear.still)) {
@@ -147,7 +154,8 @@ class RoadMotion extends ChangeNotifier {
   }
 
   /// Up to the speed it likes today, or down to it.
-  double _faster(double dt) => v > _top ? math.max(_top, v - _pull * dt) : math.min(_top, v + _pull * dt);
+  double _faster(double dt) =>
+      v > _top ? math.max(_top, v - _pull * dt) : math.min(_top, v + _pull * dt);
 
   void _tick(Duration at) {
     final dt = math.min(.034, (at - _last).inMicroseconds / 1e6);
@@ -183,7 +191,9 @@ class RoadMotion extends ChangeNotifier {
         _held += dt;
         final shut = !_stays && _held > 2;
         door = shut ? math.max(0, door - dt * 2.6) : math.min(1, door + dt * 2.6);
-        if (sign case final sign?) sign.through = math.max(sign.through, math.min(1, _held / sign.takes));
+        if (sign case final sign?) {
+          sign.through = math.max(sign.through, math.min(1, _held / sign.takes));
+        }
         if (_stays && door == 1 && (sign?.through ?? 1) == 1) _gear = _Gear.still;
         if (shut && door == 0) {
           _opens = false;
@@ -197,13 +207,24 @@ class RoadMotion extends ChangeNotifier {
 
     // The road pushes from below, braking and pulling away tip the nose.
     final accel = (v - before) / dt;
-    final bump = v / cruise * (math.sin(s * .11) * 16 + math.sin(s * .031 + 1) * 13 + (math.sin(s * .007) > .97 ? 40 : 0));
+    final bump =
+        v /
+        cruise *
+        (math.sin(s * .11) * 16 +
+            math.sin(s * .031 + 1) * 13 +
+            (math.sin(s * .007) > .97 ? 40 : 0));
     _sinkV += (-150 * sink - 7.5 * _sinkV + bump) * dt;
     sink += _sinkV * dt;
     _pitchV += (-95 * pitch - 8 * _pitchV - accel * .028) * dt;
     pitch += _pitchV * dt;
     shudder = math.max(0, shudder - dt * .9);
-    final asleep = _gear == _Gear.still && v == 0 && _sinkV.abs() < .02 && pitch.abs() < .0004 && _pitchV.abs() < .002 && shudder == 0;
+    final asleep =
+        _gear == _Gear.still &&
+        v == 0 &&
+        _sinkV.abs() < .02 &&
+        pitch.abs() < .0004 &&
+        _pitchV.abs() < .002 &&
+        shudder == 0;
     if (asleep) {
       sink = pitch = _sinkV = _pitchV = 0;
       _ticker.stop();

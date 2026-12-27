@@ -27,7 +27,11 @@ class SlipPile extends StatefulWidget {
 
 class _SlipPileState extends State<SlipPile> with SingleTickerProviderStateMixin {
   bool _open = false;
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 760), reverseDuration: const Duration(milliseconds: 420));
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 760),
+    reverseDuration: const Duration(milliseconds: 420),
+  );
 
   @override
   void dispose() {
@@ -50,31 +54,46 @@ class _SlipPileState extends State<SlipPile> with SingleTickerProviderStateMixin
     final n = widget.slips.length;
     if (n == 0) return const SizedBox.shrink();
     final piled = n > 1 && !_open;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionHead(widget.title, top: widget.top, action: n < 2 ? null : (_open ? 'Stack them' : 'Spread out all $n'), onAction: _toggle),
-      GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onTap: piled ? _toggle : null,
-        child: Semantics(
-          container: true,
-          button: piled,
-          label: piled ? '$n slips. Tap to spread them out' : null,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHead(
+          widget.title,
+          top: widget.top,
+          action: n < 2 ? null : (_open ? 'Stack them' : 'Spread out all $n'),
+          onAction: _toggle,
+        ),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
           onTap: piled ? _toggle : null,
-          excludeSemantics: piled,
-          child: ExcludeFocus(
-            excluding: piled,
-            child: IgnorePointer(
-              ignoring: piled,
-              child: AnimatedBuilder(
-                animation: _c,
-                builder: (context, _) => _PileLayout(t: n == 1 ? 1 : _c.value, back: _c.status == AnimationStatus.reverse, children: [for (final slip in widget.slips) Glide(key: slip.key == null ? null : ValueKey(slip.key), child: slip)]),
+          child: Semantics(
+            container: true,
+            button: piled,
+            label: piled ? '$n slips. Tap to spread them out' : null,
+            onTap: piled ? _toggle : null,
+            excludeSemantics: piled,
+            child: ExcludeFocus(
+              excluding: piled,
+              child: IgnorePointer(
+                ignoring: piled,
+                child: AnimatedBuilder(
+                  animation: _c,
+                  builder: (context, _) => _PileLayout(
+                    t: n == 1 ? 1 : _c.value,
+                    back: _c.status == AnimationStatus.reverse,
+                    children: [
+                      for (final slip in widget.slips)
+                        Glide(key: slip.key == null ? null : ValueKey(slip.key), child: slip),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
@@ -94,7 +113,10 @@ class _PileData extends ContainerBoxParentData<RenderBox> {
   double open = 0;
 }
 
-class _RenderPile extends RenderBox with ContainerRenderObjectMixin<RenderBox, _PileData>, RenderBoxContainerDefaultsMixin<RenderBox, _PileData> {
+class _RenderPile extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _PileData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _PileData> {
   _RenderPile(this._t, this._back);
   double _t;
   bool _back;
@@ -167,13 +189,19 @@ class _RenderPile extends RenderBox with ContainerRenderObjectMixin<RenderBox, _
           ..rotateZ((i.isOdd ? .012 : -.009) * (i == 0 ? 0 : shut))
           ..scaleByDouble(1 - math.min(i, _shown) * .026 * shut, 1, 1, 1)
           ..translateByDouble(-centre.dx, -centre.dy, 0, 1);
-        void draw(PaintingContext c, Offset o) => c.pushTransform(needsCompositing, o, m, (c, o) => c.paintChild(body, o + at));
+        void draw(PaintingContext c, Offset o) =>
+            c.pushTransform(needsCompositing, o, m, (c, o) => c.paintChild(body, o + at));
         if (i == 0 || shut == 0) {
           draw(context, offset);
         } else {
           // A slip taller than the one on top must not stick out above it.
           final top = lerpDouble(firstChild!.size.height * .5, -40, k.clamp(0.0, 1.0))!;
-          context.pushClipRect(needsCompositing, offset, Rect.fromLTRB(-30, top, size.width + 30, size.height + 60), draw);
+          context.pushClipRect(
+            needsCompositing,
+            offset,
+            Rect.fromLTRB(-30, top, size.width + 30, size.height + 60),
+            draw,
+          );
         }
       }
       child = data.previousSibling;
@@ -187,7 +215,13 @@ class _RenderPile extends RenderBox with ContainerRenderObjectMixin<RenderBox, _
     while (child != null) {
       final data = child.parentData! as _PileData;
       final target = child;
-      if (result.addWithPaintOffset(offset: data.offset, position: position, hitTest: (r, p) => target.hitTest(r, position: p))) return true;
+      if (result.addWithPaintOffset(
+        offset: data.offset,
+        position: position,
+        hitTest: (r, p) => target.hitTest(r, position: p),
+      )) {
+        return true;
+      }
       child = data.nextSibling;
     }
     return false;

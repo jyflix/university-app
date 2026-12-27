@@ -30,10 +30,10 @@ class _TokenPageState extends State<TokenPage> {
 
   /// What the customer wants to know once they have their number.
   static String _turn(int before, String? name) => switch (before) {
-        0 => '${name == null ? 'Theirs' : '$name’s'} is next.',
-        1 => 'There is one order before ${name == null ? 'theirs' : '$name’s'}.',
-        _ => 'There are $before orders before ${name == null ? 'theirs' : '$name’s'}.',
-      };
+    0 => '${name == null ? 'Theirs' : '$name’s'} is next.',
+    1 => 'There is one order before ${name == null ? 'theirs' : '$name’s'}.',
+    _ => 'There are $before orders before ${name == null ? 'theirs' : '$name’s'}.',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -42,9 +42,14 @@ class _TokenPageState extends State<TokenPage> {
     final o = canteen.order(widget.id);
     final who = context.campus.people.find(o.personId);
     final light = KitchenLight(now.hour + now.minute / 60, dark: context.hues.dark);
-    final before = canteen.rail.where((r) => r.status != OrderStatus.ready && r.id != o.id && !r.placedAt.isAfter(o.placedAt)).length;
+    final before = canteen.rail
+        .where(
+          (r) => r.status != OrderStatus.ready && r.id != o.id && !r.placedAt.isAfter(o.placedAt),
+        )
+        .length;
     // On a short screen the paper needs the room more than the words do.
-    final short = MediaQuery.sizeOf(context).height < 720 || MediaQuery.textScalerOf(context).scale(10) > 12;
+    final short =
+        MediaQuery.sizeOf(context).height < 720 || MediaQuery.textScalerOf(context).scale(10) > 12;
     final headline = SceneTitle(
       'Token ${o.token}',
       above: short ? null : '${Fmt.rupees(o.total)} paid',
@@ -75,7 +80,12 @@ class _TokenPageState extends State<TokenPage> {
         given: _given,
         printing: !_out,
       ),
-      footer: CampusButton('Clip it on the rail', icon: Icons.attach_file_rounded, busy: !_out, onTap: _clip),
+      footer: CampusButton(
+        'Clip it on the rail',
+        icon: Icons.attach_file_rounded,
+        busy: !_out,
+        onTap: _clip,
+      ),
       children: [
         Center(
           child: ConstrainedBox(

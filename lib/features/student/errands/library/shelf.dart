@@ -28,7 +28,8 @@ class _LibraryShelfState extends State<LibraryShelf> with TickerProviderStateMix
   final _motion = ShelfMotion();
   final _scroll = PageScroll();
   late final _ticker = createTicker(_tick);
-  late final _search = AnimationController(vsync: this, duration: const Duration(milliseconds: 420))..addListener(_searchMoved);
+  late final _search = AnimationController(vsync: this, duration: const Duration(milliseconds: 420))
+    ..addListener(_searchMoved);
   late final _pull = AnimationController.unbounded(vsync: this)..addListener(_pullMoved);
   ShelfLayout? _layout;
   (LibraryLight, double, String)? _madeFor;
@@ -68,7 +69,9 @@ class _LibraryShelfState extends State<LibraryShelf> with TickerProviderStateMix
     final found = widget.found;
     if (found != null) _motion.found = found;
     final on = found != null;
-    context.calm ? _search.value = on ? 1 : 0 : _search.animateTo(on ? 1 : 0, curve: Curves.easeOutCubic);
+    context.calm
+        ? _search.value = on ? 1 : 0
+        : _search.animateTo(on ? 1 : 0, curve: Curves.easeOutCubic);
     _motion.tell();
     if (on && found.isNotEmpty) _show(_layout!.spines.firstWhere((s) => found.contains(s.book.id)));
   }
@@ -86,16 +89,38 @@ class _LibraryShelfState extends State<LibraryShelf> with TickerProviderStateMix
   }
 
   void _show(Spine s) {
-    final to = (s.box.center.dx - _scroll.position.viewportDimension / 2).clamp(0.0, _scroll.position.maxScrollExtent);
-    context.calm ? _scroll.jumpTo(to) : unawaited(_scroll.animateTo(to, duration: const Duration(milliseconds: 620), curve: Curves.easeInOutCubic));
+    final to = (s.box.center.dx - _scroll.position.viewportDimension / 2).clamp(
+      0.0,
+      _scroll.position.maxScrollExtent,
+    );
+    context.calm
+        ? _scroll.jumpTo(to)
+        : unawaited(
+            _scroll.animateTo(
+              to,
+              duration: const Duration(milliseconds: 620),
+              curve: Curves.easeInOutCubic,
+            ),
+          );
   }
 
   /// One book slips down a little and back, so you know they come out.
   void _nudge() {
-    if (!mounted || _learned || context.calm || _motion.held != null || widget.found != null) return;
+    if (!mounted || _learned || context.calm || _motion.held != null || widget.found != null) {
+      return;
+    }
     _motion.held = _layout!.at(ShelfLayout.window + 120);
     _pull.value = 0;
-    _pull.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 210, damping: 11), 0, 0, 330)).whenComplete(_settled);
+    _pull
+        .animateWith(
+          SpringSimulation(
+            const SpringDescription(mass: 1, stiffness: 210, damping: 11),
+            0,
+            0,
+            330,
+          ),
+        )
+        .whenComplete(_settled);
   }
 
   void _searchMoved() => _motion
@@ -178,7 +203,16 @@ class _LibraryShelfState extends State<LibraryShelf> with TickerProviderStateMix
       _pull.value = 0;
       _settled();
     } else {
-      _pull.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 320, damping: 24), _pull.value, 0, speed)).whenComplete(_settled);
+      _pull
+          .animateWith(
+            SpringSimulation(
+              const SpringDescription(mass: 1, stiffness: 320, damping: 24),
+              _pull.value,
+              0,
+              speed,
+            ),
+          )
+          .whenComplete(_settled);
     }
   }
 
@@ -198,7 +232,12 @@ class _LibraryShelfState extends State<LibraryShelf> with TickerProviderStateMix
     final s = _layout!.spines[i];
     Rect place() {
       final room = context.findRenderObject()! as RenderBox;
-      return s.box.translate(-_scroll.offset, ShelfFrame(widget.height).beam + room.size.height - widget.height).shift(room.localToGlobal(Offset.zero));
+      return s.box
+          .translate(
+            -_scroll.offset,
+            ShelfFrame(widget.height).beam + room.size.height - widget.height,
+          )
+          .shift(room.localToGlobal(Offset.zero));
     }
 
     // Knocks against the others as it slides in.
@@ -253,46 +292,67 @@ class _LibraryShelfState extends State<LibraryShelf> with TickerProviderStateMix
         alignment: Alignment.bottomCenter,
         child: SizedBox(
           height: widget.height,
-          child: Stack(fit: StackFit.expand, children: [
-            RepaintBoundary(child: CustomPaint(painter: ShelfPainter(layout, _motion, light))),
-            RepaintBoundary(child: CustomPaint(painter: ShelfLifePainter(_motion, light, Ambient.of(context), awakeUntil: _awakeUntil))),
-            SingleChildScrollView(
-              controller: _scroll,
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(decelerationRate: ScrollDecelerationRate.normal),
-              child: RawGestureDetector(
-                behavior: HitTestBehavior.opaque,
-                excludeFromSemantics: true,
-                gestures: {
-                  TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(TapGestureRecognizer.new, (r) => r.onTapUp = (d) => _tap(d.localPosition)),
-                  _DownDrag: GestureRecognizerFactoryWithHandlers<_DownDrag>(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              RepaintBoundary(child: CustomPaint(painter: ShelfPainter(layout, _motion, light))),
+              RepaintBoundary(
+                child: CustomPaint(
+                  painter: ShelfLifePainter(
+                    _motion,
+                    light,
+                    Ambient.of(context),
+                    awakeUntil: _awakeUntil,
+                  ),
+                ),
+              ),
+              SingleChildScrollView(
+                controller: _scroll,
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(
+                  decelerationRate: ScrollDecelerationRate.normal,
+                ),
+                child: RawGestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  excludeFromSemantics: true,
+                  gestures: {
+                    TapGestureRecognizer:
+                        GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                          TapGestureRecognizer.new,
+                          (r) => r.onTapUp = (d) => _tap(d.localPosition),
+                        ),
+                    _DownDrag: GestureRecognizerFactoryWithHandlers<_DownDrag>(
                       _DownDrag.new,
                       (r) => r
                         ..onStart = _grab
                         ..onUpdate = _drag
                         ..onEnd = _drop
-                        ..onCancel = () => _back(0)),
-                },
-                child: SizedBox(
-                  width: layout.width,
-                  child: Stack(children: [
-                    for (final (i, s) in layout.spines.indexed)
-                      if (named.add(s.book.id))
-                        Positioned.fromRect(
-                          rect: s.box.translate(0, frame.beam),
-                          child: Semantics(
-                            button: true,
-                            label: '${s.book.title}, ${s.book.author}',
-                            hint: 'Pull it out',
-                            onTap: () => unawaited(_open(i)),
-                            child: const SizedBox.expand(),
-                          ),
-                        ),
-                  ]),
+                        ..onCancel = () => _back(0),
+                    ),
+                  },
+                  child: SizedBox(
+                    width: layout.width,
+                    child: Stack(
+                      children: [
+                        for (final (i, s) in layout.spines.indexed)
+                          if (named.add(s.book.id))
+                            Positioned.fromRect(
+                              rect: s.box.translate(0, frame.beam),
+                              child: Semantics(
+                                button: true,
+                                label: '${s.book.title}, ${s.book.author}',
+                                hint: 'Pull it out',
+                                onTap: () => unawaited(_open(i)),
+                                child: const SizedBox.expand(),
+                              ),
+                            ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ]),
+            ],
+          ),
         ),
       ),
     );
@@ -302,5 +362,8 @@ class _LibraryShelfState extends State<LibraryShelf> with TickerProviderStateMix
 /// Follows a finger that starts by going down. Going up still scrolls the page.
 class _DownDrag extends VerticalDragGestureRecognizer {
   @override
-  bool hasSufficientGlobalDistanceToAccept(PointerDeviceKind pointerDeviceKind, double? deviceTouchSlop) => globalDistanceMoved > computeHitSlop(pointerDeviceKind, gestureSettings) * .8;
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) => globalDistanceMoved > computeHitSlop(pointerDeviceKind, gestureSettings) * .8;
 }

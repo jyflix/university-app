@@ -22,12 +22,22 @@ class InboxPage extends StatelessWidget {
       child: CampusPage(
         title: 'Inbox',
         gutter: 14,
-        actions: [RoundButton(Icons.forum_rounded, label: 'Messages', badge: talks, onTap: () => context.openLink(const AppLink(LinkKind.thread)))],
+        actions: [
+          RoundButton(
+            Icons.forum_rounded,
+            label: 'Messages',
+            badge: talks,
+            onTap: () => context.openLink(const AppLink(LinkKind.thread)),
+          ),
+        ],
         children: [
           if (all.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 40),
-              child: EmptyState(title: 'Nothing has landed yet', line: 'When someone signs, stamps or sends something for you, it shows up here.'),
+              child: EmptyState(
+                title: 'Nothing has landed yet',
+                line: 'When someone signs, stamps or sends something for you, it shows up here.',
+              ),
             ),
           for (final (n, MapEntry(key: day, value: items)) in days.entries.indexed) ...[
             Padding(

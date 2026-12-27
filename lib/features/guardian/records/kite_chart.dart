@@ -52,54 +52,82 @@ class _KiteChartState extends State<KiteChart> with SingleTickerProviderStateMix
     final scaler = MediaQuery.textScalerOf(context);
 
     void pick(Offset at, double width) {
-      final code = tallies[((at.dx - _ChartPainter.gutter) / (width - _ChartPainter.gutter) * tallies.length).floor().clamp(0, tallies.length - 1)].key;
+      final code =
+          tallies[((at.dx - _ChartPainter.gutter) / (width - _ChartPainter.gutter) * tallies.length)
+                  .floor()
+                  .clamp(0, tallies.length - 1)]
+              .key;
       if (code == (_code ?? lowest)) return;
       Buzz.tick(context);
       setState(() => _code = code);
     }
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Semantics(
-        label: 'Attendance by course. ${[for (final e in tallies) '${context.campus.timetable.course(e.key).name}: ${Fmt.percent(e.value.rate)}'].join(', ')}. ${Fmt.percent(University.attendanceBar)} is needed.',
-        child: ExcludeSemantics(
-          child: LayoutBuilder(
-            builder: (context, box) => GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (d) => pick(d.localPosition, box.maxWidth),
-              onHorizontalDragUpdate: (d) => pick(d.localPosition, box.maxWidth),
-              child: AnimatedBuilder(
-                animation: _rise,
-                builder: (_, _) => CustomPaint(
-                  size: Size(box.maxWidth, widget.sky + scaler.scale(18)),
-                  painter: _ChartPainter(rates: [for (final e in tallies) e.value.rate], on: on, t: _rise.value, r: widget.sky * .113, hues: h, scaler: scaler),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          label:
+              'Attendance by course. ${[for (final e in tallies) '${context.campus.timetable.course(e.key).name}: ${Fmt.percent(e.value.rate)}'].join(', ')}. ${Fmt.percent(University.attendanceBar)} is needed.',
+          child: ExcludeSemantics(
+            child: LayoutBuilder(
+              builder: (context, box) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (d) => pick(d.localPosition, box.maxWidth),
+                onHorizontalDragUpdate: (d) => pick(d.localPosition, box.maxWidth),
+                child: AnimatedBuilder(
+                  animation: _rise,
+                  builder: (_, _) => CustomPaint(
+                    size: Size(box.maxWidth, widget.sky + scaler.scale(18)),
+                    painter: _ChartPainter(
+                      rates: [for (final e in tallies) e.value.rate],
+                      on: on,
+                      t: _rise.value,
+                      r: widget.sky * .113,
+                      hues: h,
+                      scaler: scaler,
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-      const SizedBox(height: 10),
-      Swap(
-        child: Column(key: ValueKey(code), crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(name, style: T.lead),
-          const SizedBox(height: 2),
-          Text(standing(tally, first), style: T.body.tint(low ? h.bad : h.inkSoft)),
-        ]),
-      ),
-    ]);
+        const SizedBox(height: 10),
+        Swap(
+          child: Column(
+            key: ValueKey(code),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name, style: T.lead),
+              const SizedBox(height: 2),
+              Text(standing(tally, first), style: T.body.tint(low ? h.bad : h.inkSoft)),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 
 /// What a tally means for the exam, in one sentence.
 String standing(Tally t, String name) {
   final came = 'Came to ${t.present} of ${t.held}.';
-  if (t.mustAttend > 0) return '$came $name must come to the next ${Fmt.plural(t.mustAttend, 'class', 'classes')} to sit the exam.';
+  if (t.mustAttend > 0) {
+    return '$came $name must come to the next ${Fmt.plural(t.mustAttend, 'class', 'classes')} to sit the exam.';
+  }
   if (t.canMiss == 0) return '$came Missing the next one drops it below the line.';
   return '$came Room to miss ${t.canMiss} more.';
 }
 
 class _ChartPainter extends CustomPainter {
-  _ChartPainter({required this.rates, required this.on, required this.t, required this.r, required this.hues, required this.scaler});
+  _ChartPainter({
+    required this.rates,
+    required this.on,
+    required this.t,
+    required this.r,
+    required this.hues,
+    required this.scaler,
+  });
   final List<double> rates;
   final int on;
   final double t;
@@ -115,16 +143,25 @@ class _ChartPainter extends CustomPainter {
   /// Room on the left for the name of the line.
   static const gutter = 40.0;
 
-  TextPainter _text(String s, TextStyle style) => TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout();
+  TextPainter _text(String s, TextStyle style) => TextPainter(
+    text: TextSpan(text: s, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+    maxLines: 1,
+  )..layout();
 
   @override
   void paint(Canvas canvas, Size size) {
     final top = r + scaler.scale(19), ground = size.height - 5;
-    double y(double rate) => ground - 14 - (ground - 14 - top) * ((rate - _floor) / (1 - _floor)).clamp(0, 1);
+    double y(double rate) =>
+        ground - 14 - (ground - 14 - top) * ((rate - _floor) / (1 - _floor)).clamp(0, 1);
     final slot = (size.width - gutter) / rates.length;
 
     final bar = y(University.attendanceBar);
-    canvas.drawRect(Rect.fromLTRB(gutter, bar, size.width, ground), Paint()..color = hues.bloomWash.withValues(alpha: .6));
+    canvas.drawRect(
+      Rect.fromLTRB(gutter, bar, size.width, ground),
+      Paint()..color = hues.bloomWash.withValues(alpha: .6),
+    );
     final dash = Paint()
       ..color = hues.inkSoft
       ..strokeWidth = 1.5;
@@ -143,13 +180,14 @@ class _ChartPainter extends CustomPainter {
       final fill = low ? hues.bad : hues.bloom;
       final sail = picked ? fill : Color.alphaBlend(fill.withValues(alpha: .42), hues.ground);
       canvas.drawPath(
-          Path()
-            ..moveTo(x - 9, ground)
-            ..quadraticBezierTo(x - 6, (ground + at.dy) / 2 + 8, at.dx, at.dy),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = picked ? 1.8 : 1.3
-            ..color = picked ? hues.ink : hues.inkFaint);
+        Path()
+          ..moveTo(x - 9, ground)
+          ..quadraticBezierTo(x - 6, (ground + at.dy) / 2 + 8, at.dx, at.dy),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = picked ? 1.8 : 1.3
+          ..color = picked ? hues.ink : hues.inkFaint,
+      );
       canvas
         ..save()
         ..translate(at.dx, at.dy)
@@ -157,22 +195,48 @@ class _ChartPainter extends CustomPainter {
       final half = r * .92;
       final p = Paint();
       canvas
-        ..drawPath(Path()..addPolygon([Offset(0, r * .7), Offset(-r * .3, r * 1.3), Offset(r * .3, r * 1.3)], true), p..color = Color.lerp(sail, hues.ink, .18)!)
-        ..drawPath(Path()..addPolygon([Offset(0, -r), Offset(-half, 0), Offset(0, r), Offset(half, 0)], true), p..color = sail)
-        ..drawPath(Path()..addPolygon([Offset(0, -r), Offset(half, 0), Offset(0, r)], true), p..color = Color.lerp(sail, hues.ink, .1)!)
+        ..drawPath(
+          Path()..addPolygon([
+            Offset(0, r * .7),
+            Offset(-r * .3, r * 1.3),
+            Offset(r * .3, r * 1.3),
+          ], true),
+          p..color = Color.lerp(sail, hues.ink, .18)!,
+        )
+        ..drawPath(
+          Path()
+            ..addPolygon([Offset(0, -r), Offset(-half, 0), Offset(0, r), Offset(half, 0)], true),
+          p..color = sail,
+        )
+        ..drawPath(
+          Path()..addPolygon([Offset(0, -r), Offset(half, 0), Offset(0, r)], true),
+          p..color = Color.lerp(sail, hues.ink, .1)!,
+        )
         ..restore();
       if (picked) {
         final l = _text(Fmt.percent(rate), T.figureSmall.weight(740).tint(hues.ink));
-        final o = Offset((at.dx - l.width / 2).clamp(0, size.width - l.width), at.dy - r - l.height - 2);
+        final o = Offset(
+          (at.dx - l.width / 2).clamp(0, size.width - l.width),
+          at.dy - r - l.height - 2,
+        );
         // Keeps the figure clear of the line it is measured against.
-        if (low) canvas.drawRect(Rect.fromLTRB(o.dx - 4, bar - 1, o.dx + l.width + 4, bar + 1), Paint()..color = Color.alphaBlend(hues.bloomWash.withValues(alpha: .6), hues.ground));
+        if (low) {
+          canvas.drawRect(
+            Rect.fromLTRB(o.dx - 4, bar - 1, o.dx + l.width + 4, bar + 1),
+            Paint()..color = Color.alphaBlend(hues.bloomWash.withValues(alpha: .6), hues.ground),
+          );
+        }
         l.paint(canvas, o);
       }
     }
-    final line = _text(Fmt.percent(University.attendanceBar), T.tiny.weight(640).tint(hues.inkSoft));
+    final line = _text(
+      Fmt.percent(University.attendanceBar),
+      T.tiny.weight(640).tint(hues.inkSoft),
+    );
     line.paint(canvas, Offset(0, bar - line.height / 2));
   }
 
   @override
-  bool shouldRepaint(_ChartPainter old) => old.t != t || old.on != on || old.r != r || !listEquals(old.rates, rates) || old.hues != hues;
+  bool shouldRepaint(_ChartPainter old) =>
+      old.t != t || old.on != on || old.r != r || !listEquals(old.rates, rates) || old.hues != hues;
 }

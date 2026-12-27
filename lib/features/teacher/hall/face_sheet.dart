@@ -31,7 +31,9 @@ class FaceSheet {
     final side = _across * cell;
     final r = ui.PictureRecorder();
     final canvas = Canvas(r);
-    if (filter != null) canvas.saveLayer(Rect.fromLTWH(0, 0, side * 1.0, side * 1.0), Paint()..colorFilter = filter);
+    if (filter != null) {
+      canvas.saveLayer(Rect.fromLTWH(0, 0, side * 1.0, side * 1.0), Paint()..colorFilter = filter);
+    }
     for (final (i, p) in people.indexed) {
       final at = cellOf(i);
       canvas
@@ -49,7 +51,12 @@ class FaceSheet {
     return image;
   }
 
-  Rect cellOf(int i) => Rect.fromLTWH((i % _across) * cell * 1.0, (i ~/ _across) * cell * 1.0, cell * 1.0, cell * 1.0);
+  Rect cellOf(int i) => Rect.fromLTWH(
+    (i % _across) * cell * 1.0,
+    (i ~/ _across) * cell * 1.0,
+    cell * 1.0,
+    cell * 1.0,
+  );
 
   void dispose() {
     colour.dispose();

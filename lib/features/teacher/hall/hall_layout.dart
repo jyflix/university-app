@@ -3,7 +3,15 @@ import 'dart:ui';
 
 /// One bench: how high its desk is and how large the people behind it are.
 class HallRow {
-  const HallRow({required this.first, required this.count, required this.desk, required this.face, required this.pitch, required this.left, required this.tall});
+  const HallRow({
+    required this.first,
+    required this.count,
+    required this.desk,
+    required this.face,
+    required this.pitch,
+    required this.left,
+    required this.tall,
+  });
 
   /// Index of the first seat.
   final int first;
@@ -28,7 +36,14 @@ class HallRow {
 /// Where everyone sits. Rows run from the back of the hall to the front, get
 /// larger on the way, and bend around whoever stands at the desk.
 class HallLayout {
-  HallLayout({required this.size, required this.people, required this.top, required double bottom, int rows = 4, this.plates = false}) {
+  HallLayout({
+    required this.size,
+    required this.people,
+    required this.top,
+    required double bottom,
+    int rows = 4,
+    this.plates = false,
+  }) {
     final counts = _spread(people, rows);
     double weight(int i) => 1 + .1 * i;
     var sum = plates ? .64 : .5;
@@ -44,7 +59,17 @@ class HallLayout {
       final n = math.max(1, counts[i]);
       final inset = size.width * (.045 - .035 * (rows == 1 ? 1 : i / (rows - 1)));
       final pitch = (size.width - inset * 2) / n;
-      this.rows.add(HallRow(first: first, count: counts[i], desk: y, face: math.min(pitch * 1.34, tall * (plates ? .78 : 1.24)), pitch: pitch, left: inset + pitch / 2, tall: tall));
+      this.rows.add(
+        HallRow(
+          first: first,
+          count: counts[i],
+          desk: y,
+          face: math.min(pitch * 1.34, tall * (plates ? .78 : 1.24)),
+          pitch: pitch,
+          left: inset + pitch / 2,
+          tall: tall,
+        ),
+      );
       first += counts[i];
     }
   }
@@ -54,6 +79,7 @@ class HallLayout {
 
   /// Where the benches begin.
   final double top;
+
   /// Names stand on the benches, so nobody's head may reach the one above.
   final bool plates;
   final List<HallRow> rows = [];
@@ -61,7 +87,9 @@ class HallLayout {
   /// More people at the back, where the benches are longer.
   static List<int> _spread(int n, int rows) {
     final even = n / rows;
-    final out = [for (var i = 0; i < rows; i++) (even + ((rows - 1) / 2 - i) * (rows > 4 ? .3 : .7)).round()];
+    final out = [
+      for (var i = 0; i < rows; i++) (even + ((rows - 1) / 2 - i) * (rows > 4 ? .3 : .7)).round(),
+    ];
     var i = 0;
     while (out.fold(0, (a, b) => a + b) != n) {
       out[i % rows] += out.fold(0, (a, b) => a + b) < n ? 1 : -1;

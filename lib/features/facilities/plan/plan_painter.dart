@@ -16,7 +16,9 @@ class PlanCamera {
   static PlanCamera lerp(PlanCamera a, PlanCamera b, double t) {
     final zoom = math.exp(ui.lerpDouble(math.log(a.zoom), math.log(b.zoom), t)!);
     // Moves in step with the zoom, so that it flies straight at the building.
-    final way = (a.zoom - b.zoom).abs() < .01 ? t : (1 / a.zoom - 1 / zoom) / (1 / a.zoom - 1 / b.zoom);
+    final way = (a.zoom - b.zoom).abs() < .01
+        ? t
+        : (1 / a.zoom - 1 / zoom) / (1 / a.zoom - 1 / b.zoom);
     return PlanCamera(Offset.lerp(a.middle, b.middle, way)!, zoom);
   }
 }
@@ -39,36 +41,54 @@ class PlanSheet {
   PlanCamera get whole => PlanCamera(size.center(Offset.zero), 1);
 
   /// Close enough to read the rooms of [b].
-  PlanCamera close(Building b) => PlanCamera(walks.at(b.place) + Offset(0, b.size.height * .06), math.min(area.width * .66 / (b.size.width * k), area.height * .56 / (b.size.height * k)));
+  PlanCamera close(Building b) => PlanCamera(
+    walks.at(b.place) + Offset(0, b.size.height * .06),
+    math.min(area.width * .66 / (b.size.width * k), area.height * .56 / (b.size.height * k)),
+  );
 
   Offset toScreen(Offset p, PlanCamera c) => area.center + (p - c.middle) * k * c.zoom;
 
   /// The foot of the [i]th of [n] pins on the roof of [b], three to a row.
-  Offset roof(Building b, int i, int n, PlanCamera c) => toScreen(walks.at(b.place) - Offset(0, b.size.height / 2), c) + Offset((i % 3 - (math.min(3, n) - 1) / 2) * (k < .8 ? 27 : 33), -4 - (i ~/ 3) * 30);
+  Offset roof(Building b, int i, int n, PlanCamera c) =>
+      toScreen(walks.at(b.place) - Offset(0, b.size.height / 2), c) +
+      Offset((i % 3 - (math.min(3, n) - 1) / 2) * (k < .8 ? 27 : 33), -4 - (i ~/ 3) * 30);
 }
 
 /// Everything on the drawing that can be worked out once: the lines, ready to
 /// be drawn bit by bit, and the lettering.
 class PlanArt {
   /// [pins] counts the jobs at every building.
-  PlanArt(this.sheet, this.ink, {required String date, required String count, required Map<String, int> pins}) {
+  PlanArt(
+    this.sheet,
+    this.ink, {
+    required String date,
+    required String count,
+    required Map<String, int> pins,
+  }) {
     for (final p in University.places) {
       final b = Building.of(p);
       buildings[p.id] = b;
       _walls[p.id] = b.walls.computeMetrics().toList();
       _inside[p.id] = b.inside.computeMetrics().toList();
       // A small sheet has room for the names that matter today.
-      if (sheet.k > .75 || pins.containsKey(p.id)) _names[p.id] = _word(_short[p.id] ?? p.name.split(' ').first, 11.5, ink.line, 600);
+      if (sheet.k > .75 || pins.containsKey(p.id)) {
+        _names[p.id] = _word(_short[p.id] ?? p.name.split(' ').first, 11.5, ink.line, 600);
+      }
     }
     final taken = [
       for (final MapEntry(key: id, value: n) in pins.entries)
         if (buildings[id] case final b?)
           for (var i = 0; i < n; i++)
-            if (sheet.roof(b, i, n, sheet.whole) case final foot) Rect.fromLTRB(foot.dx - 15, foot.dy - 36, foot.dx + 15, foot.dy + 3),
+            if (sheet.roof(b, i, n, sheet.whole) case final foot)
+              Rect.fromLTRB(foot.dx - 15, foot.dy - 36, foot.dx + 15, foot.dy + 3),
     ];
     _names.forEach((id, name) => _aside[id] = _place(buildings[id]!, name, taken));
     _paved = sheet.walks.paved;
-    _title = [_word('Campus plan', 12.5, ink.line, 720), _word(date, 11.5, ink.soft, 560), _word(count, 12.5, ink.line, 720)];
+    _title = [
+      _word('Campus plan', 12.5, ink.line, 720),
+      _word(date, 11.5, ink.soft, 560),
+      _word(count, 12.5, ink.line, 720),
+    ];
     _north = _word('N', 12, ink.line, 720);
     _long = _word('420 m', 11, ink.soft, 560);
   }
@@ -93,19 +113,28 @@ class PlanArt {
 
   /// Under the middle of the building, or as far to a side as a pin asks for.
   double _place(Building b, TextPainter name, List<Rect> taken) {
-    final at = sheet.toScreen(sheet.walks.at(b.place) + Offset(0, b.size.height / 2 + 1), sheet.whole), s = _lettering;
+    final at = sheet.toScreen(
+          sheet.walks.at(b.place) + Offset(0, b.size.height / 2 + 1),
+          sheet.whole,
+        ),
+        s = _lettering;
     final most = math.max(0.0, (b.size.width * sheet.k - name.width * s) / 2) + 12;
     for (final aside in [0.0, -most * .5, most * .5, -most, most]) {
-      final box = Rect.fromLTWH(at.dx + aside - name.width * s / 2, at.dy + 2, name.width * s, name.height * s);
+      final box = Rect.fromLTWH(
+        at.dx + aside - name.width * s / 2,
+        at.dy + 2,
+        name.width * s,
+        name.height * s,
+      );
       if (!taken.any(box.overlaps)) return aside;
     }
     return 0;
   }
 
   static TextPainter _word(String text, double size, Color color, double weight) => TextPainter(
-        text: TextSpan(text: text, style: T.style(size, weight, width: 94, height: 1.1).tint(color)),
-        textDirection: TextDirection.ltr,
-      )..layout();
+    text: TextSpan(text: text, style: T.style(size, weight, width: 94, height: 1.1).tint(color)),
+    textDirection: TextDirection.ltr,
+  )..layout();
 
   void dispose() {
     for (final p in [..._names.values, ..._title, _north, _long]) {
@@ -127,7 +156,15 @@ class PlanArt {
 
   /// Paints the sheet, [drawn] of the way done. [near] is 1 when the camera is
   /// at [focus], whose [room] is then marked.
-  void paint(Canvas canvas, Size size, PlanCamera camera, {required double drawn, String? focus, Rect? room, double near = 0}) {
+  void paint(
+    Canvas canvas,
+    Size size,
+    PlanCamera camera, {
+    required double drawn,
+    String? focus,
+    Rect? room,
+    double near = 0,
+  }) {
     _paper(canvas, size, camera);
     canvas
       ..save()
@@ -154,7 +191,17 @@ class PlanArt {
     var i = 0;
     for (final MapEntry(key: id, value: b) in buildings.entries) {
       final from = .1 + i++ * .045;
-      _building(canvas, b, pen, walls: Curves.easeInOut.transform(step(from, from + .26)), inside: step(from + .14, from + .4), room: id == focus ? room : null, near: id == focus ? near : 0, dim: focus != null && id != focus ? near * .55 : 0, fine: fine);
+      _building(
+        canvas,
+        b,
+        pen,
+        walls: Curves.easeInOut.transform(step(from, from + .26)),
+        inside: step(from + .14, from + .4),
+        room: id == focus ? room : null,
+        near: id == focus ? near : 0,
+        dim: focus != null && id != focus ? near * .55 : 0,
+        fine: fine,
+      );
     }
     _margin(canvas, pen, step(.75, 1), 1 - near);
     canvas.restore();
@@ -163,7 +210,16 @@ class PlanArt {
 
   void _paper(Canvas canvas, Size size, PlanCamera camera) {
     final all = Offset.zero & size;
-    canvas.drawRect(all, Paint()..shader = ui.Gradient.radial(Offset(size.width * .3, size.height * .3), size.longestSide * .9, [ink.paper, ink.paper, ink.shade], const [0, .35, 1]));
+    canvas.drawRect(
+      all,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          Offset(size.width * .3, size.height * .3),
+          size.longestSide * .9,
+          [ink.paper, ink.paper, ink.shade],
+          const [0, .35, 1],
+        ),
+    );
     // Squared paper that zooms with the drawing.
     final step = 10 * sheet.k * camera.zoom, zero = sheet.toScreen(Offset.zero, camera);
     final line = Paint()..strokeWidth = 1;
@@ -172,7 +228,11 @@ class PlanArt {
       for (var i = (-at / step).ceil(); at + i * step < end; i++) {
         final v = at + i * step, strong = i % 5 == 0;
         line.color = ink.soft.withValues(alpha: strong ? .2 : .09);
-        canvas.drawLine(down ? Offset(0, v) : Offset(v, 0), down ? Offset(size.width, v) : Offset(v, size.height), line);
+        canvas.drawLine(
+          down ? Offset(0, v) : Offset(v, 0),
+          down ? Offset(size.width, v) : Offset(v, size.height),
+          line,
+        );
       }
     }
   }
@@ -193,7 +253,8 @@ class PlanArt {
     }
     final p = pen(.8, ink.soft, .75 * trees);
     for (final (i, at) in Walks.trees.indexed) {
-      final c = Offset(at.dx * w, at.dy * h), r = (4.4 + i % 3 * 1.3) * Curves.easeOutBack.transform(((t * 1.6) - i * .03).clamp(0, 1));
+      final c = Offset(at.dx * w, at.dy * h),
+          r = (4.4 + i % 3 * 1.3) * Curves.easeOutBack.transform(((t * 1.6) - i * .03).clamp(0, 1));
       if (r <= 0) continue;
       canvas
         ..drawCircle(c, r, p)
@@ -202,14 +263,27 @@ class PlanArt {
     }
   }
 
-  void _building(Canvas canvas, Building b, Paint Function(double, Color, [double]) pen, {required double walls, required double inside, required Rect? room, required double near, required double dim, required double fine}) {
+  void _building(
+    Canvas canvas,
+    Building b,
+    Paint Function(double, Color, [double]) pen, {
+    required double walls,
+    required double inside,
+    required Rect? room,
+    required double near,
+    required double dim,
+    required double fine,
+  }) {
     if (walls == 0) return;
     final at = sheet.walks.at(b.place);
     final fade = 1 - dim;
     canvas
       ..save()
       ..translate(at.dx, at.dy)
-      ..drawPath(b.walls, Paint()..color = Color.lerp(ink.paper, ink.shade, .5)!.withValues(alpha: walls));
+      ..drawPath(
+        b.walls,
+        Paint()..color = Color.lerp(ink.paper, ink.shade, .5)!.withValues(alpha: walls),
+      );
     if (b.solid != null && inside > 0) {
       canvas
         ..save()
@@ -228,10 +302,25 @@ class PlanArt {
     // Measurements, for the one you look at.
     if (near > 0) {
       final box = b.box.inflate(5.5);
-      _measure(canvas, box.bottomLeft + const Offset(5.5, 0), box.bottomRight - const Offset(5.5, 0), pen(.9, ink.soft, near));
-      _measure(canvas, box.topRight + const Offset(0, 5.5), box.bottomRight - const Offset(0, 5.5), pen(.9, ink.soft, near));
+      _measure(
+        canvas,
+        box.bottomLeft + const Offset(5.5, 0),
+        box.bottomRight - const Offset(5.5, 0),
+        pen(.9, ink.soft, near),
+      );
+      _measure(
+        canvas,
+        box.topRight + const Offset(0, 5.5),
+        box.bottomRight - const Offset(0, 5.5),
+        pen(.9, ink.soft, near),
+      );
       for (final (length, turned) in [(b.size.width, false), (b.size.height, true)]) {
-        final word = _word('${(length * 1.2).toStringAsFixed(1)} m', 11.5, ink.soft.withValues(alpha: near), 560);
+        final word = _word(
+          '${(length * 1.2).toStringAsFixed(1)} m',
+          11.5,
+          ink.soft.withValues(alpha: near),
+          560,
+        );
         final s = fine * .62;
         canvas
           ..save()
@@ -239,7 +328,10 @@ class PlanArt {
         if (turned) canvas.rotate(-math.pi / 2);
         canvas
           ..scale(s)
-          ..drawRect(Rect.fromCenter(center: Offset.zero, width: word.width + 8, height: word.height), Paint()..color = ink.paper.withValues(alpha: near));
+          ..drawRect(
+            Rect.fromCenter(center: Offset.zero, width: word.width + 8, height: word.height),
+            Paint()..color = ink.paper.withValues(alpha: near),
+          );
         word.paint(canvas, Offset(-word.width / 2, -word.height / 2));
         word.dispose();
         canvas.restore();
@@ -277,13 +369,24 @@ class PlanArt {
       ..save()
       ..translate(x, h * .3)
       ..rotate(-math.pi / 2)
-      ..drawRect(Rect.fromCenter(center: Offset.zero, width: _long.width + 8, height: 8), Paint()..color = ink.paper);
+      ..drawRect(
+        Rect.fromCenter(center: Offset.zero, width: _long.width + 8, height: 8),
+        Paint()..color = ink.paper,
+      );
     _long.paint(canvas, Offset(-_long.width / 2, -_long.height / 2));
     canvas.restore();
     final north = Offset(w - 26, h * .08);
     canvas
       ..drawCircle(north, 8, pen(.9, ink.soft))
-      ..drawPath(Path()..addPolygon([north + const Offset(0, -14), north + const Offset(3.6, 5), north + const Offset(0, 2), north + const Offset(-3.6, 5)], true), Paint()..color = ink.line);
+      ..drawPath(
+        Path()..addPolygon([
+          north + const Offset(0, -14),
+          north + const Offset(3.6, 5),
+          north + const Offset(0, 2),
+          north + const Offset(-3.6, 5),
+        ], true),
+        Paint()..color = ink.line,
+      );
     _north.paint(canvas, north + Offset(-_north.width / 2, 9));
     // The title block.
     final wide = math.max(_title[0].width + _title[2].width + 25, 126.0);
@@ -307,7 +410,11 @@ class PlanArt {
       ..save()
       ..translate(at.dx + _aside[id]!, at.dy + 3)
       ..scale(_lettering);
-    final box = Rect.fromCenter(center: Offset(0, name.height / 2), width: name.width + 5, height: name.height);
+    final box = Rect.fromCenter(
+      center: Offset(0, name.height / 2),
+      width: name.width + 5,
+      height: name.height,
+    );
     if (alpha < 1) canvas.saveLayer(box, Paint()..color = Colors.white.withValues(alpha: alpha));
     canvas.drawRect(box, Paint()..color = ink.paper.withValues(alpha: .82));
     name.paint(canvas, Offset(-name.width / 2, 0));
@@ -323,10 +430,20 @@ void paintCoffeeRing(Canvas canvas, Offset c, double r, PlanInk ink) {
     ..color = ink.ring.withValues(alpha: .34);
   for (var i = 0; i < 26; i++) {
     final a = i * math.pi * 2 / 26;
-    canvas.drawArc(Rect.fromCircle(center: c, radius: r + math.sin(i * 2.3) * .7), a, math.pi * 2 / 26 + .015, false, wet..strokeWidth = 2.6 + math.sin(i * 1.1) * 1.7);
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r + math.sin(i * 2.3) * .7),
+      a,
+      math.pi * 2 / 26 + .015,
+      false,
+      wet..strokeWidth = 2.6 + math.sin(i * 1.1) * 1.7,
+    );
   }
   canvas
     ..drawCircle(c, r, Paint()..color = ink.ring.withValues(alpha: .07))
     ..drawCircle(c + Offset(r * 1.25, r * .7), 2.6, Paint()..color = ink.ring.withValues(alpha: .3))
-    ..drawCircle(c + Offset(r * 1.42, r * .4), 1.4, Paint()..color = ink.ring.withValues(alpha: .3));
+    ..drawCircle(
+      c + Offset(r * 1.42, r * .4),
+      1.4,
+      Paint()..color = ink.ring.withValues(alpha: .3),
+    );
 }

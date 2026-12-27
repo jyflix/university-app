@@ -18,16 +18,28 @@ import '../support/stage.dart';
 
 const _now = 'a6@2026-7-14';
 
-Future<Campus> _open(WidgetTester tester, Widget child, {bool calm = false, Size size = const Size(390, 844)}) async {
+Future<Campus> _open(
+  WidgetTester tester,
+  Widget child, {
+  bool calm = false,
+  Size size = const Size(390, 844),
+}) async {
   usePhone(tester, size: size);
   final t = testCampus(role: Role.teacher);
   // A page under it, so that pages which close themselves have somewhere to go.
-  await tester.pumpWidget(stage(
-    campus: t.campus,
-    session: t.session,
-    calm: calm,
-    child: Navigator(onGenerateInitialRoutes: (_, _) => [MaterialPageRoute<void>(builder: (_) => const SizedBox()), MaterialPageRoute<void>(builder: (_) => child)]),
-  ));
+  await tester.pumpWidget(
+    stage(
+      campus: t.campus,
+      session: t.session,
+      calm: calm,
+      child: Navigator(
+        onGenerateInitialRoutes: (_, _) => [
+          MaterialPageRoute<void>(builder: (_) => const SizedBox()),
+          MaterialPageRoute<void>(builder: (_) => child),
+        ],
+      ),
+    ),
+  );
   await settle(tester);
   return t.campus;
 }
@@ -38,7 +50,9 @@ Future<void> _reach(WidgetTester tester, Finder it) async {
     await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -260));
     await tester.pump(const Duration(milliseconds: 500));
   }
-  if (Scrollable.maybeOf(tester.element(it.last)) != null) await Scrollable.ensureVisible(tester.element(it.last), alignment: .5);
+  if (Scrollable.maybeOf(tester.element(it.last)) != null) {
+    await Scrollable.ensureVisible(tester.element(it.last), alignment: .5);
+  }
   await tester.pump(const Duration(milliseconds: 50));
 }
 
@@ -83,7 +97,9 @@ void main() {
   });
 
   for (final calm in [false, true]) {
-    testWidgets('a second tap on Close the register hits nothing${calm ? ', calm' : ''}', (tester) async {
+    testWidgets('a second tap on Close the register hits nothing${calm ? ', calm' : ''}', (
+      tester,
+    ) async {
       final c = await _open(tester, const TeacherToday(), calm: calm);
       final s = c.timetable.sessionById(_now)!;
       await _press(tester, 'Everyone else is here');
@@ -122,7 +138,10 @@ void main() {
     await tester.longPressAt(const Offset(35, 600));
     await settle(tester);
     await _press(tester, 'Excused');
-    expect(c.attendance.registerFor(c.timetable.sessionById(_now)!).marks.values, [Mark.excused, Mark.excused]);
+    expect(c.attendance.registerFor(c.timetable.sessionById(_now)!).marks.values, [
+      Mark.excused,
+      Mark.excused,
+    ]);
   });
 
   testWidgets('the list and the hall share one register', (tester) async {
@@ -141,7 +160,9 @@ void main() {
     final home = s().room;
     await _press(tester, 'CS-2B, Data Structures');
     await _press(tester, 'Move it to another room');
-    await tester.tap(find.descendant(of: find.byType(ChoiceWrap<String>), matching: find.byType(Text)).first);
+    await tester.tap(
+      find.descendant(of: find.byType(ChoiceWrap<String>), matching: find.byType(Text)).first,
+    );
     await settle(tester);
     await tester.tap(find.textContaining('Move to '));
     await settle(tester);
@@ -184,7 +205,9 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('Next'));
       await settle(tester);
-      await tester.tap(find.descendant(of: find.byType(ChoiceBar<String>), matching: find.text(section)));
+      await tester.tap(
+        find.descendant(of: find.byType(ChoiceBar<String>), matching: find.text(section)),
+      );
       await settle(tester);
       await tester.tap(find.text(to));
       await settle(tester);
@@ -294,7 +317,9 @@ void main() {
     expect(tester.getRect(find.byType(WorkSheet).last), lay);
   });
 
-  testWidgets('a sheet that is taken back is pulled off the pile, also out of a hand', (tester) async {
+  testWidgets('a sheet that is taken back is pulled off the pile, also out of a hand', (
+    tester,
+  ) async {
     final c = await _open(tester, const PilePage('w-2'));
     final pile = c.work.unmarked('w-2')..sort((a, b) => a.at.compareTo(b.at));
     Finder sheet(int i) => find.byWidgetPredicate((w) => w is WorkSheet && w.submission == pile[i]);
@@ -324,7 +349,9 @@ void main() {
     expect(top(1), closeTo(lay, 1));
   });
 
-  testWidgets('a mark counts also when the page is left at once, and only that page goes', (tester) async {
+  testWidgets('a mark counts also when the page is left at once, and only that page goes', (
+    tester,
+  ) async {
     late String who;
     final c = await _open(
       tester,
@@ -370,7 +397,9 @@ void main() {
     await _press(tester, 'Next');
     await _press(tester, 'Pairs are fine');
     await _press(tester, 'Next');
-    await tester.tap(find.descendant(of: find.byType(DayStrip), matching: find.byType(Press)).at(2));
+    await tester.tap(
+      find.descendant(of: find.byType(DayStrip), matching: find.byType(Press)).at(2),
+    );
     await settle(tester);
     await _press(tester, 'Next');
     await _press(tester, '20');
@@ -394,11 +423,17 @@ void main() {
 
   testWidgets('links open their pages', (tester) async {
     late BuildContext at;
-    await _open(tester, Builder(builder: (context) {
-      at = context;
-      return const SizedBox();
-    }));
-    Type? page(String kind, [String? id]) => teacherModule.pageFor!(at, AppLink(kind, id))?.runtimeType;
+    await _open(
+      tester,
+      Builder(
+        builder: (context) {
+          at = context;
+          return const SizedBox();
+        },
+      ),
+    );
+    Type? page(String kind, [String? id]) =>
+        teacherModule.pageFor!(at, AppLink(kind, id))?.runtimeType;
     expect(page(LinkKind.register, _now), RegisterPage);
     expect(page(LinkKind.register), RegisterPage);
     expect(page(LinkKind.work), MarkingTab);

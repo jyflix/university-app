@@ -6,7 +6,13 @@ import '../core.dart';
 /// Folds a sheet into a paper plane and flies it to [to]. Lay it over the
 /// whole screen; it calls [onDone] as the plane lands.
 class PlaneFlight extends StatefulWidget {
-  const PlaneFlight({super.key, required this.from, required this.to, required this.tone, required this.onDone});
+  const PlaneFlight({
+    super.key,
+    required this.from,
+    required this.to,
+    required this.tone,
+    required this.onDone,
+  });
 
   /// Where the sheet lies, and the middle of the face it goes to.
   final Rect from;
@@ -50,11 +56,16 @@ class _PlaneFlightState extends State<PlaneFlight> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) => PopScope(
-        // What was sent arrives. Whoever goes back meanwhile sees it land now.
-        canPop: false,
-        onPopInvokedWithResult: (left, _) => left ? null : _land(),
-        child: IgnorePointer(child: CustomPaint(size: Size.infinite, painter: PlanePainter(_c, widget.from, widget.to, widget.tone))),
-      );
+    // What was sent arrives. Whoever goes back meanwhile sees it land now.
+    canPop: false,
+    onPopInvokedWithResult: (left, _) => left ? null : _land(),
+    child: IgnorePointer(
+      child: CustomPaint(
+        size: Size.infinite,
+        painter: PlanePainter(_c, widget.from, widget.to, widget.tone),
+      ),
+    ),
+  );
 }
 
 /// The whole fold, drawn from one number. Up to .6 it is folding, then it
@@ -69,7 +80,8 @@ class PlanePainter extends CustomPainter {
   static const _w = 74.0, _h = 104.0;
   static const _front = Color(0xFFFFFFFF), _back = Color(0xFFF1ECDF), _dark = Color(0xFF2B1F45);
 
-  static double _part(double t, double a, double b, [Curve c = Curves.easeInOutCubic]) => c.transform(((t - a) / (b - a)).clamp(0, 1));
+  static double _part(double t, double a, double b, [Curve c = Curves.easeInOutCubic]) =>
+      c.transform(((t - a) / (b - a)).clamp(0, 1));
 
   static Color _lit(Color c, double shade) => Color.lerp(c, _dark, shade)!;
 
@@ -88,8 +100,12 @@ class PlanePainter extends CustomPainter {
     if (v > .6) {
       // Swings back a little, then off in a curve to the face.
       final back = math.sin(_part(v, .6, .68, Curves.easeOut) * math.pi) * 16;
-      final bend = Offset(size.width * (to.dx < size.width / 2 ? 1.02 : -.02), lerpDouble(middle.dy, to.dy, .35)!);
-      Offset path(double k) => Offset.lerp(Offset.lerp(middle, bend, k), Offset.lerp(bend, to, k), k)!;
+      final bend = Offset(
+        size.width * (to.dx < size.width / 2 ? 1.02 : -.02),
+        lerpDouble(middle.dy, to.dy, .35)!,
+      );
+      Offset path(double k) =>
+          Offset.lerp(Offset.lerp(middle, bend, k), Offset.lerp(bend, to, k), k)!;
       at = path(fly) + Offset(0, back);
       final ahead = path(math.min(1, fly + .02)) - path(math.max(0, fly - .02));
       heading = _part(v, .6, .68) * (math.atan2(ahead.dx, -ahead.dy));
@@ -112,15 +128,28 @@ class PlanePainter extends CustomPainter {
     const reach = -_h + _w * 2.414;
     final done = corners >= 1;
     final base = done && sides > 0
-        ? [nose, const Offset(_w, reach), const Offset(_w, _h), const Offset(-_w, _h), const Offset(-_w, reach)]
-        : [nose, const Offset(_w, -_h + _w), const Offset(_w, _h), const Offset(-_w, _h), const Offset(-_w, -_h + _w)];
+        ? [
+            nose,
+            const Offset(_w, reach),
+            const Offset(_w, _h),
+            const Offset(-_w, _h),
+            const Offset(-_w, reach),
+          ]
+        : [
+            nose,
+            const Offset(_w, -_h + _w),
+            const Offset(_w, _h),
+            const Offset(-_w, _h),
+            const Offset(-_w, -_h + _w),
+          ];
     final sheet = Path()..addPolygon(base, true);
     canvas
       ..drawPath(
-          sheet.shift(const Offset(0, 10)),
-          Paint()
-            ..color = const Color(0xFF1C1030).withValues(alpha: .2)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12))
+        sheet.shift(const Offset(0, 10)),
+        Paint()
+          ..color = const Color(0xFF1C1030).withValues(alpha: .2)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+      )
       ..drawPath(sheet, Paint()..color = _front);
     _writing(canvas, sheet);
     for (final s in const [-1.0, 1.0]) {
@@ -128,9 +157,22 @@ class PlanePainter extends CustomPainter {
         _flap(canvas, nose, Offset(s * _w, -_h + _w), [Offset(s * _w, -_h)], corners, s);
       } else {
         // The first fold lies on the part that turns now, one layer thicker.
-        _flap(canvas, nose, Offset(s * _w, reach), [Offset(s * _w, -_h + _w)], sides, s, thick: true);
+        _flap(
+          canvas,
+          nose,
+          Offset(s * _w, reach),
+          [Offset(s * _w, -_h + _w)],
+          sides,
+          s,
+          thick: true,
+        );
         if (sides < .5) {
-          final inner = Path()..addPolygon([nose, Offset(s * _w * (1 - sides), -_h + _w * (1 + sides * .4)), Offset(s * _w * .06, -_h + _w * 1.02)], true);
+          final inner = Path()
+            ..addPolygon([
+              nose,
+              Offset(s * _w * (1 - sides), -_h + _w * (1 + sides * .4)),
+              Offset(s * _w * .06, -_h + _w * 1.02),
+            ], true);
           canvas.drawPath(inner, Paint()..color = _lit(_back, .06 + sides * .2));
         }
       }
@@ -140,7 +182,15 @@ class PlanePainter extends CustomPainter {
 
   /// Turns the corner [tips] about the crease from [a] to [b]. Half way it
   /// stands on edge; after that its back shows.
-  void _flap(Canvas canvas, Offset a, Offset b, List<Offset> tips, double k, double side, {bool thick = false}) {
+  void _flap(
+    Canvas canvas,
+    Offset a,
+    Offset b,
+    List<Offset> tips,
+    double k,
+    double side, {
+    bool thick = false,
+  }) {
     final dir = (b - a) / (b - a).distance;
     final turn = math.cos(k * math.pi);
     Offset over(Offset p) {
@@ -150,15 +200,20 @@ class PlanePainter extends CustomPainter {
 
     final shape = Path()..addPolygon([a, ...tips.map(over), b], true);
     // Light falls from the top left, so the right flap stays darker.
-    final shade = math.sin(k * math.pi) * (side > 0 ? .26 : .1) + (k > .5 ? (side > 0 ? .1 : .035) : 0);
+    final shade =
+        math.sin(k * math.pi) * (side > 0 ? .26 : .1) + (k > .5 ? (side > 0 ? .1 : .035) : 0);
     if (k > .5) {
       canvas.drawPath(
-          shape.shift(Offset(-side * 2, 4)),
-          Paint()
-            ..color = const Color(0xFF1C1030).withValues(alpha: .16)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+        shape.shift(Offset(-side * 2, 4)),
+        Paint()
+          ..color = const Color(0xFF1C1030).withValues(alpha: .16)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+      );
     }
-    canvas.drawPath(shape, Paint()..color = _lit(k > .5 ? (thick ? _front : _back) : (thick ? _back : _front), shade));
+    canvas.drawPath(
+      shape,
+      Paint()..color = _lit(k > .5 ? (thick ? _front : _back) : (thick ? _back : _front), shade),
+    );
   }
 
   /// Folded in half along the middle, then the wings come down.
@@ -171,30 +226,53 @@ class PlanePainter extends CustomPainter {
     final tail = lerpDouble(_h, _h * .8, wings)!;
     final keel = _w * .2 * wings;
     for (final s in const [-1.0, 1.0]) {
-      final wing = Path()..addPolygon([nose, Offset(s * span, shoulder), Offset(s * span * lerpDouble(1, .92, wings)!, lerpDouble(_h, _h * .94, wings)!), Offset(s * keel * .4, tail)], true);
+      final wing = Path()
+        ..addPolygon([
+          nose,
+          Offset(s * span, shoulder),
+          Offset(s * span * lerpDouble(1, .92, wings)!, lerpDouble(_h, _h * .94, wings)!),
+          Offset(s * keel * .4, tail),
+        ], true);
       canvas
         ..drawPath(
-            wing.shift(const Offset(0, 9)),
-            Paint()
-              ..color = const Color(0xFF1C1030).withValues(alpha: .16)
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9))
-        ..drawPath(wing, Paint()..color = _lit(_front, s > 0 ? .06 + .24 * half * (1 - wings) + .07 * wings : .02 + .08 * half * (1 - wings)));
+          wing.shift(const Offset(0, 9)),
+          Paint()
+            ..color = const Color(0xFF1C1030).withValues(alpha: .16)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
+        )
+        ..drawPath(
+          wing,
+          Paint()
+            ..color = _lit(
+              _front,
+              s > 0 ? .06 + .24 * half * (1 - wings) + .07 * wings : .02 + .08 * half * (1 - wings),
+            ),
+        );
     }
     // The body below, tinted with the course colour.
     if (wings > 0) {
       canvas
-        ..drawPath(Path()..addPolygon([nose, Offset(keel, tail + 9 * wings), const Offset(0, _h * .98)], true), Paint()..color = Color.lerp(_lit(_front, .34), tone, .35)!)
-        ..drawPath(Path()..addPolygon([nose, Offset(-keel, tail + 9 * wings), const Offset(0, _h * .98)], true), Paint()..color = Color.lerp(_lit(_front, .18), tone, .3)!);
+        ..drawPath(
+          Path()
+            ..addPolygon([nose, Offset(keel, tail + 9 * wings), const Offset(0, _h * .98)], true),
+          Paint()..color = Color.lerp(_lit(_front, .34), tone, .35)!,
+        )
+        ..drawPath(
+          Path()
+            ..addPolygon([nose, Offset(-keel, tail + 9 * wings), const Offset(0, _h * .98)], true),
+          Paint()..color = Color.lerp(_lit(_front, .18), tone, .3)!,
+        );
     }
     _crease(canvas, nose, const Offset(0, _h * .97));
   }
 
   void _crease(Canvas canvas, Offset a, Offset b) => canvas.drawLine(
-      a,
-      b,
-      Paint()
-        ..strokeWidth = .8
-        ..color = _dark.withValues(alpha: .24));
+    a,
+    b,
+    Paint()
+      ..strokeWidth = .8
+      ..color = _dark.withValues(alpha: .24),
+  );
 
   void _writing(Canvas canvas, Path sheet) {
     final ink = Paint()

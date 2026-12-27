@@ -3,7 +3,16 @@ import 'hall_palette.dart';
 
 /// Text in chalk. It has to lie in a [ChalkGrain] to look rubbed on.
 class ChalkText extends StatelessWidget {
-  const ChalkText(this.text, {super.key, this.size = 17, this.weight = 560, this.color = HallPalette.chalk, this.lines = 1, this.shrink = false, this.width = 98});
+  const ChalkText(
+    this.text, {
+    super.key,
+    this.size = 17,
+    this.weight = 560,
+    this.color = HallPalette.chalk,
+    this.lines = 1,
+    this.shrink = false,
+    this.width = 98,
+  });
   final String text;
   final double size;
   final double weight;
@@ -16,8 +25,16 @@ class ChalkText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = T.style(size, weight, width: width, height: 1.14, track: size > 24 ? -.3 : 0).tint(color);
-    if (shrink) return FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(text, maxLines: 1, style: style));
+    final style = T
+        .style(size, weight, width: width, height: 1.14, track: size > 24 ? -.3 : 0)
+        .tint(color);
+    if (shrink) {
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(text, maxLines: 1, style: style),
+      );
+    }
     return Text(text, maxLines: lines, overflow: TextOverflow.ellipsis, style: style);
   }
 }
@@ -26,7 +43,14 @@ class ChalkText extends StatelessWidget {
 /// duster wipes the old lines away, back along the upper half and forth along
 /// the lower one, and the new ones are written.
 class ChalkBoard extends StatefulWidget {
-  const ChalkBoard({super.key, required this.id, required this.board, required this.child, this.lines = 3, this.quick = false});
+  const ChalkBoard({
+    super.key,
+    required this.id,
+    required this.board,
+    required this.child,
+    this.lines = 3,
+    this.quick = false,
+  });
 
   /// What the board is about. Small changes under the same id just appear.
   final Object id;
@@ -44,8 +68,14 @@ class ChalkBoard extends StatefulWidget {
 }
 
 class _ChalkBoardState extends State<ChalkBoard> with TickerProviderStateMixin {
-  late final _wipe = AnimationController(vsync: this, duration: Duration(milliseconds: widget.quick ? 620 : 980));
-  late final _write = AnimationController(vsync: this, duration: Duration(milliseconds: widget.quick ? 480 : 760));
+  late final _wipe = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: widget.quick ? 620 : 980),
+  );
+  late final _write = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: widget.quick ? 480 : 760),
+  );
   Widget? _old;
   bool _begun = false;
 
@@ -86,23 +116,40 @@ class _ChalkBoardState extends State<ChalkBoard> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: Listenable.merge([_wipe, _write]),
-        builder: (context, _) {
-          final old = _old, t = _wipe.value;
-          return Stack(clipBehavior: Clip.none, children: [
-            ChalkGrain(
-              board: widget.board,
-              child: Stack(clipBehavior: Clip.none, children: [
-                if (old != null) ExcludeSemantics(child: ClipPath(clipper: NotWiped(t), child: old)),
+    animation: Listenable.merge([_wipe, _write]),
+    builder: (context, _) {
+      final old = _old, t = _wipe.value;
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          ChalkGrain(
+            board: widget.board,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                if (old != null)
+                  ExcludeSemantics(
+                    child: ClipPath(clipper: NotWiped(t), child: old),
+                  ),
                 old != null
                     ? Opacity(opacity: 0, child: widget.child)
-                    : ClipPath(clipper: _write.value == 1 ? null : _Written(Curves.easeInOutSine.transform(_write.value), widget.lines), child: widget.child),
-              ]),
+                    : ClipPath(
+                        clipper: _write.value == 1
+                            ? null
+                            : _Written(Curves.easeInOutSine.transform(_write.value), widget.lines),
+                        child: widget.child,
+                      ),
+              ],
             ),
-            if (old != null) Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: DusterPainter(t)))),
-          ]);
-        },
+          ),
+          if (old != null)
+            Positioned.fill(
+              child: IgnorePointer(child: CustomPaint(painter: DusterPainter(t))),
+            ),
+        ],
       );
+    },
+  );
 }
 
 /// Lines appear one after another, each from the left.

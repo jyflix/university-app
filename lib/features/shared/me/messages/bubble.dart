@@ -6,7 +6,14 @@ import '../../../../core/core.dart';
 /// One message. Yours sits on the right in your colour, theirs on the left on
 /// paper. Messages sent in one go share their inner corners.
 class Bubble extends StatefulWidget {
-  const Bubble(this.text, {super.key, required this.mine, required this.first, this.fresh = false, this.from});
+  const Bubble(
+    this.text, {
+    super.key,
+    required this.mine,
+    required this.first,
+    this.fresh = false,
+    this.from,
+  });
   final String text;
   final bool mine;
 
@@ -25,7 +32,11 @@ class Bubble extends StatefulWidget {
 }
 
 class _BubbleState extends State<Bubble> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 560), value: widget.fresh ? 0 : 1);
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 560),
+    value: widget.fresh ? 0 : 1,
+  );
   final _box = GlobalKey();
 
   /// Where it starts, seen from its final place: edges of the field and the
@@ -48,7 +59,11 @@ class _BubbleState extends State<Bubble> with SingleTickerProviderStateMixin {
         // The row has no height yet, so its bottom edge is the one to trust.
         final row = context.findRenderObject()! as RenderBox;
         final foot = row.localToGlobal(Offset(0, row.size.height)).dy;
-        _start = (left: from.left - here.left, right: from.right - here.right, down: from.bottom - foot);
+        _start = (
+          left: from.left - here.left,
+          right: from.right - here.right,
+          down: from.bottom - foot,
+        );
       }
       _c.forward();
     });
@@ -68,8 +83,18 @@ class _BubbleState extends State<Bubble> with SingleTickerProviderStateMixin {
     final ink = mine ? h.onBloom : h.ink;
     const round = Radius.circular(20), tight = Radius.circular(6);
     final shape = mine
-        ? BorderRadius.only(topLeft: round, bottomLeft: round, topRight: widget.first ? round : tight, bottomRight: tight)
-        : BorderRadius.only(topRight: round, bottomRight: round, topLeft: widget.first ? round : tight, bottomLeft: tight);
+        ? BorderRadius.only(
+            topLeft: round,
+            bottomLeft: round,
+            topRight: widget.first ? round : tight,
+            bottomRight: tight,
+          )
+        : BorderRadius.only(
+            topRight: round,
+            bottomRight: round,
+            topLeft: widget.first ? round : tight,
+            bottomLeft: tight,
+          );
     final words = Text(widget.text, style: T.body.size(16).weight(mine ? 520 : 460).tint(ink));
     return AnimatedBuilder(
       animation: _c,
@@ -78,7 +103,12 @@ class _BubbleState extends State<Bubble> with SingleTickerProviderStateMixin {
         final t = Moves.spring.transform(v);
         final s = _start;
         final fly = s != null && v < 1;
-        final body = Padding(padding: const EdgeInsets.fromLTRB(15, 9, 15, 10), child: fly ? Transform.translate(offset: Offset(s.left * (1 - t), 0), child: words) : words);
+        final body = Padding(
+          padding: const EdgeInsets.fromLTRB(15, 9, 15, 10),
+          child: fly
+              ? Transform.translate(offset: Offset(s.left * (1 - t), 0), child: words)
+              : words,
+        );
         Widget bubble = CustomPaint(
           key: _box,
           painter: _BubblePainter(
@@ -97,7 +127,11 @@ class _BubbleState extends State<Bubble> with SingleTickerProviderStateMixin {
             bubble = Opacity(opacity: 0, child: bubble);
           } else {
             // Pops out of the side of whoever wrote it.
-            bubble = Transform.scale(alignment: mine ? Alignment.bottomRight : Alignment.bottomLeft, scale: lerpDouble(.4, 1, t), child: Opacity(opacity: (v * 4).clamp(0, 1), child: bubble));
+            bubble = Transform.scale(
+              alignment: mine ? Alignment.bottomRight : Alignment.bottomLeft,
+              scale: lerpDouble(.4, 1, t),
+              child: Opacity(opacity: (v * 4).clamp(0, 1), child: bubble),
+            );
           }
         }
         return Align(
@@ -105,7 +139,10 @@ class _BubbleState extends State<Bubble> with SingleTickerProviderStateMixin {
           heightFactor: v < 1 ? math.max(0, Moves.calm.transform((v * 1.7).clamp(0, 1))) : 1,
           child: Padding(
             padding: EdgeInsets.only(top: widget.first ? 0 : 3),
-            child: ConstrainedBox(constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .76), child: bubble),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .76),
+              child: bubble,
+            ),
           ),
         );
       },
@@ -123,8 +160,12 @@ class _BubblePainter extends CustomPainter {
   final double right;
 
   @override
-  void paint(Canvas canvas, Size size) => canvas.drawRRect(shape.toRRect(Rect.fromLTRB(left, 0, size.width + right, size.height)), Paint()..color = color);
+  void paint(Canvas canvas, Size size) => canvas.drawRRect(
+    shape.toRRect(Rect.fromLTRB(left, 0, size.width + right, size.height)),
+    Paint()..color = color,
+  );
 
   @override
-  bool shouldRepaint(_BubblePainter old) => old.color != color || old.shape != shape || old.left != left || old.right != right;
+  bool shouldRepaint(_BubblePainter old) =>
+      old.color != color || old.shape != shape || old.left != left || old.right != right;
 }

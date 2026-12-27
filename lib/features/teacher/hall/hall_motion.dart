@@ -83,7 +83,8 @@ class Sitter {
   double get hop => since < _air ? math.sin(since / _air * math.pi) : 0;
 
   /// The soft landing after it.
-  double get land => since >= _air && since < _air + .2 ? math.sin((since - _air) / .2 * math.pi) : 0;
+  double get land =>
+      since >= _air && since < _air + .2 ? math.sin((since - _air) / .2 * math.pi) : 0;
   static const _air = .32;
 
   /// Sets out for what the seat was told.
@@ -137,8 +138,15 @@ class HallMotion extends ChangeNotifier {
   /// Sets where everyone should be. New people are simply there. News for half
   /// the class goes through the benches as a wave: [across] tells how far along
   /// a seat is, from 0 to 1.
-  void aim(List<Person> people, Seat Function(int i) seat, {required bool calm, required double Function(int i) across}) {
-    final fresh = sitters.length != people.length || (people.isNotEmpty && sitters.first.person.id != people.first.id);
+  void aim(
+    List<Person> people,
+    Seat Function(int i) seat, {
+    required bool calm,
+    required double Function(int i) across,
+  }) {
+    final fresh =
+        sitters.length != people.length ||
+        (people.isNotEmpty && sitters.first.person.id != people.first.id);
     if (fresh) sitters = [for (final p in people) Sitter(p)];
     final news = [
       for (final (i, s) in sitters.indexed)

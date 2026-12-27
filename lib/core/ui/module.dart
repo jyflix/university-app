@@ -4,7 +4,13 @@ import '../campus/link.dart';
 
 /// One tab of a role.
 class RoleTab {
-  const RoleTab({required this.label, required this.icon, required this.activeIcon, required this.builder, this.badge});
+  const RoleTab({
+    required this.label,
+    required this.icon,
+    required this.activeIcon,
+    required this.builder,
+    this.badge,
+  });
 
   /// One short word.
   final String label;

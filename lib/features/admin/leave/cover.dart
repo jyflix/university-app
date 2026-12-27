@@ -20,19 +20,25 @@ class CoverPlan {
 
   /// Every teacher, whoever can take most first.
   late final List<Person> teachers = [
-    for (final p in campus.people.ofRole(Role.teacher)) if (p.id != leave.personId && p.active) p,
+    for (final p in campus.people.ofRole(Role.teacher))
+      if (p.id != leave.personId && p.active) p,
   ]..sort((a, b) => _share(b) - _share(a));
 
   int _share(Person p) => classes.where((s) => canTake(p, s)).length;
 
   /// Somebody who can do it all, or as much of it as possible.
-  String? get best => classes.isEmpty || teachers.isEmpty || _share(teachers.first) == 0 ? null : teachers.first.id;
+  String? get best =>
+      classes.isEmpty || teachers.isEmpty || _share(teachers.first) == 0 ? null : teachers.first.id;
 
   /// `Free for both classes`, `Teaches CS-2B at 9:00`.
   String line(Person p) {
     final n = _share(p);
-    if (n == classes.length) return classes.length == 1 ? 'Free at that hour' : 'Free for all ${classes.length}';
+    if (n == classes.length) {
+      return classes.length == 1 ? 'Free at that hour' : 'Free for all ${classes.length}';
+    }
     final why = [for (final s in classes) ?conflict(p, s)].first;
-    return n == 0 ? why[0].toUpperCase() + why.substring(1) : 'Free for $n of ${classes.length}, $why';
+    return n == 0
+        ? why[0].toUpperCase() + why.substring(1)
+        : 'Free for $n of ${classes.length}, $why';
   }
 }

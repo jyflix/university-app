@@ -13,12 +13,15 @@ class LuggageTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-        painter: _TagPainter(paper.of(context), string),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(12, string + 17, 12, 9),
-          child: DefaultTextStyle.merge(style: const TextStyle(color: Hues.slipInk), child: child),
-        ),
-      );
+    painter: _TagPainter(paper.of(context), string),
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(12, string + 17, 12, 9),
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: Hues.slipInk),
+        child: child,
+      ),
+    ),
+  );
 }
 
 class _TagPainter extends CustomPainter {
@@ -47,14 +50,15 @@ class _TagPainter extends CustomPainter {
       ..drawCircle(hole, 5, Paint()..color = const Color(0xFFB9573A))
       ..drawCircle(hole, 2.4, Paint()..color = const Color(0xFF3A2430))
       ..drawPath(
-          Path()
-            ..moveTo(m - 5, 0)
-            ..quadraticBezierTo(m - 2, string * .6, hole.dx, hole.dy)
-            ..quadraticBezierTo(m + 3, string * .5, m + 5, 0),
-          Paint()
-            ..color = const Color(0xFFF3E2C0)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5);
+        Path()
+          ..moveTo(m - 5, 0)
+          ..quadraticBezierTo(m - 2, string * .6, hole.dx, hole.dy)
+          ..quadraticBezierTo(m + 3, string * .5, m + 5, 0),
+        Paint()
+          ..color = const Color(0xFFF3E2C0)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
   }
 
   @override

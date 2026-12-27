@@ -31,14 +31,25 @@ class _SafeFieldState extends State<SafeField> {
     }
     return ExcludeSemantics(
       child: RepaintBoundary(
-        child: CustomPaint(size: Size.infinite, painter: _FieldPainter(_people, _since, widget.me, time, _since.length, still: context.calm)),
+        child: CustomPaint(
+          size: Size.infinite,
+          painter: _FieldPainter(
+            _people,
+            _since,
+            widget.me,
+            time,
+            _since.length,
+            still: context.calm,
+          ),
+        ),
       ),
     );
   }
 }
 
 class _FieldPainter extends CustomPainter {
-  _FieldPainter(this.people, this.since, this.me, this.time, this.count, {required this.still}) : super(repaint: time);
+  _FieldPainter(this.people, this.since, this.me, this.time, this.count, {required this.still})
+    : super(repaint: time);
   final List<Person> people;
   final Map<String, double> since;
   final String me;

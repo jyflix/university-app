@@ -4,21 +4,33 @@ import 'callers.dart';
 /// Everybody at the gate, when there are more than fit into the picture.
 /// Returns whoever is called to the bar.
 Future<Caller?> showQueue(BuildContext context, List<Caller> callers) => showCampusSheet<Caller>(
-      context,
-      title: '${callers.length} people at the gate',
-      lead: 'Tap someone to call them to the bar.',
-      builder: (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (final (i, c) in callers.indexed)
-          CampusRow(
-            leading: FaceAvatar(c.face, seed: c.seed, size: 46),
-            title: c.name,
-            sub: '${c.guest ? 'Visitor' : c.out ? 'Going out' : 'Coming back'}, ${Fmt.time(c.due)}',
-            trailing: Icon(c.out ? Icons.logout_rounded : Icons.login_rounded, size: 22, color: context.hues.inkFaint),
-            onTap: () => Navigator.of(context).pop(c),
-            rule: i < callers.length - 1,
+  context,
+  title: '${callers.length} people at the gate',
+  lead: 'Tap someone to call them to the bar.',
+  builder: (context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, c) in callers.indexed)
+        CampusRow(
+          leading: FaceAvatar(c.face, seed: c.seed, size: 46),
+          title: c.name,
+          sub:
+              '${c.guest
+                  ? 'Visitor'
+                  : c.out
+                  ? 'Going out'
+                  : 'Coming back'}, ${Fmt.time(c.due)}',
+          trailing: Icon(
+            c.out ? Icons.logout_rounded : Icons.login_rounded,
+            size: 22,
+            color: context.hues.inkFaint,
           ),
-      ]),
-    );
+          onTap: () => Navigator.of(context).pop(c),
+          rule: i < callers.length - 1,
+        ),
+    ],
+  ),
+);
 
 /// The note on the banyan: how many more are waiting than the picture shows.
 class MoreNote extends StatelessWidget {
@@ -31,31 +43,40 @@ class MoreNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Press(
-        onTap: onTap,
-        label: more == 1 ? 'One more person waits at the gate' : '$more more people wait at the gate',
-        hint: 'Shows everyone',
-        child: ExcludeSemantics(
-          child: Transform.rotate(
-            angle: -.05,
-            child: CustomPaint(
-              size: size,
-              painter: _NotePainter(tone.on(const Color(0xFFFFF8E6))),
-              child: SizedBox.fromSize(
-                size: size,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 9),
-                  child: MediaQuery.withNoTextScaling(
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      RollingNumber(more, style: T.figure.size(20).copyWith(height: 1).tint(Hues.slipInk)),
-                      Text('more', style: T.tiny.size(12.5).weight(640).copyWith(height: 1.1).tint(Hues.slipInk)),
-                    ]),
-                  ),
+    onTap: onTap,
+    label: more == 1 ? 'One more person waits at the gate' : '$more more people wait at the gate',
+    hint: 'Shows everyone',
+    child: ExcludeSemantics(
+      child: Transform.rotate(
+        angle: -.05,
+        child: CustomPaint(
+          size: size,
+          painter: _NotePainter(tone.on(const Color(0xFFFFF8E6))),
+          child: SizedBox.fromSize(
+            size: size,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 9),
+              child: MediaQuery.withNoTextScaling(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    RollingNumber(
+                      more,
+                      style: T.figure.size(20).copyWith(height: 1).tint(Hues.slipInk),
+                    ),
+                    Text(
+                      'more',
+                      style: T.tiny.size(12.5).weight(640).copyWith(height: 1.1).tint(Hues.slipInk),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _NotePainter extends CustomPainter {

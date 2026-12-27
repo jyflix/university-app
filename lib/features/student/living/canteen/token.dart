@@ -17,37 +17,59 @@ class CounterToken extends StatelessWidget {
         paper: Paper.pink,
         torn: torn,
         onTorn: onTorn,
-        body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            Text('${order.token}', style: T.figureLarge.size(72)),
-            const SizedBox(width: 16),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text('${order.token}', style: T.figureLarge.size(72)),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Canteen token', style: T.lead.weight(700)),
+                      const SizedBox(height: 2),
+                      Text(
+                        tokenLine(order, now),
+                        style: T.small.weight(560).tint(Hues.slipInkSoft),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            for (final e in order.lines.entries)
+              SlipLine(
+                '${e.value} × ${canteen.dish(e.key).name}',
+                Fmt.rupees(canteen.dish(e.key).price * e.value),
+              ),
+            if (order.note.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 5),
+                child: Text('“${order.note}”', style: T.small.weight(600).tint(Hues.stampRed)),
+              ),
+            const SizedBox(height: 4),
+            SlipLine('Total', Fmt.rupees(order.total), strong: true),
+            const SizedBox(height: 4),
+          ],
+        ),
+        stub: Row(
+          children: [
+            Text('${order.token}', style: T.figureLarge.size(34)),
+            const SizedBox(width: 14),
+            // A cancelled one is no good at the counter, and the stamp goes here.
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Canteen token', style: T.lead.weight(700)),
-                const SizedBox(height: 2),
-                Text(tokenLine(order, now), style: T.small.weight(560).tint(Hues.slipInkSoft)),
-              ]),
+              child: AnimatedOpacity(
+                opacity: order.status == OrderStatus.cancelled ? .14 : 1,
+                duration: context.motion(Moves.quick),
+                child: BarStrip('${order.id}-${order.token}', height: 30),
+              ),
             ),
-          ]),
-          const SizedBox(height: 8),
-          for (final e in order.lines.entries) SlipLine('${e.value} × ${canteen.dish(e.key).name}', Fmt.rupees(canteen.dish(e.key).price * e.value)),
-          if (order.note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 5), child: Text('“${order.note}”', style: T.small.weight(600).tint(Hues.stampRed))),
-          const SizedBox(height: 4),
-          SlipLine('Total', Fmt.rupees(order.total), strong: true),
-          const SizedBox(height: 4),
-        ]),
-        stub: Row(children: [
-          Text('${order.token}', style: T.figureLarge.size(34)),
-          const SizedBox(width: 14),
-          // A cancelled one is no good at the counter, and the stamp goes here.
-          Expanded(
-            child: AnimatedOpacity(
-              opacity: order.status == OrderStatus.cancelled ? .14 : 1,
-              duration: context.motion(Moves.quick),
-              child: BarStrip('${order.id}-${order.token}', height: 30),
-            ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
   }

@@ -32,7 +32,8 @@ class Weather {
   double get rain => (_way <= 1 ? (_way - .8) / .2 : 1 - (_way - 1) / .3).clamp(0.0, 1.0);
 
   /// How much of the sky is covered, 0 to 1.
-  double get cover => Curves.easeInOut.transform((_way <= 1 ? _way / .9 : 1 - (_way - 1) / .8).clamp(0, 1));
+  double get cover =>
+      Curves.easeInOut.transform((_way <= 1 ? _way / .9 : 1 - (_way - 1) / .8).clamp(0, 1));
   double get _bow => _way <= 1 ? 0 : math.sin(((_way - 1.12) / .8).clamp(0, 1) * math.pi);
 
   /// The light under the cloud, from the light of the hour.
@@ -40,13 +41,25 @@ class Weather {
     final grey = cover;
     if (grey == 0) return tone;
     final dull = cloud(tone, 0);
-    return SkyTone.lerp(tone, SkyTone(tone.top, dull, Color.lerp(tone.low, dull, .5)!, math.min(1, tone.night + .16), glow: tone.glow * .4), grey);
+    return SkyTone.lerp(
+      tone,
+      SkyTone(
+        tone.top,
+        dull,
+        Color.lerp(tone.low, dull, .5)!,
+        math.min(1, tone.night + .16),
+        glow: tone.glow * .4,
+      ),
+      grey,
+    );
   }
 
   /// The two layers of the cloud. At any hour the headline reads on them.
   static Color cloud(SkyTone tone, int deck) {
     final grey = tone.on(deck == 0 ? const Color(0xFFB4C0CD) : const Color(0xFF9AA9BA));
-    return tone.darkSky ? Color.lerp(Color.lerp(grey, tone.top, .6), const Color(0xFF1B1B36), .3)! : Color.lerp(grey, tone.top, .12)!;
+    return tone.darkSky
+        ? Color.lerp(Color.lerp(grey, tone.top, .6), const Color(0xFF1B1B36), .3)!
+        : Color.lerp(grey, tone.top, .12)!;
   }
 
   Size _for = Size.zero;
@@ -55,7 +68,13 @@ class Weather {
 
   /// Paints the cloud over the sky, behind the hills. Its lower edge hangs
   /// between the headline, which ends at [clear], and the [horizon].
-  void paintSky(Canvas canvas, Size size, SkyTone tone, {required double clear, required double horizon}) {
+  void paintSky(
+    Canvas canvas,
+    Size size,
+    SkyTone tone, {
+    required double clear,
+    required double horizon,
+  }) {
     if (_way == 0) return;
     final down = clear + (horizon - clear) * .3;
     if (_for != size || _down != down) {
@@ -67,8 +86,11 @@ class Weather {
     }
     for (final (i, late) in const [(0, 0.0), (1, .16)]) {
       // The lower layer comes a little later and leaves a little later.
-      final u = _way <= 1 ? ((_way - late) / (1 - late)).clamp(0.0, 1.0) - 1 : ((_way - 1 - late * .5) / (1 - late * .5)).clamp(0.0, 1.0);
-      final x = -(u < 0 ? -Curves.easeOut.transform(-u) : Curves.easeIn.transform(u)) * size.width * 1.5;
+      final u = _way <= 1
+          ? ((_way - late) / (1 - late)).clamp(0.0, 1.0) - 1
+          : ((_way - 1 - late * .5) / (1 - late * .5)).clamp(0.0, 1.0);
+      final x =
+          -(u < 0 ? -Curves.easeOut.transform(-u) : Curves.easeIn.transform(u)) * size.width * 1.5;
       canvas
         ..save()
         ..translate(x, 0)
@@ -81,7 +103,14 @@ class Weather {
     final band = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 5.2;
-    for (final (i, c) in const [Color(0xFFF0604D), Color(0xFFF9A23C), Color(0xFFFFE066), Color(0xFF62C583), Color(0xFF4FA3E3), Color(0xFF9A7BD6)].indexed) {
+    for (final (i, c) in const [
+      Color(0xFFF0604D),
+      Color(0xFFF9A23C),
+      Color(0xFFFFE066),
+      Color(0xFF62C583),
+      Color(0xFF4FA3E3),
+      Color(0xFF9A7BD6),
+    ].indexed) {
       canvas.drawCircle(middle, r - i * 5, band..color = c.withValues(alpha: .5 * bow));
     }
   }
@@ -90,7 +119,8 @@ class Weather {
   static Path _deck(double width, double down, int seed) {
     final d = Dice(seed);
     final p = Path()..addRect(Rect.fromLTRB(-width * .1, -40, width * 1.1, down - 8));
-    void lump(double x, double y, double r) => p.addOval(Rect.fromCenter(center: Offset(x, y), width: r * 2.5, height: r * 1.7));
+    void lump(double x, double y, double r) =>
+        p.addOval(Rect.fromCenter(center: Offset(x, y), width: r * 2.5, height: r * 1.7));
     for (var x = -width * .12; x < width * 1.14; x += 46) {
       lump(x + d.unit() * 14, down - 14, 20 + d.unit() * 12);
     }
@@ -103,7 +133,16 @@ class Weather {
 
   /// The rain itself, over everything, and its rings on the road between
   /// [road] and [near]. [s] is how far the bus has come in pixels.
-  void paintRain(Canvas canvas, Size size, SkyTone tone, double time, {required double road, required double near, required double s, required double v}) {
+  void paintRain(
+    Canvas canvas,
+    Size size,
+    SkyTone tone,
+    double time, {
+    required double road,
+    required double near,
+    required double s,
+    required double v,
+  }) {
     final hard = rain;
     if (hard == 0) return;
     final light = Color.lerp(tone.low, Colors.white, .55)!;
@@ -113,8 +152,13 @@ class Weather {
     for (var i = 0; i < 16 * hard; i++) {
       final d = Dice(i * 11 + 3);
       final age = (time * (1.2 + d.unit() * .5) + d.unit()) % 1;
-      final span = size.width + 40, x = (d.unit() * span - s) % span - 20, y = road + 10 + (near - road - 12) * d.unit();
-      canvas.drawOval(Rect.fromCenter(center: Offset(x, y), width: 5 + age * 15, height: 2 + age * 5), ring..color = light.withValues(alpha: .5 * (1 - age)));
+      final span = size.width + 40,
+          x = (d.unit() * span - s) % span - 20,
+          y = road + 10 + (near - road - 12) * d.unit();
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(x, y), width: 5 + age * 15, height: 2 + age * 5),
+        ring..color = light.withValues(alpha: .5 * (1 - age)),
+      );
     }
     final lean = -6 - v * .07;
     final points = <Offset>[];
@@ -127,11 +171,12 @@ class Weather {
         ..add(Offset(x + lean * fall * 4 + lean, y + 14));
     }
     canvas.drawPoints(
-        ui.PointMode.lines,
-        points,
-        Paint()
-          ..strokeWidth = 1.3
-          ..strokeCap = StrokeCap.round
-          ..color = light.withValues(alpha: .62));
+      ui.PointMode.lines,
+      points,
+      Paint()
+        ..strokeWidth = 1.3
+        ..strokeCap = StrokeCap.round
+        ..color = light.withValues(alpha: .62),
+    );
   }
 }

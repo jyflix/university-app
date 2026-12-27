@@ -30,7 +30,10 @@ class PartPicture extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _PicturePainter(PartLook.of(part), IndoorLight.of(context)));
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size.square(size),
+    painter: _PicturePainter(PartLook.of(part), IndoorLight.of(context)),
+  );
 }
 
 class _PicturePainter extends CustomPainter {
@@ -46,7 +49,14 @@ class _PicturePainter extends CustomPainter {
       ..clipRRect(RRect.fromRectAndRadius(all, const Radius.circular(9)))
       ..drawRect(all, Paint()..color = light.on(drawerPaper));
     // A tube only fits across the corner, and not all of it.
-    paintPart(canvas, look, all.center, light, scale: size.width / 48 * (tube ? 60 : 36) / look.size.longestSide, turn: tube ? -.78 : 0);
+    paintPart(
+      canvas,
+      look,
+      all.center,
+      light,
+      scale: size.width / 48 * (tube ? 60 : 36) / look.size.longestSide,
+      turn: tube ? -.78 : 0,
+    );
     canvas.restore();
   }
 
@@ -58,7 +68,14 @@ class _PicturePainter extends CustomPainter {
 const drawerPaper = Color(0xFFF3DDB4);
 
 /// Paints one part around [c], [scale] times its natural size.
-void paintPart(Canvas canvas, PartLook look, Offset c, IndoorLight light, {double scale = 1, double turn = 0}) {
+void paintPart(
+  Canvas canvas,
+  PartLook look,
+  Offset c,
+  IndoorLight light, {
+  double scale = 1,
+  double turn = 0,
+}) {
   final p = Paint();
   Paint line(double w, Color color) => Paint()
     ..style = PaintingStyle.stroke
@@ -76,12 +93,22 @@ void paintPart(Canvas canvas, PartLook look, Offset c, IndoorLight light, {doubl
   switch (look) {
     case PartLook.washer:
       canvas
-        ..drawCircle(const Offset(1.5, 2.5), 11, Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 8
-          ..color = shadow)
+        ..drawCircle(
+          const Offset(1.5, 2.5),
+          11,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 8
+            ..color = shadow,
+        )
         ..drawCircle(Offset.zero, 10, line(9, const Color(0xFF3B3648)))
-        ..drawArc(Rect.fromCircle(center: Offset.zero, radius: 11.4), math.pi, 1.3, false, line(2.4, const Color(0xFF7A7490)));
+        ..drawArc(
+          Rect.fromCircle(center: Offset.zero, radius: 11.4),
+          math.pi,
+          1.3,
+          false,
+          line(2.4, const Color(0xFF7A7490)),
+        );
     case PartLook.tube:
       final body = RRect.fromLTRBR(-70, -5, 70, 5, const Radius.circular(5));
       canvas
@@ -90,24 +117,52 @@ void paintPart(Canvas canvas, PartLook look, Offset c, IndoorLight light, {doubl
         ..drawRect(const Rect.fromLTRB(-64, 1, 64, 5), p..color = on(0xFFD5E6F2));
       for (final s in const [-1.0, 1.0]) {
         canvas
-          ..drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(s * 66, 0), width: 11, height: 11), const Radius.circular(2)), p..color = on(0xFFA9B5C1))
+          ..drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromCenter(center: Offset(s * 66, 0), width: 11, height: 11),
+              const Radius.circular(2),
+            ),
+            p..color = on(0xFFA9B5C1),
+          )
           ..drawLine(Offset(s * 72, -2.6), Offset(s * 76, -2.6), line(1.7, const Color(0xFFD9A441)))
           ..drawLine(Offset(s * 72, 2.6), Offset(s * 76, 2.6), line(1.7, const Color(0xFFD9A441)));
       }
     case PartLook.capacitor:
       canvas
-        ..drawPath(Path()..moveTo(-4, -10)..quadraticBezierTo(-6, -20, -10, -22), line(2.2, const Color(0xFFD8301F)))
-        ..drawPath(Path()..moveTo(4, -10)..quadraticBezierTo(5, -21, 10, -21), line(2.2, const Color(0xFF241C30)))
+        ..drawPath(
+          Path()
+            ..moveTo(-4, -10)
+            ..quadraticBezierTo(-6, -20, -10, -22),
+          line(2.2, const Color(0xFFD8301F)),
+        )
+        ..drawPath(
+          Path()
+            ..moveTo(4, -10)
+            ..quadraticBezierTo(5, -21, 10, -21),
+          line(2.2, const Color(0xFF241C30)),
+        )
         ..drawRRect(RRect.fromLTRBR(-9.5, -9, 14, 24, const Radius.circular(5)), p..color = shadow)
-        ..drawRRect(RRect.fromLTRBR(-12, -12, 12, 21, const Radius.circular(5)), p..color = on(0xFF2F6DA8))
-        ..drawRRect(RRect.fromLTRBR(-12, -12, 12, -6, const Radius.circular(3)), p..color = on(0xFF1D4E7E))
+        ..drawRRect(
+          RRect.fromLTRBR(-12, -12, 12, 21, const Radius.circular(5)),
+          p..color = on(0xFF2F6DA8),
+        )
+        ..drawRRect(
+          RRect.fromLTRBR(-12, -12, 12, -6, const Radius.circular(3)),
+          p..color = on(0xFF1D4E7E),
+        )
         ..drawRect(const Rect.fromLTRB(-12, 1, 12, 12), p..color = on(0xFFFFF4E2))
         ..drawRect(const Rect.fromLTRB(-8, 4, 5, 5.8), p..color = on(0xFF1D4E7E))
         ..drawRect(const Rect.fromLTRB(-8, 7.6, 1, 9.4), p);
     case PartLook.hinge:
       canvas
-        ..drawRRect(RRect.fromLTRBR(-18.5, -13, 22, 19, const Radius.circular(3)), p..color = shadow)
-        ..drawRRect(RRect.fromLTRBR(-20, -16, 20, 16, const Radius.circular(3)), p..color = on(0xFFD9A441))
+        ..drawRRect(
+          RRect.fromLTRBR(-18.5, -13, 22, 19, const Radius.circular(3)),
+          p..color = shadow,
+        )
+        ..drawRRect(
+          RRect.fromLTRBR(-20, -16, 20, 16, const Radius.circular(3)),
+          p..color = on(0xFFD9A441),
+        )
         ..drawRect(const Rect.fromLTRB(-20, -16, 0, 16), p..color = on(0xFFE8BC63));
       for (final x in const [-12.0, 12.0]) {
         for (final y in const [-10.0, 0.0, 10.0]) {
@@ -115,33 +170,59 @@ void paintPart(Canvas canvas, PartLook look, Offset c, IndoorLight light, {doubl
         }
       }
       for (var i = 0; i < 5; i++) {
-        canvas.drawRRect(RRect.fromLTRBR(-4, -18.4 + i * 7.4, 4, -12 + i * 7.4, const Radius.circular(2)), p..color = on(i.isEven ? 0xFFF3D28C : 0xFFB98429));
+        canvas.drawRRect(
+          RRect.fromLTRBR(-4, -18.4 + i * 7.4, 4, -12 + i * 7.4, const Radius.circular(2)),
+          p..color = on(i.isEven ? 0xFFF3D28C : 0xFFB98429),
+        );
       }
     case PartLook.cable:
-      canvas.drawCircle(const Offset(2, 3), 19, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 13
-        ..color = shadow);
+      canvas.drawCircle(
+        const Offset(2, 3),
+        19,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 13
+          ..color = shadow,
+      );
       for (final r in const [23.0, 19.4, 15.8]) {
-        canvas.drawOval(Rect.fromCenter(center: Offset((r - 19) * .3, 0), width: r * 2, height: r * 1.94), line(3.2, r == 19.4 ? const Color(0xFF2C8A8A) : const Color(0xFF39A9A6)));
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset((r - 19) * .3, 0), width: r * 2, height: r * 1.94),
+          line(3.2, r == 19.4 ? const Color(0xFF2C8A8A) : const Color(0xFF39A9A6)),
+        );
       }
       canvas
         ..drawRect(const Rect.fromLTRB(-3.4, -27, 3.4, -11), p..color = on(0xFF241C30))
-        ..drawPath(Path()..moveTo(14, 12)..quadraticBezierTo(24, 16, 23, 24), line(3.2, const Color(0xFF39A9A6)))
-        ..drawRRect(RRect.fromLTRBR(18, 21, 28, 31, const Radius.circular(1.6)), p..color = on(0xFFFFF4E2));
+        ..drawPath(
+          Path()
+            ..moveTo(14, 12)
+            ..quadraticBezierTo(24, 16, 23, 24),
+          line(3.2, const Color(0xFF39A9A6)),
+        )
+        ..drawRRect(
+          RRect.fromLTRBR(18, 21, 28, 31, const Radius.circular(1.6)),
+          p..color = on(0xFFFFF4E2),
+        );
     case PartLook.element:
-      final coil = Path()..moveTo(-8, -28)..lineTo(-8, 24);
+      final coil = Path()
+        ..moveTo(-8, -28)
+        ..lineTo(-8, 24);
       coil
         ..arcToPoint(const Offset(8, 24), radius: const Radius.circular(8), clockwise: false)
         ..lineTo(8, -28);
       canvas
-        ..drawPath(coil.shift(const Offset(2, 3)), Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 6
-          ..color = shadow)
+        ..drawPath(
+          coil.shift(const Offset(2, 3)),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 6
+            ..color = shadow,
+        )
         ..drawPath(coil, line(6.4, const Color(0xFFB4663A)))
         ..drawPath(coil.shift(const Offset(-1.2, 0)), line(1.6, const Color(0xFFE9A27A)))
-        ..drawRRect(RRect.fromLTRBR(-16, -32, 16, -22, const Radius.circular(3)), p..color = on(0xFFA9B5C1))
+        ..drawRRect(
+          RRect.fromLTRBR(-16, -32, 16, -22, const Radius.circular(3)),
+          p..color = on(0xFFA9B5C1),
+        )
         ..drawRect(const Rect.fromLTRB(-9.6, -37, -6.4, -31), p..color = on(0xFFD9A441))
         ..drawRect(const Rect.fromLTRB(6.4, -37, 9.6, -31), p);
     case PartLook.bolts:
@@ -152,7 +233,12 @@ void paintPart(Canvas canvas, PartLook look, Offset c, IndoorLight light, {doubl
       for (var i = 0; i < 12; i++) {
         final at = Offset(-15 + (i % 4) * 10 + (i ~/ 4 % 2) * 3, -9.0 + (i ~/ 4) * 9);
         canvas
-          ..drawPath(Path()..addPolygon([for (var k = 0; k < 6; k++) at + Offset.fromDirection(k * math.pi / 3 + i, 5.4)], true), p..color = on(i.isEven ? 0xFFCBD4DC : 0xFFAAB6C2))
+          ..drawPath(
+            Path()..addPolygon([
+              for (var k = 0; k < 6; k++) at + Offset.fromDirection(k * math.pi / 3 + i, 5.4),
+            ], true),
+            p..color = on(i.isEven ? 0xFFCBD4DC : 0xFFAAB6C2),
+          )
           ..drawCircle(at, 2.4, p..color = on(0xFF7C8794));
       }
     case PartLook.box:
@@ -168,15 +254,20 @@ void paintPart(Canvas canvas, PartLook look, Offset c, IndoorLight light, {doubl
 /// same drawer always looks the same. Beyond [most] they lie on top of others.
 List<({Offset at, double turn})> layParts(PartLook look, int count, Size room, double scale) {
   final w = look.size.width * scale + 5, h = look.size.height * scale + 5;
-  final across = math.max(1, (room.width / w).floor()), down = math.max(1, (room.height / h).floor());
+  final across = math.max(1, (room.width / w).floor()),
+      down = math.max(1, (room.height / h).floor());
   final cells = across * down;
   // Only as wide a grid as is needed, so that few parts do not lie in a corner.
   return [
     for (var i = 0; i < count; i++)
       (
         at: Offset(
-          room.width / across * ((i % cells) % across + .5) + math.sin(i * 12.9 + 1) * 3.4 + (i ~/ cells) * 5,
-          room.height / down * ((i % cells) ~/ across + .5) + math.cos(i * 7.7) * 3 - (i ~/ cells) * 6,
+          room.width / across * ((i % cells) % across + .5) +
+              math.sin(i * 12.9 + 1) * 3.4 +
+              (i ~/ cells) * 5,
+          room.height / down * ((i % cells) ~/ across + .5) +
+              math.cos(i * 7.7) * 3 -
+              (i ~/ cells) * 6,
         ),
         turn: math.sin(i * 5.1 + look.index) * (look == PartLook.tube ? .012 : .2),
       ),
