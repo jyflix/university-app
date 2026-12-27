@@ -13,7 +13,7 @@ if [ "$RECORD" = 1 ]; then
   bash .github/scripts/use_on_android.sh
 else
   adb shell wm size 720x1600; adb shell wm density 280
-  flutter test integration_test --device-id emulator-5554
+  flutter test integration_test $FLAGS --device-id emulator-5554
 fi
 echo "RESULT $?"
 touch done; sleep 5

@@ -21,15 +21,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: plain, api: 35, target: default, gpu: swiftshader_indirect, record: 0, shots: 0}
-          - {name: pictures, api: 35, target: default, gpu: swiftshader_indirect, record: 0, shots: 1}
-          - {name: angle, api: 35, target: default, gpu: swangle_indirect, record: 1, shots: 0}
-          - {name: older, api: 34, target: default, gpu: swiftshader_indirect, record: 1, shots: 1}
-          - {name: newer, api: 36, target: google_apis, gpu: swiftshader_indirect, record: 0, shots: 1}
+          - {name: a34 swiftshader vulkan, api: 34, target: default, gpu: swiftshader_indirect, more: '', flags: ''}
+          - {name: b34 lavapipe, api: 34, target: default, gpu: lavapipe, more: '', flags: ''}
+          - {name: c35 lavapipe, api: 35, target: default, gpu: lavapipe, more: '', flags: ''}
+          - {name: d36 lavapipe, api: 36, target: google_apis, gpu: lavapipe, more: '', flags: ''}
+          - {name: e35 skia, api: 35, target: default, gpu: swiftshader_indirect, more: '-feature -Vulkan', flags: '--no-enable-impeller'}
+          - {name: f34 skia, api: 34, target: default, gpu: swiftshader_indirect, more: '-feature -Vulkan', flags: '--no-enable-impeller'}
+          - {name: g35 swangle vulkan, api: 35, target: default, gpu: swangle, more: '', flags: ''}
+          - {name: h36 skia, api: 36, target: google_apis, gpu: swiftshader_indirect, more: '-feature -Vulkan', flags: '--no-enable-impeller'}
     env:
       GRADLE_OPTS: -Dorg.gradle.daemon=false
-      RECORD: ${{ matrix.record }}
-      SHOTS: ${{ matrix.shots }}
+      RECORD: 0
+      SHOTS: 1
+      FLAGS: ${{ matrix.flags }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -41,7 +45,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get
-      - run: python3 -m venv ~/pics && ~/pics/bin/pip install --quiet pillow
+      - run: python3 -m venv ~/pics && ~/pics/bin/pip install --quiet pillow minidump
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
@@ -54,7 +58,22 @@ jobs:
           profile: pixel_7
           cores: 4
           disable-animations: false
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -feature -Vulkan
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim ${{ matrix.more }}
           script: bash .github/look_android.sh
+      - if: always()
+        run: |
+          find /tmp/android-runner -type f | head
+          ~/pics/bin/python - <<'PY' || true
+          import glob
+          from minidump.minidumpfile import MinidumpFile
+          for f in glob.glob('/tmp/android-runner/**/*.dmp', recursive=True):
+              m = MinidumpFile.parse(f)
+              for r in m.exception.exception_records:
+                  e = r.ExceptionRecord
+                  print('CRASH', e.ExceptionCode_raw, hex(e.ExceptionAddress), 'thread', r.ThreadId)
+                  for mod in m.modules.modules:
+                      if mod.baseaddress <= e.ExceptionAddress < mod.baseaddress + mod.size:
+                          print('CRASH in', mod.name, hex(e.ExceptionAddress - mod.baseaddress))
+          PY
       - if: always()
         run: ~/pics/bin/python .github/sheets.py shots
