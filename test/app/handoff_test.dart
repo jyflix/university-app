@@ -75,7 +75,7 @@ AppLink _job(Campus c, int steps, {String by = Cast.student}) {
 AppLink _guest(Campus c, {String host = Cast.student, bool inside = false}) {
   final v = c.gate.invite(
     name: 'Asha Rao',
-    phone: '9845055512',
+    phone: '1245055512',
     purpose: 'Friend',
     hostId: host,
     expectedAt: c.clock.now.add(const Duration(minutes: 10)),
@@ -214,7 +214,7 @@ final _steps = [
     (c) {
       final v = c.gate.invite(
         name: 'Nitin Joshi',
-        phone: '9845055512',
+        phone: '1245055512',
         purpose: 'Delivery',
         hostId: Cast.teacher,
         expectedAt: c.clock.now,

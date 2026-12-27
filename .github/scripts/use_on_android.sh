@@ -22,7 +22,9 @@ record() {
 record &
 recorder=$!
 
-flutter test integration_test --device-id "$(adb devices | awk 'NR==2 {print $1}')"
+# With Impeller, Flutter's newer renderer, the emulator itself crashes after a
+# minute or two. So the older one draws here, and Impeller is used on the iPhone.
+flutter test integration_test --no-enable-impeller --device-id "$(adb devices | awk 'NR==2 {print $1}')"
 result=$?
 
 kill "$recorder" 2> /dev/null
@@ -32,9 +34,4 @@ sleep 3
 for file in $(adb shell ls /sdcard/ | tr -d '\r' | grep '^android_.*mp4$'); do
   adb pull "/sdcard/$file" build/recording/
 done
-if ! adb get-state > /dev/null 2>&1; then
-  echo "The emulator is gone. This is how much memory there is, and what had to stop for lack of it:"
-  free -m
-  sudo dmesg | grep -i "killed process" | tail -3
-fi
 exit $result

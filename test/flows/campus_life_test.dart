@@ -234,7 +234,7 @@ void main() {
     final j = await Journey.begin(tester, Role.student);
     await j.lookUp('Expect a visitor');
     await j.type('Asha Rao', into: 'Name');
-    await j.type('9845055512', into: 'Phone');
+    await j.type('1245055512', into: 'Phone');
     await j.tap('Next');
     await j.tap('Friend');
     await j.tap('Next');
@@ -270,7 +270,7 @@ void main() {
     await j.tab('Visitors');
     await j.tap('Someone not on the list');
     await j.type('Nitin Joshi', into: 'Name');
-    await j.type('9845055512', into: 'Phone');
+    await j.type('1245055512', into: 'Phone');
     await j.tap('Next');
     await j.type('kavya');
     await j.tap('Associate professor, Computer Science');

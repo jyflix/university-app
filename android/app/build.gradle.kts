@@ -6,18 +6,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// The key a release is signed with. Neither the key nor its passwords belong in the
-// repository: they come from android/key.properties on your own computer, or from
-// environment variables on a build server. The file wins when both are there.
-val keyProperties = Properties().apply {
+// The key a release is signed with, from android/key.properties. Neither the key nor its
+// passwords belong in the repository: see docs/releasing.md.
+val releaseKey = Properties().apply {
     val file = rootProject.file("key.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-
-/** An empty variable counts as none: that is how GitHub passes a secret that is not set. */
-fun releaseKey(property: String, variable: String): String? =
-    keyProperties.getProperty(property)
-        ?: providers.environmentVariable(variable).orNull?.takeIf { it.isNotBlank() }
 
 android {
     namespace = "edu.gulmohar.campus"
@@ -44,12 +38,12 @@ android {
     }
 
     signingConfigs {
-        releaseKey("storeFile", "ANDROID_KEYSTORE_FILE")?.let { path ->
+        releaseKey.getProperty("storeFile")?.let { path ->
             create("release") {
                 storeFile = file(path)
-                storePassword = releaseKey("storePassword", "ANDROID_KEYSTORE_PASSWORD")
-                keyAlias = releaseKey("keyAlias", "ANDROID_KEY_ALIAS")
-                keyPassword = releaseKey("keyPassword", "ANDROID_KEY_PASSWORD")
+                storePassword = releaseKey.getProperty("storePassword")
+                keyAlias = releaseKey.getProperty("keyAlias")
+                keyPassword = releaseKey.getProperty("keyPassword")
             }
         }
     }

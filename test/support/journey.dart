@@ -363,7 +363,8 @@ class Journey {
   ].join(' | ');
 
   /// Writes a picture called [name] and prints the words on the page, but only
-  /// when `PICTURES` is set.
+  /// when `PICTURES` is set. No test calls it: put it into a journey while you
+  /// work on one.
   Future<void> shot(String name) async {
     if (!_pictures) return;
     await shoot(tester, name, dpr: 2);

@@ -319,7 +319,7 @@ void main() {
     );
     await tap(tester, 'Expect a visitor');
     await tester.enterText(find.byType(EditableText).first, 'Meera Nair');
-    await tester.enterText(find.byType(EditableText).last, '98450 112');
+    await tester.enterText(find.byType(EditableText).last, '12450 112');
     await settle(tester, const Duration(seconds: 1));
     await tester.tap(find.text('Next'));
     await settle(tester, const Duration(seconds: 1));
@@ -404,7 +404,7 @@ void main() {
       before: (c) {
         final v = c.gate.invite(
           name: 'Meera Nair',
-          phone: '9845011223',
+          phone: '1245011223',
           purpose: 'Friend',
           hostId: Cast.student,
           expectedAt: c.clock.now,
@@ -543,7 +543,7 @@ void main() {
             LinkKind.visitor: c.gate
                 .invite(
                   name: 'Meera Nair',
-                  phone: '9845011223',
+                  phone: '1245011223',
                   purpose: 'Meeting',
                   hostId: Cast.teacher,
                   expectedAt: now,

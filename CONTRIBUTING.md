@@ -70,8 +70,8 @@ LOOK=small,dark,calm flutter test test/flows
 # Everything as on an iPhone, which changes pages, scrolls and goes back in its own way.
 LOOK=iphone flutter test
 
-# Pictures of every step, written to a folder.
-PICTURES=1 SHOTS_DIR=/tmp/shots flutter test test/flows/hands_house_test.dart
+# Pictures of the screens, written to a folder.
+SHOTS_DIR=/tmp/shots flutter test test/shots
 ```
 
 ## Commits and pull requests

@@ -293,7 +293,7 @@ void main() {
       Navigator.of(tester.element(find.byType(WalletPage))).pop();
       await midway();
       expect(find.byType(WalletPage), findsNothing);
-    });
+    }, moves: !calm && !scrolled);
   }
 
   testWidgets('the wallet shakes, asks and takes money', (tester) async {

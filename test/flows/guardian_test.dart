@@ -133,7 +133,7 @@ void main() {
       onLink: (_, l) => link = l,
       set: (c) => c.gate.invite(
         name: c.people.byId(Cast.guardian).name,
-        phone: '9845012345',
+        phone: '1245012345',
         purpose: 'Coming to see Ira',
         hostId: Cast.student,
         expectedAt: DateTime(2026, 7, 18, 11),
@@ -358,7 +358,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 3));
     expect(c.finance.byId('iv-2').status, InvoiceStatus.paid);
-  });
+  }, moves: true);
 
   testWidgets('a signature counts also when the page is left at once', (tester) async {
     final c = await open(tester, const PassPage('op-2'));

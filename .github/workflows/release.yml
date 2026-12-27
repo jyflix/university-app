@@ -18,8 +18,10 @@ on:
 permissions:
   contents: read
 
+# One release at a time. Runs that a pull request has caused do nothing, and must
+# not take the place of one that waits.
 concurrency:
-  group: release
+  group: ${{ github.event.workflow_run.event == 'pull_request' && github.run_id || 'release' }}
   cancel-in-progress: false
 
 env:
@@ -60,6 +62,9 @@ jobs:
             echo "go=true" >> "$GITHUB_OUTPUT"
           elif gh release view "v$version" > /dev/null 2>&1; then
             echo "::notice::Version $version is out already."
+          elif git ls-remote --exit-code origin "refs/tags/v$version" > /dev/null; then
+            echo "::error::There is a tag v$version without a release. Delete the tag, or raise the version."
+            exit 1
           elif [ "$HAS_KEY" != true ]; then
             echo "::warning::No release: the secret ANDROID_SIGNING is missing. See docs/releasing.md."
           elif [ -z "$passed" ]; then
@@ -85,7 +90,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: subosito/flutter-action@v2
+      # Fixed to one commit, because the signing key is in this job.
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true

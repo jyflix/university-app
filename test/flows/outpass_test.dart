@@ -135,7 +135,7 @@ void main() {
     expect((signed(tester), stamped(tester)), (true, false));
     await settle(tester, const Duration(milliseconds: 1500));
     expect((signed(tester), stamped(tester)), (true, true));
-  });
+  }, moves: true);
 
   testWidgets('with the page open every mark is made as it happens, down to the last punch', (
     tester,

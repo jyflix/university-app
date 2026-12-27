@@ -69,7 +69,7 @@ void main() {
     await settle(tester, const Duration(seconds: 4));
     expect(t.campus.work.submission('w-2', Cast.student)?.fileName, 'stack_machine_ira.pdf');
     expect(find.text('Hand it in'), findsNothing);
-  });
+  }, moves: true);
 
   testWidgets('work is handed in also when somebody scrolls on while it is folded', (tester) async {
     final t = await open(

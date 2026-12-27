@@ -102,7 +102,7 @@ void main() {
     // The next reader steps up without a tap.
     await settle(tester, const Duration(seconds: 4));
     expect(find.text('Back from Ira'), findsWidgets);
-  });
+  }, moves: true);
 
   testWidgets('letting go of the stamp too early lends nothing', (tester) async {
     final c = await _open(tester, (_) => const DeskPage());
@@ -127,8 +127,11 @@ void main() {
     final c = await _open(tester, (_) => const DeskPage(), calm: true);
     await _press(tester, 'Stamp 28 Jul');
     expect(c.library.openLoansOf('s-28'), hasLength(1));
+    expect(find.textContaining('Due back 28 Jul. Rohan has'), findsOneWidget);
     await _press(tester, 'Take it back');
     expect(c.library.loan('ln-1').out, isFalse);
+    expect(find.textContaining('Back on the shelf. '), findsOneWidget);
+    await settle(tester, const Duration(seconds: 3));
   });
 
   testWidgets('late readers are reminded one by one, then all', (tester) async {

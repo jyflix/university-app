@@ -141,7 +141,7 @@ void main() {
     await tester.tap(find.text('Walk there'));
     await settle(tester);
     expect(find.text('Walk there'), findsNothing);
-  });
+  }, moves: true);
 
   testWidgets('no flag flies under a button, even on a small phone', (tester) async {
     usePhone(tester, size: const Size(360, 640), inset: const EdgeInsets.only(top: 24));
