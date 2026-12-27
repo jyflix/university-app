@@ -1,0 +1,108 @@
+# Temporary, on this branch only: prints small pictures of the devices into the log.
+name: Look
+
+on:
+  push:
+    branches: [claude/relaxed-volta-ghjo14]
+    paths: [.github/workflows/look.yml]
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: python3 -m venv ~/pics && ~/pics/bin/pip install --quiet pillow
+      - name: Pictures of the walk
+        run: |
+          mkdir -p shots/walk
+          (until [ -f done ]; do
+             if xcrun simctl spawn booted launchctl list 2> /dev/null | grep -q edu.gulmohar.campus; then
+               xcrun simctl io booted screenshot --type=png "shots/walk/$(date +%s).png" > /dev/null 2>&1
+             fi
+             sleep 3
+           done) &
+          bash .github/scripts/use_on_iphone.sh || true
+          touch done; sleep 5
+      - name: Pictures of the start
+        run: |
+          flutter build ios --debug --simulator > /dev/null
+          for look in light dark; do
+            mkdir -p shots/start_$look
+            xcrun simctl ui booted appearance $look
+            xcrun simctl uninstall booted edu.gulmohar.campus || true
+            xcrun simctl install booted build/ios/iphonesimulator/Runner.app
+            xcrun simctl io booted recordVideo --codec=h264 --force $look.mov & recorder=$!
+            sleep 4
+            xcrun simctl launch booted edu.gulmohar.campus
+            sleep 9
+            kill -INT $recorder; wait $recorder || true
+            avconvert --source $look.mov --preset Preset1280x720 --output small_$look.mov || true
+            xcrun simctl io booted screenshot --type=png shots/start_$look/end.png
+          done
+          ls -l *.mov
+          cat > frames.swift <<'SWIFT'
+          import AVFoundation
+          import AppKit
+          let a = CommandLine.arguments
+          let asset = AVURLAsset(url: URL(fileURLWithPath: a[1]))
+          let gen = AVAssetImageGenerator(asset: asset)
+          gen.requestedTimeToleranceBefore = .zero; gen.requestedTimeToleranceAfter = .zero
+          gen.maximumSize = CGSize(width: 420, height: 920)
+          let total = CMTimeGetSeconds(asset.duration)
+          var t = 0.0, i = 0
+          while t < total {
+            if let c = try? gen.copyCGImage(at: CMTime(seconds: t, preferredTimescale: 600), actualTime: nil) {
+              let png = NSBitmapImageRep(cgImage: c).representation(using: .png, properties: [:])!
+              try! png.write(to: URL(fileURLWithPath: String(format: "%@/%04d.png", a[2], i)))
+            }
+            t += 0.1; i += 1
+          }
+          SWIFT
+          for look in light dark; do swift frames.swift $look.mov shots/start_$look || true; done
+      - name: Print them
+        if: always()
+        run: ~/pics/bin/python .github/sheets.py shots
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GRADLE_OPTS: -Dorg.gradle.daemon=false
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: python3 -m venv ~/pics && ~/pics/bin/pip install --quiet pillow
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -feature -Vulkan
+          script: bash .github/look_android.sh
+      - if: always()
+        run: ~/pics/bin/python .github/sheets.py shots
