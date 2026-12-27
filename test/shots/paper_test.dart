@@ -1,7 +1,7 @@
 import 'package:campus/core/core.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
+import '../support/tests.dart';
 
 /// Pictures of the faces and of everything made of paper.
 void main() {

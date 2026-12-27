@@ -1,9 +1,9 @@
 import 'package:campus/core/scene/land.dart';
 import 'package:campus/core/scene/sky.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
+import '../support/tests.dart';
 
 class _Test extends CustomPainter {
   _Test(this.hour);

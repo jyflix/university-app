@@ -9,10 +9,10 @@ import 'package:campus/features/security/parcels/parcel_page.dart';
 import 'package:campus/features/security/rounds/rounds_page.dart';
 import 'package:campus/features/security/visitors/guest_page.dart';
 import 'package:campus/features/security/visitors/visitors_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// The guard at the gate: passes, codes, visitors, parcels and rounds.
 void main() {

@@ -4,10 +4,10 @@ import 'package:campus/features/librarian/shelves/add_book_page.dart';
 import 'package:campus/features/librarian/wish/wish_page.dart';
 import 'package:campus/features/student/errands/library/library_page.dart';
 import 'package:campus/features/student/errands/library/wish_form.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 Future<Campus> _open(
   WidgetTester tester,

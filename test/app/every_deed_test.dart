@@ -3,10 +3,10 @@ import 'package:campus/app/role_shell.dart';
 import 'package:campus/core/core.dart';
 import 'package:campus/features/shared/deeds.dart';
 import 'package:campus/features/shared/places/search/search_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Every action that the search offers can be carried out, and people find it
 /// in their own words.

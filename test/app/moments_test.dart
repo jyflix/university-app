@@ -2,10 +2,10 @@ import 'package:campus/app/app.dart';
 import 'package:campus/app/registry.dart';
 import 'package:campus/core/core.dart';
 import 'package:campus/features/shared/shared_module.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Hours at which sentences are easily wrong: a minute into a meal, between two
 /// classes, a Sunday, the last minutes of a year and the first of the next.

@@ -1,10 +1,10 @@
 import 'package:campus/app/app.dart';
 import 'package:campus/app/role_shell.dart';
 import 'package:campus/core/core.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 void main() {
   setUpAll(loadFonts);

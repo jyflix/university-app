@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:campus/core/core.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// How the shared widgets in `lib/core` behave under a finger, with a keyboard
 /// and for a screen reader.

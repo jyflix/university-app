@@ -3,10 +3,10 @@ import 'package:campus/features/shared/me/emergency.dart';
 import 'package:campus/features/shared/me/me.dart';
 import 'package:campus/features/shared/me/messages/talks.dart';
 import 'package:campus/features/shared/me/takeover/slab_bar.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 typedef _T = ({Campus campus, Session session});
 

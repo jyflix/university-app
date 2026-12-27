@@ -2,10 +2,10 @@ import 'package:campus/core/core.dart';
 import 'package:campus/features/health/files/file_page.dart';
 import 'package:campus/features/health/files/files_page.dart';
 import 'package:campus/features/health/queue/queue_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 Future<Campus> _open(
   WidgetTester tester,

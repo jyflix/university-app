@@ -11,10 +11,10 @@ import 'package:campus/features/teacher/register/register_page.dart';
 import 'package:campus/features/teacher/teacher_module.dart';
 import 'package:campus/features/teacher/today/today_page.dart';
 import 'package:campus/features/teacher/word/word_form.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 const _now = 'a6@2026-7-14';
 
@@ -74,8 +74,9 @@ void main() {
   testWidgets('a sweep marks a bench, a tap changes one, the button does the rest', (tester) async {
     final c = await _open(tester, const TeacherToday());
     final s = c.timetable.sessionById(_now)!;
-    final g = await tester.startGesture(const Offset(18, 392));
-    for (var x = 18.0; x <= 372; x += 30) {
+    // An iPhone keeps the outermost twenty pixels for the swipe back.
+    final g = await tester.startGesture(const Offset(22, 392));
+    for (var x = 22.0; x <= 372; x += 10) {
       await g.moveTo(Offset(x, 392));
       await tester.pump(const Duration(milliseconds: 16));
     }

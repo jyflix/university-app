@@ -1,10 +1,10 @@
 import 'package:campus/app/app.dart';
 import 'package:campus/core/core.dart';
 import 'package:campus/features/shared/me/me.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 const _small = Size(360, 690);
 

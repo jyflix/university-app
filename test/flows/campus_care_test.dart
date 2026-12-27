@@ -1,10 +1,10 @@
 import 'package:campus/core/core.dart';
 import 'package:campus/features/health/visit/rest_moons.dart';
 import 'package:campus/features/shared/me/help/hold_disc.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/journey.dart';
 import '../support/shots.dart';
+import '../support/tests.dart';
 
 /// The second half of what campus_life_test.dart begins: the bus, the clinic,
 /// the house, the office and help. One person starts it, another ends it.

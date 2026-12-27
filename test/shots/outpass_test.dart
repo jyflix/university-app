@@ -1,10 +1,10 @@
 import 'package:campus/core/core.dart';
 import 'package:campus/features/student/outpass/outpass_form.dart';
 import 'package:campus/features/student/outpass/outpass_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// A phone to take pictures of: the name for the file, light or dark, the size
 /// of the screen and the scale of the text.

@@ -2,10 +2,10 @@ import 'package:campus/core/core.dart';
 import 'package:campus/features/shared/places/places.dart';
 import 'package:campus/features/student/errands/errands.dart';
 import 'package:campus/features/student/errands/papers/held_paper.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// The page for [link] at the library, the bus or the registrar, as the app
 /// opens it for the student. Null when the link leads somewhere else.

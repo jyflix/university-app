@@ -3,10 +3,10 @@ import 'package:campus/app/registry.dart';
 import 'package:campus/app/role_shell.dart';
 import 'package:campus/core/core.dart';
 import 'package:campus/features/shared/shared_module.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// What cannot be seen does not run: no frames are asked for under a page
 /// that covers the tabs, with motion turned down, or in the background.

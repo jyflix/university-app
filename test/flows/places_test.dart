@@ -10,10 +10,10 @@ import 'package:campus/features/shared/places/people/people_page.dart';
 import 'package:campus/features/shared/places/people/person_sheet.dart';
 import 'package:campus/features/shared/places/places.dart';
 import 'package:campus/features/shared/places/search/search_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Opens [child] as [role]. Links that lead out of this feature are not opened,
 /// only collected in `left`.

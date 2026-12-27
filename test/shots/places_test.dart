@@ -7,10 +7,10 @@ import 'package:campus/features/shared/places/people/people_page.dart';
 import 'package:campus/features/shared/places/people/person_sheet.dart';
 import 'package:campus/features/shared/places/places.dart';
 import 'package:campus/features/shared/places/search/search_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 const _small = Size(360, 690);
 

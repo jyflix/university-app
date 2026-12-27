@@ -11,10 +11,10 @@ import 'package:campus/features/teacher/people/student_page.dart';
 import 'package:campus/features/teacher/register/register_page.dart';
 import 'package:campus/features/teacher/today/class_sheet.dart';
 import 'package:campus/features/teacher/today/today_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 typedef _Set = ({Campus campus, Session session});
 

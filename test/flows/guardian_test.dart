@@ -7,11 +7,11 @@ import 'package:campus/features/guardian/money/pot_scene.dart';
 import 'package:campus/features/guardian/passes/pass_page.dart';
 import 'package:campus/features/guardian/passes/pen_ink.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/journey.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// The guardian: the kite that carries a thought, the pot for pocket money, and
 /// what there is to sign and to pay.

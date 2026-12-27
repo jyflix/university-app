@@ -4,10 +4,10 @@ import 'package:campus/features/facilities/mains/mains_page.dart';
 import 'package:campus/features/student/living/room/room_scene.dart';
 import 'package:campus/features/student/living/tab/living_home.dart';
 import 'package:campus/features/warden/house/house_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 Future<Campus> _open(
   WidgetTester tester,

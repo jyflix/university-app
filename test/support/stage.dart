@@ -15,8 +15,10 @@ import 'shots.dart';
 ///   then runs them twenty times as fast.
 /// - `dark`: the phone is in dark mode.
 /// - `small`: a small screen with large text.
+/// - `iphone`: the phone is an iPhone, and not one with Android.
 ///
-/// `Journey` knows all four, [stage] only `calm`.
+/// `iphone` counts for every test, through the `testWidgets` in `tests.dart`.
+/// `Journey` knows the others as well, [stage] only `calm`.
 final looks = {...?Platform.environment['LOOK']?.split(',')};
 
 /// A campus for tests, with the example day and nothing saved to disk. Its clock

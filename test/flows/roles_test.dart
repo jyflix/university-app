@@ -5,11 +5,11 @@ import 'package:campus/core/core.dart';
 import 'package:campus/features/shared/me/roles/role_list.dart';
 import 'package:campus/features/shared/me/roles/switch_page.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/journey.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Opens the app with nobody signed in. [last] is the role that was signed in
 /// before, or null on the very first start.

@@ -1,9 +1,9 @@
 import 'package:campus/app/app.dart';
 import 'package:campus/core/core.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Pictures of the whole app on a tablet, where flowers stand beside it.
 void main() {

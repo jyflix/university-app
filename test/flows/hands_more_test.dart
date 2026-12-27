@@ -1,9 +1,9 @@
 import 'package:campus/core/core.dart';
 import 'package:campus/features/admin/pulse/parts.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/journey.dart';
 import '../support/shots.dart';
+import '../support/tests.dart';
 
 /// One slip, many hands, second part: what teachers, the library and the
 /// families pass on to each other. See `hands_test.dart`.

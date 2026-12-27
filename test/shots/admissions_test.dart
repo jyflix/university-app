@@ -7,10 +7,10 @@ import 'package:campus/features/admissions/files/files_page.dart';
 import 'package:campus/features/admissions/garden/garden_page.dart';
 import 'package:campus/features/shared/applicants/plant_brush.dart';
 import 'package:campus/features/shared/applicants/plant_look.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Pictures of the admission desk.
 void main() {

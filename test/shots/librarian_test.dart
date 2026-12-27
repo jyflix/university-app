@@ -9,10 +9,10 @@ import 'package:campus/features/librarian/scene/issue_desk.dart';
 import 'package:campus/features/librarian/shelves/add_book_page.dart';
 import 'package:campus/features/librarian/shelves/book_page.dart';
 import 'package:campus/features/librarian/shelves/shelves_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 const _small = Size(360, 690);
 

@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import 'package:campus/core/core.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
+import '../support/tests.dart';
 
 const _tall = 60.0;
 const _frame = Duration(milliseconds: 16);

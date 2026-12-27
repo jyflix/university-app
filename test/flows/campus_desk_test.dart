@@ -1,8 +1,8 @@
 import 'package:campus/core/core.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/journey.dart';
 import '../support/shots.dart';
+import '../support/tests.dart';
 
 /// The third part of what campus_life_test.dart begins: the board, tickets,
 /// lost things and those who want to come. One person starts it, another ends

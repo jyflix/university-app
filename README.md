@@ -73,7 +73,7 @@ Everyone also has the Campus tab: a map to pinch and pan, notices, events with t
 
 **Motion can be turned down.** With the phone's own setting for less motion, or the switch in Settings, every scene stands still on a good frame. Every gesture has a plain button, with or without motion.
 
-**It is tested.** More than 1,400 tests open every screen as every role, with large text, in the dark and without motion. GitHub then builds the app and uses it on an Android emulator and an iPhone simulator.
+**It is tested.** More than 1,400 tests open every screen as every role, with large text, in the dark and without motion, once as on Android and once as on an iPhone. GitHub then builds the app and uses it on an emulator and a simulator.
 
 [docs/architecture.md](docs/architecture.md) explains how the code is put together, how to add a role or a desk, and how to connect a server.
 

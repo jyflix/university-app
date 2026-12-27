@@ -1,10 +1,10 @@
 import 'package:campus/app/app.dart';
 import 'package:campus/core/core.dart';
 import 'package:campus/features/shared/me/roles/switch_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Pictures of the start, the list of roles and the change between two of them.
 void main() {

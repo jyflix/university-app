@@ -3,10 +3,10 @@ import 'package:campus/features/cafeteria/rail/order_row.dart';
 import 'package:campus/features/security/rounds/plan_layout.dart';
 import 'package:campus/features/security/rounds/torch_walk.dart';
 import 'package:campus/features/student/living/canteen/dish_rating.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/journey.dart';
 import '../support/shots.dart';
+import '../support/tests.dart';
 
 /// Things that begin with one person and end with another, from the first tap
 /// to the last, through the whole app. At every station it says what whoever

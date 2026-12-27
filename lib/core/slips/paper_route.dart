@@ -20,7 +20,7 @@ class PaperRoute<R> extends MaterialPageRoute<R> {
     super.settings,
   }) : _sheet = sheet.findRenderObject()! as RenderBox,
        _desk = Navigator.of(sheet).context.findRenderObject()! {
-    _from = _place!;
+    _from = _measure();
   }
   final Paper paper;
 
@@ -37,9 +37,24 @@ class PaperRoute<R> extends MaterialPageRoute<R> {
   /// page is not closing.
   bool? _gone;
 
-  Rect? get _place => _sheet.attached && _sheet.hasSize
-      ? _sheet.localToGlobal(Offset.zero, ancestor: _desk) & _sheet.size
-      : null;
+  /// Where the sheet is now, or null when it has gone.
+  Rect? get _place => !_sheet.attached || !_sheet.hasSize
+      ? null
+      // On an iPhone, the page below is put into its own transition in the very
+      // frame in which another page comes. Until that is laid out, nothing on
+      // it can be measured, and the last place has to do.
+      : _laidOut
+      ? _measure()
+      : _from;
+
+  bool get _laidOut {
+    for (var o = _sheet.parent; o != null && o != _desk; o = o.parent) {
+      if (o is RenderBox && !o.hasSize) return false;
+    }
+    return true;
+  }
+
+  Rect _measure() => _sheet.localToGlobal(Offset.zero, ancestor: _desk) & _sheet.size;
 
   @override
   Duration get transitionDuration => const Duration(milliseconds: 540);

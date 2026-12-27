@@ -1,9 +1,9 @@
 import 'package:campus/core/core.dart';
 import 'package:campus/features/student/today/today_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// The student's first tab: the sun can be dragged through the day, and the page
 /// tells about the class it stands over.

@@ -1,10 +1,10 @@
 import 'package:campus/core/core.dart';
 import 'package:campus/features/shared/places/places.dart';
 import 'package:campus/features/student/errands/errands.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Opens whatever a link leads to, the way the app shell does.
 class Opens extends StatelessWidget {

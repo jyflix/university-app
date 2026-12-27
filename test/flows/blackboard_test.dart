@@ -4,10 +4,10 @@ import 'package:campus/features/student/study/class/blackboards_page.dart';
 import 'package:campus/features/student/study/class/class_page.dart';
 import 'package:campus/features/teacher/blackboard/blackboard_page.dart';
 import 'package:campus/features/teacher/blackboard/slate.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 const _now = 'a6@2026-7-14';
 

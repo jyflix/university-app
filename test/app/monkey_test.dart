@@ -3,10 +3,10 @@ import 'dart:math' as math;
 
 import 'package:campus/app/app.dart';
 import 'package:campus/core/core.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Somebody who presses, drags, types and goes back without thinking, while the
 /// campus lives on around them. Whatever they do, nothing breaks and no text

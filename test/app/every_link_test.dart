@@ -1,10 +1,10 @@
 import 'package:campus/app/app.dart';
 import 'package:campus/app/role_shell.dart';
 import 'package:campus/core/core.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Whatever anyone on campus is told about can be opened by whoever is told.
 /// Follows every kind of link as every role and expects a page each time, also

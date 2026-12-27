@@ -15,10 +15,10 @@ import 'package:campus/features/security/rounds/rounds_page.dart';
 import 'package:campus/features/security/visitors/ask_host_form.dart';
 import 'package:campus/features/security/visitors/guest_page.dart';
 import 'package:campus/features/security/visitors/visitors_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Renders [page] on a phone and saves it. [small] is a short phone with large
 /// text, the hardest case.

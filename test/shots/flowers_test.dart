@@ -1,9 +1,9 @@
 import 'package:campus/core/blossom/blossom_painter.dart';
 import 'package:campus/core/blossom/blossom_spec.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/shots.dart';
+import '../support/tests.dart';
 
 /// One picture with the flowers of the roles.
 void main() {

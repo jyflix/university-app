@@ -2,10 +2,10 @@ import 'package:campus/core/core.dart';
 import 'package:campus/features/student/study/class/class_page.dart';
 import 'package:campus/features/teacher/register/register_page.dart';
 import 'package:campus/features/teacher/today/today_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Ira's last Economics class. She was not there.
 const _missed = 'a22@2026-7-10';

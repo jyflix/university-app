@@ -3,10 +3,10 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:campus/app/app.dart';
 import 'package:campus/core/core.dart';
 import 'package:campus/core/motion/touch_room.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// A finger is wider than a small button.
 void main() {

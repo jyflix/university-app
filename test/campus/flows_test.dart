@@ -18,7 +18,8 @@ import 'package:campus/core/campus/transit.dart';
 import 'package:campus/core/campus/work.dart';
 import 'package:campus/core/fmt.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_test/flutter_test.dart';
+
+import '../support/tests.dart';
 
 /// A Tuesday, twenty past ten.
 final tuesday = DateTime(2026, 7, 14, 10, 20);

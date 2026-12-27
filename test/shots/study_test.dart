@@ -10,10 +10,10 @@ import 'package:campus/features/student/study/results/result_page.dart';
 import 'package:campus/features/student/study/study.dart';
 import 'package:campus/features/student/study/work/assignment_page.dart';
 import 'package:campus/features/student/study/work/work_list.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Pictures of the student's classes, work and results.
 void main() {

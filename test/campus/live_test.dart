@@ -1,8 +1,8 @@
 import 'package:campus/core/campus/answers.dart';
 import 'package:campus/core/core.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/sanity.dart';
+import '../support/tests.dart';
 
 final _tuesday = DateTime(2026, 7, 14, 10, 20);
 

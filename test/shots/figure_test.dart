@@ -1,8 +1,8 @@
 import 'package:campus/core/core.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// People from head to shoes: standing, walking, sitting, waving, by day and
 /// at night, large and small.

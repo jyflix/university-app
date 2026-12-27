@@ -1,9 +1,9 @@
 import 'package:campus/core/core.dart';
 import 'package:campus/features/shared/requests/requests.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Shows [link] the way the app would, with links between requests working.
 Future<({Campus campus, Session session})> open(

@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:campus/core/core.dart';
-import 'package:flutter_test/flutter_test.dart';
+
+import '../support/tests.dart';
 
 double _contrast(Color a, Color b) {
   final x = a.computeLuminance(), y = b.computeLuminance();

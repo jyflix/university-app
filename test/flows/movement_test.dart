@@ -14,10 +14,10 @@ import 'package:campus/features/transport/drive/weather.dart';
 import 'package:campus/features/transport/riders/riders_page.dart';
 import 'package:campus/features/transport/walk/checks.dart';
 import 'package:campus/features/transport/walk/walk_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 const _r = 'r-lake';
 

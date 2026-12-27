@@ -1,5 +1,6 @@
 import 'package:campus/core/campus/store.dart';
-import 'package:flutter_test/flutter_test.dart';
+
+import '../support/tests.dart';
 
 /// Faces, marks and clouds come from these seeded dice. In a browser large
 /// products are rounded, so the dice multiply in halves. The result has to be

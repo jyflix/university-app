@@ -10,10 +10,10 @@ import 'package:campus/features/student/living/money/wallet_page.dart';
 import 'package:campus/features/student/living/room/room_look.dart';
 import 'package:campus/features/student/living/room/room_scene.dart';
 import 'package:campus/features/student/living/tab/room_news.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 const _second = Duration(seconds: 1);
 

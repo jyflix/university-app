@@ -4,10 +4,10 @@ import 'package:campus/app/role_shell.dart';
 import 'package:campus/core/core.dart';
 import 'package:campus/features/shared/shared_module.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// The phone draws its own icons over the app: the clock on top, and on many
 /// Android phones three buttons at the bottom. The app says which of them have
@@ -45,19 +45,24 @@ void main() {
         Navigator.of(shell).pop();
         await settle(tester, const Duration(milliseconds: 600));
       }
-    });
+    }, variant: onAndroid);
   }
 
-  testWidgets('the clock on top follows the scene, the buttons below the page', (tester) async {
+  testWidgets('the clock on top follows the scene, not the page below it', (tester) async {
     usePhone(tester, dpr: 1);
     final t = testCampus(role: Role.teacher);
     await tester.pumpWidget(CampusApp(campus: t.campus, session: t.session, alive: false));
     await settle(tester);
     final style = SystemChrome.latestStyle!;
+    // A dark blackboard over a light page. Android asks for the brightness of
+    // the icons, an iPhone for that of the ground.
     expect(
-      (style.statusBarIconBrightness, style.systemNavigationBarIconBrightness),
+      (style.statusBarIconBrightness, style.statusBarBrightness),
       (Brightness.light, Brightness.dark),
-      reason: 'a dark blackboard over a light page',
+    );
+    expect(
+      style.systemNavigationBarIconBrightness,
+      looks.contains('iphone') ? isNull : Brightness.dark,
     );
   });
 }

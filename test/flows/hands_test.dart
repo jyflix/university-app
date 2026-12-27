@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:campus/core/core.dart';
 import 'package:campus/features/guardian/passes/pen_ink.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/journey.dart';
 import '../support/shots.dart';
+import '../support/tests.dart';
 
 /// One slip, many hands. Every test follows one piece of paper through the
 /// whole app, from the first tap to the last, and looks at it in the hands of

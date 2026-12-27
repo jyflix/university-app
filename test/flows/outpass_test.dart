@@ -1,10 +1,10 @@
 import 'package:campus/core/core.dart';
 import 'package:campus/features/student/outpass/outpass_form.dart';
 import 'package:campus/features/student/outpass/outpass_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// A student asks for an outpass, and follows it.
 void main() {

@@ -8,10 +8,10 @@ import 'package:campus/features/cafeteria/rail/order_page.dart';
 import 'package:campus/features/cafeteria/rail/rail_page.dart';
 import 'package:campus/features/cafeteria/rail/token_page.dart';
 import 'package:campus/features/cafeteria/rail/walk_in_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Pictures of the kitchen's pages, and of the tickets on their way.
 void main() {

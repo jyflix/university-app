@@ -3,11 +3,11 @@ import 'package:campus/app/registry.dart';
 import 'package:campus/app/role_shell.dart';
 import 'package:campus/core/core.dart';
 import 'package:campus/features/shared/shared_module.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/journey.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 const _line = 'A new day on campus. Everything starts afresh.';
 final _late = DateTime(2026, 7, 14, 23, 52);

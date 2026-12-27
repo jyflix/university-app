@@ -20,10 +20,10 @@ import 'package:campus/features/health/visit/note_form.dart';
 import 'package:campus/features/health/visit/rest_moons.dart';
 import 'package:campus/features/health/visit/thermometer.dart';
 import 'package:campus/features/health/visit/visit_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Priya at the counter and Dr. Samuel in the clinic.
 void main() {

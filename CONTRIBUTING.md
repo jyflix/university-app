@@ -25,8 +25,8 @@ flutter analyze
 flutter test
 ```
 
-GitHub runs the same, and then uses the app on an Android emulator and an iPhone simulator. With a
-device or a simulator of your own you can do that too:
+GitHub runs the same, every test both as on Android and as on an iPhone, and then uses the app on an
+emulator and a simulator. With a device or a simulator of your own you can do that too:
 
 ```bash
 flutter test integration_test
@@ -55,7 +55,8 @@ Please keep these in mind:
 | `test/shots` | Pictures of the screens |
 | `integration_test` | The whole app on a real device |
 
-A `Journey` (`test/support/journey.dart`) is the easiest way to write a test: it presses, drags and
+Import `test/support/tests.dart` instead of `flutter_test`, so that your test also runs as on an
+iPhone. A `Journey` (`test/support/journey.dart`) is the easiest way to write one: it presses, drags and
 types where a finger would, and fails when something is covered or off the screen.
 
 Some environment variables help while you work:
@@ -63,6 +64,9 @@ Some environment variables help while you work:
 ```bash
 # The same journeys for somebody who wants large letters, a dark screen and no motion.
 LOOK=small,dark,calm flutter test test/flows
+
+# Everything as on an iPhone, which changes pages, scrolls and goes back in its own way.
+LOOK=iphone flutter test
 
 # Pictures of every step, written to a folder.
 PICTURES=1 SHOTS_DIR=/tmp/shots flutter test test/flows/hands_house_test.dart

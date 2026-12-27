@@ -12,10 +12,10 @@ import 'package:campus/features/warden/slips/pass_paper.dart';
 import 'package:campus/features/warden/slips/slips_page.dart';
 import 'package:campus/features/warden/slips/stamp_tool.dart';
 import 'package:campus/features/warden/word/word_form.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// The warden: the house with its windows, the roll call, the slips and the
 /// repairs.

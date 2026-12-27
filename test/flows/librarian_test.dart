@@ -10,10 +10,10 @@ import 'package:campus/features/librarian/shelves/book_case.dart';
 import 'package:campus/features/librarian/shelves/book_page.dart';
 import 'package:campus/features/librarian/shelves/shelves_page.dart';
 import 'package:campus/features/librarian/shelves/spine_maker.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 Future<Campus> _open(
   WidgetTester tester,

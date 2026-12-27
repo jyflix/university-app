@@ -1,10 +1,10 @@
 import 'package:campus/core/core.dart';
 import 'package:campus/features/shared/requests/leave/range_calendar.dart';
 import 'package:campus/features/shared/requests/requests.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// What people ask for with a slip: repairs, the doctor, leave and more.
 void main() {

@@ -10,10 +10,10 @@ import 'package:campus/features/guardian/records/doctor_page.dart';
 import 'package:campus/features/guardian/records/missed_page.dart';
 import 'package:campus/features/guardian/records/results_page.dart';
 import 'package:campus/features/guardian/records/studies_page.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Marks the student in today's class in the slot [slot], and closes its
 /// register.

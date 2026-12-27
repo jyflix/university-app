@@ -1,8 +1,8 @@
 import 'package:campus/core/core.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/everything.dart';
 import '../support/sanity.dart';
+import '../support/tests.dart';
 
 /// Anything may happen in any order, and most things twice: a finger that
 /// presses again, a page that was left open, two people at the same desk.

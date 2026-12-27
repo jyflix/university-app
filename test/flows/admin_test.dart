@@ -13,10 +13,10 @@ import 'package:campus/features/admin/pulse/part_page.dart';
 import 'package:campus/features/admin/pulse/parts.dart';
 import 'package:campus/features/admin/pulse/pulse_page.dart';
 import 'package:campus/features/shared/places/notices/notice_form.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// The registrar: the clock room with the slips between its wheels, the
 /// decisions, and the pages behind them.

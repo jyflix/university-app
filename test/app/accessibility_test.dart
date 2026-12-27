@@ -4,10 +4,10 @@ import 'package:campus/app/role_shell.dart';
 import 'package:campus/core/core.dart';
 import 'package:campus/features/shared/shared_module.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// Whatever can be touched on the tabs has a name to read out.
 void main() {

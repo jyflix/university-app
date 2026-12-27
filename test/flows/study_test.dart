@@ -4,10 +4,10 @@ import 'package:campus/features/student/study/focus/grove_page.dart';
 import 'package:campus/features/student/study/results/grades_page.dart';
 import 'package:campus/features/student/study/results/mark_rail.dart';
 import 'package:campus/features/student/study/study.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// The student's classes, the work to hand in, polls, marks and the grove, where
 /// time spent studying grows into trees.

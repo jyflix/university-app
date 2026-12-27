@@ -1,10 +1,10 @@
 import 'package:campus/app/app.dart';
 import 'package:campus/app/role_shell.dart';
 import 'package:campus/core/core.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// A tab opens out of its flower over the one before, which stays until it is
 /// covered. Whatever is tapped meanwhile, there is never a hole, and in the end

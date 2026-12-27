@@ -11,7 +11,7 @@ The first public release.
 
 - Files to install with every release, for Android and for iPhone.
 - Tests that use the whole app on an Android emulator and an iPhone simulator. GitHub runs them for
-  every change.
+  every change, and all other tests both as on Android and as on an iPhone.
 - License, contributing guide, notes on how the code is put together, templates for issues and pull
   requests, and this file.
 
@@ -23,6 +23,8 @@ The first public release.
 
 ### Fixed
 
+- On an iPhone, the form of a notice, an event or a found thing could flash when it made way for the
+  finished page.
 - When two messages came in at once, the first could vanish before anybody had read it.
 - A keyboard handed in at lost and found is no longer offered to people who miss their keys.
 - In the student's room, only a repair of the fan makes the fan turn unevenly, and the latest repair

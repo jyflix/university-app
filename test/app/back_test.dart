@@ -3,10 +3,10 @@ import 'package:campus/app/role_shell.dart';
 import 'package:campus/core/core.dart';
 import 'package:campus/features/student/outpass/outpass_form.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 /// The way back: Android's button and gesture, the swipe from the edge on an
 /// iPhone, and what must not get lost on it.
@@ -72,7 +72,7 @@ void main() {
     await back(tester);
     expect(tester.widget<BloomNavBar>(find.byType(BloomNavBar)).index, 0);
     expect(ours, isFalse);
-  });
+  }, variant: onAndroid);
 
   Future<void> fill(WidgetTester tester, BuildContext shell) async {
     shell.push(const OutpassForm()).ignore();
@@ -101,7 +101,7 @@ void main() {
     await tester.tap(find.text('Throw it away'));
     await settle(tester, const Duration(milliseconds: 1200));
     expect(find.byType(OutpassForm), findsNothing);
-  });
+  }, variant: onAndroid);
 
   testWidgets('a slip in the air arrives, whatever is pressed', (tester) async {
     final (:shell, :campus, session: _) = await open(tester);
@@ -125,7 +125,7 @@ void main() {
     expect(find.text('Leave this slip?'), findsNothing);
     await settle(tester);
     expect(campus.outpass.all.length, before + 1);
-  });
+  }, variant: onAndroid);
 
   testWidgets('a paper plane in the air lands when somebody goes back', (tester) async {
     final (:shell, :campus, :session) = await open(tester);
@@ -145,7 +145,7 @@ void main() {
     expect(Navigator.of(shell).canPop(), isTrue);
     await back(tester);
     expect(Navigator.of(shell).canPop(), isFalse);
-  });
+  }, variant: onAndroid);
 
   testWidgets('the alarm keeps the back button to itself', (tester) async {
     final (shell: _, :campus, :session) = await open(tester);
@@ -158,7 +158,7 @@ void main() {
     await settle(tester);
     await back(tester);
     expect(ours, isFalse, reason: 'it has stepped aside');
-  });
+  }, variant: onAndroid);
 
   testWidgets('a swipe from the edge of an iPhone puts a sheet of paper back', (tester) async {
     final (:shell, campus: _, session: _) = await open(tester);
@@ -175,5 +175,5 @@ void main() {
     await tester.flingFrom(const Offset(4, 400), const Offset(260, 0), 900);
     await settle(tester, const Duration(milliseconds: 800));
     expect(find.byType(OutpassForm), findsOneWidget, reason: 'a half-filled slip stays');
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: onIPhone);
 }

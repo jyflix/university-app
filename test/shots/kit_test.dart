@@ -1,8 +1,8 @@
 import 'package:campus/core/core.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 import '../support/stage.dart';
+import '../support/tests.dart';
 
 class _Forms extends StatelessWidget {
   const _Forms(this.half);

@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:campus/core/core.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import '../support/everything.dart';
+import '../support/tests.dart';
 
 const _campus = 'campus.v2', _session = 'session.v1';
 
