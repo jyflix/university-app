@@ -58,8 +58,9 @@ void main() {
     await phone.handOver();
     await phone.tap(find.text('Punch out and open'));
     await phone.until(() => status() == PassStatus.out, 'The gate has opened');
+    // On a phone that asks for less motion she does not walk, and is out at once.
     await phone.until(
-      () => find.text('Ira is off').evaluate().isNotEmpty,
+      () => find.textContaining(RegExp('^Ira is (off|out)')).evaluate().isNotEmpty,
       'The gate says who has left',
     );
     // The bar goes up, she walks through, and it comes down again.

@@ -1,7 +1,8 @@
 # Releasing
 
-A release needs a new version number, a note in the change log, and a signing key. GitHub does the
-rest: [`release.yml`](../.github/workflows/release.yml) builds the app, signs it and publishes it.
+A release needs a new version number, a note in the change log and a signing key. GitHub does the
+rest: once [CI](../.github/workflows/ci.yml) has passed on `main`,
+[`release.yml`](../.github/workflows/release.yml) builds the app, signs it and publishes it.
 
 ## Once: the signing key
 
@@ -27,10 +28,10 @@ keyPassword=...
 From now on `flutter build apk --release` signs with this key. Without the file it uses the debug
 key, so the project builds for everybody.
 
-GitHub needs the two files as well. Pack them into one line of text:
+GitHub needs the two files as well. Pack them into a text:
 
 ```bash
-tar -czf - -C android key.properties release.p12 | base64 -w 0
+tar -czf - -C android key.properties release.p12 | base64
 ```
 
 Save that text as a secret named `ANDROID_SIGNING`, under **Settings → Secrets and variables →
@@ -43,8 +44,14 @@ Actions → New repository secret**. Keep a copy in a safe place: a lost key can
    what people see, and the number after it has to grow with every release.
 3. Merge to `main`.
 
-The workflow sees that this version has no release yet, builds the files, takes the notes from the
-change log and publishes everything as `v1.2.0`. Without the secret it builds nothing and says so.
+When CI is green, the release workflow sees that this version has not been released yet. It builds
+the files, takes the notes from the change log and publishes everything as `v1.2.0`. Without the
+secret it builds nothing and says so.
+
+**To look at it first,** open **Actions → Release → Run workflow**, choose the branch and tick "Only
+a draft". The draft shows up under Releases for you alone, together with the recordings that CI made
+of the app on an Android emulator and an iPhone simulator. The real release replaces it. The same
+button without the tick publishes at once, for example after you have added the secret.
 
 ## The stores
 

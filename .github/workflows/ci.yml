@@ -81,12 +81,16 @@ jobs:
           api-level: 35
           arch: x86_64
           profile: pixel_7
+          disable-animations: false
+          # The emulator's own Vulkan crashes now and then when an app closes.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -feature -Vulkan
           script: bash .github/scripts/use_on_android.sh
       - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: android-recording
           path: build/recording/
+          retention-days: 14
 
   ios:
     name: iPhone, build and use it
@@ -108,3 +112,4 @@ jobs:
         with:
           name: iphone-recording
           path: build/recording/
+          retention-days: 14

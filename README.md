@@ -1,30 +1,45 @@
 # Gulmohar
 
-A campus app for Android and iOS, built with Flutter. One university, thirteen people who keep it running, and one phone you can use as any of them.
+[![CI](https://github.com/jyflix/university-app/actions/workflows/ci.yml/badge.svg)](https://github.com/jyflix/university-app/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jyflix/university-app?color=d8301f)](https://github.com/jyflix/university-app/releases/latest)
+[![Flutter 3.50](https://img.shields.io/badge/Flutter-3.50-02569b?logo=flutter)](https://flutter.dev)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1e9e60)](LICENSE)
+
+A university campus app for Android and iOS, made with Flutter. Thirteen people keep the place running, from the student and the guardian to the warden, the guard and the cook, and on one phone you can be any of them.
 
 ![Five screens: the list of roles, a student's day, the gate, the kitchen, and the hostel at night](docs/pictures/people.png)
 
-Gulmohar University is invented. So are its students, its staff, its phone numbers and its bills. The app needs no server and no account: everything happens on the phone, and a fresh campus day starts every morning.
+The gulmohar is the flame tree that turns many an Indian campus red in May. Gulmohar University is invented, and so are its people, phone numbers and bills. The app needs no server, no account and no permissions: everything happens on the phone, and a fresh campus day starts every morning.
 
-## Try it
+## Get it
 
-You need Flutter 3.50.4 or newer.
+**Android 7 or newer:** download the `.apk` from the [latest release](https://github.com/jyflix/university-app/releases/latest) and open it on the phone.
+
+**iPhone and iPad, iOS 15 or newer:** Apple lets an app open only when it is signed. Take the `.ipa` from the same page and install it with [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io), which sign it with your own Apple ID, or build it yourself.
+
+### Build it yourself
+
+You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50.4 or newer.
 
 ```bash
-flutter pub get
+git clone https://github.com/jyflix/university-app.git
 ```
 
 ```bash
-flutter run
+cd university-app && flutter run
 ```
 
-For Android, `flutter build apk --release` makes a file you can install. For iOS you need a Mac with Xcode: open `ios/Runner.xcworkspace`, choose your team under Signing, then run. The app needs Android 7 or iOS 15, on a phone or a tablet.
+For Android, `flutter build apk --release` makes a file you can install. For an iPhone you need a Mac with Xcode: open `ios/Runner.xcworkspace`, choose your team and a bundle identifier of your own under **Signing & Capabilities**, then run.
 
 ## Three things to do first
 
 1. **Send one slip across the campus.** Choose Student, tap Outpass, fill it in and tear it off. Below the slip it says whose turn it is: open the app as that person. The guardian signs it with a finger, the warden stamps it, the guard punches it and the gate opens.
 2. **Order lunch, then cook it.** Order as the student, watch the kitchen for a while, then switch to Cafeteria and pull the ticket off the rail.
 3. **Change the time of day.** Tap your face, then the settings, and carry the sun across the sky. Every scene follows: the light, the lamps, the bus, the windows of the hostel.
+
+<p align="center">
+  <img src="docs/pictures/slip.gif" width="270" alt="A student opens an outpass, hands it to the guardian with one tap, and the guardian signs it with a finger.">
+</p>
 
 To switch roles at any time, tap your face in the top left corner, then **Switch role**. The search in the Campus tab understands whole sentences, such as "my fan is broken" or "I lost my umbrella".
 
@@ -54,68 +69,33 @@ Everyone also has the Campus tab: a map to pinch and pan, notices, events with t
 
 **People are flowers.** Every role has a flower that blooms on this kind of campus in some part of the year. Its colour runs through that person's app, and a new tab opens out of it.
 
-**Places are alive.** Each home screen is one drawn scene that shows real state: the queue at the gate, the tickets on the rail, the lit windows. All of it is painted in code. Apart from the icon there are no image files in the app.
+**Places are alive.** Each home screen is one drawn scene that shows what is really going on: the queue at the gate, the tickets on the rail, the lit windows. All of it is painted in code. Apart from the icon and the launch screen there are no image files in the app.
 
 **Motion can be turned down.** With the phone's own setting for less motion, or the switch in Settings, every scene stands still on a good frame. Every gesture has a plain button, with or without motion.
 
-```
-lib/
-  app/        the opening, the list of roles, tabs, the change between people
-  core/
-    campus/   the university itself: one store for each desk, clock, inbox, live campus
-    design/   type, colours, themes, one look per role
-    motion/   springs, ambient time, press, petals, rolling numbers, lists that make room
-    slips/    paper, pads, ink, stamps, forms
-    scene/    sky, land, road, people standing about
-    props/    things several roles see: books, dishes, tools, the reading room
-    ui/       buttons, fields, lists, sheets, toasts, links
-  features/   one folder per role, and shared/ for what everyone has
-test/
-  campus/     rules of the university, saving, everything done twice
-  flows/      what each role can do, and every slip from its first hand to its last
-  app/        every screen, link and search phrase for every role, the back button, midnight, random monkeys
-  core/       the shared pieces
-  shots/      pictures of the screens
-```
+**It is tested.** More than 1,400 tests open every screen as every role, with large text, in the dark and without motion. GitHub then builds the app and uses it on an Android emulator and an iPhone simulator.
 
-**State.** Each desk of the university is a store: `OutpassStore`, `CanteenStore`, `LibraryStore` and so on. Widgets read stores and call their actions; nothing else changes data. When Joseph marks an order ready, Ira's phone knows, because both read the same store.
-
-**The rest of the campus.** `LiveCampus` plays everyone you are not. The kitchen cooks, buses run by the timetable, classmates vote, people come to your desk. It leaves the big decisions to you.
-
-**Links.** Notices, search and messages open pages with an `AppLink`, for example an outpass and its number. Every role has a page for every kind of link, and a test checks it.
+[docs/architecture.md](docs/architecture.md) explains how the code is put together, how to add a role or a desk, and how to connect a server.
 
 ## Make it your university
 
-- Names, buildings, hostel rules: `lib/core/campus/university.dart`.
-- People and the cast you can play: `lib/core/campus/people.dart`.
-- Classes and rooms: `lib/core/campus/timetable.dart`.
-- Colours and flowers: `lib/core/design/role_look.dart`.
-
-## Connect a server
-
-The stores are the seam. Each one has `toJson` and `fromJson`, and saves through `commit`. To go live, load the stores from your API in `Campus.open`, send the action in each store method, and let your server's events call `fromJson`. Signing in happens in `Session.enter`, which now accepts anyone. Roles must then come from the server, not from the phone.
+- Names, buildings, hostel rules: [`lib/core/campus/university.dart`](lib/core/campus/university.dart)
+- People, and the cast you can play: [`lib/core/campus/people.dart`](lib/core/campus/people.dart)
+- Classes and rooms: [`lib/core/campus/timetable.dart`](lib/core/campus/timetable.dart)
+- Colours and flowers: [`lib/core/design/role_look.dart`](lib/core/design/role_look.dart)
 
 ## What is pretend
 
 - Signing in: you pick a role. There are no passwords.
 - Payments: no money moves. The bank and UPI steps are described, not run.
 - The gate's camera and the book scanner: they show drawn codes and read those.
-- Calls and replies: the other side is played by the app.
+- Calls and replies: the app plays the other side, and everybody else on campus.
 - The bus on the map: it runs on the timetable, not on GPS.
-- Class votes and the other people's work: played by `LiveCampus`.
 
-## Check it
+## Take part
 
-```bash
-flutter analyze
-```
+Bug reports, corrections and ideas are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). What changed from version to version is in [CHANGELOG.md](CHANGELOG.md).
 
-```bash
-flutter test
-```
+## License
 
-To see the pictures the tests take, set `SHOTS_DIR` to a folder first.
-
-## Credits
-
-The typeface is Anek Latin by Ek Type, under the SIL Open Font License (`assets/fonts/OFL.txt`).
+[MIT](LICENSE). The typeface is Anek Latin by Ek Type, under the [SIL Open Font License](assets/fonts/OFL.txt).

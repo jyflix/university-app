@@ -1,13 +1,19 @@
-# Publishes a release for every new version: when the version in pubspec.yaml
-# has no release yet, the app is built, signed and published with the notes from
-# CHANGELOG.md. See docs/releasing.md.
+# Publishes a release for every new version: once CI has passed on main and the
+# version in pubspec.yaml has no release yet, the app is built, signed and
+# published with the notes from CHANGELOG.md. See docs/releasing.md.
 name: Release
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-    paths: [pubspec.yaml, .github/workflows/release.yml]
   workflow_dispatch:
+    inputs:
+      draft:
+        description: Only a draft, which nobody else can see
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,28 +24,46 @@ concurrency:
 
 env:
   FLUTTER_VERSION: 3.50.4
+  DRAFT: ${{ inputs.draft || false }}
 
 jobs:
   version:
     name: Is there a new version?
+    # Asks for a push, because a pull request can come from a branch called main
+    # as well.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
-      version: ${{ steps.look.outputs.version }}
       go: ${{ steps.look.outputs.go }}
+      version: ${{ steps.look.outputs.version }}
+      commit: ${{ steps.look.outputs.commit }}
+      ci: ${{ steps.look.outputs.ci }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - id: look
         env:
           GH_TOKEN: ${{ github.token }}
           HAS_KEY: ${{ secrets.ANDROID_SIGNING != '' }}
         run: |
+          commit=$(git rev-parse HEAD)
           version=$(awk '/^version:/ {split($2, v, "+"); print v[1]}' pubspec.yaml)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          ci=$(gh run list --workflow ci.yml --commit "$commit" --status success --limit 1 --json databaseId --jq '.[].databaseId')
+          printf '%s\n' "commit=$commit" "version=$version" "ci=$ci" | tee -a "$GITHUB_OUTPUT"
+          if [ "$(gh release view "v$version" --json isDraft --jq .isDraft 2> /dev/null)" = false ]; then
             echo "::notice::Version $version is out already."
-          elif [ "$HAS_KEY" != true ]; then
+          elif [ "$DRAFT" != true ] && [ "$HAS_KEY" != true ]; then
             echo "::warning::No release: the secret ANDROID_SIGNING is missing. See docs/releasing.md."
+          elif [ "$DRAFT" != true ] && [ -z "$ci" ]; then
+            echo "::error::No release: CI has not passed for this commit."
+            exit 1
           else
             echo "go=true" >> "$GITHUB_OUTPUT"
           fi
@@ -54,6 +78,8 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.version.outputs.commit }}
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -65,28 +91,31 @@ jobs:
       - name: Unpack the signing key
         env:
           ANDROID_SIGNING: ${{ secrets.ANDROID_SIGNING }}
-        run: echo "$ANDROID_SIGNING" | base64 --decode | tar -xz -C android
+        run: if [ -n "$ANDROID_SIGNING" ]; then base64 --decode <<< "$ANDROID_SIGNING" | tar -xz -C android; fi
       - run: flutter pub get
-      - name: Build one file for the phones of the last years and one for all
+      - name: Build one file for the phones of the last years, and one for all
         run: |
-          mkdir -p dist
+          mkdir dist
           flutter build apk --release --target-platform android-arm64
           mv build/app/outputs/flutter-apk/app-release.apk "dist/gulmohar-$VERSION-android.apk"
           flutter build apk --release
           mv build/app/outputs/flutter-apk/app-release.apk "dist/gulmohar-$VERSION-android-all-processors.apk"
       - name: Check who signed them
         run: |
-          for file in dist/*.apk; do
-            "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$file" | tee signer.txt
-            ! grep -q "CN=Android Debug" signer.txt
-          done
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          for file in dist/*.apk; do "$signer" verify --print-certs "$file" | tee -a signers.txt; done
+          if [ "$DRAFT" != true ] && grep -q 'CN=Android Debug' signers.txt; then
+            echo "::error::Signed with the debug key, so nobody could update to the next version."
+            exit 1
+          fi
       - uses: actions/upload-artifact@v5
         with:
           name: android
           path: dist/
+          retention-days: 3
 
   ios:
-    name: Build for iOS
+    name: Build for iPhone and iPad
     needs: version
     if: needs.version.outputs.go == 'true'
     runs-on: macos-26
@@ -95,23 +124,26 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.version.outputs.commit }}
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get
-      # Only Apple's signature opens an iPhone, and that needs an account of your
-      # own. So this proves that the app builds, and the simulator gets a file.
+      # An iPhone only opens what an Apple account has signed. Whoever installs
+      # this file signs it with their own.
       - run: flutter build ios --release --no-codesign
-      - run: flutter build ios --debug --simulator
-      - name: Pack the app for the simulator
+      - name: Pack the app
         run: |
-          mkdir -p dist
-          ditto -c -k --keepParent build/ios/iphonesimulator/Runner.app "dist/gulmohar-$VERSION-ios-simulator.zip"
+          mkdir -p dist Payload
+          ditto build/ios/iphoneos/Runner.app Payload/Runner.app
+          zip --quiet --recurse-paths --symlinks "dist/gulmohar-$VERSION-ios-unsigned.ipa" Payload
       - uses: actions/upload-artifact@v5
         with:
           name: ios
           path: dist/
+          retention-days: 3
 
   publish:
     name: Publish
@@ -120,11 +152,16 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.version.outputs.version }}
+      COMMIT: ${{ needs.version.outputs.commit }}
+      CI_RUN: ${{ needs.version.outputs.ci }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.version.outputs.commit }}
       - uses: actions/download-artifact@v6
         with:
           path: dist
@@ -132,8 +169,22 @@ jobs:
       - name: Take the notes from the change log
         run: |
           awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[|^\[[0-9]/ {on=0} on' CHANGELOG.md > notes.md
-          cat .github/release-footer.md >> notes.md
-          sed -i "s/{version}/$VERSION/g" notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md says nothing about $VERSION."; exit 1; }
+          sed "s/{version}/$VERSION/g" .github/release-footer.md >> notes.md
           cat notes.md
-      - run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
-      - run: gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --title "Gulmohar $VERSION" --notes-file notes.md
+      - name: Add the recordings of the test devices to a draft
+        if: env.DRAFT == 'true' && env.CI_RUN != ''
+        run: |
+          gh run download "$CI_RUN" --dir recordings
+          find recordings -type f -exec mv {} dist/ \;
+      - name: Publish
+        run: |
+          (cd dist && sha256sum -- * | tee ../SHA256SUMS.txt)
+          mv SHA256SUMS.txt dist/
+          options=()
+          if [ "$DRAFT" = true ]; then options+=(--draft); fi
+          # An older draft of this version makes room.
+          if [ "$(gh release view "v$VERSION" --json isDraft --jq .isDraft 2> /dev/null)" = true ]; then
+            gh release delete "v$VERSION" --yes
+          fi
+          gh release create "v$VERSION" dist/* --target "$COMMIT" --title "Gulmohar $VERSION" --notes-file notes.md "${options[@]}"

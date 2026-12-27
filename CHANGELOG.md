@@ -9,18 +9,29 @@ The first public release.
 
 ### Added
 
-- Tests that use the whole app on an Android emulator and an iPhone simulator, run by GitHub for
+- Files to install with every release, for Android and for iPhone.
+- Tests that use the whole app on an Android emulator and an iPhone simulator. GitHub runs them for
   every change.
-- A signing key of your own for releases, read from `android/key.properties` or from the
-  environment. `docs/releasing.md` tells how.
-- License, contributing guide, templates for issues and pull requests, and this file.
+- License, contributing guide, notes on how the code is put together, templates for issues and pull
+  requests, and this file.
 
 ### Changed
 
 - Phone numbers, courier companies and one brand of noodles in the example campus are made up, so
-  none of them belongs to anybody.
-- Some people of the example campus have other names.
-- The source is formatted with `dart format`, 100 columns wide, and every public type is documented.
+  that none of them belongs to anybody. Some people have other names.
+- Every type in the source is documented, and the source is formatted with `dart format`.
+
+### Fixed
+
+- When two messages came in at once, the first could vanish before anybody had read it.
+- A keyboard handed in at lost and found is no longer offered to people who miss their keys.
+- In the student's room, only a repair of the fan makes the fan turn unevenly, and the latest repair
+  is shown instead of the oldest.
+- Undo on the blackboard is no longer used up by touching a word.
+- The canteen's day no longer says that the till is empty while orders are paid and waiting.
+- A bill that is exactly a week late is filed under "A week or more".
+- Flicking a pile of notes up at the cash desk no longer takes notes away.
+- The order of a technician's jobs no longer depends on how they came in.
 
 ## [1.1.0] - 2026-12-27
 

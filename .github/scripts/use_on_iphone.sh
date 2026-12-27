@@ -1,21 +1,39 @@
 #!/bin/bash
-# Starts the newest iPhone simulator, runs integration_test/ on it, and records
-# its screen into build/recording/.
+# Starts an iPhone simulator, runs integration_test/ on it, and records its
+# screen into build/recording/.
 set -uo pipefail
+app=edu.gulmohar.campus
 mkdir -p build/recording
 
-device=$(xcrun simctl list devices available --json |
-  jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+# The newest iPhone Pro with the newest iOS there is, or else any iPhone.
+device=$(xcrun simctl list devices available --json | jq -r '
+  [.devices | to_entries | map(select(.key | contains("iOS")))
+    | sort_by(.key | [scan("[0-9]+") | tonumber])[].value[]
+    | select(.name | startswith("iPhone"))]
+  | (map(select(.name | test("^iPhone [0-9]+ Pro$"))) | last) // last | .udid')
 xcrun simctl list devices available | grep "$device"
 xcrun simctl boot "$device"
-xcrun simctl bootstatus "$device" -b
+xcrun simctl bootstatus "$device" -b > /dev/null
 
-xcrun simctl io "$device" recordVideo --codec=h264 --force build/recording/iphone.mp4 &
+# Building takes minutes in which nothing moves, so the camera waits for the app.
+record() {
+  until xcrun simctl spawn "$device" launchctl list | grep -q "$app"; do sleep 1; done
+  exec xcrun simctl io "$device" recordVideo --codec=hevc --force build/raw.mov
+}
+record &
 recorder=$!
 
 flutter test integration_test --device-id "$device"
 result=$?
 
+# An interrupt makes the camera finish its file.
 kill -INT "$recorder"
-wait "$recorder"
+for _ in $(seq 20); do
+  kill -0 "$recorder" 2> /dev/null || break
+  sleep 1
+done
+kill -KILL "$recorder" 2> /dev/null
+# The raw recording has hundreds of megabytes.
+avconvert --source build/raw.mov --preset Preset1280x720 --output build/recording/iphone.mov
+ls -l build/raw.mov build/recording
 exit $result
