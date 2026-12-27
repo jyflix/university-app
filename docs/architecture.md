@@ -34,8 +34,8 @@ the core.
 A store may call another one. When the warden stamps an outpass, `OutpassStore` writes to the inbox
 of the student and the guardian through `InboxStore`.
 
-**Time.** Nothing calls `DateTime.now()`. Everything asks `campus.clock`, so the whole university
-can be moved to another hour, by a finger in the settings or by a test.
+**Time.** Only the clock of the campus calls `DateTime.now()`. Everything else asks `campus.clock`, so
+the whole university can be moved to another hour, by a finger in the settings or by a test.
 
 **The example day.** `seed()` fills a store with a day in progress. The same numbers come out on
 every phone, because chance comes from [`Dice`](../lib/core/campus/store.dart), which always throws

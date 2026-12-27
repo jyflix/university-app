@@ -268,7 +268,7 @@ void main() {
       const IraPage(),
       set: (c) => c.gate.invite(
         name: c.people.byId(Cast.guardian).name,
-        phone: '9845012345',
+        phone: '1245012345',
         purpose: 'Coming to see Ira',
         hostId: Cast.student,
         expectedAt: at(11, 0, day: 18),
