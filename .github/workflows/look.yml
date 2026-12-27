@@ -13,27 +13,49 @@ env:
   FLUTTER_VERSION: 3.50.4
 
 jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: python3 -m venv ~/pics && ~/pics/bin/pip install --quiet pillow
+      - name: Pictures of the walk
+        run: |
+          mkdir -p shots/walk
+          (until [ -f done ]; do
+             if pgrep -f Runner.app/Runner > /dev/null; then
+               xcrun simctl io booted screenshot --type=png "shots/walk/$(date +%s).png" > /dev/null 2>&1
+             fi
+             sleep 4
+           done) &
+          bash .github/scripts/use_on_iphone.sh || true
+          touch done; sleep 5
+      - name: Pictures of the start
+        run: |
+          flutter build ios --debug --simulator > /dev/null
+          for look in light dark; do
+            mkdir -p shots/start_$look
+            xcrun simctl ui booted appearance $look
+            xcrun simctl uninstall booted edu.gulmohar.campus || true
+            xcrun simctl install booted build/ios/iphonesimulator/Runner.app
+            sleep 3
+            xcrun simctl launch booted edu.gulmohar.campus &
+            for n in $(seq -w 1 40); do
+              xcrun simctl io booted screenshot --type=png shots/start_$look/$n.png > /dev/null 2>&1
+            done
+          done
+      - name: Print them
+        if: always()
+        run: ~/pics/bin/python .github/sheets.py shots
+
   android:
-    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {name: a34 swiftshader vulkan, api: 34, target: default, gpu: swiftshader_indirect, more: '', flags: ''}
-          - {name: b34 lavapipe, api: 34, target: default, gpu: lavapipe, more: '', flags: ''}
-          - {name: c35 lavapipe, api: 35, target: default, gpu: lavapipe, more: '', flags: ''}
-          - {name: d36 lavapipe, api: 36, target: google_apis, gpu: lavapipe, more: '', flags: ''}
-          - {name: e35 skia, api: 35, target: default, gpu: swiftshader_indirect, more: '-feature -Vulkan', flags: '--no-enable-impeller'}
-          - {name: f34 skia, api: 34, target: default, gpu: swiftshader_indirect, more: '-feature -Vulkan', flags: '--no-enable-impeller'}
-          - {name: g35 swangle vulkan, api: 35, target: default, gpu: swangle, more: '', flags: ''}
-          - {name: h36 skia, api: 36, target: google_apis, gpu: swiftshader_indirect, more: '-feature -Vulkan', flags: '--no-enable-impeller'}
-    env:
-      GRADLE_OPTS: -Dorg.gradle.daemon=false
-      RECORD: 0
-      SHOTS: 1
-      FLAGS: ${{ matrix.flags }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -45,35 +67,18 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get
-      - run: python3 -m venv ~/pics && ~/pics/bin/pip install --quiet pillow minidump
+      - run: python3 -m venv ~/pics && ~/pics/bin/pip install --quiet pillow
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api }}
-          target: ${{ matrix.target }}
+          api-level: 35
           arch: x86_64
           profile: pixel_7
-          cores: 4
           disable-animations: false
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim ${{ matrix.more }}
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -feature -Vulkan
           script: bash .github/look_android.sh
-      - if: always()
-        run: |
-          find /tmp/android-runner -type f | head
-          ~/pics/bin/python - <<'PY' || true
-          import glob
-          from minidump.minidumpfile import MinidumpFile
-          for f in glob.glob('/tmp/android-runner/**/*.dmp', recursive=True):
-              m = MinidumpFile.parse(f)
-              for r in m.exception.exception_records:
-                  e = r.ExceptionRecord
-                  print('CRASH', e.ExceptionCode_raw, hex(e.ExceptionAddress), 'thread', r.ThreadId)
-                  for mod in m.modules.modules:
-                      if mod.baseaddress <= e.ExceptionAddress < mod.baseaddress + mod.size:
-                          print('CRASH in', mod.name, hex(e.ExceptionAddress - mod.baseaddress))
-          PY
       - if: always()
         run: ~/pics/bin/python .github/sheets.py shots
