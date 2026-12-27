@@ -2,8 +2,8 @@ import '../../../core/core.dart';
 import '../applicants/applicant_page.dart';
 import 'seal_table.dart';
 
-/// An offer from the admissions desk. It is signed already. With the seal of
-/// the registrar it goes out.
+/// An offer of a place, already signed by the admissions desk. It goes out once
+/// the registrar has sealed it.
 class OfferSealPage extends StatelessWidget {
   const OfferSealPage(this.id, {super.key});
   final String id;

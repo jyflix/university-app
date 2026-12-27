@@ -59,7 +59,8 @@ class MorningBrief extends StatelessWidget {
   /// `Cetirizine` for `Cetirizine 10`: the dose does not matter here.
   static String _plain(String medicine) => medicine.split(RegExp(r',| \d')).first;
 
-  /// Who is away today, or whoever goes next, and what that leaves open.
+  /// Who is on leave today, or else a leave that is still to come, and how many
+  /// classes are left without a teacher.
   Widget _leave(BuildContext context, DateTime now) {
     final c = context.campus, today = c.clock.today;
     final all = context.watch<LeaveStore>().all;
@@ -111,7 +112,7 @@ class MorningBrief extends StatelessWidget {
   }
 }
 
-/// One sentence. What stands between two `**` is what it is about.
+/// One sentence of the brief. Whatever stands between two `**` is highlighted.
 class _Line extends StatelessWidget {
   const _Line(this.text, {required this.onTap, this.rule = true});
   final String text;
@@ -154,7 +155,8 @@ class _Line extends StatelessWidget {
   }
 }
 
-/// What the medicine shelf is short of, and who can order it.
+/// Opens a sheet with the medicines the clinic is short of, and a button to
+/// write to the doctor.
 Future<void> showShelf(BuildContext context) {
   final page = Navigator.of(context).context;
   final health = context.campus.health;

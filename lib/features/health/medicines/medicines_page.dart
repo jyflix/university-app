@@ -15,7 +15,7 @@ class MedicinesPage extends StatelessWidget {
     final names = health.shelf.keys.toList();
     final low = health.runningLow.length;
     const across = 3;
-    // The last spot is free, for something new.
+    // The last place is empty. A touch there adds a new medicine.
     final spots = [...names, null];
     final rows = [
       for (var i = 0; i < spots.length; i += across)
@@ -135,6 +135,7 @@ class _Shelf extends StatelessWidget {
   }
 }
 
+/// One glass on the shelf, or a plus sign where [name] is null.
 class _Glass extends StatefulWidget {
   const _Glass(this.name, this.count, this.tall, {super.key, required this.onTap});
   final String? name;
@@ -153,8 +154,8 @@ class _GlassState extends State<_Glass> with SingleTickerProviderStateMixin {
     value: 1,
   );
 
-  /// What was in it when somebody last looked. A glass put up behind another
-  /// page has not been seen at all.
+  /// How much was in it when it was last seen, so that only what is new falls in.
+  /// It is 0 for a glass that was added while another page covered this one.
   int? _seen;
   Timer? _wait;
 
@@ -177,7 +178,7 @@ class _GlassState extends State<_Glass> with SingleTickerProviderStateMixin {
     _look();
   }
 
-  /// New ones fall in once the page over this one has gone.
+  /// Lets the new pieces fall in, as soon as no other page covers this one.
   void _look() {
     if (_fills.value > 0 || (_wait?.isActive ?? false) || !TickerMode.valuesOf(context).enabled) {
       return;
@@ -275,7 +276,7 @@ class _Label extends StatelessWidget {
   }
 }
 
-/// Asks for a name, then fills the new glass.
+/// Asks for the name of a medicine, then opens the [RestockPage] for it.
 Future<void> addMedicine(BuildContext context) async {
   final name = await showCampusSheet<String>(
     context,

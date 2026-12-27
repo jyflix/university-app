@@ -5,9 +5,9 @@ import 'package:flutter/scheduler.dart';
 import '../../../core/core.dart';
 import '../../shared/places/notices/bouquet.dart';
 
-/// Everyone at the university as flowers on a pond, one for each role. The
-/// area of a flower follows the number of people. Tap one to see who they are;
-/// a finger drawn through the water pushes them about.
+/// Everyone at the university as flowers on a pond, one for each role. The more
+/// people have a role, the larger its flower. Tap one to see who they are. A
+/// finger drawn through the water pushes the flowers about.
 class Pond extends StatefulWidget {
   const Pond({
     super.key,
@@ -83,7 +83,7 @@ class _PondState extends State<Pond> with SingleTickerProviderStateMixin {
       var push = _off[r]! * -26.0 - _speed[r]! * 3.4;
       if (_finger case final f?) {
         final away = _home(r) + _off[r]! - f, near = _radius(r) + 46;
-        // The heavy one hardly moves.
+        // The flower of the students is so large that it hardly moves.
         if (away.distance < near && away.distance > .1) {
           push += away / away.distance * (near - away.distance) * (r == Role.student ? 5 : 46);
         }
@@ -157,7 +157,7 @@ class _Floating extends StatelessWidget {
   final double radius;
   final _Water water;
 
-  /// Null while no flower is chosen.
+  /// Whether this flower is the chosen one. Null while none is.
   final bool? chosen;
   final VoidCallback onTap;
 
@@ -205,7 +205,7 @@ class _Floating extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: DefaultTextStyle.merge(
-                // Keeps the fish off the letters.
+                // A shadow, so that the letters stay readable over the fish.
                 style: TextStyle(shadows: [Shadow(color: water._deep, blurRadius: 5)]),
                 child: ExcludeSemantics(
                   child: Text.rich(

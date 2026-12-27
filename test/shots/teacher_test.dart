@@ -83,6 +83,7 @@ void _mark(Campus c, {int until = 36, bool close = false}) {
   if (close) c.attendance.submit(s);
 }
 
+/// Pictures of the teacher's pages.
 void main() {
   for (final (name, at, look, size, scale, before)
       in <(String, DateTime, Brightness, Size, double, void Function(Campus)?)>[

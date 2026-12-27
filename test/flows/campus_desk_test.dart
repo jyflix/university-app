@@ -125,7 +125,7 @@ void main() {
     await j.tap('Hand it in', then: 2400);
     j.sees('Nobody has asked for it yet.');
 
-    // Kavya asks first, and is wrong.
+    // Kavya asks for it first, but it is not hers.
     await j.become(Role.teacher);
     await j.lookUp('Look for something I lost');
     await j.tap('Brown wallet');
@@ -137,7 +137,7 @@ void main() {
     await j.mail('Not your brown wallet');
     j.sees(RegExp('^Security did not think it is yours.'));
 
-    // Ira was told the moment it came in.
+    // Ira had a message the moment it was handed in.
     await j.become(Role.student);
     await j.mail('Is this what you miss?');
     await j.tap('This is mine', then: 1200);
@@ -178,7 +178,7 @@ void main() {
     j.sees('A seed for Asmi');
     await j.tap('Plant the seed', then: 1600);
     j.sees('Asked just now, from Leh.');
-    // Whoever stood at the counter has what they came for.
+    // The person at the counter has been helped, and the counter is free.
     expect(j.campus.admissions.errand, isNull);
 
     await j.tap('Take the application', then: 1600);
@@ -247,7 +247,7 @@ void main() {
     expect(j.badge('Desk'), 4);
     await j.look('Offer, just now');
 
-    // They got a better one.
+    // The applicant got a better offer elsewhere.
     await j.become(Role.admissions);
     await j.mail('The offer for Varun Nambiar is out');
     await j.tap('Varun declined the offer');

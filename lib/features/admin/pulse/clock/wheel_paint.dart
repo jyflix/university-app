@@ -5,30 +5,32 @@ import '../parts.dart';
 import 'room_light.dart';
 import 'train.dart';
 
-/// Metal of a wheel: the plate, its teeth where they are dull, and where they
-/// are polished.
+/// The colours of a wheel's metal: the plate, the teeth where they are dull,
+/// and the teeth where they are polished.
 typedef Metal = ({Color plate, Color dull, Color bright});
 
 const Metal _brass = (plate: Color(0xFFDCA33A), dull: Color(0xFFA36F26), bright: Color(0xFFFFDC84));
 const Metal _ink = (plate: Color(0xFF3553B4), dull: Color(0xFF243A86), bright: Color(0xFF8FB0FF));
 const Metal _lotus = (plate: Color(0xFFD23A78), dull: Color(0xFF97224F), bright: Color(0xFFFFB0CC));
 
+/// The metal that the wheel of [part] is made of.
 Metal metalOf(Part part) => switch (part) {
   Part.classes || Part.library || Part.repairs => _brass,
   Part.hostel || Part.kitchen => _ink,
   Part.fees => _lotus,
 };
 
-/// The wheel that says somebody needs help. It is not part of the train.
+/// The metal of the red wheel that says somebody needs help. That wheel is not
+/// part of the train.
 const Metal alarmMetal = (
   plate: Color(0xFFD9281C),
   dull: Color(0xFF9E1710),
   bright: Color(0xFFFF7A68),
 );
 
-/// Paints a wheel of the train around [at]. [polished] of its teeth shine,
-/// starting at the top. They stay where they are while the wheel turns, so the
-/// share can be read off at any moment.
+/// Paints a wheel of the train around [at]. [polished] is the share of its edge
+/// that shines, 0 to 1, starting at the top. The shine stays in its place while
+/// the wheel turns, so the share can be read off at any moment.
 void paintWheel(
   Canvas canvas,
   Wheel wheel,
@@ -54,7 +56,7 @@ void paintWheel(
     ..rotate(angle)
     ..drawPath(wheel.body, p..color = const Color(0xFF150A1E).withValues(alpha: .34))
     ..restore();
-  // The edge below gives the plate its thickness.
+  // A darker copy a little further down gives the plate its thickness.
   canvas
     ..save()
     ..translate(0, 2.4)
@@ -106,7 +108,8 @@ Path _sector(double r, double share) => Path()
   ..arcTo(Rect.fromCircle(center: Offset.zero, radius: r), -math.pi / 2, share * 2 * math.pi, false)
   ..close();
 
-/// Lays out what is written on the enamel plates, once per text and size.
+/// Lays out what is written on the enamel plates, and keeps it, so that each
+/// text is laid out only once per size.
 class PlateInk {
   final _kept = <(String, double, bool), TextPainter>{};
 
@@ -136,8 +139,8 @@ Size plateSize(PlateInk ink, String figure, String name, double k) {
   return Size(math.max(a.width, b.width) + 18, a.height + b.height + 9) * k;
 }
 
-/// A small enamel plate with a number and what it counts. [flip] from 1 to 0
-/// turns it over to a new number.
+/// Paints a small enamel plate with a number and what it counts. [flip] from 1
+/// to 0 turns it over to a new number.
 void paintPlate(
   Canvas canvas,
   Offset at,

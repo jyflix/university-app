@@ -55,6 +55,7 @@ Future<void> snap(
   await tester.pumpWidget(const SizedBox());
 }
 
+/// Pictures of the guard's pages.
 void main() {
   setUpAll(loadFonts);
   testWidgets('gate tab', (tester) async {

@@ -11,7 +11,8 @@ import '../support/journey.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
-/// Opens the app with nobody signed in. [last] has been somebody before.
+/// Opens the app with nobody signed in. [last] is the role that was signed in
+/// before, or null on the very first start.
 Future<Session> _open(
   WidgetTester tester, {
   Role? last,
@@ -57,6 +58,8 @@ Future<void> _pick(WidgetTester tester, Role role) async {
   await tester.pump();
 }
 
+/// The start with its flowers, the list of roles, and the way from one role to
+/// another.
 void main() {
   setUpAll(loadFonts);
 

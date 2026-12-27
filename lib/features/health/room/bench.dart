@@ -23,16 +23,19 @@ class Bench extends StatefulWidget {
   final TokenBox papers;
   final DateTime now;
 
-  /// The visit that has just been called in, if any. Its seat is free once
-  /// they walk, see [BenchState.moveUp].
+  /// The id of the visit that is in the room, if any. The others do not move up
+  /// when it leaves the queue, but once the patient walks: see
+  /// [BenchState.moveUp].
   final String? called;
 
   @override
   State<Bench> createState() => BenchState();
 }
 
+/// Public, so that the scene can ask [placeOf] somebody sat and say when to
+/// [moveUp].
 class BenchState extends State<Bench> with TickerProviderStateMixin {
-  /// Who sat here in the last frame.
+  /// The ids of the visits in the queue, as they were at the last build.
   var _order = const <String>[];
 
   /// Where everybody sat last, as a share of the width, by visit.
@@ -51,10 +54,12 @@ class BenchState extends State<Bench> with TickerProviderStateMixin {
       (s) => s == AnimationStatus.completed ? setState(() => _new = const []) : null,
     );
 
-  /// Where somebody sits or sat, for whoever is drawn in their place.
+  /// Where the patient of [visit] sits or last sat, as a share of the width. Null
+  /// if they never had a seat. Whoever is called in gets up from there.
   double? placeOf(String visit) => _places[visit];
 
-  /// Whoever was called in has left their seat.
+  /// Lets the others move up. The scene calls it when the patient who was called
+  /// in has left their seat.
   void moveUp() {
     if (_gap != null) _shift.forward();
   }
@@ -98,7 +103,8 @@ class BenchState extends State<Bench> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  /// How far the one on the [i]th seat has moved up, one after the other.
+  /// How far the person on the [i]th seat has moved up, 0 to 1. They start one
+  /// after the other.
   double _along(int i) => _gap == null || i < _gap!
       ? 1
       : Curves.easeInOutSine.transform((_shift.value * 1.5 - .14 * (i - _gap!)).clamp(0, 1));
@@ -113,7 +119,8 @@ class BenchState extends State<Bench> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final people = context.campus.people, plan = widget.plan, now = widget.now;
     final queue = widget.queue.take(RoomPlan.seats).toList();
-    // Whoever has waited longest behind the first one has nodded off.
+    // The first person behind the head of the queue who has waited ten minutes
+    // or more has nodded off.
     final sleeper = _gap == null
         ? [
             for (final v in queue.skip(1))
@@ -137,7 +144,8 @@ class BenchState extends State<Bench> with TickerProviderStateMixin {
                       people.byId(v.personId).face,
                       key: ValueKey(v.id),
                       at: _seat(v, i),
-                      // A height that changes tells them not to get up and walk.
+                      // SceneFigure walks to a new place unless its height changes
+                      // too. This tiny change keeps them seated as they move up.
                       height: plan.person + _along(i) * .001,
                       seed: v.token * 7,
                       sitting: true,
@@ -259,6 +267,7 @@ class _SnorePainter extends CustomPainter {
   bool shouldRepaint(_SnorePainter old) => old.from != from;
 }
 
+/// Cuts the bench off at the edges of the doorway.
 class _Doorway extends CustomClipper<Rect> {
   const _Doorway(this.at);
   final Rect at;

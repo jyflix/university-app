@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import '../../../../core/core.dart';
 import 'gate_layout.dart';
 
-/// One person on the way somewhere. They keep walking from wherever they are
-/// when they are sent elsewhere.
+/// One person in the picture of the gate, standing or walking. Sent somewhere
+/// else on the way, they go on from wherever they are.
 class Walker {
   Walker({required this.face, required this.seed, required Spot at, this.paper, this.bag})
     : _path = [at];
@@ -18,7 +18,7 @@ class Walker {
   List<Spot> _path;
   double _done = 0, _long = 0;
 
-  /// Fades at the end of the way and is gone.
+  /// Whether they fade at the end of their way and are taken out of the [Crowd].
   bool leaves = false;
   VoidCallback? onArrive;
 
@@ -26,8 +26,8 @@ class Walker {
   double get progress => _long == 0 ? 1 : _done / _long;
   Spot get goal => _path.last;
 
-  /// Lengths are counted in body heights, so somebody far away needs as many
-  /// steps for the same way.
+  /// The way between two spots, counted in body heights. Somebody far away looks
+  /// smaller, and so moves more slowly across the picture.
   static double _far(Spot a, Spot b) => (a.at - b.at).distance / ((a.tall + b.tall) / 2);
 
   Spot get spot {
@@ -63,13 +63,14 @@ class Walker {
     _done = _long = 0;
   }
 
-  /// The picture changed its size: same person, same moment, new places.
+  /// Fits the way to a picture that has changed its size, without a break in the
+  /// walk: [dx] stretches it sideways, [dy] moves it down.
   void stretch(double dx, double dy) => _path = [
     for (final s in _path) Spot(Offset(s.at.dx * dx, s.at.dy + dy), s.tall, inside: s.inside),
   ];
 
   void _step(double seconds) {
-    // Off the mark and to a stop in about a step.
+    // Slower at the start and at the end, for about a step each.
     final ease = math.min(1.0, .35 + math.min(_done, _long - _done) * 2.4);
     _done = math.min(_long, _done + seconds * 1.3 * ease);
   }
@@ -117,7 +118,8 @@ class Walker {
   }
 }
 
-/// Everyone at the gate. Repaints whoever listens while somebody walks.
+/// Everybody in the picture of the gate, by id. Tells its listeners to repaint
+/// while somebody walks.
 class Crowd extends ChangeNotifier {
   final Map<String, Walker> _people = {};
 

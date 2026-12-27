@@ -10,7 +10,7 @@ class SlipsPage extends StatefulWidget {
   State<SlipsPage> createState() => _SlipsPageState();
 }
 
-/// The parts of the book.
+/// The parts of the book, to show only one of them.
 enum _Part {
   unsigned('Not signed yet'),
   stamped('Stamped'),
@@ -110,7 +110,8 @@ class _SlipsPageState extends State<SlipsPage> {
     );
   }
 
-  /// Late first, then whoever is out, then what is coming, then what is over.
+  /// The place of a pass in the list, the lowest first: late, out, not signed
+  /// yet, stamped, and then what is over.
   static int _weight(Outpass p, DateTime now) => switch (p.status) {
     PassStatus.out => p.lateAt(now) ? 0 : 1,
     PassStatus.requested => 2,

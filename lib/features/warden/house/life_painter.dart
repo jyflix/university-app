@@ -5,8 +5,9 @@ import '../../../core/core.dart';
 import 'house_layout.dart';
 import 'house_painter.dart';
 
-/// What never quite stands still: the washing, the parijat beside the house
-/// and the flowers it drops, moths around the lamp over the door.
+/// Everything around the house that always moves a little: the washing and the
+/// cat on the roof, the parijat tree and the flowers it drops, and the moths
+/// around the lamp over the door.
 class LifePainter extends CustomPainter {
   LifePainter({
     required this.layout,
@@ -20,12 +21,14 @@ class LifePainter extends CustomPainter {
   final double hour;
   final ValueNotifier<double> time;
 
-  /// Colours on the line. They belong to whoever lives on the top floor.
+  /// The colours of the washing on the line. It belongs to the people on the
+  /// top floor.
   final List<Color> sheets;
 
   final _p = Paint();
 
-  /// Parijat opens after dark and has let go of everything by the morning.
+  /// How far the tree is in flower, from 0 to 1. Parijat opens in the evening
+  /// and drops all its flowers by the morning.
   double get _bloom => hour >= 18 || hour < 5
       ? 1
       : (hour < 8 ? 1 - (hour - 5) / 3 : (hour > 16.5 ? (hour - 16.5) / 1.5 : 0));
@@ -87,7 +90,7 @@ class LifePainter extends CustomPainter {
     }
   }
 
-  /// It has the roof to itself.
+  /// The cat that sits on the roof and wags its tail.
   void _cat(Canvas canvas, double t) {
     final at = Offset(layout.bay(2) + 6, layout.top - 5.5);
     final coat = _p..color = tone.on(const Color(0xFF3B2F3E));
@@ -212,7 +215,7 @@ class LifePainter extends CustomPainter {
       ..restore();
   }
 
-  /// The white carpet under the tree.
+  /// The flowers that lie under the tree, more of them in the morning.
   void _fallen(Canvas canvas, Size size) {
     final d = Dice(77);
     final n = hour < 11 && hour > 4 ? 22 : 11;

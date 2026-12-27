@@ -1,8 +1,8 @@
 import '../../../core/core.dart';
 import 'rooms.dart';
 
-/// Everything the registrar can do to one class on one day, with who hears
-/// about it.
+/// Opens a sheet with everything the registrar can do to one class on one day,
+/// and who is told about it.
 Future<void> showClass(BuildContext context, ClassSession s) {
   // The row that was tapped may be gone by the time something is chosen.
   final page = Navigator.of(context).context;
@@ -95,7 +95,8 @@ class _ClassSheetState extends State<_ClassSheet> {
             ),
             Fold(open: _open == _Change.room, child: _rooms(context, table, s)),
           ],
-          // Whoever is on leave cannot have it back.
+          // A class that is off because its teacher is on leave can still go to
+          // somebody else.
           if (!s.cancelled || away) ...[
             _choice(
               context,

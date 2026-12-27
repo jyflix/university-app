@@ -9,8 +9,9 @@ import 'train.dart';
 import 'wheel_paint.dart';
 import 'works.dart';
 
-/// The train is painted in three layers: all the wheels, then over the slips
-/// the teeth that hold them and the plates, then the wheel that came closer.
+/// The three layers of the train. [wheels] lies below the caught slips. [grip]
+/// lies over them: the teeth that hold them, and the enamel plates. [front] is
+/// the wheel that came closer, over everything else.
 enum TrainLayer { wheels, grip, front }
 
 /// Everything needed to draw the works at any moment.
@@ -33,11 +34,11 @@ class TrainLook {
   final Works works;
   final Map<Part, double> flips;
 
-  /// The old number of a plate that is turning over.
+  /// The old numbers of the plates that are turning over.
   final Map<Part, String> shown;
   final String? help;
 
-  /// Between which wheels something is caught.
+  /// Where slips are caught: 0 is between the first wheel and the second.
   final List<int> caught;
 }
 
@@ -52,6 +53,8 @@ class TrainLook {
   return (w.hub + way * t + side, 1 + (plan.frontRadius / w.radius - 1) * t);
 }
 
+/// Paints one [layer] of the train. The lowest one also has the dust, the
+/// pigeon and the red alarm wheel.
 class TrainPainter extends CustomPainter {
   TrainPainter(this.look, this.layer, this.time, Listenable moves) : super(repaint: moves);
   final TrainLook look;
@@ -102,8 +105,8 @@ class TrainPainter extends CustomPainter {
     }
   }
 
-  /// The part of the wheel in front that lies over the foot of a slip: a few
-  /// teeth and the rim they sit on.
+  /// The part of a wheel that lies over the foot of slip [i]: a few teeth and the
+  /// rim they sit on.
   static Path _bite(TrainPlan plan, int i) {
     final w = plan.wheels[i.isEven ? i : i + 1], at = plan.mesh(i);
     final toward = (at - w.hub).direction, half = w.module * 4.2 / w.radius;
@@ -161,7 +164,8 @@ class TrainPainter extends CustomPainter {
     );
   }
 
-  /// Far too fast, and red.
+  /// The red wheel that says somebody needs help. It turns by itself, much faster
+  /// than the train.
   void _alarm(Canvas canvas) {
     final plan = look.plan, t = time.value, at = plan.alarm, r = plan.alarmRadius;
     final glow = .5 + .5 * math.sin(t * 7);

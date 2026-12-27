@@ -26,13 +26,15 @@ class _StampPageState extends State<StampPage> with SingleTickerProviderStateMix
   final _tool = GlobalKey<StampToolState>();
   bool _wet = false;
 
-  /// The stamp has done its work and stands on its pad again.
+  /// Whether the stamp has been used and stands on its pad again.
   bool _put = false;
 
-  /// Pushed to this side when the stamp hit away from the middle.
+  /// How far from the middle of the slip the stamp came down, from -1 at the
+  /// left edge to 1 at the right. The slip is pushed to that side.
   double _side = 0;
 
-  /// Dragging is hinted at until it has been done once.
+  /// Whether the stamp has been dragged since the app started. Until then a
+  /// hint says that it can be.
   static bool _dragged = false;
 
   @override
@@ -58,11 +60,11 @@ class _StampPageState extends State<StampPage> with SingleTickerProviderStateMix
     if (!context.calm) unawaited(_jolt.forward(from: 0));
   }
 
-  /// The button sends the stamp to the ring on the slip.
+  /// Sends the stamp to the ring on the slip, for whoever uses the button.
   Future<void> _stamp() async {
     final ring = _ring.currentContext;
     if (ring == null || (_tool.currentState?.busy ?? true)) return;
-    // Only as far as it takes to see the whole ring.
+    // Scrolls only as far as it takes to see the whole ring.
     for (final edge in const [
       ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
       ScrollPositionAlignmentPolicy.keepVisibleAtStart,
@@ -201,8 +203,9 @@ class _StampPageState extends State<StampPage> with SingleTickerProviderStateMix
   }
 }
 
-/// The strip of the desk where the stamp stands on its pad. It goes into the
-/// drawer once the stamp is [put] back, and makes room for who is next.
+/// The strip of the desk where the stamp stands on its pad. It closes once the
+/// stamp has been used and is [put] back, and leaves its room to what comes
+/// next.
 class _Bench extends StatelessWidget {
   const _Bench({required this.hint, required this.tool, required this.put});
   final String hint;
@@ -239,7 +242,8 @@ class _Bench extends StatelessWidget {
         ],
       ),
     );
-    // Clipped only now: in the hand the stamp leaves its strip.
+    // Clipped only at the end, because a stamp in the hand is drawn outside
+    // its strip.
     if (!put) return bench;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 1, end: 0),

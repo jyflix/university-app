@@ -2,8 +2,8 @@ import '../../../core/core.dart';
 import 'mains_art.dart';
 import 'off_sheet.dart';
 
-/// The mains of a building: water, power and Wi-Fi, each with the switch it has
-/// in the cellar. Whoever lives or works there reads what is off.
+/// Where water, power and Wi-Fi are switched off and on, one building at a
+/// time. Whoever lives or works there is told what is off.
 class MainsPage extends StatefulWidget {
   const MainsPage({super.key, this.place = 'kaveri'});
   final String place;

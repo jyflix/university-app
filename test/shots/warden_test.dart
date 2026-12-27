@@ -17,7 +17,7 @@ import '../support/stage.dart';
 
 const _small = Size(360, 690);
 
-/// Pictures of the warden's pages, to look at.
+/// Pictures of the warden's pages.
 void main() {
   setUpAll(loadFonts);
 
@@ -145,7 +145,7 @@ void main() {
     await tester.tap(find.text('Everyone who is in'));
     await settle(tester);
     await shoot(tester, 'round_small_1');
-    // The first knock counts the room, the second asks for the sheet.
+    // The first tap on a window counts the room, the second opens its sheet.
     for (var i = 0; i < 2; i++) {
       await tester.tapAt(window(tester, 2, 7));
       await settle(tester);
@@ -167,7 +167,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Everyone who is in'));
     await settle(tester);
-    // Somebody missing, and somebody excused with a pass.
+    // One room with somebody missing, and one with somebody out on a pass.
     for (final (i, (floor, index)) in [(2, 7), (3, 0)].indexed) {
       for (var knock = 0; knock < 2; knock++) {
         await tester.tapAt(window(tester, floor, index));

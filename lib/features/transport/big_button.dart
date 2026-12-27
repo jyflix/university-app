@@ -1,6 +1,7 @@
 import '../../core/core.dart';
 
-/// Headlines a driver can read at arm's length.
+/// Font size of the headlines on the driver's pages, large enough to be read
+/// at arm's length.
 const wheelSize = 44.0;
 
 /// The one thing to press while driving: as wide as the phone, with letters

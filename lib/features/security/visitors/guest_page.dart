@@ -18,7 +18,8 @@ class _GuestPageState extends State<GuestPage> {
   Caller? _passing;
   Caller? _away;
 
-  /// The pass comes out of the printer once, right after they are let in.
+  /// Whether the pass comes out of the printer. It does so once, right after the
+  /// guest is let in.
   bool _print = false;
 
   @override

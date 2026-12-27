@@ -14,7 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
-/// Opens [child] as [role]. Links that leave the area are only written down.
+/// Opens [child] as [role]. Links that lead out of this feature are not opened,
+/// only collected in `left`.
 Future<({Campus campus, Session session, List<AppLink> left})> _open(
   WidgetTester tester,
   Widget child, {
@@ -62,6 +63,7 @@ Offset _building(WidgetTester tester, String id) {
   throw StateError('$id cannot be tapped');
 }
 
+/// The campus picture, the map with its walks, the places and the search.
 void main() {
   setUpAll(loadFonts);
 
@@ -124,7 +126,7 @@ void main() {
   testWidgets('a panel on its way down sends nobody off', (tester) async {
     usePhone(tester);
     final t = testCampus(role: Role.student);
-    // Not where the walk of the test before has ended.
+    // A fresh start, not where the walk of the test before has ended.
     await tester.pumpWidget(
       stage(
         campus: t.campus,

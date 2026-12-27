@@ -15,10 +15,10 @@ class CashPiles extends StatefulWidget {
   const CashPiles({super.key, required this.count, required this.clear, required this.behind});
   final CashCount count;
 
-  /// Hangs on the wall behind the money.
+  /// Shown on the wall behind the money: the bill that is being paid.
   final Widget behind;
 
-  /// Where the headline ends.
+  /// Where the headline ends, in pixels from the top.
   final double clear;
 
   @override
@@ -29,7 +29,8 @@ class _CashPilesState extends State<CashPiles> with SingleTickerProviderStateMix
   late final Ticker _ticker = createTicker(_tick);
   Duration _last = Duration.zero;
 
-  /// The pile under the finger, or running after a flick.
+  /// The value of the pile under the finger, or of the one that still runs after
+  /// a flick.
   int? _on;
   double _travel = 0;
   bool _moved = false;
@@ -40,7 +41,7 @@ class _CashPilesState extends State<CashPiles> with SingleTickerProviderStateMix
   final _fall = {for (final v in CashCount.values) v: 0.0};
   final _frame = ValueNotifier<int>(0);
 
-  /// Pixels of the finger for one note.
+  /// How many pixels the finger moves for one note.
   static const _notch = 9.0;
 
   @override
@@ -192,11 +193,12 @@ class _Table {
   double get wide => slot * .8;
   double get deep => wide * .44;
 
-  /// Where the front of a pile stands.
+  /// The line on which the front of every pile stands, from the top.
   double get front => size.height - 44;
   double get counter => front - deep - 12;
 
-  /// Tall piles are squeezed, so four hundred notes still fit.
+  /// The height of a pile of [n] notes. Tall piles are squeezed, so that four
+  /// hundred notes still fit.
   double rise(int n) => (front - deep - clear - 34) * (1 - math.exp(-n / 34));
 }
 
@@ -247,7 +249,7 @@ class _CounterPainter extends CustomPainter {
     final d = Dice(31);
     for (var i = 0; x < wide - 34; i++) {
       final w = 11 + d.unit() * 9, h = high * (.7 + d.unit() * .3);
-      // Every sixth has fallen against the others.
+      // Every sixth leans against the others.
       final leans = i % 6 == 5;
       canvas
         ..save()

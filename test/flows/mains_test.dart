@@ -37,6 +37,8 @@ void _powerCut(Campus c) => c.outages.switchOff(
   byId: Cast.fixer,
 );
 
+/// The technician switches water or power off for a while, and everybody it
+/// concerns hears of it.
 void main() {
   setUpAll(loadFonts);
 
@@ -61,7 +63,7 @@ void main() {
           c.board.noticesFor(c.people.byId(Cast.student)).any((n) => n.id == o.noticeId),
           isTrue,
         );
-        // Whoever has nothing to do with it is left alone.
+        // The librarian has nothing to do with it and gets no message.
         expect(c.inbox.of(Cast.librarian).any((m) => m.title.startsWith('No water')), isFalse);
 
         await _tap(tester, find.text('30 min more'));
@@ -129,7 +131,7 @@ void main() {
     c.clock.jumpTo(12);
     expect(c.outages.offAt('kaveri'), isEmpty);
     expect(c.board.notices.any((n) => n.id == id), isFalse);
-    // The water of tomorrow is still announced.
+    // The notice about the water tomorrow is still on the board.
     expect(c.board.notices.any((n) => n.id == 'nt-2'), isTrue);
   });
 

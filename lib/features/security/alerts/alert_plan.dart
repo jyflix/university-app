@@ -5,8 +5,8 @@ import '../../../core/core.dart';
 import '../rounds/plan_layout.dart';
 import '../rounds/plan_painter.dart';
 
-/// The plan in red light, with whoever needs help standing where they are. A
-/// place the plan does not show gets a road sign in front of it.
+/// The plan of the campus in red light, with whoever needs help standing where
+/// they are. A place that is not on the plan gets a road sign with its name.
 class AlertPlan extends StatelessWidget {
   const AlertPlan({super.key, required this.alert, required this.clear});
   final SosAlert alert;
@@ -133,7 +133,8 @@ class _HelpPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final t = time.value;
     final over = status == AlertStatus.resolved;
-    // Off the plan they stand in front of it, larger, beside their sign.
+    // Somebody at a place that is not on the plan stands in front of it,
+    // larger, beside the road sign.
     final off = place == null;
     final u = off ? math.min(66.0, (size.height - plan.clear) / 3) : plan.unit;
     final at = off ? Offset(size.width * .3, size.height - 50) : plan.at(place!.id);

@@ -4,7 +4,8 @@ import '../parcels/shelf_page.dart';
 import 'ask_host_form.dart';
 import 'hook_board.dart';
 
-/// Guests and what the couriers left: the inside of the booth.
+/// The Visitors tab, the inside of the booth: guests, parcels, and lost things
+/// to hand back.
 class VisitorsPage extends StatelessWidget {
   const VisitorsPage({super.key});
 

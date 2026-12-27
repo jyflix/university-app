@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import '../../../core/core.dart';
 
-/// What a spare part looks like. New names in the store that nobody has drawn
-/// yet are small cardboard boxes.
+/// What a spare part looks like, found by a word in its name. A part without a
+/// drawing of its own is a small cardboard box.
 enum PartLook {
   washer('washer', Size(30, 30)),
   tube('tube', Size(150, 13)),
@@ -250,14 +250,16 @@ void paintPart(
   canvas.restore();
 }
 
-/// The whole of a small number of parts in one drawer, each in its place. The
-/// same drawer always looks the same. Beyond [most] they lie on top of others.
+/// Where each of [count] parts lies in a drawer of size [room], and how far it
+/// is turned. The same drawer always looks the same. When [room] is full, the
+/// rest lie on top of the others.
 List<({Offset at, double turn})> layParts(PartLook look, int count, Size room, double scale) {
   final w = look.size.width * scale + 5, h = look.size.height * scale + 5;
   final across = math.max(1, (room.width / w).floor()),
       down = math.max(1, (room.height / h).floor());
   final cells = across * down;
-  // Only as wide a grid as is needed, so that few parts do not lie in a corner.
+  // The grid fills the room. Once every cell is taken, the next layer lies a
+  // little to the side.
   return [
     for (var i = 0; i < count; i++)
       (

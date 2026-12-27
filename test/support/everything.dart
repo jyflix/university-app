@@ -2,11 +2,22 @@ import 'dart:math' as math;
 
 import 'package:campus/core/core.dart';
 
+/// Something that is ready to be done, with everything it needs already chosen.
 typedef Act = void Function();
 
-/// Every action of every desk, on things drawn by lot: fresh ones, finished
-/// ones and those somebody took back long ago. For tests that let anything
-/// happen in any order.
+/// Every action of every desk, each on something drawn by lot: a new slip, a
+/// finished one, or one that was taken back long ago. For tests that let
+/// anything happen in any order, together with `impossible` in `sanity.dart`:
+///
+///     final anything = Everything(campus, seed);
+///     for (var i = 0; i < 300; i++) {
+///       final name = anything.any();
+///       expect(impossible(campus), isEmpty, reason: 'seed $seed, $name');
+///     }
+///
+/// The same seed on the same campus always does the same. An action in a store
+/// that is new belongs here too: in [once] if a second tap must change nothing,
+/// otherwise in [again].
 class Everything {
   Everything(this.c, int seed) : _dice = math.Random(seed);
 
@@ -16,7 +27,8 @@ class Everything {
   int _n(int max) => _dice.nextInt(max);
   X _one<X>(List<X> from) => from[_n(from.length)];
 
-  /// Does [act] to one of [from], if there is any.
+  /// Draws one of [from] and returns [act] for it, or something that does nothing
+  /// when there is none.
   Act _on<X>(Iterable<X> from, void Function(X it) act) {
     final all = from.toList();
     if (all.isEmpty) return () {};
@@ -42,14 +54,15 @@ class Everything {
         ...c.timetable.sectionDay(s, dayPlus(c.clock.now, d)),
   ]);
 
-  /// Draws one of them and does it. Returns its name.
+  /// Draws one action out of [once] and [again] and does it. Returns its name.
   String any() {
     final name = _one([...once.keys, ...again.keys]);
     (once[name] ?? again[name])!()();
     return name;
   }
 
-  /// Doing one of these a second time changes nothing.
+  /// Actions by name that change nothing when they are done a second time. Calling
+  /// one draws what it is done to, and calling the [Act] it returns does it.
   late final once = <String, Act Function()>{
     'cancel a class': () => _in(_class, c.timetable.cancel),
     'send a substitute': () => _in((
@@ -318,7 +331,8 @@ class Everything {
         _in((_one(c.people.staff), _dice.nextBool()), (it) => c.people.setActive(it.$1.id, it.$2)),
   };
 
-  /// Doing one of these a second time is another one, or one step further.
+  /// Actions by name that do something each time: they make another thing, or take
+  /// one a step further. They are called like those in [once].
   late final again = <String, Act Function()>{
     'ask for leave': () => _in(
       (_one(c.people.staff), _when, _n(4), _text),

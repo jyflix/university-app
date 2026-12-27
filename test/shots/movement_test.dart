@@ -80,6 +80,7 @@ void _driving(Campus c, {int leg = 2, double by = .5, int riders = 7}) {
   c.transit.roll(_r, by);
 }
 
+/// Pictures of the driver's and the technician's pages.
 void main() {
   setUpAll(loadFonts);
 

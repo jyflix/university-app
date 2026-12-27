@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
+/// Pictures of the start, the list of roles and the change between two of them.
 void main() {
   setUpAll(loadFonts);
 

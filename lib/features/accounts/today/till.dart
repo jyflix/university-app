@@ -6,7 +6,7 @@ class TillTop extends StatelessWidget {
   const TillTop({super.key, required this.sum, required this.busy});
   final int sum;
 
-  /// It is printing.
+  /// Whether it is printing. A red light blinks meanwhile.
   final bool busy;
 
   @override
@@ -70,7 +70,7 @@ void _paintTill(Canvas canvas, Size size, double time, {required bool busy, requ
       4.4,
       p..color = busy && time % .4 < .2 ? const Color(0xFFFF6A4D) : on(0xFF9A3322),
     );
-  // Four petals stamped into the brass.
+  // Five dots stamped into the brass.
   for (var i = 0; i < 5; i++) {
     canvas.drawCircle(Offset(w - 58 + i * 8.0, h - 37), 2.2, p..color = on(0xFFB27F22));
   }

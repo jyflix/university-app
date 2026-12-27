@@ -6,9 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
+/// A phone to take pictures of: the name for the file, light or dark, the size
+/// of the screen and the scale of the text.
 typedef Look = (String name, Brightness brightness, Size size, double scale);
 
-/// The canary slip, from the first blank to the second punch.
+/// Pictures of the outpass, a yellow slip: from the empty form to the punch of
+/// the guard on the way back in.
 void main() {
   setUpAll(loadFonts);
   final day = DateTime(2026, 7, 14, 10, 20);

@@ -2,7 +2,7 @@ import '../../../core/core.dart';
 import 'refuse_sheet.dart';
 import 'seal_table.dart';
 
-/// One certificate on the registrar's desk.
+/// One certificate on the registrar's desk, to be sealed or refused.
 class SealPage extends StatelessWidget {
   const SealPage(this.id, {super.key});
   final String id;
@@ -60,7 +60,7 @@ class SealPage extends StatelessWidget {
   }
 }
 
-/// What the registrar looks up before signing anything.
+/// What the registrar looks up about [who] before sealing the certificate.
 class _FileCheck extends StatelessWidget {
   const _FileCheck(this.who, this.request);
   final Person who;

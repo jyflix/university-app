@@ -57,7 +57,7 @@ class Walks {
     return Path()..addPolygon([...a, for (final c in passed) c.$2, ...b.reversed], false);
   }
 
-  /// Everything that is paved, for drawing.
+  /// All paths together: the loop, and the way to it from every building.
   Path get paved {
     final p = Path()..addRRect(RRect.fromRectAndRadius(_loop, const Radius.circular(10)));
     for (final place in University.places) {
@@ -66,7 +66,7 @@ class Walks {
     return p;
   }
 
-  /// Places for trees, away from walls and paths.
+  /// Places for trees, away from walls and paths, as fractions of the sheet.
   static const trees = [
     Offset(.07, .42),
     Offset(.08, .56),

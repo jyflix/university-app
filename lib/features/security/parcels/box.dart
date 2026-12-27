@@ -12,7 +12,8 @@ enum BoxLook {
   final String label;
   final IconData icon;
 
-  /// In units of a hundredth of a wide shelf space.
+  /// The size of the front in pixels, where the shelf has room for it. Elsewhere
+  /// [paintBox] scales it.
   final Size size;
 
   factory BoxLook.of(String note) {
@@ -22,8 +23,8 @@ enum BoxLook {
   }
 }
 
-/// A parcel standing on [base]. [open] lifts the flap, 0 to 1. [u] is one unit
-/// of [BoxLook.size].
+/// Paints a parcel that stands on [base], the middle of its lower edge. [u] is
+/// the scale, 1 for [BoxLook.size] as it is. [open] lifts the flap, from 0 to 1.
 void paintBox(
   Canvas canvas,
   Offset base,

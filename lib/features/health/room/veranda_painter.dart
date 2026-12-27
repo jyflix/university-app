@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import '../../../core/core.dart';
 import 'room_plan.dart';
 
-/// What the doorway looks out on: the hills, the lawn, a neem tree that never
-/// stops dropping leaves, and the long bench. People sit in front of this.
+/// The view through the doorway: the hills, the lawn, a neem tree that never
+/// stops dropping leaves, and the long bench. The people are drawn over it.
 class VerandaPainter extends CustomPainter {
   VerandaPainter(this.plan, this.tone, this.hour, this.time) : super(repaint: time);
   final RoomPlan plan;
@@ -227,7 +227,7 @@ class PorchPainter extends CustomPainter {
   final SkyTone tone;
   final ValueNotifier<double> time;
 
-  /// When the cat was last touched, on the campus clock.
+  /// When the cat was last touched, in seconds on the clock [time].
   final double woken;
 
   @override
@@ -287,7 +287,8 @@ class PorchPainter extends CustomPainter {
 
   void _cat(Canvas canvas, Paint p, double t) {
     final since = t - woken;
-    // Up at once, then slowly back to sleep.
+    // The cat lifts its head at once, and goes back to sleep after three
+    // seconds.
     final up = since < 0 || since > 4
         ? 0.0
         : Curves.easeOutBack.transform((since / .3).clamp(0, 1)) *

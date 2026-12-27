@@ -1,14 +1,18 @@
 import 'package:campus/core/core.dart';
 
-/// Everything on [c] that cannot be, whoever did what in which order: more
-/// readers than books, somebody at two places, a pass that was used before it
-/// was stamped. Empty on a campus that makes sense.
+/// Everything on [c] that must never be true, whoever did what in which order:
+/// more readers than books, somebody at two places, a pass that was used before
+/// it was stamped. One line for each, and empty on a campus that makes sense:
+///
+///     expect(impossible(campus), isEmpty);
+///
+/// A new store gets its own checks here.
 List<String> impossible(Campus c) {
   final wrong = <String>[];
   void check(bool fine, String what) => fine ? null : wrong.add(what);
 
-  /// Steps that were taken, one after the other. A step that is not there yet
-  /// has none after it.
+  /// Checks the times [at] which the steps of one thing were taken. They must be
+  /// in order, and after a step that is still missing there must be no other.
   void steps(String of, List<DateTime?> at) {
     final taken = at.takeWhile((d) => d != null).toList();
     check(at.skip(taken.length).every((d) => d == null), '$of leaves a step out');
@@ -98,7 +102,8 @@ List<String> impossible(Campus c) {
     check(!(c.gate.of(id).firstOrNull?.into ?? false), '$id is out and came in');
   }
   for (final p in c.people.students) {
-    // The oldest line first. Nobody goes out twice without having come back.
+    // The gate book, oldest line first. Nobody goes out twice without having
+    // come back.
     final book = c.gate.of(p.id).reversed.toList();
     for (var i = 1; i < book.length; i++) {
       check(
@@ -221,7 +226,8 @@ List<String> impossible(Campus c) {
 }
 
 extension on (DateTime?, DateTime?, DateTime?) {
-  /// Whether as many steps are written down as [s] says.
+  /// Whether exactly those times are written down that an order in the state [s]
+  /// must have.
   bool tells(OrderStatus s) =>
       ($1 != null, $2 != null, $3 != null) ==
       switch (s) {

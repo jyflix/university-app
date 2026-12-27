@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/shots.dart';
 
+/// One picture with the flowers of the roles.
 void main() {
   testWidgets('flower sheet', (tester) async {
     await loadFonts();

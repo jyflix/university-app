@@ -5,7 +5,8 @@ import 'receivers.dart';
 import 'rest_moons.dart';
 import 'thermometer.dart';
 
-/// The note, written on the mint pad while the patient sits there.
+/// The form for the medical note, a mint slip that the doctor fills in while the
+/// patient is in the room.
 class NoteForm extends StatefulWidget {
   const NoteForm(this.visit, {super.key});
   final Visit visit;
@@ -33,7 +34,8 @@ class _NoteFormState extends State<NoteForm> {
   final _found = <String>[];
   final _words = TextEditingController();
 
-  /// What they are given, and when they take it.
+  /// The medicines on the note, and when each is taken. The times are null for
+  /// what is not swallowed.
   final _medicines = <String, Set<Daytime>?>{};
   int? _rest;
 
@@ -43,7 +45,7 @@ class _NoteFormState extends State<NoteForm> {
     super.dispose();
   }
 
-  /// Everything found, as sentences.
+  /// The findings that were ticked and the doctor's own words, as sentences.
   String get _findingsLine {
     final own = _words.text.trim();
     return [
@@ -52,7 +54,8 @@ class _NoteFormState extends State<NoteForm> {
     ].join(' ');
   }
 
-  /// Every medicine, and how to take it: `morning and night, from the chemist`.
+  /// Every medicine by name, and how to take it:
+  /// `morning and night, from the chemist`.
   Map<String, String> get _given {
     final shelf = context.campus.health.shelf;
     return {
@@ -64,7 +67,7 @@ class _NoteFormState extends State<NoteForm> {
     };
   }
 
-  /// `Paracetamol 500 morning and night.`
+  /// All medicines as sentences: `Paracetamol 500 morning and night.`
   String get _medicinesLine =>
       [for (final MapEntry(key: name, value: how) in _given.entries) '$name $how'.trim()]
           .map((s) => '$s.')
@@ -81,7 +84,8 @@ class _NoteFormState extends State<NoteForm> {
       to: _who,
       toDoes: 'came in with: ${Fmt.inside(widget.visit.reason)}',
       send: 'Sign and tear off',
-      // The page underneath sees that the note is done and shows it.
+      // Nothing has to be opened afterwards: VisitPage sees that the visit is
+      // done and shows the note.
       onSend: (context) => context.campus.health.finish(
         widget.visit.id,
         note: _findingsLine,
@@ -154,7 +158,8 @@ class _NoteFormState extends State<NoteForm> {
   }
 }
 
-/// Before the note leaves: the signature, and everybody who will read it.
+/// The last look before the note is sent: the signature, and everybody who will
+/// get it.
 class _Ready extends StatefulWidget {
   const _Ready(this.who, this.rest);
   final Person who;

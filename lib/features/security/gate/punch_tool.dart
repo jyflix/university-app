@@ -18,22 +18,23 @@ class PunchDesk extends StatefulWidget {
     this.label = 'Punch the pass',
   });
 
-  /// The slip, and where its next hole goes, counted from its lower left
-  /// corner. Null once there is nothing left to punch.
+  /// The slip on the desk. [hole] says where its next hole goes, counted from
+  /// its lower left corner. It is null once there is nothing left to punch.
   final Widget pass;
   final Offset Function(Size slip)? hole;
   final VoidCallback onBite;
 
-  /// Beside the tool: `Push it into the pass`.
+  /// The words beside the tool: `Push it into the pass`.
   final String hint;
 
-  /// Just punched: the tool lies still until the next pass comes.
+  /// Whether the tool lies still, because the pass was just punched.
   final bool idle;
 
-  /// The jaws do not close on a pass that is not good.
+  /// Whether the pass is not good. The jaws do not close on it then, and
+  /// [onLocked] is called instead of [onBite].
   final bool locked;
 
-  /// Three quarters of the size, for short screens.
+  /// Whether the tool has three quarters of its size, for short screens.
   final bool small;
   final VoidCallback? onLocked;
   final String label;
@@ -42,7 +43,7 @@ class PunchDesk extends StatefulWidget {
   State<PunchDesk> createState() => PunchDeskState();
 }
 
-/// Lets a button elsewhere on the page work the tool.
+/// Public, so that a button elsewhere on the page can [punch] as well.
 class PunchDeskState extends State<PunchDesk> with TickerProviderStateMixin {
   /// How far the tool is pushed in, 0 at rest and 1 over the hole.
   late final _push = AnimationController(

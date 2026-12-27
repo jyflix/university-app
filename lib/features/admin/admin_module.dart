@@ -16,8 +16,8 @@ import 'pulse/parts.dart';
 import 'pulse/pulse_page.dart';
 import 'pulse/roll_page.dart';
 
-/// Vikram's office behind the great clock: how the campus is doing, what waits
-/// for a decision, and everyone in it.
+/// The office of the registrar, Vikram Nayar, behind the great clock: how the
+/// campus is doing, what waits for a decision, and everyone at the university.
 final adminModule = RoleModule(
   tabs: [
     RoleTab(

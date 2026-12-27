@@ -8,6 +8,7 @@ double _contrast(Color a, Color b) {
   return (math.max(x, y) + .05) / (math.min(x, y) + .05);
 }
 
+/// Words and buttons on the sky stand out enough from it at every hour.
 void main() {
   test('words in the sky can be read at any hour', () {
     for (final dim in [0.0, .22]) {

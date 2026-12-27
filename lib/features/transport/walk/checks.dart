@@ -58,15 +58,15 @@ enum Check {
   final String name;
   final Side side;
 
-  /// On that side of the bus, in the units of the bus.
+  /// Where the part is on the drawing of that side, in the units of the bus.
   final Offset at;
   final String question;
 
-  /// What is usually wrong with it, as one says it beside the bus and as it
-  /// stands on the job card.
+  /// What is usually wrong with it: first the words on the button, then the title
+  /// of the repair job.
   final List<(String, String)> faults;
 
-  /// Every name on the checklist of the store has a place on the bus.
+  /// The parts that are on the checklist of the store, in the order of the walk.
   static List<Check> get all => [
     for (final c in values)
       if (TransitStore.checklist.contains(c.name)) c,

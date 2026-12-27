@@ -44,7 +44,7 @@ void main() {
     expect(await built(tester, 10), 1);
     expect(dark(tester), isTrue);
     expect(before(), findsOneWidget);
-    // Back again before it is over.
+    // Back to the light look before the change is over.
     session.look = ThemeMode.light;
     expect(await built(tester, 60), 1);
     expect(dark(tester), isFalse);

@@ -199,7 +199,7 @@ class RoomPainter extends CustomPainter {
   final TrainPlan plan;
   final RoomLight light;
 
-  /// Another wall of the same room, without the dial.
+  /// Whether this is another wall of the same room, without the dial.
   final bool bare;
 
   @override
@@ -209,8 +209,8 @@ class RoomPainter extends CustomPainter {
     canvas
       ..drawRect(Offset.zero & size, p..color = light.wall)
       ..drawRect(Rect.fromLTRB(0, plan.top + plan.field * .55, w, h), p..color = light.wallDeep);
-    // A few bricks that caught more or less of the fire. Fewer behind the
-    // headline.
+    // A few bricks came out of the kiln lighter or darker. There are fewer of
+    // them behind the headline.
     final d = Dice(41);
     const tall = 15.0, wide = 38.0;
     for (var row = 0; row * tall < h; row++) {
@@ -344,18 +344,19 @@ class RoomPainter extends CustomPainter {
   bool shouldRepaint(RoomPainter old) => old.plan != plan || old.light != light || old.bare != bare;
 }
 
-/// Where the pigeon's feet are.
+/// Where the pigeon's feet are while it sits on the beam.
 Offset perch(TrainPlan plan) =>
     Offset(math.max(24, plan.dial.dx - plan.dialRadius * 1.22 - 8), plan.top + 34);
 
-/// The hook of the lamp.
+/// Where the hook is that the lamp hangs from.
 Offset lampAt(TrainPlan plan) => Offset(
   math.min(plan.size.width - 22, plan.dial.dx + plan.dialRadius * 1.2 + 14),
   plan.top - 18,
 );
 
-/// What moves in the air: dust in the light, and the pigeon. [stir] from 0 to
-/// 1 is how much the works frighten it.
+/// Paints what moves in the air: dust in the light, and the pigeon. [stir] from
+/// 0 to 1 is how much the works frighten the pigeon. It flutters up from its
+/// beam when they run fast.
 void paintAir(Canvas canvas, TrainPlan plan, RoomLight light, double time, double stir) {
   final p = Paint();
   final c = plan.dial, r = plan.dialRadius;

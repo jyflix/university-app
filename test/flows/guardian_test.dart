@@ -13,6 +13,8 @@ import '../support/journey.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
+/// The guardian: the kite that carries a thought, the pot for pocket money, and
+/// what there is to sign and to pay.
 void main() {
   setUpAll(loadFonts);
 
@@ -216,10 +218,11 @@ void main() {
         await settle(tester, const Duration(milliseconds: 32));
       }
       await g.up();
-      // Frames here are 100 ms apart, and the money moves at most a thirtieth.
+      // [settle] pumps every 100 ms, and the money moves by a thirtieth of a second
+      // in each of these frames at most. So this takes longer than on a phone.
       await settle(tester, const Duration(seconds: 4));
       expect(find.text('Send ₹200 to Ira'), findsOneWidget);
-      // Dropped short of the pot, a note goes home.
+      // A banknote dropped short of the pot goes back to its place.
       final short = await tester.startGesture(Offset(195, scene.bottom - 40));
       await short.moveBy(const Offset(-120, -30));
       await settle(tester, const Duration(milliseconds: 400));

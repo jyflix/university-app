@@ -164,8 +164,8 @@ class _CrewRow extends StatelessWidget {
   }
 }
 
-/// What the crew does in the other buildings, so that nobody is given a card
-/// who has both hands full.
+/// What the crew does in the other buildings, so that the warden sees who is
+/// busy already.
 class _Elsewhere extends StatelessWidget {
   const _Elsewhere(this.jobs);
   final List<Job> jobs;
@@ -200,7 +200,7 @@ class _Elsewhere extends StatelessWidget {
   }
 }
 
-/// Finished repairs with the mark somebody gave them.
+/// Finished repairs with the rating from whoever reported them, five at most.
 class _Rated extends StatelessWidget {
   const _Rated(this.jobs);
   final List<Job> jobs;

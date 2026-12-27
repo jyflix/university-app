@@ -39,22 +39,25 @@ class Liquid extends ChangeNotifier {
     _ticker = vsync.createTicker(_tick);
   }
 
-  /// A coin went under.
+  /// Called when a coin goes under the surface.
   final VoidCallback onSplash;
   late final Ticker _ticker;
   Duration _last = Duration.zero;
   late JarPlan plan;
 
   static const columns = 40;
+
+  /// How far each column of the surface stands above the level, in pixels.
   final heights = List<double>.filled(columns, 0);
   final _speeds = List<double>.filled(columns, 0);
 
-  /// Share of the full amount shown now.
+  /// How full the jar looks at this moment, as a share of all that was billed.
   double level;
   double _levelV = 0;
   double _goal;
 
-  /// Distance of the jar from its place, and how it leans, in radians.
+  /// How far the jar is from its place, in pixels, and how far it leans, in
+  /// radians.
   double shift = 0, tilt = 0;
   double _shiftV = 0, _tiltV = 0, _push = 0;
   bool held = false;
@@ -77,7 +80,8 @@ class Liquid extends ChangeNotifier {
     _ticker.start();
   }
 
-  /// Puts [n] coins at the bottom without any fuss.
+  /// Puts [n] coins at the bottom at once, without a fall. No more than [most]
+  /// are drawn.
   void lay(int n) {
     coins.clear();
     for (var i = 0; i < math.min(n, most); i++) {
@@ -94,7 +98,8 @@ class Liquid extends ChangeNotifier {
       ..wet = true;
   }
 
-  /// Rows of coins, each row resting on the one below.
+  /// Where the coin with this [slot] lies. The heap is built in rows, five coins
+  /// at the bottom and one fewer in each row above.
   Offset _place(int slot) {
     var row = 0, i = slot, n = 5;
     while (i >= n && n > 1) {
@@ -109,7 +114,8 @@ class Liquid extends ChangeNotifier {
     );
   }
 
-  /// A payment: a coin falls in and the level goes up as it goes under.
+  /// A payment came in: a coin falls, and once it is under, the level rises to
+  /// [share].
   void pay(double share, {required bool calm}) {
     _goal = share;
     if (calm) {
@@ -123,7 +129,7 @@ class Liquid extends ChangeNotifier {
     _wake();
   }
 
-  /// The amount changed without a payment: a new bill, or a concession.
+  /// Moves the level to [share] without a coin, for a new bill or a concession.
   void settleAt(double share, {required bool calm}) {
     _goal = share;
     if (calm) {
@@ -176,7 +182,7 @@ class Liquid extends ChangeNotifier {
     _wake();
   }
 
-  /// A finger pokes the surface at [x], in the jar's frame.
+  /// Pushes the surface down around [x], measured from the middle of the jar.
   void poke(double x, double power) {
     final half = plan.wide / 2;
     final at = ((x + half) / (half * 2) * (columns - 1)).clamp(0.0, columns - 1.0);
@@ -189,7 +195,7 @@ class Liquid extends ChangeNotifier {
 
   double _x(int i) => (i / (columns - 1) * 2 - 1) * plan.wide / 2;
 
-  /// The surface lies flat at once.
+  /// Makes the surface flat at once, even in a jar that leans.
   void _level() {
     for (var i = 0; i < columns; i++) {
       heights[i] = _x(i) * math.tan(tilt);
@@ -244,7 +250,7 @@ class Liquid extends ChangeNotifier {
       _tiltV += (-tilt * 210 - _tiltV * 11) * dt;
     }
     tilt += _tiltV * dt;
-    // What the liquid feels when the glass is pulled away under it.
+    // When the jar speeds up or slows down, the liquid piles up on one side.
     final pull = (_shiftV - before) / dt;
     _push += (pull.clamp(-9000, 9000) - _push) * (1 - math.exp(-dt * 26));
     final slope = (math.tan(tilt) - _push / 5200).clamp(-.62, .62);
@@ -273,7 +279,8 @@ class Liquid extends ChangeNotifier {
     _spill(dt);
   }
 
-  /// The level waits for the coins that make it rise.
+  /// The level to move towards. It stays where it is until every coin that is
+  /// on its way has gone under.
   double get _shown => _queued > 0 || coins.any((c) => !c.wet) ? level : _goal;
 
   /// Throws drops out of the mouth when a wave runs up the glass.

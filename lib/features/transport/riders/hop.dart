@@ -24,7 +24,7 @@ class Hop extends StatefulWidget {
   final VoidCallback onLand;
   final Duration wait;
 
-  /// Runs one over everything else and takes it away again.
+  /// Shows one hop above the whole page, and removes it when it has landed.
   static void run(
     BuildContext context, {
     required Face face,
@@ -86,7 +86,8 @@ class _HopPainter extends CustomPainter {
   final Animation<double> t;
   final Hop of;
 
-  /// Share of the time spent waiting for the one in front.
+  /// The share of the time, 0 to 1, that passes before the jump begins, so that
+  /// several people hop one after the other.
   final double wait;
 
   @override

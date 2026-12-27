@@ -14,7 +14,8 @@ class PassPage extends StatefulWidget {
 }
 
 class _PassPageState extends State<PassPage> {
-  /// It was waiting for the stamp when it was opened, so the desk stays.
+  /// Whether the pass has waited for the stamp since the page was opened. The
+  /// desk then stays after the stamp has come down.
   bool _desk = false;
 
   @override
@@ -39,7 +40,8 @@ class _PassPageState extends State<PassPage> {
   }
 }
 
-/// A pass that is somebody else's turn, or over.
+/// A pass that the warden has nothing to stamp on: somebody else has it, or it
+/// is over.
 class _Follow extends StatelessWidget {
   const _Follow(this.pass);
   final Outpass pass;

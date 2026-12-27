@@ -29,7 +29,9 @@ class _Spring {
   }
 }
 
-/// Everything about one room that moves.
+/// The moving parts of one room: shutters, lamps, slips and the people at the
+/// window. Each follows its goal on a spring, so a value can go a little past
+/// its end.
 class RoomMotion {
   RoomMotion(int people) : _up = [for (var i = 0; i < people; i++) _Spring(210, 17)];
 
@@ -41,16 +43,24 @@ class RoomMotion {
   double _wait = 0;
   double _wave = -1;
 
-  /// 0 is shuttered, 1 is wide open.
+  /// How far the shutters are open, from 0 to 1.
   double get open => _open.x;
+
+  /// How bright the lamp in the room is, from 0 to 1.
   double get lit => _lit.x.clamp(0.0, 1.0);
+
+  /// How bright the amber lamp outside is, from 0 to 1. It is for somebody who
+  /// should be here and is not.
   double get lamp => _lamp.x.clamp(0.0, 1.0);
+
+  /// How far the slips on the shutter have appeared, from 0 to 1.
   double get slip => _slip.x;
 
-  /// How far up somebody has come to the window.
+  /// How far person [i] of the room has come up at the window, from 0, out of
+  /// sight, to 1.
   double up(int i) => _up[i].x;
 
-  /// People hop when something concerns the whole house.
+  /// How high people are in their hop, from 0 to 1. See [HouseMotion.wave].
   double get hop => _wave < 0 ? 0 : math.sin((_wave / .5).clamp(0.0, 1.0) * math.pi);
 
   Iterable<_Spring> get _all => [_open, _lit, _lamp, _slip, ..._up];
@@ -90,8 +100,9 @@ class RoomMotion {
   }
 }
 
-/// Moves the house towards what the stores say, room by room. A change can
-/// come at any time and is picked up in mid-flight.
+/// Moves every room of the house towards the look set with [aim], and the
+/// warden up and down the stairs. A new goal can come at any time: everything
+/// goes on from where it is at that moment.
 class HouseMotion extends ChangeNotifier {
   HouseMotion(TickerProvider vsync) {
     _ticker = vsync.createTicker(_tick);
@@ -102,13 +113,15 @@ class HouseMotion extends ChangeNotifier {
   List<RoomSight> sights = const [];
   List<RoomMotion> rooms = const [];
 
-  /// The floor the warden has climbed to, as a fraction while on the stairs.
+  /// The floor the warden is on, with a fraction while on the stairs, and how
+  /// fast they climb.
   final _climb = _Spring(26, 9.5);
   double get climb => _climb.x;
   double get climbing => _climb.v;
 
   /// Sets what every room should look like. [wait] gives the seconds before a
-  /// room reacts, so that lights can go out floor by floor.
+  /// room reacts, so that lights can go out floor by floor. With [calm] the
+  /// change is made at once, without motion.
   void aim(List<RoomSight> next, {required bool calm, double Function(RoomSight s)? wait}) {
     final fresh =
         rooms.length != next.length ||
@@ -127,7 +140,7 @@ class HouseMotion extends ChangeNotifier {
     for (final (i, r) in rooms.indexed) {
       r._aim(next[i]);
       if (wait != null) r._wait = wait(next[i]);
-      // Many at once go up the house like a ripple.
+      // When many rooms change at once, the change runs up the house.
       if (many) r._wait = (next[i].floor - 1) * .11 + next[i].index * .04;
       if (fresh || calm) r._jump();
     }
@@ -141,7 +154,8 @@ class HouseMotion extends ChangeNotifier {
     _go(calm);
   }
 
-  /// A word reaches the house: everyone at a window hops, from the ground up.
+  /// Lets everyone at a window hop once, from the ground up. It shows that a
+  /// word to the house has gone out.
   void wave() {
     for (final (i, r) in rooms.indexed) {
       r._wave = -1 - sights[i].floor * .13 - sights[i].index * .035;

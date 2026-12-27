@@ -52,6 +52,7 @@ BookWish _miss(Campus c) => c.library.miss(
   why: 'For the pleasure of it',
 );
 
+/// A reader asks the library for a book it does not have.
 void main() {
   setUpAll(loadFonts);
 

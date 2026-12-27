@@ -15,12 +15,15 @@ class Opens extends StatelessWidget {
   Widget build(BuildContext context) => (errandsPage(context, link) ?? placesPage(context, link))!;
 }
 
+/// A phone to take pictures of: the name for the file, the time on campus, light
+/// or dark, the size of the screen and the scale of the text.
 typedef Look = (String name, DateTime at, Brightness brightness, Size size, double scale);
 
 final _day = DateTime(2026, 7, 14, 10, 20);
 final _night = DateTime(2026, 7, 14, 21, 40);
 const _phone = Size(390, 844), _small = Size(360, 690);
 
+/// Pictures of the library, the bus and the registrar, as the student sees them.
 void main() {
   Future<({Campus campus, Session session})> open(
     WidgetTester tester,
@@ -47,7 +50,8 @@ void main() {
     return t;
   }
 
-  /// Pumps in small steps to [ms] after the last call and takes a picture.
+  /// Takes a picture at each of the times [at], in milliseconds from now. The
+  /// animations run on in small steps in between.
   Future<void> frames(WidgetTester tester, String name, List<int> at) async {
     var t = 0;
     for (final ms in at) {

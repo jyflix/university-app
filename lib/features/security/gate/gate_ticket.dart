@@ -6,13 +6,14 @@ class GateTicket extends StatelessWidget {
   const GateTicket(this.pass, {super.key, this.short = false});
   final Outpass pass;
 
-  /// Only the name, the code and the places for the punch.
+  /// Whether it shows only the name, the code and the places for the punch.
   final bool short;
 
   static const _pad = 18.0, _foot = 14.0;
 
-  /// Middle of the next hole from the lower left corner of a slip this wide.
-  /// The full `OutpassSlip` keeps its holes in the same places, a little higher.
+  /// The middle of the next hole, counted from the lower left corner of a slip as
+  /// wide as [slip]. The full `OutpassSlip` has its holes in the same places, a
+  /// little higher: its [foot] is larger.
   static Offset holeOf(BuildContext context, Size slip, {required bool out, double foot = _foot}) {
     final line = MediaQuery.textScalerOf(context).scale(1) * 31.5;
     return Offset(

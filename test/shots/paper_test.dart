@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
 
+/// Pictures of the faces and of everything made of paper.
 void main() {
   testWidgets('faces and paper', (tester) async {
     await loadFonts();

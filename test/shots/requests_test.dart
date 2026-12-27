@@ -41,6 +41,7 @@ Future<({Campus campus, Session session})> open(
 const tall = Size(390, 1500);
 const small = Size(360, 690);
 
+/// Pictures of the slips people fill in, and of what becomes of them.
 void main() {
   testWidgets('things', (tester) async {
     await loadFonts();

@@ -30,8 +30,8 @@ class _PulsePageState extends State<PulsePage> {
     final alert = safety.openAlerts.firstOrNull;
     final say = _say(context, readings, waiting, alert, safety.emergency, hour);
     const ink = Color(0xFFFFF4E2);
-    // It keeps to one line, so the works have room. A wheel in front is moved
-    // out of its way instead.
+    // The headline keeps to one line, so that the works have room. Only when a
+    // wheel is in front may it be longer: that wheel makes way for it.
     final size = MediaQuery.sizeOf(context).width < 380 ? 29.0 : 34.0;
     final headline = SceneTitle(
       say.line,

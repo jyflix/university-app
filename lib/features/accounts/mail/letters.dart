@@ -13,6 +13,7 @@ class Letters extends StatefulWidget {
   State<Letters> createState() => LettersState();
 }
 
+/// Sends the letters. Widgets on the page reach it with [Letters.of].
 class LettersState extends State<Letters> {
   final _air = <Widget>[];
 
@@ -22,7 +23,8 @@ class LettersState extends State<Letters> {
   }
 
   /// Sends a sheet from the widget of [from] to the middle of the widget of
-  /// [to]. Without motion it is there at once.
+  /// [to], and calls [onDone] when it lands. With reduced motion nothing flies,
+  /// and [onDone] is called at once.
   void send(
     BuildContext from,
     BuildContext to, {
@@ -47,8 +49,9 @@ class LettersState extends State<Letters> {
     setState(() => _air.add(flight));
   }
 
-  /// One letter for many people: small planes leave [from] together.
-  /// [onLand] gets the place in [to] of each one that arrives.
+  /// Sends one letter to many people: small planes leave [from] shortly after
+  /// each other. [onLand] gets the place in [to] of each one that arrives. With
+  /// reduced motion only [onDone] is called.
   void sendAll(
     BuildContext from,
     List<BuildContext> to, {

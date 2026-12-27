@@ -10,7 +10,8 @@ const _small = Size(360, 690);
 
 typedef _T = ({Campus campus, Session session});
 
-/// Puts the page for [link] on the stage, one step deep so it can go back.
+/// Opens the page for [link] with another page under it, so that it has its
+/// back button.
 Future<_T> _open(
   WidgetTester tester,
   AppLink link, {
@@ -82,6 +83,8 @@ Future<void> _run(WidgetTester tester, int ms) async {
   }
 }
 
+/// Pictures of what everybody has: the card, the inbox and the other pages about
+/// oneself.
 void main() {
   group('card', () {
     const link = AppLink(LinkKind.card);

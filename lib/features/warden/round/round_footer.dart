@@ -3,14 +3,16 @@ import 'dart:math' as math;
 import '../../../core/core.dart';
 import 'roll_call.dart';
 
-/// The one thing to do next during the round, on the lawn below the house.
+/// The button for the next step of the round, on the lawn below the house:
+/// count everyone who is in, mark the others as missing, close the round,
+/// leave.
 class RoundFooter extends StatelessWidget {
   const RoundFooter(this.roll, {super.key, required this.asleep, required this.onClose});
   final RollCall roll;
   final bool asleep;
   final VoidCallback onClose;
 
-  /// Room a single button needs.
+  /// The height a single button needs.
   static const plain = 54.0;
 
   void _everyone(BuildContext context) {
@@ -87,7 +89,9 @@ class RoundFooter extends StatelessWidget {
   }
 }
 
-/// The doors that stayed shut, on a plate, because the lawn is in flower.
+/// The people who have not been counted and are not in their rooms. They stand
+/// on a plate, because the flowers on the lawn would make the text hard to
+/// read.
 class _NoAnswer extends StatelessWidget {
   const _NoAnswer(this.people);
   final List<Person> people;
@@ -100,7 +104,7 @@ class _NoAnswer extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Close together, like people who are out together.
+          // The faces overlap a little.
           for (final (i, p) in people.take(3).indexed)
             Align(
               widthFactor: i == math.min(3, people.length) - 1 ? 1 : .68,

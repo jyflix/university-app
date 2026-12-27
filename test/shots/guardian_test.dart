@@ -15,7 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
-/// Marks a class of today and closes its register.
+/// Marks the student in today's class in the slot [slot], and closes its
+/// register.
 void mark(Campus c, String slot, Mark m) {
   final s = c.timetable.sectionDay('CS-2A', c.clock.now).firstWhere((s) => s.slot.id == slot);
   c.attendance
@@ -23,7 +24,7 @@ void mark(Campus c, String slot, Mark m) {
     ..submit(s);
 }
 
-/// Puts Ira outside the gate.
+/// Puts the student outside the gate since [ago], expected again in [back].
 void sendOut(Campus c, {required Duration ago, required Duration back}) {
   final now = c.clock.now;
   for (final p in c.outpass.of(Cast.student).where((p) => p.active).toList()) {
@@ -73,7 +74,7 @@ Future<void> open(
 
 Future<void> run(WidgetTester tester, int ms) => settle(tester, Duration(milliseconds: ms));
 
-/// One of three classes missed, and Ira in the room.
+/// A day with one class attended, one come to late and one missed.
 void aMixedDay(Campus c) {
   mark(c, 'a5', Mark.present);
   mark(c, 'a6', Mark.late);
@@ -81,10 +82,11 @@ void aMixedDay(Campus c) {
   c.hostel.setPresence(Cast.student, Presence.room);
 }
 
+/// Pictures of the guardian's pages.
 void main() {
   DateTime at(int hour, int minute, {int day = 14}) => DateTime(2026, 7, day, hour, minute);
 
-  // The sky over the roof at every kind of hour, and the kite at every place.
+  // The sky over the roof at different hours, and the kite wherever it can be.
   for (final (name, time, look, size, scale, set)
       in <(String, DateTime, Brightness, Size, double, void Function(Campus)?)>[
         ('dawn', at(6, 10), Brightness.light, const Size(390, 844), 1, null),

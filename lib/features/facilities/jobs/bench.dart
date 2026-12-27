@@ -5,9 +5,9 @@ import '../plan/plan_ink.dart';
 import '../plan/plan_painter.dart';
 import 'bolt.dart';
 
-/// What you see when you stand in front of the job: a photograph of the thing
-/// taped to the drawing, the broken part marked. Once you have begun, the bolt
-/// lies beside it.
+/// The picture at the top of a job page: a photograph of the broken thing,
+/// taped to a blueprint, with the fault circled. Once you have begun, the bolt
+/// to tighten lies beside it.
 class Bench extends StatefulWidget {
   const Bench({
     super.key,
@@ -19,7 +19,8 @@ class Bench extends StatefulWidget {
   final Job job;
   final double clear;
 
-  /// Whether the spanner is yours to turn.
+  /// Whether the job is assigned to whoever looks at it. Only they get the
+  /// bolt.
   final bool mine;
   final VoidCallback onTight;
 
@@ -27,10 +28,11 @@ class Bench extends StatefulWidget {
   State<Bench> createState() => BenchState();
 }
 
+/// Public, so that the button on the page can [tighten] the bolt as well.
 class BenchState extends State<Bench> with SingleTickerProviderStateMixin {
   final _bolt = GlobalKey<BoltState>();
 
-  /// The thing works again, 0 to 1.
+  /// Goes from 0 to 1 when the job is done and the thing works again.
   late final _run = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1600),

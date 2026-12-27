@@ -29,15 +29,15 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
   }
 
   void _grant(Leave l, String? cover) {
-    // Taken back in the meantime: the page says so.
+    // The letter was taken back in the meantime. The page shows that.
     if (l.status != LeaveStatus.pending) return;
     if (context.campus.people.byId(l.personId).role == Role.teacher) l.coverId = cover;
     context.campus.leave.decide(l.id, approve: true);
     _show();
   }
 
-  /// Goes up as far as the stamp stays in view, so that whoever leaves can be
-  /// seen leaving as well.
+  /// Scrolls up, but only as far as the stamp stays in view. So the scene at the
+  /// top can be seen as well, where whoever got the leave walks away.
   void _show() => WidgetsBinding.instance.addPostFrameCallback((_) {
     final slip = _slip.currentContext?.findRenderObject();
     if (!mounted || slip == null || !_scroll.hasClients) return;
@@ -155,8 +155,8 @@ class _LeaveDeskPageState extends State<LeaveDeskPage> {
     );
   }
 
-  /// Whoever reads it next: the one who asked, the one who steps in, and one
-  /// of the students.
+  /// The people who hear of the decision: the one who asked, the one who steps
+  /// in, and one of the students.
   List<Widget> _whoNext(CoverPlan plan, Leave l, Person? cover) {
     if (l.status == LeaveStatus.pending) return const [];
     final hers = plan.classes
@@ -304,7 +304,7 @@ class _ClassLine extends StatelessWidget {
   );
 }
 
-/// Somebody who could step in. Without a person, the choice to do without.
+/// Somebody who could step in. Without a person, the choice that nobody does.
 class _CoverRow extends StatelessWidget {
   const _CoverRow(this.who, {required this.line, required this.on, required this.onTap});
   final Person? who;

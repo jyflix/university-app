@@ -65,7 +65,8 @@ Future<void> _thumb(WidgetTester tester, Finder at) async {
   await settle(tester);
 }
 
-/// Moves a finger clockwise around [middle] by [turns].
+/// Moves a finger clockwise around [middle] by [turns], or the other way when
+/// it is negative.
 Future<void> _circle(
   WidgetTester tester,
   Offset middle,
@@ -85,6 +86,7 @@ Future<void> _circle(
   await settle(tester);
 }
 
+/// The driver, the technician and the ways across the campus.
 void main() {
   setUpAll(loadFonts);
 
@@ -118,7 +120,7 @@ void main() {
       expect((job.placeId, job.raisedBy, job.urgent), ('bus', Cast.driver, true));
       expect(c.transit.trip(_r).checks['Doors'], isFalse);
       expect(c.transit.checksDone(_r), isFalse);
-      // Once it is fixed the driver looks again.
+      // Once the door is repaired, the driver has to check it again.
       c.transit.start(_r);
       expect(c.transit.trip(_r).status, TripStatus.parked, reason: 'not with a broken door');
       c.jobs
@@ -194,7 +196,7 @@ void main() {
       await settle(tester);
       expect(c.transit.trip(_r).status, TripStatus.parked);
       expect(c.transit.checksDone(_r), isFalse);
-      // The next run is only spoken of as such once the bus is back.
+      // The page speaks of the next run only once the bus is back in its bay.
       expect(find.text('Back to the bay'), findsWidgets);
       expect(find.text('Nobody rode along'), findsOneWidget);
       expect(find.text('Walk round the bus'), findsNothing);
@@ -402,7 +404,7 @@ void main() {
       await tester.tap(find.text('New capacitor.'));
       await settle(tester, const Duration(milliseconds: 500));
       final bolt = tester.getCenter(find.byType(Bolt));
-      // The wrong way only clicks.
+      // Turned the wrong way, the bolt only clicks.
       await _circle(tester, bolt, 60, -2);
       expect(c.jobs.byId('jb-3').status, JobStatus.started);
       await _circle(tester, bolt, 60, 1);
@@ -537,7 +539,7 @@ void main() {
             (way.getTangentForOffset(way.length)!.position - walks.at(b)).distance,
             lessThan(1),
           );
-          // Never more than half way round.
+          // The way never goes round more than half of the campus.
           expect(way.length, lessThan(620), reason: '${a.id} to ${b.id}');
         }
       }

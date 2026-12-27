@@ -27,6 +27,8 @@ Future<void> _tap(WidgetTester tester, Finder it) async {
   await settle(tester);
 }
 
+/// The doctor finds a patient who comes without a booking in the drawer of
+/// files, and takes them in.
 void main() {
   setUpAll(loadFonts);
 
@@ -35,9 +37,10 @@ void main() {
     await _tap(tester, find.bySemanticsLabel('Find a file'));
     await tester.enterText(find.byType(EditableText), 'ira');
     await settle(tester);
-    // Not those who only have it somewhere inside their name.
+    // Only names with a word that begins like this, not those that have it
+    // somewhere in the middle.
     expect(find.textContaining('Chirag'), findsNothing);
-    // The allergy is what the folder says first.
+    // The row already warns of the allergy.
     expect(find.text('Allergic to peanuts'), findsOneWidget);
     await _tap(tester, find.text('Ira Sen'));
     expect(find.byType(FilePage), findsOneWidget);

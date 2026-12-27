@@ -181,7 +181,8 @@ class GateFront extends CustomPainter {
       final cut = x + (i.isEven ? -.3 : .32) * half;
       c.drawLine(Offset(cut, y), Offset(cut, y + row), joint);
     }
-    // A band of cream stone, the cap, and a clay lamp of stone on top.
+    // A band of cream stone, the cap, and on top a stone lamp in the shape of
+    // a clay one.
     c
       ..drawRect(
         Rect.fromLTRB(x - half - 1.5, floor - tall * .3 - 5, x + half + 1.5, floor - tall * .3 + 2),

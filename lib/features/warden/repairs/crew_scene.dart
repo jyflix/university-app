@@ -3,10 +3,11 @@ import 'dart:math' as math;
 import '../../../core/core.dart';
 import 'crew_painter.dart';
 
-/// Everyone who repairs things here.
+/// The technicians who are shown in the workshop: the first three on campus.
 List<Person> crewOf(Campus c) => c.people.ofRole(Role.facilities).take(3).toList();
 
-/// Where the crew stands. The page asks it whom a card was dropped on.
+/// Where everybody stands in the picture of the workshop. The page also uses it
+/// to find out whom a card was dropped on.
 class CrewLayout {
   const CrewLayout(this.size, this.clear, this.crew);
   final Size size;
@@ -17,10 +18,10 @@ class CrewLayout {
   double get person => (floor - clear - 26).clamp(84.0, 176.0);
   Offset feet(int i) => Offset(size.width * (crew == 1 ? .4 : (i + .5) / crew - .03), floor + 6);
 
-  /// The hand of somebody who reaches out for a card.
+  /// The hand of person [i] when they reach out for a card.
   Offset hand(int i) => feet(i) + Offset(person * .3, -person * .62);
 
-  /// Where the cards of each of them hang, and the middle of the first sheet.
+  /// Where the cards of person [i] hang, and the middle of the front card.
   Rect nail(int i) => Rect.fromLTWH(
     feet(i).dx + person * .36,
     math.max(clear + 16, feet(i).dy - person * .95),
@@ -29,7 +30,8 @@ class CrewLayout {
   );
   Offset sheet(int i) => nail(i).topCenter + const Offset(0, 22);
 
-  /// Whom somebody at [at] means, or null below the bench.
+  /// The index of the person nearest to a point of the picture, or null above
+  /// and below the picture.
   int? at(Offset at) => at.dy > size.height + 6 || at.dy < 0
       ? null
       : (at.dx / size.width * crew).floor().clamp(0, crew - 1);
@@ -42,7 +44,8 @@ class CrewScene extends StatelessWidget {
   final List<Person> crew;
   final double clear;
 
-  /// Whoever a card is being held out to.
+  /// The index of the person a card is being held out to, or null. They raise
+  /// an arm for it.
   final int? reaching;
 
   @override
@@ -112,7 +115,7 @@ class _Name extends StatelessWidget {
   );
 }
 
-/// A new card on the nail swings before it hangs still.
+/// The cards of one person. They swing for a moment when their number changes.
 class _Nail extends StatelessWidget {
   const _Nail(this.cards);
   final int cards;

@@ -31,7 +31,8 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
     reverseDuration: const Duration(milliseconds: 420),
   );
 
-  /// The list steps aside while the camera goes up to a window.
+  /// How visible the list below the house is. It fades while the camera goes up
+  /// to a window.
   late final _list = _lean.drive(
     Tween(
       begin: 1.0,
@@ -63,7 +64,8 @@ class _HousePageState extends State<HousePage> with SingleTickerProviderStateMix
     );
   }
 
-  /// The shutters swing open, the camera goes up to them, and we are inside.
+  /// Opens the page of a room: its shutters swing open, the camera goes up to
+  /// the window, and the page fades in.
   Future<void> _open(RoomSight room) async {
     if (_peek != null) return;
     Buzz.tap(context);

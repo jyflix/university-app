@@ -33,7 +33,7 @@ class PressPainter extends CustomPainter {
     final fall = Curves.easeIn.transform((t / touch).clamp(0.0, 1.0));
     final squeeze = ((t - touch) / (1 - touch)).clamp(0.0, 1.0);
     _gold(canvas, c, r, squeeze);
-    // How high it hangs, and with that how large it looks.
+    // How high the press hangs. The higher, the larger it looks.
     final high = (1 - fall) * .9 + gone * 1.8;
     final at = c + Offset(high * r * .16, -high * r * .3) + Offset(gone * r * 3.4, -gone * r * 2.6);
     final scale = 1 + high * .2 - squeeze * .025;
@@ -111,7 +111,7 @@ class PressPainter extends CustomPainter {
         ..drawCircle(Offset.zero, r * .23, p..color = on(_deep))
         ..drawCircle(Offset.zero, r * .17, p..color = on(_pale));
     }, turns: true);
-    // Light on the rim stays where the light is.
+    // The highlight on the rim does not turn with the wheel.
     canvas
       ..save()
       ..translate(at.dx, at.dy)

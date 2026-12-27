@@ -4,9 +4,10 @@ import 'dart:ui' as ui;
 import '../../../core/core.dart';
 import 'house_layout.dart';
 
-/// Sun and moon, and clear air behind the headline. The two come up behind the
-/// roof on the right and stay on that side. The moon climbs fast to the height
-/// of the first line, which is short, and leaves the longer second one alone.
+/// Paints the sun and the moon, and clears the sky behind the headline. Both
+/// come up behind the roof on the right and stay on that side. The moon climbs
+/// fast to the height of the first line of the headline, which is short, so
+/// that it does not stand behind the longer second one.
 class HeavensPainter extends CustomPainter {
   const HeavensPainter({
     required this.hour,
@@ -18,7 +19,8 @@ class HeavensPainter extends CustomPainter {
   final SkyTone tone;
   final HouseLayout layout;
 
-  /// 0 keeps the moon behind the roof, 1 lets it stand where it should.
+  /// How far the moon has come up, from 0, behind the roof, to 1, where it
+  /// belongs at this [hour].
   final double moon;
 
   Offset _at(double t, double up, {required double high, required double climb}) => Offset(
@@ -26,8 +28,8 @@ class HeavensPainter extends CustomPainter {
     ui.lerpDouble(layout.top + 24, high, math.pow(math.sin(math.pi * t.clamp(0, 1)), climb) * up)!,
   );
 
-  /// Clear air behind the headline: no cloud and hardly a star shines through
-  /// the words.
+  /// Paints plain sky over the clouds and stars behind the headline, so that
+  /// the words are easy to read.
   void _clearing(Canvas canvas, Size size) {
     final room = Rect.fromLTRB(0, math.max(0, layout.top - 190), size.width * .92, layout.top - 4);
     if (room.height < 40) return;

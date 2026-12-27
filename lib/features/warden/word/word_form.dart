@@ -1,7 +1,8 @@
 import '../../../core/core.dart';
 
-/// A word to everyone in the house, or to one floor of it. Students, their
-/// guardians, the gate and the warden read it. Closes with true once it is out.
+/// The form for a notice to everyone in the house, or to one floor of it.
+/// Students, their guardians, the gate and the warden can read it. Closes with
+/// true once it is sent.
 class WordForm extends StatefulWidget {
   const WordForm({super.key});
 
@@ -9,7 +10,8 @@ class WordForm extends StatefulWidget {
   State<WordForm> createState() => _WordFormState();
 }
 
-/// Things a warden has to say most weeks.
+/// Notices a warden often has to write, title and text, to fill in the form
+/// with one touch.
 const _usual = {
   'No water from 11 to 1':
       'The tank on the roof is being cleaned. Fill a bucket before you go to class.',
@@ -23,7 +25,8 @@ class _WordFormState extends State<WordForm> {
   final _body = TextEditingController();
   Set<Role>? _to;
 
-  /// 0 is the whole house.
+  /// The floor it is for. 0 is the whole house, null that nothing was chosen
+  /// yet.
   int? _floor;
 
   static const _both = {Role.student, Role.guardian}, _house = {Role.student};

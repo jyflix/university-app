@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import '../../core/core.dart';
 
-/// Digits large enough for a thumb in the rain.
+/// The keys for a code, large enough for a thumb in the rain.
 class Keypad extends StatelessWidget {
   const Keypad({super.key, required this.onDigit, required this.onDelete});
   final ValueChanged<String> onDigit;
@@ -66,7 +66,7 @@ class Keypad extends StatelessWidget {
   }
 }
 
-/// Four places for four digits. They shake their heads at a wrong code.
+/// Four boxes that show the digits typed so far.
 class DigitBoxes extends StatefulWidget {
   const DigitBoxes(this.text, {super.key});
   final String text;
@@ -75,6 +75,7 @@ class DigitBoxes extends StatefulWidget {
   State<DigitBoxes> createState() => DigitBoxesState();
 }
 
+/// Public, so that a page can [shake] the boxes when the code is wrong.
 class DigitBoxesState extends State<DigitBoxes> with SingleTickerProviderStateMixin {
   late final _c = AnimationController(
     vsync: this,

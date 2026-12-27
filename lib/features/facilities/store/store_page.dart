@@ -19,7 +19,7 @@ class StorePage extends StatefulWidget {
 }
 
 class _StorePageState extends State<StorePage> with SingleTickerProviderStateMixin {
-  /// How far the open drawer is out.
+  /// How far the open drawer is out, 0 to 1. It may swing a little past 1.
   late final _pull = AnimationController.unbounded(vsync: this);
   final _scroll = PageScroll();
   String? _open;
@@ -35,7 +35,8 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
   }
 
   Future<void> _slide(double to, {double speed = 0}) async {
-    // What lies under the drawer has to be there first.
+    // The buttons under the drawer must be laid out before the page can scroll
+    // to them.
     afterFrame(this, () => _look(to == 1));
     if (context.calm) {
       _pull.value = to;
@@ -61,14 +62,14 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
       _slide(0);
       return;
     }
-    // One at a time: the other goes back in while this one comes out.
+    // Only one drawer is open at a time. Another one is shut at once.
     setState(() => _open = part);
     _pull.value = 0;
     _slide(1);
   }
 
-  /// Down as far as it takes to see the buttons under an open drawer, and back
-  /// up to the cabinet once it is shut.
+  /// Scrolls down until the buttons under an open drawer show, or back up to
+  /// the cabinet when the drawer shuts.
   void _look(bool out) {
     final deeds = _deeds.currentContext?.findRenderObject();
     if (!_scroll.hasClients) return;
@@ -184,7 +185,7 @@ class _StorePageState extends State<StorePage> with SingleTickerProviderStateMix
           ),
           for (final part in low)
             CampusRow(
-              // Each keeps its own number when a drawer comes out above them.
+              // Keeps each rolling number with its part when the rows move.
               key: ValueKey(part),
               title: part,
               sub: switch (wentTo(part, store.all).firstOrNull?.job) {

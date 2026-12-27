@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
+/// The admission desk, from the first enquiry to the student number.
 void main() {
   setUpAll(loadFonts);
 

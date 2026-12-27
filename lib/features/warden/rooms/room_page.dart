@@ -5,15 +5,15 @@ import '../round/roll_call.dart';
 import 'pass_record.dart';
 import 'room_scene.dart';
 
-/// One room: who lives there, where they are now, and what is going on with
-/// them. The rooms next door are a push away.
+/// The page of one room: who lives there, where they are now, their outpasses
+/// and the repairs. Push the picture sideways to go to the room next door.
 class RoomPage extends StatefulWidget {
   const RoomPage(this.no, {super.key});
 
-  /// `304`
+  /// The number of the room: the floor, then the room on it, as in `304`.
   final String no;
 
-  /// Fades in, for coming through the window.
+  /// A route that fades in, for the way through the window of the house.
   static Route<void> route(String no) => PageRouteBuilder(
     transitionDuration: const Duration(milliseconds: 260),
     reverseTransitionDuration: const Duration(milliseconds: 300),
@@ -109,7 +109,7 @@ class _RoomPageState extends State<RoomPage> {
   }
 }
 
-/// A bed nobody has, and who would like it.
+/// The free beds of a room, and the people who have asked for one.
 class _FreeBed extends StatelessWidget {
   const _FreeBed(this.room, {required this.whole});
   final String room;
@@ -148,7 +148,8 @@ class _Resident extends StatelessWidget {
   final Person person;
   final bool rule;
 
-  /// Straight to the free beds, for whoever moves without a slip.
+  /// Opens the list of free beds, to move somebody who has not asked for it
+  /// with a slip.
   Future<void> _move(BuildContext context) => showCampusSheet(
     context,
     title: 'Another room for ${person.first}',

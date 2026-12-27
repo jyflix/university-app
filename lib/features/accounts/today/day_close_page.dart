@@ -3,8 +3,9 @@ import 'dart:async';
 import '../../../core/core.dart';
 import 'till.dart';
 
-/// Closes the day: the till prints everything that came in, Priya signs the
-/// roll and it goes on the spike. Later it shows the signed roll.
+/// Closes the day: the till prints everything that came in, the accounts
+/// officer signs the roll and it goes on the spike. Once the day is closed, the
+/// page shows the signed roll.
 class DayClosePage extends StatefulWidget {
   const DayClosePage({super.key});
 
@@ -15,7 +16,7 @@ class DayClosePage extends StatefulWidget {
 class _DayClosePageState extends State<DayClosePage> {
   final _scroll = PageScroll();
 
-  /// Whether it was closed before this page opened.
+  /// Whether the day was closed before this page opened.
   late final bool _old;
   late bool _printed, _signed;
   DateTime? _closed;
@@ -108,7 +109,8 @@ class _DayClosePageState extends State<DayClosePage> {
   }
 }
 
-/// Comes out of the till, unless it has done so before.
+/// Lets [child] come out of the till like a printed roll. When [old] is true it
+/// is simply there.
 class _Print extends StatelessWidget {
   const _Print({
     required this.old,

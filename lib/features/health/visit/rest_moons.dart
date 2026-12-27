@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import '../../../core/core.dart';
 
-/// Nights of rest, one small moon each. Touch the last one, or run a finger
-/// along them.
+/// Asks for the days of rest, with one small moon for each. Touch a moon or run a
+/// finger along them. A touch on the last one that is lit takes it away.
 class RestMoons extends StatelessWidget {
   const RestMoons({
     super.key,
@@ -12,11 +12,11 @@ class RestMoons extends StatelessWidget {
     this.back = 'Back to class',
   });
 
-  /// Null while nothing was said.
+  /// The days chosen, 0 to [most]. Null while nothing has been chosen.
   final int? days;
   final ValueChanged<int> onChanged;
 
-  /// What they go back to.
+  /// The words for the end of the rest: `Back to class`, `Back at work`.
   final String back;
 
   static const most = 7;

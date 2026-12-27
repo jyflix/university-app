@@ -100,7 +100,7 @@ class _Row extends StatelessWidget {
   const _Row(this.person, {super.key, required this.first, required this.rule});
   final Person person;
 
-  /// First of the room: the number is written once.
+  /// Whether this is the first person of a room. Only that row has the number.
   final bool first;
   final bool rule;
 

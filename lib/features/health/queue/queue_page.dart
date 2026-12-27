@@ -6,7 +6,8 @@ import '../room/room_scene.dart';
 import 'patient_file.dart';
 import 'waited.dart';
 
-/// The doctor's day: the room, whoever is in it, and everybody who is not yet.
+/// The doctor's home screen: the painted room, whoever is in it, everybody who
+/// waits or has booked, and who was seen today.
 class QueuePage extends StatelessWidget {
   const QueuePage({super.key});
 
@@ -126,6 +127,7 @@ class QueuePage extends StatelessWidget {
   }
 }
 
+/// One visit in a list. A touch opens it.
 class _Row extends StatelessWidget {
   const _Row(
     this.visit, {

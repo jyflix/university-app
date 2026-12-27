@@ -93,6 +93,8 @@ Future<void> _press(WidgetTester tester, String text) async {
   await settle(tester);
 }
 
+/// The kitchen: the rail with the tickets, the stove, the counter, the menu and
+/// the pause.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadFonts);
@@ -122,7 +124,8 @@ void main() {
 
   testWidgets('a ticket goes to the burner it is let go over', (tester) async {
     final c = await _open(tester, const RailPage());
-    // 45 hangs over the first burner, which 43 has. It is carried to the last.
+    // Token 45 hangs over the first burner, where 43 is cooking. It is carried
+    // to the last one.
     final from = _ticket(tester, 45), last = _ticket(tester, 47).dx;
     await _pull(tester, from, const Offset(0, 110), then: Offset(last - from.dx, 0));
     expect(_token(c, 45).status, OrderStatus.cooking);
@@ -307,7 +310,8 @@ void main() {
     await settle(tester);
     expect(find.text('Back at 12:20\u00A0pm'), findsOneWidget);
     expect(find.text('Pay and send it in'), findsNothing);
-    // Turned by hand the clock takes the pause along. Here it just runs on.
+    // Turning the clock by hand would move the end of the pause as well. So the
+    // test moves the end instead, and lets the campus notice it.
     final live = LiveCampus(c, t.session, seed: 1)..beat();
     expect(c.canteen.pausedUntil, isNotNull);
     c.canteen.pausedUntil = c.clock.now;
@@ -441,5 +445,5 @@ void main() {
   );
 }
 
-/// Seeded ids count from the token before.
+/// The id of an order of the example day, which is one behind its token.
 String _id(int token) => 'or-l${token - 1}';

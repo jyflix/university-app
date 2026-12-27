@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 import '../../../core/core.dart';
 import 'part_art.dart';
 
-/// From this many down, a part has to be ordered.
+/// With this many left or fewer, a part counts as running low.
 const lowMark = 3;
 
 /// The workshop wall: tools on their hooks behind the headline, and below them
@@ -22,19 +22,23 @@ class Cabinet extends StatelessWidget {
   });
   final Map<String, int> parts;
 
-  /// Where the headline ends.
+  /// Where the headline ends, in pixels from the top.
   final double clear;
 
-  /// The drawer that is out, and how far.
+  /// The part whose drawer is out, or null. [pull] says how far it is out, 0 to
+  /// 1.
   final String? open;
   final Animation<double> pull;
 
-  /// A finger moves drawer [part] by some pixels, then lets go at a speed.
+  /// Called while a finger pulls the drawer of [part], with the pixels it
+  /// moved. [onDrop] follows when it lets go, with its speed in pixels per
+  /// second.
   final void Function(String part, double by) onPull;
   final ValueChanged<double> onDrop;
   final ValueChanged<String> onTap;
 
-  /// Four across. A tube is long and gets two places.
+  /// Where the drawer of each part goes, four to a row. A tube is long and gets
+  /// two places.
   static List<({String part, int column, int row, int span})> places(Iterable<String> parts) {
     final out = <({String part, int column, int row, int span})>[];
     var column = 0, row = 0;
@@ -155,7 +159,8 @@ class _WallPainter extends CustomPainter {
     Color on(int argb) => light.night
         ? light.wall(Color(argb))
         : Color.lerp(Color(argb), const Color(0xFFE9B98A), .3)!;
-    // A saw above the headline, a hammer and pliers at its end.
+    // A saw at the top, and a hammer at the right edge if the screen is wide
+    // enough.
     final x = size.width * .5;
     canvas
       ..save()
@@ -206,7 +211,7 @@ class _WallPainter extends CustomPainter {
 }
 
 /// The front of one drawer: a window with the part behind it, the label, and
-/// the handle. When it is out you look into the dark hole it left.
+/// the handle. While the drawer is out, there is a dark hole in its place.
 class _Front extends StatelessWidget {
   const _Front({
     required this.part,

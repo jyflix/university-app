@@ -4,7 +4,7 @@ import '../../../core/core.dart';
 import 'room_motion.dart';
 import 'room_plan.dart';
 
-/// The wall with the doorway in it, and the two leaves that slide in front.
+/// The wall with the doorway in it, and the two leaves of the sliding door.
 class DoorPainter extends CustomPainter {
   DoorPainter(this.plan, this.light, this.tone, this.motion, {required this.taken})
     : super(repaint: motion);
@@ -14,6 +14,8 @@ class DoorPainter extends CustomPainter {
   /// The light outside, which falls in through the gap.
   final SkyTone tone;
   final RoomMotion motion;
+
+  /// Whether somebody is with the doctor. The lamp over the door is red then.
   final bool taken;
 
   static const green = Color(0xFF2F7D5B),
@@ -197,7 +199,7 @@ class DoorPainter extends CustomPainter {
     );
   }
 
-  /// Green: come in. Red: somebody is with the doctor.
+  /// The lamp over the door. Green: come in. Red: somebody is with the doctor.
   void _lamp(Canvas canvas, Paint p) {
     final at = Offset(plan.opening.center.dx, plan.rail - 13);
     final on = taken ? const Color(0xFFE5391C) : const Color(0xFF35C77F);
@@ -237,7 +239,8 @@ class PulsePainter extends CustomPainter {
   final IndoorLight light;
   final Pulse pulse;
 
-  /// One heartbeat, 0 to 1 in, up to 1 high.
+  /// The height of the line, up to 1, at the point [u] of one heartbeat. [u] runs
+  /// from 0 to 1.
   static double _beat(double u) {
     double bump(double at, double wide, double high) =>
         high * math.exp(-math.pow((u - at) / wide, 2));

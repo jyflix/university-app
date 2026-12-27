@@ -1,9 +1,9 @@
 import 'package:campus/core/campus/store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Faces, marks and clouds are thrown with these dice. A browser rounds large
-/// products, so they multiply in halves: the result has to be the exact one,
-/// or the campus would be another one there.
+/// Faces, marks and clouds come from these seeded dice. In a browser large
+/// products are rounded, so the dice multiply in halves. The result has to be
+/// exact, or the campus in the browser would differ from the one on a phone.
 void main() {
   test('the dice lose nothing on the way', () {
     final mask = BigInt.from(0x7fffffff);

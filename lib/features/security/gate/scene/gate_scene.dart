@@ -39,10 +39,10 @@ class GateScene extends StatefulWidget {
   final List<Caller> callers;
   final Caller? passing;
 
-  /// Somebody who is not let in. They walk off.
+  /// Somebody who is not let in. They walk back down the road.
   final Caller? sentAway;
 
-  /// The red lamp turns.
+  /// Whether the red lamp is on and turns.
   final bool alarm;
 
   /// The newest line in the gate book. A new one sends that person through the
@@ -53,11 +53,11 @@ class GateScene extends StatefulWidget {
   final int more;
   final ValueChanged<Caller>? onThrough;
 
-  /// Somebody in the queue was touched.
+  /// Called with whoever was touched in the queue.
   final ValueChanged<Caller>? onPick;
   final VoidCallback? onMore;
 
-  /// The bar was pulled at while it is locked.
+  /// Called when somebody tries to pull the locked bar up.
   final VoidCallback? onRattle;
 
   @override
@@ -152,7 +152,7 @@ class _GateSceneState extends State<GateScene> with TickerProviderStateMixin {
       final w = _crowd[id]!;
       if (seen.contains(id) || w.leaves || id.startsWith('ge-')) continue;
       if (id == widget.passing?.key) continue;
-      // They thought better of it.
+      // Whoever has left the queue walks back to where they came from.
       if (still) {
         _crowd.remove(id);
       } else {
@@ -222,7 +222,8 @@ class _GateSceneState extends State<GateScene> with TickerProviderStateMixin {
     );
   }
 
-  /// The bar meets the leaves on its way up and the fork on its way down.
+  /// Runs while the bar moves. It brushes the leaves on its way up and lands in
+  /// the fork with a thud on its way down.
   void _knock() {
     if (!_falling && !_touched && _lift.value > .93) {
       _touched = true;
@@ -295,7 +296,8 @@ class _GateSceneState extends State<GateScene> with TickerProviderStateMixin {
         if (_gate != gate) {
           final before = _gate;
           _gate = gate;
-          // Built for the first time, or the picture got taller: nobody walks.
+          // When only the height changed, those who walk go on walking. Otherwise
+          // everybody is put in their place at once.
           if (before != null && before.w == gate.w && _crowd.walking) {
             _crowd.stretch(1, gate.floor - before.floor);
           } else {

@@ -16,7 +16,8 @@ class _RidersPageState extends State<RidersPage> {
   final _cabin = GlobalKey();
   final _spots = <String, GlobalKey>{};
 
-  /// In the air right now, and shown nowhere else.
+  /// The ids of those who are in the air. Until they land they are drawn neither
+  /// on the pavement nor in a seat.
   final _flying = <String>{};
   late CabinLayout _layout;
   static const _standing = 84.0;
@@ -28,7 +29,7 @@ class _RidersPageState extends State<RidersPage> {
 
   void _move(Person p, int seat, {required bool on, Duration wait = Duration.zero}) {
     if (_flying.contains(p.id)) return;
-    // The page may be gone before the rider lands.
+    // Taken now, because the page may be closed before the rider lands.
     final transit = context.campus.transit;
     void write() => transit.board(_route.id, p.id, on: on);
     final spot = _spots[p.id]?.currentContext?.findRenderObject() as RenderBox?;
@@ -191,7 +192,8 @@ class _RidersPageState extends State<RidersPage> {
   }
 }
 
-/// Somebody on the pavement, or the place they left.
+/// Somebody on the pavement. Once they are on the bus, only a faint figure is
+/// left in their place.
 class _Rider extends StatelessWidget {
   const _Rider(
     this.person, {

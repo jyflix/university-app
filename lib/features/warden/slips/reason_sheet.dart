@@ -1,7 +1,7 @@
 import '../../../core/core.dart';
 
-/// Asks why, then sends the slip back. The student reads the reason. True when
-/// it went back.
+/// Asks the warden for a reason, then declines the pass. The student can read
+/// the reason. False when the warden changed their mind.
 Future<bool> declinePass(BuildContext context, Outpass pass) async {
   final store = context.campus.outpass;
   final who = context.campus.people.byId(pass.studentId);

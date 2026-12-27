@@ -8,7 +8,7 @@ class JarPlan {
   JarPlan(this.size, {required this.clear});
   final Size size;
 
-  /// Where the headline ends.
+  /// Where the headline ends, in pixels from the top.
   final double clear;
 
   /// The line where things at the back of the counter stand.
@@ -26,7 +26,7 @@ class JarPlan {
   /// How far the jar slides before it starts to tip.
   double get slide => size.width * .115;
 
-  // The glass, measured from the foot: negative is up.
+  // Heights on the glass, measured from the foot: negative is up.
   double get floor => -tall * .035;
   double get shoulder => -tall * .76;
   double get mouth => -tall * .96;
@@ -49,7 +49,7 @@ class JarPlan {
   Rect get jarBox =>
       Rect.fromCenter(center: foot + Offset(0, -tall / 2), width: wide + 12, height: tall + 8);
 
-  /// Inside of the glass, in the jar's own frame.
+  /// The inside of the glass, measured from the middle of the jar's foot.
   late final Path inside = _outline(wide / 2 - 5, neck - 4, floor);
   late final Path glass = _outline(wide / 2, neck, 0);
 
@@ -76,7 +76,8 @@ class JarPlan {
   int get hashCode => Object.hash(size, clear);
 }
 
-/// The accounts office by day and by lamplight. The hour is outside the window.
+/// The colours of the accounts office at one [hour] of the day, in the light or
+/// the dark theme. The sky in the window follows the hour too.
 @immutable
 class OfficeLight {
   const OfficeLight(this.hour, {required this.dark});
@@ -85,7 +86,7 @@ class OfficeLight {
 
   SkyTone get sky => SkyTone.at(hour, dim: dark ? .22 : 0);
 
-  /// How much the lamp has to do, 0 to 1.
+  /// How brightly the lamp burns, 0 to 1.
   double get lamp => dark ? math.max(.6, SkyTone.at(hour).night) : SkyTone.at(hour).night;
 
   Color get wall => _in(const Color(0xFF66355F), const Color(0xFF2F1838));
@@ -99,7 +100,7 @@ class OfficeLight {
 
   Color _in(Color day, Color night) => dark ? night : Color.lerp(day, night, lamp * .45)!;
 
-  /// A thing on the counter under the present light.
+  /// The colour [c] as it looks in the present light.
   Color on(Color c) => Color.lerp(c, const Color(0xFF1E1030), dark ? .24 : lamp * .12)!;
 
   @override

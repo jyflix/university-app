@@ -1,6 +1,6 @@
 import '../../../core/core.dart';
 
-/// Writes an incident down, in three short answers.
+/// The form for an incident, in three short answers.
 class ReportForm extends StatefulWidget {
   const ReportForm({super.key});
 

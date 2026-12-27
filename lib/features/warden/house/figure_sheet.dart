@@ -3,8 +3,9 @@ import 'dart:ui' as ui;
 
 import '../../../core/core.dart';
 
-/// Everyone who lives in the house, drawn once from head to shoes, so that
-/// eighty people can move at their windows without being drawn again.
+/// One image with everyone who lives in the house, each drawn once from head to
+/// shoes. The windows copy the figures from it, so that eighty people can move
+/// without being drawn again.
 class FigureSheet {
   FigureSheet(this.people, double dpr) : _scale = (dpr * .62).clamp(.9, 2.0) {
     final r = ui.PictureRecorder();
@@ -43,7 +44,8 @@ class FigureSheet {
     _tall * _scale,
   );
 
-  /// Draws somebody [height] tall whose hair begins at [top].
+  /// Copies [p] from the sheet, [height] tall and with the top of the hair at
+  /// [top]. Draws nothing for somebody who is not on the sheet.
   void paint(Canvas canvas, Person p, Offset top, double height, Paint paint) {
     final i = _at[p.id];
     if (i == null) return;
@@ -58,6 +60,6 @@ class FigureSheet {
 
   void dispose() => image.dispose();
 
-  /// Pixels a figure needs on this screen.
+  /// The pixel ratio to draw the sheet for: that of the screen, but at most 3.
   static double sharp(BuildContext context) => math.min(3, MediaQuery.devicePixelRatioOf(context));
 }

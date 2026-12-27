@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
+/// The student's first tab: the sun can be dragged through the day, and the page
+/// tells about the class it stands over.
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -30,7 +32,7 @@ void main() {
     return opened;
   }
 
-  /// On the sky, right of the clock tower and clear of the headline.
+  /// A point on the sky, right of the clock tower and clear of the headline.
   const sky = Offset(300, 262);
   final looksAway = find.textContaining(RegExp(r'^At \d'));
 

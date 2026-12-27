@@ -229,7 +229,7 @@ class _InTrayState extends State<InTray> with SingleTickerProviderStateMixin {
   }
 }
 
-/// The real slip, as far as it sticks out of the tray.
+/// The slip of a decision, as far as it sticks out of the tray.
 class _Paper extends StatelessWidget {
   const _Paper(this.d);
   final Decision d;
@@ -253,7 +253,7 @@ class _Paper extends StatelessWidget {
   }
 }
 
-/// Cuts off what is inside the tray, but not the shadow at the sides.
+/// Cuts off the part that is inside the tray, but not the shadow at the sides.
 class _Below extends CustomClipper<Rect> {
   const _Below();
 

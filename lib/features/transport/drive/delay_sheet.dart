@@ -1,6 +1,6 @@
 import '../../../core/core.dart';
 
-/// What holds up a bus around Vanagiri.
+/// The reasons for a delay that a driver can choose from.
 const _reasons = [
   ('Traffic at the market', Icons.traffic_rounded),
   ('Cattle on the road', Icons.grass_rounded),
@@ -9,8 +9,9 @@ const _reasons = [
   ('Flat tyre', Icons.tire_repair_rounded),
 ];
 
-/// Tells the riders that the bus is late, in two taps: how much, and why. The
-/// second tap sends it.
+/// Opens the sheet that tells the riders the bus is late, in two taps: how
+/// much, and why. The second tap sends it. A delay that was made up for can be
+/// taken back here too.
 Future<void> reportLate(BuildContext context, BusRoute route) {
   final transit = context.campus.transit;
   return showCampusSheet<void>(
@@ -48,7 +49,7 @@ Future<void> reportLate(BuildContext context, BusRoute route) {
 class _Late extends StatefulWidget {
   const _Late({required this.from, required this.onCaughtUp, required this.onSend});
 
-  /// Minutes late that the riders know of already.
+  /// The delay in minutes that the riders have been told of already.
   final int from;
   final VoidCallback onCaughtUp;
   final void Function(int minutes, String why) onSend;

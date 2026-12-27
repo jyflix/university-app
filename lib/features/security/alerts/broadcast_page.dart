@@ -2,7 +2,8 @@ import 'dart:math' as math;
 
 import '../../../core/core.dart';
 
-/// One message on every phone at once, and taking it back when it is over.
+/// The alarm for the whole campus: sends one message to every phone at once,
+/// shows who has answered, and takes the message back when it is over.
 class BroadcastPage extends StatefulWidget {
   const BroadcastPage({super.key});
 
@@ -86,7 +87,7 @@ class _BroadcastPageState extends State<BroadcastPage> {
   }
 }
 
-/// How it will look, on the phones in people's hands.
+/// How the message will look on people's phones.
 class _Preview extends StatelessWidget {
   const _Preview(this.message);
   final String message;

@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
+/// The guard at the gate: passes, codes, visitors, parcels and rounds.
 void main() {
   setUpAll(loadFonts);
 
@@ -42,10 +43,10 @@ void main() {
     await settle(tester, const Duration(seconds: 1));
     expect(campus.outpass.byId(first.link.id!).status, PassStatus.out);
     expect(find.text('${first.short} is off'), findsWidgets);
-    // The bar comes down and the next one steps up.
+    // The barrier comes down and the next person steps up.
     await settle(tester, const Duration(seconds: 5));
     expect(find.text('${callersNow(campus).first.short} is early'), findsWidgets);
-    // The punch does not close on a pass that is too early.
+    // The punch does not let anybody out before their time.
     final next = callersNow(campus).first;
     await tester.tap(said('Punch ${next.name} out'));
     await settle(tester);

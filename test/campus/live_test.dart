@@ -23,7 +23,7 @@ class _Day {
   late final Session session;
   late final LiveCampus _live;
 
-  /// What dropped in from the top of the screen, and when.
+  /// The messages that dropped in from the top of the screen, and when.
   final heard = <(DateTime, String)>[];
 
   Future<void> run(int beats, [void Function()? each]) async {
@@ -85,7 +85,8 @@ void Function()? _work(Campus c, Role role) {
   };
 }
 
-/// Everything that only one of the thirteen may decide, as it stands.
+/// Everything that is for a person to decide, as it stands. The campus must not
+/// decide it for whoever holds the phone.
 String _decisions(Campus c) => [
   for (final p in c.outpass.all.reversed.take(9)) '${p.id} ${p.status.name}',
   for (final p in c.papers.all.reversed.take(3)) '${p.id} ${p.status.name}',
@@ -98,6 +99,8 @@ String _decisions(Campus c) => [
   c.transit.trip('r-lake').status.name,
 ].join(', ');
 
+/// The campus that goes on by itself, `LiveCampus`: it plays everybody except
+/// the person who holds the phone.
 void main() {
   group('two hours', () {
     for (final role in Role.values) {

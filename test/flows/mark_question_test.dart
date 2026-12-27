@@ -55,6 +55,8 @@ ClassSession _absent(Campus c) {
   return s;
 }
 
+/// A student who is marked absent says that they were there, and the teacher
+/// looks again.
 void main() {
   setUpAll(loadFonts);
 
@@ -130,7 +132,8 @@ void main() {
     );
     final s = c.timetable.sessionById(_now)!, t = c.attendance.tally(Cast.student, 'CS201');
     final was = (t.held, t.present);
-    // The boxes of a closed register do nothing. The seat in the hall does.
+    // In a closed register the boxes of the list cannot be tapped, but the seats
+    // in the picture of the hall can.
     await _tap(tester, find.bySemanticsLabel('Show the hall'));
     c.attendance.correct(s, Cast.student, Mark.excused);
     expect((t.held, t.present), (was.$1 - 1, was.$2));
@@ -153,7 +156,7 @@ void main() {
     for (final id in const ['a1@2026-7-13', 'a14@2026-7-9', 'b3@2026-7-8']) {
       expect(marks(id), marks(id));
     }
-    // Ira missed only the last one of the course that wilts.
+    // Of the course with the low attendance, Ira missed only the last class.
     expect(marks('a16@2026-7-9')[Cast.student], Mark.present);
     expect(marks(_missed)[Cast.student], Mark.absent);
   });
@@ -163,7 +166,8 @@ void main() {
     final c = t.campus, live = LiveCampus(c, t.session, seed: 4);
     ClassSession s(String id) => c.timetable.sessionById('$id@2026-7-14')!;
     expect(c.attendance.markOf(Cast.student, s('a5')), Mark.present);
-    // Kavya's stays open until somebody closes it as her.
+    // Kavya is a role in the app, so her register stays open until somebody
+    // closes it as her.
     expect(c.attendance.markOf(Cast.student, s('a6')), isNull);
     final held = c.attendance.tally(Cast.student, 'HS204').held;
     c.clock.jumpTo(12 + 10 / 60);

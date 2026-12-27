@@ -7,8 +7,9 @@ import '../../../../core/core.dart';
 import '../parts.dart';
 import 'works.dart';
 
-/// A slip that got between two teeth. It shakes with the works. Pull it out
-/// and its page opens from it. Undecided it goes back between the teeth.
+/// A slip caught between the teeth of two wheels. It shakes with the works.
+/// Pull it out or tap it, and its page opens from it. If nothing is decided
+/// there, the slip goes back between the teeth.
 class CaughtSlip extends StatefulWidget {
   const CaughtSlip(
     this.decision, {
@@ -24,11 +25,12 @@ class CaughtSlip extends StatefulWidget {
   /// How it stands in the teeth, in radians.
   final double lean;
 
-  /// Called with the context of the sheet, so the page can grow out of it.
-  /// Done when the page closes.
+  /// Called with the context of the slip, so that the page can grow out of it.
+  /// The future completes when the page closes.
   final Future<void> Function(BuildContext sheet) onPull;
 
-  /// The teeth lost their hold on it, or got it back.
+  /// Called with true when the slip comes loose, and with false when the teeth
+  /// have it back.
   final ValueChanged<bool> onFree;
 
   static const size = Size(48, 60);
@@ -38,12 +40,12 @@ class CaughtSlip extends StatefulWidget {
 }
 
 class _CaughtSlipState extends State<CaughtSlip> with TickerProviderStateMixin {
-  /// On its way back into the teeth.
+  /// How far the slip is from its place while it goes back into the teeth.
   late final _x = AnimationController.unbounded(vsync: this),
       _y = AnimationController.unbounded(vsync: this);
 
-  /// The teeth hold on to it at first. Once it is loose it catches up with the
-  /// finger.
+  /// The teeth hold on to the slip at first, so it lags behind the finger. Once
+  /// it is loose, this runs from 0 to 1 and the slip catches up.
   late final _loose = AnimationController(vsync: this, duration: const Duration(milliseconds: 150));
   late final _moves = Listenable.merge([_x, _y, _loose, _finger]);
   final _finger = ValueNotifier(Offset.zero);
@@ -90,7 +92,8 @@ class _CaughtSlipState extends State<CaughtSlip> with TickerProviderStateMixin {
   void _letGo(Offset speed) {
     if (_away) return;
     final pulled = _finger.value, tapped = pulled.distance < 5;
-    // Someone who only wanted to scroll and happened to start here.
+    // A quick drag up or down comes from somebody who wanted to scroll and
+    // happened to start on the slip.
     final flick =
         _out &&
         _now - _since < const Duration(milliseconds: 140) &&
@@ -106,7 +109,7 @@ class _CaughtSlipState extends State<CaughtSlip> with TickerProviderStateMixin {
     opens ? _open() : _back(speed);
   }
 
-  /// It stays where it was pulled to while its page is open.
+  /// Opens the page. The slip stays where it was pulled to until that closes.
   Future<void> _open() async {
     _away = true;
     await widget.onPull(_sheet.currentContext ?? context);

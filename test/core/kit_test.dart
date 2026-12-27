@@ -8,7 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
-/// Small manners of the kit that every screen leans on.
+/// How the shared widgets in `lib/core` behave under a finger, with a keyboard
+/// and for a screen reader.
 void main() {
   setUpAll(loadFonts);
 
@@ -484,7 +485,8 @@ void main() {
     expect(done, 2);
   });
 
-  /// Lets [by] pass and says how much of it somebody asked for frames.
+  /// Lets [by] pass and returns the share of that time, from 0 to 1, in which a
+  /// widget asked for frames.
   Future<double> busy(WidgetTester tester, Duration by) async {
     const frame = Duration(milliseconds: 20);
     var on = 0;
@@ -599,7 +601,8 @@ void main() {
   });
 
   group('read aloud', () {
-    /// What a screen reader comes past, one after the other.
+    /// What a screen reader reads out, in its order. A ` >` marks what can be
+    /// tapped.
     List<String> read(WidgetTester tester) => [
       for (final node in tester.semantics.simulatedAccessibilityTraversal())
         if (node.getSemanticsData() case final d)
@@ -690,7 +693,7 @@ void main() {
   });
 }
 
-/// Tells when the layer it lies in is painted.
+/// Calls [painted] whenever the layer it lies in is painted.
 class _Counts extends CustomPainter {
   _Counts(this.painted);
   final VoidCallback painted;

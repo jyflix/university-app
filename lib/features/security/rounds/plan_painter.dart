@@ -10,7 +10,8 @@ class PlanPainter extends CustomPainter {
   final PlanLayout plan;
   final double hour;
 
-  /// Drawn in lamp light, whatever the hour. The windows are lit after dark.
+  /// The buildings are drawn in daylight colours, whatever the hour. Only the
+  /// hands of the clock tower follow [hour].
   static const _light = SkyTone(Color(0xFF8FC7E8), Color(0xFFBFE3F2), Color(0xFFF6E6C8), 0);
 
   @override

@@ -1,7 +1,7 @@
 import '../../../core/core.dart';
 
-/// The dark teal top of the warden's desk. It is a table, so it looks nearly
-/// the same in both themes.
+/// The theme for pages that lie on the dark teal top of the warden's desk. It
+/// is always a dark theme. With [night] the teal is a little darker.
 ThemeData deskTheme({required bool night}) {
   final base = campusTheme(Role.warden, Brightness.dark), h = base.extension<Hues>()!;
   final top = night ? const Color(0xFF0B2A2C) : const Color(0xFF12494B);

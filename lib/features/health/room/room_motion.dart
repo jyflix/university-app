@@ -4,69 +4,73 @@ import 'package:flutter/scheduler.dart';
 
 import '../../../core/core.dart';
 
-/// Somebody between the bench and the chair, or on it.
+/// Somebody on the way between the bench and the chair, or on the chair.
 class Walker {
   Walker(this.face, this.from, {this.held});
   final Face face;
 
-  /// Where on the veranda, as a share of the width of the scene.
+  /// Where on the veranda they start, or go to when they leave, as a share of the
+  /// width of the scene.
   final double from;
 
-  /// The token in their hand.
+  /// Paints the token in their hand. Null for empty hands.
   final void Function(Canvas canvas)? held;
 
-  /// 0 sitting on the bench, 1 on their feet.
+  /// 0 is sitting on the bench, 1 is standing.
   double up = 0;
 
-  /// 0 at the bench, 1 at the chair.
+  /// 0 is at the bench, 1 is at the chair.
   double way = 0;
 
-  /// 0 standing at the chair, 1 sitting on it.
+  /// 0 is standing at the chair, 1 is sitting on it.
   double sit = 0;
 
-  /// From here on they are in the room.
+  /// The value of [way] at which they pass the door. Above it they are in the
+  /// room.
   static const door = .4;
 }
 
-/// The double door and the people who come through it.
+/// Moves the double door and the people who come through it.
 ///
-/// The doors hang on springs. Whoever comes in gets up, waits for them, walks
-/// and sits down, and the doors close behind them. Whoever leaves is let out
-/// first. It runs on its own ticker, so that nothing jumps when another page
-/// lies on top meanwhile.
+/// The leaves of the door move on springs. Whoever is called in gets up, waits
+/// until the door is open, walks in and sits down, and the door closes behind
+/// them. Whoever leaves goes out first. It runs on its own ticker, so that
+/// nothing jumps when another page lies on top meanwhile.
 class RoomMotion extends ChangeNotifier {
   RoomMotion(TickerProvider vsync, {required this.onShut, required this.onAway}) {
     _ticker = vsync.createTicker(_tick);
   }
 
-  /// The doors met in the middle.
+  /// Called when the two leaves meet in the middle.
   final VoidCallback onShut;
 
-  /// The seat on the bench is free now.
+  /// Called when the guest has walked away from the bench, so that the others can
+  /// move up.
   final VoidCallback onAway;
   late final Ticker _ticker;
   Duration _last = Duration.zero;
 
-  /// Ajar, so that the bench can be seen.
+  /// How far the door stands open while the room is empty, so that the bench can
+  /// be seen.
   static const rest = .55;
 
-  /// Pulled further than this, the next person gets up.
+  /// How far the door has to be pulled open to call the next person in.
   static const enough = .88;
 
-  /// 0 is shut, 1 is wide open.
+  /// How far the door is open: 0 is shut, 1 is wide open.
   double open = rest;
   double _speed = 0;
   bool _held = false;
 
-  /// On the way in, or on the chair.
+  /// Whoever is on the way in, or on the chair.
   Walker? guest;
 
-  /// On the way out.
+  /// Whoever is on the way out.
   Walker? leaver;
 
   static const _rise = .34, _walk = 2.5, _down = .42;
 
-  /// Nobody starts or stops at full pace.
+  /// The walking pace at this point of the way: slower at both ends.
   static double _pace(double way) =>
       1.28 * math.min(1, .3 + way * 5) * math.min(1, .35 + (1 - way) * 4);
 
@@ -86,8 +90,9 @@ class RoomMotion extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Lets go whoever is in the room, and brings [next] in. [out] is where the
-  /// first is lost from sight, as a share of the width.
+  /// Sends whoever is in the room out, and brings [next] in. Null brings nobody.
+  /// [out] is where the one who leaves goes out of sight, as a share of the width.
+  /// With [calm] both happen at once, without walking.
   void change(Walker? next, {required double out, required bool calm}) {
     if (calm) return seat(next);
     if (guest case final was?) {
@@ -100,11 +105,11 @@ class RoomMotion extends ChangeNotifier {
     _wake();
   }
 
-  /// Takes the leaves in hand. While somebody walks through they cannot be.
+  /// A finger takes hold of the door. This does nothing while somebody is walking.
   void grab() => _held = leaver == null && (guest == null || guest!.sit >= 1);
 
-  /// Pulls the leaves apart by [share] of their way. With somebody in the room
-  /// they only give a little.
+  /// Pulls the leaves apart by [share] of their full way. While somebody is in the
+  /// room they only give a little.
   void pull(double share) {
     if (!_held) return;
     final taken = guest != null;
@@ -113,7 +118,7 @@ class RoomMotion extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Lets go of the leaves, with a [push] if they were pulled all the way.
+  /// The finger lets go of the door. With [push] it runs on open by itself.
   void letGo({required bool calm, bool push = false}) {
     if (!_held) return;
     _held = false;
@@ -141,7 +146,7 @@ class RoomMotion extends ChangeNotifier {
       _speed += ((goal - open) * 62 - _speed * 12.5) * dt;
       open += _speed * dt;
       if (open <= 0) {
-        // The leaves meet, and knock back a little.
+        // The leaves meet, and bounce back a little.
         if (was > 0) onShut();
         open = 0;
         _speed = _speed.abs() * .18;
@@ -188,8 +193,8 @@ class RoomMotion extends ChangeNotifier {
   }
 }
 
-/// The heartbeat on the wall. It runs with the campus clock and quickens with
-/// the queue, without a jump when the pace changes.
+/// Counts the heartbeats of the line on the wall. When [pace] changes, the beat
+/// gets there gradually, without a jump.
 class Pulse extends ChangeNotifier {
   Pulse(this._time) : _last = _time.value {
     _time.addListener(_tick);
@@ -197,18 +202,21 @@ class Pulse extends ChangeNotifier {
   ValueNotifier<double> _time;
   double _last;
 
-  /// [Ambient.of] hands out another clock when the page is covered.
+  /// The clock it runs by. It has to be set again when dependencies change,
+  /// because [Ambient.of] returns another clock while the page is covered.
   set time(ValueNotifier<double> to) {
     if (to == _time) return;
     _time.removeListener(_tick);
     _time = to..addListener(_tick);
   }
 
-  /// Beats a second, now and soon.
+  /// Beats per second at this moment. It moves gradually towards [pace].
   double _pace = .9;
+
+  /// The beats per second to reach.
   double pace = .9;
 
-  /// Beats so far.
+  /// How many beats there have been, with the part of the current one as fraction.
   double beats = 11.36;
 
   void _tick() {

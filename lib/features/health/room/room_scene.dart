@@ -13,13 +13,13 @@ import 'walkers.dart';
 class RoomScene extends StatefulWidget {
   const RoomScene({super.key, required this.clear, required this.onNote, required this.onShelf});
 
-  /// Where the headline ends.
+  /// Where the headline ends, in pixels from the top.
   final double clear;
 
-  /// The pad on the desk, or the person across it.
+  /// Called when the note pad on the desk is touched, or what the patient says.
   final VoidCallback onNote;
 
-  /// The jar on the desk.
+  /// Called when the jar on the desk is touched. It opens the medicine shelf.
   final VoidCallback onShelf;
 
   @override
@@ -39,10 +39,10 @@ class _RoomSceneState extends State<RoomScene> with SingleTickerProviderStateMix
   String? _inside;
   double _woken = -100;
 
-  /// This pull has called somebody in already.
+  /// Whether the current pull at the door has already called somebody in.
   bool _called = false;
 
-  /// Hidden once the door was moved.
+  /// Whether the arrows on the door show. They go once it has been moved.
   bool _hint = true;
 
   @override
@@ -120,7 +120,8 @@ class _RoomSceneState extends State<RoomScene> with SingleTickerProviderStateMix
     final health = context.watch<HealthStore>();
     final now = context.watchNow(), hour = now.hour + now.minute / 60;
     final light = IndoorLight.of(context), tone = SkyTone.at(hour, dim: light.night ? .22 : 0);
-    // The lamp on the veranda keeps faces readable at night.
+    // The lamp on the veranda lights the people at night, so that their faces
+    // can be seen.
     final lit = tone.night > 0 ? SkyTone.lerp(tone, SkyTone.at(17), .5 * tone.night) : tone;
     final time = Ambient.of(context);
     final queue = health.queue, inside = health.inRoom;
@@ -231,7 +232,8 @@ class _RoomSceneState extends State<RoomScene> with SingleTickerProviderStateMix
   }
 }
 
-/// A paper sign that hangs from the rail, just above the heads on the bench.
+/// A paper sign that hangs from the rail. It says how many more are standing
+/// because the bench is full.
 class _Sign extends StatelessWidget {
   const _Sign(this.text, this.light, {super.key});
   final String text;
@@ -291,7 +293,7 @@ class _DoorDrag extends StatelessWidget {
   );
 }
 
-/// Two arrows on the handles that say: pull these apart.
+/// Two arrows beside the gap in the door that show how to pull it open.
 class _Arrows extends StatelessWidget {
   const _Arrows(this.plan);
   final RoomPlan plan;
@@ -330,7 +332,7 @@ class _Arrows extends StatelessWidget {
   }
 }
 
-/// What the person across the desk came with, in their words.
+/// The speech bubble of the patient across the desk: why they came.
 class _Says extends StatelessWidget {
   const _Says(this.plan, this.motion, this.visit, this.light, {required this.onTap});
   final RoomPlan plan;

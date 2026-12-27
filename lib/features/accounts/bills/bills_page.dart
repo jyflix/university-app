@@ -2,6 +2,8 @@ import '../../../core/core.dart';
 import '../mail/payer.dart';
 import 'bill_form.dart';
 
+/// The three groups of bills the ledger can show. A late bill is not in [due],
+/// and [paid] holds the waived ones as well.
 enum BillFilter {
   due('Due'),
   late('Late'),
@@ -21,7 +23,7 @@ enum BillFilter {
 class BillsPage extends StatefulWidget {
   const BillsPage({super.key, this.filter = BillFilter.due});
 
-  /// What it opens with.
+  /// The group of bills that is shown first.
   final BillFilter filter;
 
   @override
@@ -179,7 +181,7 @@ class _LedgerPage extends StatelessWidget {
     lift: .6,
     bottom: SlipEdge.cut,
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-    // The paper follows its lines.
+    // The sheet grows and shrinks with the number of its lines.
     child: Resize(
       child: GlideColumn(
         children: [

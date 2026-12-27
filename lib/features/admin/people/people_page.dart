@@ -7,8 +7,8 @@ import '../pulse/parts.dart';
 import 'person_page.dart';
 import 'pond.dart';
 
-/// Everyone at the university: a search and a pond with a flower for every
-/// role. Whoever is behind a flower comes up when it is touched.
+/// Everyone at the university: a search, and a pond with a flower for every
+/// role. Touching a flower lists the people of that role.
 class PeoplePage extends StatefulWidget {
   const PeoplePage({super.key});
 
@@ -22,7 +22,8 @@ class _PeoplePageState extends State<PeoplePage> {
   String _query = '';
   final _head = GlobalKey();
 
-  /// Who they are begins below the pond, so the page moves up a little.
+  /// Chooses the flower of [r], or lets go of it when it was chosen already. The
+  /// list of people begins below the pond, so the page scrolls to it.
   void _choose(Role r) {
     setState(() {
       _role = _role == r ? null : r;

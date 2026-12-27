@@ -20,7 +20,7 @@ class Blueprint extends StatefulWidget {
     required this.onPick,
   });
 
-  /// Where the headline ends.
+  /// Where the headline ends, in pixels from the top.
   final double clear;
   final List<Job> jobs;
 
@@ -31,7 +31,8 @@ class Blueprint extends StatefulWidget {
   final Place here;
   final Job? picked;
 
-  /// Called with null for the whole campus.
+  /// Called with the job whose pin was tapped, or with null to show the whole
+  /// campus again.
   final ValueChanged<Job?> onPick;
 
   @override
@@ -47,10 +48,11 @@ class _BlueprintState extends State<Blueprint> with TickerProviderStateMixin {
   /// Where the flight goes from and to.
   PlanCamera? _from, _to;
 
-  /// The building the camera is at, or has just left.
+  /// The job whose building the camera is at, or has just left.
   Job? _focus;
 
-  /// Done since somebody last looked. Their pins say so, and leave.
+  /// Jobs that were finished while the plan was there. Their pins turn into a
+  /// tick and leave.
   final _leaving = <Job>[];
 
   @override
@@ -66,7 +68,7 @@ class _BlueprintState extends State<Blueprint> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(Blueprint old) {
     super.didUpdateWidget(old);
-    // By number: a new day has the same cards afresh.
+    // Compared by id, because the same job can come back as a new object.
     bool here(Job j) => widget.jobs.any((other) => other.id == j.id);
     _leaving.removeWhere(here);
     if (!context.calm) {
@@ -105,7 +107,7 @@ class _BlueprintState extends State<Blueprint> with TickerProviderStateMixin {
     return PlanCamera.lerp(a, b, Moves.inOut.transform(_fly.value));
   }
 
-  /// How far the camera is from showing everything, 0 to 1.
+  /// How close the camera is: 0 shows the whole campus, 1 a single building.
   double get _near {
     final whole = _from == null;
     if (whole) return 0;
@@ -139,7 +141,8 @@ class _BlueprintState extends State<Blueprint> with TickerProviderStateMixin {
       final n = pins[p.id];
       if (n == null) continue;
       final foot = sheet.roof(Building.of(p), n - 1, n, sheet.whole).dy;
-      // The further down a building stands, the less it moves along.
+      // The drawing keeps its lower edge, so a building further down moves
+      // less.
       most = math.max(
         most,
         (widget.clear + 47 - foot) / (1 - ((foot - area.top) / area.height).clamp(0, .6)),
@@ -256,8 +259,9 @@ class _BlueprintState extends State<Blueprint> with TickerProviderStateMixin {
 
   Widget _pin(PlanArt art, PlanCamera camera, PlanInk ink, Job job, int index) {
     final b = art.buildings[job.placeId] ?? art.buildings['admin']!;
-    // Side by side on the roof from afar, in an order that taking one does not
-    // change. Each at its own door from close by.
+    // From afar the pins of a building stand side by side on its roof, sorted
+    // by age so that they keep their places when one is taken. From close by,
+    // each stands in its own room.
     final same = [
       for (final j in [...widget.jobs, ..._leaving])
         if (j.placeId == job.placeId) j,
@@ -274,7 +278,7 @@ class _BlueprintState extends State<Blueprint> with TickerProviderStateMixin {
     final snug = ui.lerpDouble((art.sheet.k * 1.25).clamp(.8, 1), 1, _near)!;
     return TweenAnimationBuilder<Offset>(
       key: ValueKey(job.id),
-      // They close up when one of them leaves.
+      // The others close the gap when one of them leaves.
       tween: Tween(end: top - middle),
       duration: context.motion(Moves.settle),
       curve: Moves.ease,
@@ -335,7 +339,7 @@ class _PlanPainter extends CustomPainter {
       old.near != near;
 }
 
-/// The dotted way to the next job. The dots walk there.
+/// The dotted way to the next job. The dots move along it.
 class _RoutePainter extends CustomPainter {
   _RoutePainter(this.route, this.art, this.camera, this.shown, this.time) : super(repaint: time);
   final Path route;

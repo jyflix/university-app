@@ -39,7 +39,7 @@ Future<({Campus campus, Session session})> _open(
   return t;
 }
 
-/// Draws from [a] to [b], in shares of the board.
+/// Draws a line from [a] to [b]. Both go from 0 to 1 across the board.
 Future<void> _draw(WidgetTester tester, Offset a, Offset b) async {
   final box = tester.getRect(find.byType(SlateSurface));
   Offset at(Offset o) => box.topLeft + Offset(o.dx * box.width, o.dy * box.height);
@@ -57,6 +57,7 @@ Future<void> _tap(WidgetTester tester, Finder it) async {
   await settle(tester);
 }
 
+/// The blackboard: the teacher draws on it, and the class finds it again.
 void main() {
   setUpAll(loadFonts);
 

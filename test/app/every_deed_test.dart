@@ -8,8 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
-/// Everything the search offers to do can be done, and people find it in
-/// their own words.
+/// Every action that the search offers can be carried out, and people find it
+/// in their own words.
 void main() {
   setUpAll(loadFonts);
 

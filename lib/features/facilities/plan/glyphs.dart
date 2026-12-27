@@ -131,7 +131,8 @@ void paintJobShape(
     ..restore();
 }
 
-/// A corner of the blueprint with the shape of a job on it, for a row.
+/// A small square of blueprint with the shape of a job on it, for the start of
+/// a row.
 class JobTile extends StatelessWidget {
   const JobTile(this.kind, {super.key, required this.paper, required this.color, this.size = 48});
   final JobKind kind;

@@ -5,8 +5,8 @@ import '../classes/classes_page.dart';
 import '../pulse/parts.dart';
 import 'in_tray.dart';
 
-/// Vikram's desk: what waits for a decision, the pads for writing something
-/// new, and what was decided lately.
+/// The registrar's desk: what waits for a decision, the pads for writing
+/// something new, and what was decided lately.
 class DeskPage extends StatelessWidget {
   const DeskPage({super.key});
 
@@ -52,7 +52,7 @@ class DeskPage extends StatelessWidget {
   }
 }
 
-/// Stays on top of the desk while the alarm is on.
+/// The note at the top of the desk while the alarm is on.
 class _AlarmOn extends StatelessWidget {
   const _AlarmOn(this.emergency);
   final Emergency emergency;

@@ -9,8 +9,9 @@ import '../support/shots.dart';
 const _tall = 60.0;
 const _frame = Duration(milliseconds: 16);
 
-/// A page with a row of [_tall] for every name, and one twice as high for every
-/// capital letter. Names in one string lie together on one part of the page.
+/// Shows a list with a row for every letter in [parts]: [_tall] high for a small
+/// letter, twice as high for a capital. A longer string is one part of the page:
+/// its first letter is the key of the part, the others are the rows in it.
 Future<void> _show(
   WidgetTester tester,
   List<String> parts, {
@@ -73,21 +74,24 @@ class _Row extends StatelessWidget {
 
 double _top(WidgetTester tester, String name) => tester.getTopLeft(find.text(name)).dy;
 
-/// From where to where something is seen that comes or goes, or that has grown.
-/// Its clip is known by the room it leaves for shadows.
+/// The upper and lower edge of everything that is coming or going, or with
+/// [grown] of everything that is growing. `Glide` clips these, and leaves 24
+/// pixels at the side for shadows: that is how the clips are found.
 List<(double, double)> _passing(WidgetTester tester, {bool grown = false}) => [
   for (final open in tester.layers.whereType<ClipRectLayer>())
     if (open.clipRect!.left == -24 && (open.firstChild is OpacityLayer) != grown)
       (_down(open) + open.clipRect!.top + 24, _down(open) + open.clipRect!.bottom),
 ];
 
-/// How far down a layer begins.
+/// How far down the screen a layer begins.
 double _down(Layer layer) => switch (layer.parent) {
   null => 0,
   final OffsetLayer up => up.offset.dy + _down(up),
   final up => _down(up),
 };
 
+/// `GlideList` and `Glide`: when a row comes, goes or grows, the others move to
+/// their new places without a jump.
 void main() {
   setUpAll(loadFonts);
 

@@ -65,6 +65,8 @@ Future<void> _press(WidgetTester tester, String text) async {
 /// Megha has a doctor's note for today, so the register has her excused.
 const _ill = 's-17';
 
+/// The teacher: the register, the timetable, questions to the class and the pile
+/// of work to mark.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadFonts);
@@ -110,8 +112,8 @@ void main() {
       }
       await settle(tester);
       expect(c.attendance.registerFor(s).submitted, isTrue);
-      // The pile that came up under the finger still lies as it was, and can be
-      // used from now on.
+      // The pile of slips has moved up to where the button was. The extra taps have
+      // not spread it out, and now it can be tapped.
       expect(find.text('Spread out all 6'), findsOneWidget);
       await tester.tap(find.text('Register, CS-4A'), warnIfMissed: false);
       await settle(tester);
@@ -191,7 +193,7 @@ void main() {
     expect(c.timetable.sessionById('c5@2026-7-17')!.cancelled, isTrue);
     expect(find.text('off'), findsOneWidget);
     expect(find.textContaining('16 classes, 1 cancelled.'), findsOneWidget);
-    // The word from the desk goes before the test does.
+    // The message about it has to leave before the test ends.
     await tester.pump(const Duration(seconds: 6));
   });
 
@@ -335,7 +337,7 @@ void main() {
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
-    // It is on its way out, and the next one comes to light under it.
+    // The sheet is flying out, and the next one is seen under it.
     expect(top(0), lessThan(lay - 200));
     expect(find.text(c.people.byId(pile[1].studentId).name), findsOneWidget);
     await settle(tester);
@@ -343,7 +345,7 @@ void main() {
     await settle(tester);
     expect(sheet(0), findsNothing);
     expect(top(1), closeTo(lay, 1));
-    // Somewhere below nobody has to see it.
+    // When a sheet further down the pile goes, nothing moves.
     c.work.withdraw('w-2', pile[6].studentId);
     await settle(tester);
     expect(top(1), closeTo(lay, 1));

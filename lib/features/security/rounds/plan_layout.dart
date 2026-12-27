@@ -71,7 +71,8 @@ class PlanLayout {
 
   ui.Tangent along(double s) => _metric.getTangentForOffset(s % length)!;
 
-  /// The checkpoint under a finger, or null.
+  /// The number of the checkpoint under a finger, counted from 0 in the order of
+  /// [stops]. Null when none is within [reach].
   int? stopNear(Offset p, [double reach = 34]) {
     int? best;
     var near = reach;
@@ -85,8 +86,8 @@ class PlanLayout {
     return best;
   }
 
-  /// What a torch lights that is held at [from] and pointed at [to]: a cone
-  /// and the pool at its end, in one line around both.
+  /// The outline of what a torch at [from] lights when it points at [to]: a cone
+  /// and the round pool of light at its end, [reach] in radius.
   Path beam(Offset from, Offset to, double reach) {
     final way = to - from, pool = Rect.fromCircle(center: to, radius: reach);
     if (way.distance <= reach * 1.05) return Path()..addOval(pool);

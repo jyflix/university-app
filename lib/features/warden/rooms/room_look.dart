@@ -9,18 +9,19 @@ class RoomLayout {
   RoomLayout(this.size, this.clear);
   final Size size;
 
-  /// Nothing of the picture stands above this line but plain wall.
+  /// The line, from the top, above which there is only plain wall. The headline
+  /// stands there.
   final double clear;
 
   Rect get opening =>
       Rect.fromLTRB(size.width * .135, clear + 24, size.width * .865, size.height - 50);
 
-  /// Where wall and floor meet, and where people stand.
+  /// The line where wall and floor meet, and the line people stand on.
   double get floor => opening.bottom - opening.height * .2;
   double get stand => opening.bottom - opening.height * .06;
   double get person => (opening.height * .74).clamp(96.0, 190.0);
 
-  /// Two people stand between the bunk and the desk.
+  /// Where person [i] [of] one or two stands, between the bunk and the desk.
   Offset spot(int i, int of) => Offset(
     opening.left + opening.width * (of == 1 ? .52 : (i == 0 ? .42 : .63)),
     stand + (i == 0 ? 0 : 4),
@@ -49,7 +50,7 @@ class RoomPainter extends CustomPainter {
   final RoomLayout layout;
   final SkyTone tone;
 
-  /// Somebody is in and the lamp is on.
+  /// Whether somebody is in, so that the lamp is on.
   final bool lit;
   final int seed;
   final int beds;
@@ -274,7 +275,7 @@ class RoomPainter extends CustomPainter {
         Rect.fromLTRB(left, top - 2.6 * u, o.right, top + .6 * u),
         _fill(const Color(0xFFBE7A4B)),
       );
-    // Books, and the lamp somebody left on.
+    // Books and the desk lamp.
     var x = left + 3 * u;
     for (final (i, h) in const [10.0, 12.5, 9.0].indexed) {
       canvas.drawRect(
@@ -386,7 +387,7 @@ class RoomPainter extends CustomPainter {
       old.beds != beds;
 }
 
-/// What stands before the people: curtains, the sill and the railing.
+/// Paints what is in front of the people: curtains, the sill and the railing.
 class RailPainter extends CustomPainter {
   RailPainter({required this.layout, required this.tone, required this.time})
     : super(repaint: time);

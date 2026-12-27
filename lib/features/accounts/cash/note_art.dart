@@ -45,7 +45,8 @@ class _NotePainter extends CustomPainter {
   bool shouldRepaint(_NotePainter old) => old.value != value || old.dark != dark;
 }
 
-/// The campus bank's own design: a gulmohar flower where the portrait would be.
+/// Paints a note of [value] rupees, with a gulmohar flower where a real one has
+/// its portrait. [on] turns each colour into the one for the present light.
 void paintNote(Canvas canvas, Size size, int value, Color Function(Color) on) {
   final base = noteColor(value), w = size.width, h = size.height;
   final deep = on(Color.lerp(base, const Color(0xFF2A1A3E), .42)!);

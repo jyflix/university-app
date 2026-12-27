@@ -17,6 +17,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
+/// The warden: the house with its windows, the roll call, the slips and the
+/// repairs.
 void main() {
   setUpAll(loadFonts);
 
@@ -280,7 +282,8 @@ void main() {
         tester.getTopLeft(find.text('Fan makes a grinding noise')).dy,
         lessThan(tester.getTopLeft(find.text('The crew')).dy),
       );
-      // A new card from another building is still one to give out, after the ones of the house.
+      // A new job from another building also waits for somebody to do it, but comes
+      // after those of the warden's own house.
       final far = c.jobs.raise(
         kind: JobKind.furniture,
         title: 'Loose rail',

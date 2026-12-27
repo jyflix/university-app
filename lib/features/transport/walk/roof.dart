@@ -5,8 +5,8 @@ import 'box_bus.dart';
 import 'checks.dart';
 
 /// What stands out from the box of the bus: the luggage in its rack on the
-/// roof, and the ladder at the back. These are real shapes in space, so they
-/// stay what they are from every side.
+/// roof, and the ladder at the back. Unlike the flat sides of the bus these are
+/// drawn from points in space, so they look right from every side.
 class RoofPainter {
   const RoofPainter(this.view, this.tone);
   final BusView view;
@@ -14,7 +14,8 @@ class RoofPainter {
 
   static const _roof = -60.0;
 
-  /// Length, width and height of everything tied on, in the space of the bus.
+  /// The luggage: where each piece lies on the roof, seen from above, its height
+  /// and its colour. In the units of the bus, from its middle.
   static const _load = [
     (Rect.fromLTRB(-68, -20, -34, 16), 15.0, Color(0xFF2B7A63)),
     (Rect.fromLTRB(-28, -10, -6, 24), 11.0, Color(0xFFC2542D)),
@@ -27,7 +28,8 @@ class RoofPainter {
     ..strokeCap = StrokeCap.round
     ..color = tone.on(const Color(0xFF241C30));
 
-  /// The rack and its load. The sides of the bus come over it.
+  /// Paints the rack and its load. It comes before the sides of the bus, which
+  /// cover its lower edge.
   void paintLoad(Canvas canvas) {
     final sides = [
       (Side.driver, _rack.topLeft, _rack.topRight),
@@ -60,7 +62,8 @@ class RoofPainter {
     }
   }
 
-  /// One piece of luggage with a strap round it. Its lid is above the eye.
+  /// One piece of luggage with a strap round it. Its top is above eye level, so
+  /// it is not drawn.
   void _box(Canvas canvas, Rect box, double tall, Color color) {
     final fill = Paint();
     for (final (side, a, b) in [
@@ -87,7 +90,7 @@ class RoofPainter {
     }
   }
 
-  /// The ladder stands a hand away from the back of the bus.
+  /// Paints the ladder, which stands a little away from the back of the bus.
   void paintLadder(Canvas canvas) {
     final rail = _rail;
     const x = -132.0, left = -36.0, right = -27.0;

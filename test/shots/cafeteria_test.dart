@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
+/// Pictures of the kitchen's pages, and of the tickets on their way.
 void main() {
   setUpAll(loadFonts);
 

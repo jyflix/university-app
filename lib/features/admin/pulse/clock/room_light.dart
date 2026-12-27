@@ -9,12 +9,13 @@ class RoomLight {
   const RoomLight(this.hour, {required this.dark});
   final double hour;
 
-  /// The night theme keeps the room dim, whatever the hour.
+  /// Whether the app is in its dark theme, which keeps the room dim whatever the
+  /// hour.
   final bool dark;
 
   SkyTone get sky => SkyTone.at(hour, dim: dark ? .22 : 0);
 
-  /// How much the lamp has to do, 0 to 1.
+  /// How brightly the lamp shines, 0 to 1.
   double get lamp => ui.lerpDouble(dark ? .5 : 0, 1, SkyTone.at(hour).night)!;
 
   Color _in(Color day, Color night) => Color.lerp(day, night, lamp)!;
@@ -26,10 +27,10 @@ class RoomLight {
   Color get wood => _in(const Color(0xFFA0613C), const Color(0xFF6E4234));
   Color get woodDark => _in(const Color(0xFF7A4530), const Color(0xFF4C2C2A));
 
-  /// Enamel, paper and highlights.
+  /// The colour of enamel, paper and highlights.
   Color get cream => _in(const Color(0xFFFFF4E2), const Color(0xFFF1DFC2));
 
-  /// Something in the room under the present light.
+  /// How [color] looks on something in the room under the present light.
   Color on(Color color) => Color.lerp(color, const Color(0xFF1E1230), lamp * .22)!;
 
   @override

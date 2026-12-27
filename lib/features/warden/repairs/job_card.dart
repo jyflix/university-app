@@ -3,8 +3,9 @@ import '../../../core/core.dart';
 /// Whether something is broken in Kaveri House rather than anywhere else.
 bool inHouse(Job j) => j.placeId == 'kaveri';
 
-/// The cards that wait for somebody to be given to, the urgent ones first and
-/// then the ones from the house. Every new card on campus comes to the warden.
+/// The repairs that have not been given to anybody yet, the urgent ones first
+/// and then the ones from the house. Every new card on campus comes to the
+/// warden.
 List<Job> toGive(JobStore jobs) => jobs.withStatus(JobStatus.raised)
   ..sort((a, b) {
     if (a.urgent != b.urgent) return a.urgent ? -1 : 1;
@@ -20,8 +21,8 @@ class JobCard extends StatelessWidget {
   final bool urgent;
   final double lift;
 
-  /// Cards on a pile are all of one format. On its own a card is as tall as
-  /// what is written on it.
+  /// The height of the card, for a pile where all have the same size. When it
+  /// is null the card is as tall as its text needs.
   final double? tall;
 
   /// The height of a card on a pile: room for two lines of title and two of
@@ -96,7 +97,7 @@ class JobCard extends StatelessWidget {
   }
 }
 
-/// The broken thing itself.
+/// A drawing of the broken thing.
 class ThingPicture extends StatelessWidget {
   const ThingPicture(this.job, {super.key, required this.height});
   final Job job;

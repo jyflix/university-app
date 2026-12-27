@@ -4,7 +4,7 @@ import 'package:flutter/physics.dart';
 
 import '../../../core/core.dart';
 
-/// `Fever`, `A little warm`. In words, because a number alone says little.
+/// The temperature [t], in degrees Celsius, in words: `Normal`, `Fever`.
 String warmth(double t) => switch (t) {
   < 36 => 'Too cold',
   < 37.3 => 'Normal',
@@ -14,11 +14,12 @@ String warmth(double t) => switch (t) {
   _ => 'Dangerous',
 };
 
-/// A glass thermometer. The mercury runs after the finger, from 35 to 42.
+/// A glass thermometer to set a temperature with, from 35 to 42 degrees Celsius.
+/// The mercury follows the finger.
 class Thermometer extends StatefulWidget {
   const Thermometer({super.key, required this.value, required this.onChanged});
 
-  /// Null while nobody has measured.
+  /// The temperature in degrees Celsius. Null while nobody has measured.
   final double? value;
   final ValueChanged<double> onChanged;
 
@@ -42,7 +43,7 @@ class _ThermometerState extends State<Thermometer> with SingleTickerProviderStat
     if (context.calm) {
       _mercury.value = to;
     } else {
-      // Heavy, and a little late, as mercury is.
+      // The spring lets the mercury follow a little late, as if it were heavy.
       _mercury.animateWith(
         SpringSimulation(
           const SpringDescription(mass: 1, stiffness: 190, damping: 21),
@@ -142,7 +143,7 @@ class _ThermometerState extends State<Thermometer> with SingleTickerProviderStat
   }
 }
 
-/// Where the degrees are along a thermometer of one width.
+/// Where each degree lies along a thermometer of this [width].
 @immutable
 class _Tube {
   const _Tube(this.width);
@@ -188,7 +189,7 @@ class _TubePainter extends CustomPainter {
           ..strokeWidth = 2.4
           ..color = dark ? const Color(0xFF7D7798) : const Color(0xFFB9CDD6),
       );
-    // From 38 on the glass itself is marked.
+    // A red line on the glass marks fever, from 38 degrees on.
     canvas.drawRRect(
       RRect.fromLTRBR(tube.xOf(38), y + 7, tube.to + 8, y + 10, const Radius.circular(2)),
       p..color = _red.withValues(alpha: .5),

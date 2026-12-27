@@ -9,21 +9,23 @@ class Building {
   final Place place;
   final Size size;
 
-  /// Drawn with a thick line.
+  /// The walls, drawn with a thick line.
   final Path walls;
 
-  /// Drawn with a thin one.
+  /// Doors, stairs, furniture and the like, drawn with a thin line.
   final Path inside;
 
-  /// Filled with hatching.
+  /// The part that is filled with hatching, if any.
   final Path? solid;
 
-  /// Rooms along one side of the corridor, for a hostel.
+  /// How many rooms a hostel has along one side of its corridor. 0 for all
+  /// other buildings.
   final int columns;
 
   Rect get box => Rect.fromCenter(center: Offset.zero, width: size.width, height: size.height);
 
-  /// Where a room is, read off an address such as `Kaveri 206`.
+  /// Where a room is, read off an address such as `Kaveri 206`. Null when the
+  /// address names no room that is on the drawing.
   Rect? room(String address) {
     final number = RegExp(r'\b\d(\d\d)\b').firstMatch(address)?.group(1);
     if (columns == 0 || number == null) return null;

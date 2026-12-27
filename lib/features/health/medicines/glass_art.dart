@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import '../../../core/core.dart';
 import 'medicine.dart';
 
-/// Paints one piece at the origin, about [r] in radius.
+/// Paints one piece of [m], a tablet or a capsule for example, at the origin and
+/// about [r] in radius. [seed] makes the pieces differ a little.
 void paintPiece(Canvas canvas, Medicine m, double r, IndoorLight light, {int seed = 0}) {
   final p = Paint(), body = light.on(m.color), other = light.on(m.second);
   final shade = Color.lerp(body, const Color(0xFF2A1A3E), .26)!;
@@ -120,7 +121,8 @@ Path glassPath(Glass glass, Rect r) {
   }
 }
 
-/// Glass in front of what is inside: a rim of light and one long highlight.
+/// Paints the front of the glass, over what is inside: a rim of light and one
+/// long highlight.
 void paintGlassFront(Canvas canvas, Glass glass, Rect r, IndoorLight light) {
   final path = glassPath(glass, r), w = r.width;
   canvas
@@ -147,7 +149,8 @@ void paintGlassFront(Canvas canvas, Glass glass, Rect r, IndoorLight light) {
     );
 }
 
-/// The stopper: cork, brass or a knob, by the shape of the glass.
+/// Paints the lid that belongs to the shape of the glass: a cork, a brass lid or
+/// one with a knob. [lift] is how far it is raised, in pixels.
 void paintLid(Canvas canvas, Glass glass, Rect r, IndoorLight light, {double lift = 0}) {
   final p = Paint(), c = r.center.dx, w = r.width, y = r.top - lift;
   switch (glass) {
@@ -254,7 +257,7 @@ void paintBox(Canvas canvas, Rect r, Medicine m, IndoorLight light) {
   canvas.restore();
 }
 
-/// The box of [name] on its own.
+/// Paints the box of the medicine called [name], and nothing else.
 class CartonPainter extends CustomPainter {
   CartonPainter(this.name, this.light);
   final String name;
@@ -276,8 +279,8 @@ class CartonPainter extends CustomPainter {
   bool shouldRepaint(CartonPainter old) => old.name != name || old.light != light;
 }
 
-/// A glass on the shelf with [count] pieces in it. Below [HealthStore.lowStock]
-/// it glows amber. While [filling] runs, everything above [had] falls in.
+/// A glass on the shelf with [count] pieces in it. It glows amber when [time] is
+/// given. While [filling] runs, everything above [had] falls in.
 class GlassPainter extends CustomPainter {
   GlassPainter(this.name, this.count, this.light, {this.time, int? had, this.filling})
     : had = had ?? count,
@@ -286,11 +289,12 @@ class GlassPainter extends CustomPainter {
   final int count, had;
   final IndoorLight light;
 
-  /// Only given to glasses that glow.
+  /// The clock that the glow breathes by. Only given to glasses that are running
+  /// low, below [HealthStore.lowStock]. Null means no glow.
   final ValueNotifier<double>? time;
   final Animation<double>? filling;
 
-  /// Pieces that fill the glass to the shoulder.
+  /// How many pieces fill the glass to the shoulder. More are not drawn.
   static const full = 56;
 
   static int _pieces(Medicine m, int count) =>

@@ -5,7 +5,7 @@ import '../../../core/core.dart';
 class PatientFile extends StatelessWidget {
   PatientFile(Visit this.visit, {super.key}) : personId = visit.personId;
 
-  /// Everything about somebody who is not here now.
+  /// The folder without a current visit, as it is opened from the drawer.
   const PatientFile.whole(this.personId, {super.key}) : visit = null;
   final String personId;
   final Visit? visit;
@@ -106,7 +106,7 @@ class PatientFile extends StatelessWidget {
   }
 }
 
-/// In red and in words, or a plain line when there is nothing to fear.
+/// The allergies in red, or a plain line when there are none.
 class _Allergies extends StatelessWidget {
   const _Allergies(this.who);
   final Person who;
@@ -138,7 +138,8 @@ class _Allergies extends StatelessWidget {
   }
 }
 
-/// The outline of a manila folder. Its tab stands left, in the middle or right.
+/// The outline of a manila folder. [tab] says where its tab stands: 0 is left, 1
+/// in the middle, 2 right. [rise] is the height of the tab.
 Path folderShape(Size size, {int tab = 0, double rise = 12}) {
   final w = size.width, h = size.height, top = 2 + rise;
   final a = w * .265 * tab, b = a + w * .43;
@@ -168,7 +169,8 @@ Path folderShape(Size size, {int tab = 0, double rise = 12}) {
     ..close();
 }
 
-/// The colour of a folder and its sheets in this light.
+/// [color] as it looks in this light, for a folder and its sheets. It is a
+/// little darker at night.
 Color folderPaper(IndoorLight light, int color) =>
     light.night ? Color.lerp(Color(color), const Color(0xFF1B1440), .1)! : Color(color);
 

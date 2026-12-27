@@ -17,7 +17,7 @@ Future<void> showRefuse(BuildContext context, PaperRequest request) async {
     ],
     send: 'Send it back',
   );
-  // Taken back in the meantime: the page below says so.
+  // The request was taken back in the meantime. The page below shows that.
   if (why == null || !papers.pending.contains(request)) return;
   papers.decide(request.id, seal: false, reason: why);
   if (page.mounted) say(page, '${who.first} knows why', icon: Icons.reply_rounded);

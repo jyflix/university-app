@@ -7,10 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
-/// The library, the bus and the registrar, as the app opens them for Ira.
+/// The page for [link] at the library, the bus or the registrar, as the app
+/// opens it for the student. Null when the link leads somewhere else.
 Widget? _page(BuildContext context, AppLink link) =>
     errandsPage(context, link) ?? placesPage(context, link);
 
+/// What a student does at the library, the bus stop and the registrar.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadFonts);
@@ -91,7 +93,7 @@ void main() {
     );
     await settle(tester);
     expect(t.campus.library.held(book.id, Cast.student), isTrue);
-    // It was pulled down by hand, and goes home to its own gap.
+    // The book that was pulled out by hand goes back into its own gap.
     final gap = tester.getCenter(spine(book));
     await tester.tap(find.text('Put it back'));
     await tester.pump();

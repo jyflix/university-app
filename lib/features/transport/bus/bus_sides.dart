@@ -54,7 +54,7 @@ class BusSides {
       ),
     );
 
-  /// The edge of a long side or of a short one, for shading it.
+  /// The outline of a [long] side, or of the front and the back, for shading it.
   static Path outlineOf(bool long, {bool mirrored = false}) =>
       long ? (mirrored ? _flankMirrored : _flank) : _end;
 
@@ -81,8 +81,8 @@ class BusSides {
       );
   }
 
-  /// One long side. Seen from the left of the bus it has the door, from the
-  /// right it has the driver's window and faces the other way.
+  /// One long side: the one with the door, or, when [mirrored], the one with the
+  /// driver's window, which faces the other way.
   void paintSide(
     Canvas canvas,
     SkyTone tone, {
@@ -165,7 +165,7 @@ class BusSides {
           ..close(),
         p..color = _dark(tone),
       );
-      // A kick makes the tyre give, and spring back.
+      // A kick squashes the tyre for a moment.
       canvas
         ..save()
         ..translate(x, 100)
@@ -297,7 +297,8 @@ class BusSides {
       ..save()
       ..clipRRect(screen);
     if (driver != null) {
-      // The wheel is on the right of the bus, on the left as you face it.
+      // The driver sits on the right of the bus, which is on the left for
+      // somebody who stands in front of it.
       canvas
         ..save()
         ..translate(26, 57)

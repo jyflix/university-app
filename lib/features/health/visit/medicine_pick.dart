@@ -5,8 +5,8 @@ import '../medicines/glass_art.dart';
 import '../medicines/medicine.dart';
 import 'dose_sky.dart';
 
-/// Takes medicines off the shelf for one patient, or writes them down for the
-/// chemist, with a word of warning when it is needed.
+/// Where the doctor picks medicines for one patient, from the shelf or from the
+/// chemist. It warns when the patient is allergic to one.
 class MedicinePick extends StatefulWidget {
   const MedicinePick({
     super.key,
@@ -17,8 +17,8 @@ class MedicinePick extends StatefulWidget {
   });
   final Person who;
 
-  /// What is on the note, and when it is taken. Null for what is not
-  /// swallowed.
+  /// The medicines on the note by name, and when each is taken. The times are
+  /// null for what is not swallowed.
   final Map<String, Set<Daytime>?> picked;
   final ValueChanged<String> onToggle;
   final void Function(String name, Set<Daytime> times) onDose;
@@ -28,13 +28,14 @@ class MedicinePick extends StatefulWidget {
 }
 
 class _MedicinePickState extends State<MedicinePick> {
-  /// Touched, but not given yet: the patient is allergic to it.
+  /// A medicine that was touched although the patient is allergic to it. It is
+  /// not on the note until the doctor confirms it.
   String? _doubt;
 
-  /// The boxes from the chemist are out.
+  /// Whether the medicines from the chemist show as well.
   late bool _chemist = widget.picked.keys.any((n) => !context.campus.health.shelf.containsKey(n));
 
-  /// What is said about the medicines, below the glasses.
+  /// The part below the glasses: the warning, what runs low, and the doses.
   final _below = GlobalKey();
 
   void _touch(String name) {
@@ -50,7 +51,8 @@ class _MedicinePickState extends State<MedicinePick> {
     widget.onToggle(name);
   }
 
-  /// On a small phone the answer to a touch may be below the fold.
+  /// Scrolls to the part below the glasses, which may be off the screen on a small
+  /// phone.
   void _show() {
     final at = _below.currentContext;
     if (!mounted || at == null) return;
@@ -224,7 +226,7 @@ class _Dose extends StatelessWidget {
   }
 }
 
-/// Brings out the boxes that are not on the shelf.
+/// The button that shows the medicines from the chemist.
 class _Chemist extends StatelessWidget {
   const _Chemist({required this.onTap});
   final VoidCallback onTap;
@@ -261,6 +263,8 @@ class _Chemist extends StatelessWidget {
   }
 }
 
+/// One medicine to pick. [on] means it is on the note, [clash] that the patient
+/// is allergic to it.
 class _Choice extends StatelessWidget {
   const _Choice(this.name, this.left, {required this.on, required this.clash, required this.onTap});
   final String name;

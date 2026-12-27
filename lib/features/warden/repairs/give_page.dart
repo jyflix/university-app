@@ -3,8 +3,8 @@ import 'crew_scene.dart';
 import 'job_card.dart';
 import 'job_deck.dart';
 
-/// One card that has not been started: give it to somebody, or to somebody
-/// else.
+/// The page of one repair nobody has started on. The warden gives the card to
+/// one of the crew, or takes it back and gives it to somebody else.
 class GivePage extends StatefulWidget {
   const GivePage(this.id, {super.key});
   final String id;
@@ -17,7 +17,7 @@ class _GivePageState extends State<GivePage> {
   final _scene = GlobalKey();
   int? _over;
 
-  /// Taken back to give it to somebody else.
+  /// Whether the card was taken back to give it to somebody else.
   bool _again = false;
 
   @override

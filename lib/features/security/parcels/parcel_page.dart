@@ -58,7 +58,7 @@ class _ParcelPageState extends State<ParcelPage> {
       );
     }
     final who = context.campus.people.byId(p.personId);
-    // They stand at the counter already.
+    // Another parcel for the same person, who stands at the counter already.
     final more = gate.waitingParcels.where((o) => o.personId == who.id).firstOrNull;
     final light = IndoorLight.of(context);
     final h = context.hues;

@@ -44,7 +44,8 @@ void main() {
     await phone.tap(find.text('Tear off and send'));
     await phone.until(() => status() == PassStatus.requested, 'The slip is on its way');
 
-    // The guardian signs with a finger.
+    // The guardian signs with a finger, in the same app: one tap on the slip
+    // changes the role.
     await phone.handOver();
     await phone.sign(find.byType(SignLine));
     await phone.tap(find.text('Sign'));
@@ -103,8 +104,9 @@ void main() {
   });
 }
 
-/// The app in the hands of one person. It waits for things the way people do,
-/// because on a device every animation takes its real time.
+/// Works the app on the device. It waits for things the way people do, because
+/// on a device every animation takes its real time. `Journey` in
+/// `test/support/journey.dart` does the same for the tests on the computer.
 class _Phone {
   _Phone._(this.tester, this.campus, this.session);
   final WidgetTester tester;
@@ -174,7 +176,7 @@ class _Phone {
     await wait(700);
   }
 
-  /// Pulls the page in front up or down.
+  /// Drags the page in front by [by] pixels, up when it is negative.
   Future<void> scroll(double by) async {
     final page = find.byType(CustomScrollView).hitTestable();
     if (page.evaluate().isEmpty) return;
@@ -201,13 +203,14 @@ class _Phone {
     await wait(600);
   }
 
-  /// Goes on as whoever has to act next.
+  /// Taps the button that changes to the role of whoever has to act next.
   Future<void> handOver() async {
     await tap(find.byType(Handoff));
     await wait(2200);
   }
 
-  /// Becomes [role] the way everybody does: face, card, list.
+  /// Changes to [role] the way everybody does: a tap on the face, on the button
+  /// under the card, and on the role in the list.
   Future<void> switchTo(Role role) async {
     await tap(find.byType(MeButton));
     await tap(find.text('Switch role'));

@@ -6,7 +6,9 @@ import '../rooms/residents_page.dart';
 import '../round/roll_call.dart';
 import '../word/word_form.dart';
 
-/// The evening round: when it is, starting it, and what came of it.
+/// The part of the page about the evening round: when it is, the button that
+/// starts it, and the result once it is closed. It can also move the clock of
+/// the campus to the evening and back.
 class RollStrip extends StatelessWidget {
   const RollStrip(
     this.roll, {
@@ -116,7 +118,7 @@ class RollStrip extends StatelessWidget {
   }
 }
 
-/// People who should have been back by now.
+/// The outpasses of people who should have been back by now.
 class LateSlips extends StatelessWidget {
   const LateSlips({super.key});
 
@@ -171,8 +173,8 @@ class _LateRow extends StatelessWidget {
   }
 }
 
-/// Slips that need the stamp, repairs that need a pair of hands, and people
-/// who need a bed.
+/// The pile of what waits for the warden: outpasses to stamp, repairs to give
+/// to somebody, and people who need a bed. Not there when nothing waits.
 class DeskPile extends StatelessWidget {
   const DeskPile({super.key});
 
@@ -242,7 +244,8 @@ class OutList extends StatelessWidget {
   }
 }
 
-/// Blank paper: a word to the house, a repair, a visitor.
+/// The blank forms the warden can fill in: a word to the house, a repair, a
+/// visitor.
 class HousePads extends StatelessWidget {
   const HousePads({super.key, required this.onWord});
   final ValueChanged<BuildContext> onWord;
@@ -271,11 +274,12 @@ class HousePads extends StatelessWidget {
   );
 }
 
-/// Opens the sheet for a word to the whole house. True once it has gone out.
+/// Opens the form for a word to the house or to one floor. True when it was
+/// sent.
 Future<bool?> openWord(BuildContext from) =>
     from.pushPaper<bool>(const WordForm(), paper: Paper.white);
 
-/// What the house was last told, and how many have read it.
+/// The latest notice to the house, and how many people have read it.
 class HouseWords extends StatelessWidget {
   const HouseWords({super.key});
 
@@ -306,7 +310,7 @@ class HouseWords extends StatelessWidget {
   }
 }
 
-/// The way to everyone who lives here.
+/// The row that opens the list of everyone who lives here.
 class ResidentsRow extends StatelessWidget {
   const ResidentsRow({super.key});
 

@@ -21,13 +21,14 @@ class StampTool extends StatefulWidget {
   /// Whether the slip is under this point of the screen.
   final bool Function(Offset at) lands;
 
-  /// The rubber hits the paper: where on the screen, and turned how far.
+  /// Called when the rubber hits the paper, with the point on the screen and
+  /// the angle of the print in radians.
   final void Function(Offset at, double angle) onHit;
 
-  /// The slip has its stamp. The tool stays on its pad.
+  /// Whether the slip has its stamp. The tool cannot be taken any more then.
   final bool used;
 
-  /// The stamp is back on its pad and no longer needed.
+  /// Called when the stamp is back on its pad after it was used.
   final VoidCallback? onPut;
 
   /// On a short screen the pad is smaller, so that more of the slip can be
@@ -40,6 +41,7 @@ class StampTool extends StatefulWidget {
 
 enum _Act { rest, held, down, up, home }
 
+/// Public, so that the button on the page can use the stamp with [stampAt].
 class StampToolState extends State<StampTool> with SingleTickerProviderStateMixin {
   late final Ticker _ticker = createTicker(_tick);
   final _frame = ValueNotifier<int>(0);
@@ -57,12 +59,13 @@ class StampToolState extends State<StampTool> with SingleTickerProviderStateMixi
   double _squash = 0;
   double _since = 0;
 
-  /// Where the button sends it, and how far along it is.
+  /// Where the button sends the stamp, seen from its place on the pad. Null
+  /// when a finger holds it.
   Offset? _errand;
 
   static const _held = 42.0;
 
-  /// Nobody holds a stamp quite straight.
+  /// The angle of a stamp in the hand, because nobody holds one quite straight.
   static const _hang = -.12;
 
   @override
@@ -72,11 +75,13 @@ class StampToolState extends State<StampTool> with SingleTickerProviderStateMixi
     super.dispose();
   }
 
+  /// Whether the stamp is away from its pad.
   bool get busy => _act != _Act.rest;
 
   double _small = 1;
 
-  /// How large the stamp is drawn where it is now.
+  /// The scale of the stamp where it is now. It grows to its full size on the
+  /// way from a small pad.
   double get _size => _small + (1 - _small) * math.min(1, _at.distance / 90);
 
   RenderBox get _box => context.findRenderObject()! as RenderBox;
@@ -127,7 +132,9 @@ class StampToolState extends State<StampTool> with SingleTickerProviderStateMixi
     _liftSpeed = 0;
   }
 
-  /// Does it without a finger: over to [screen], and down.
+  /// Stamps without a finger: the stamp goes to the point [screen] on the
+  /// screen and comes down there. Does nothing while it is [busy] or already
+  /// used.
   void stampAt(Offset screen) {
     if (widget.used || busy) return;
     if (context.calm) {

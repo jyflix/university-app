@@ -167,7 +167,8 @@ void main() {
     await j.tap('Start');
     await j.tap(find.bySemanticsLabel('One more Tap washer'));
     await j.tap('New washer.');
-    // The bolt lies far above the notes. It still has to go in.
+    // The picture with the bolt is far above the notes. The page has to show it
+    // go in all the same.
     await j.tap('Done', then: 2600);
     j.sees('It works again');
     expect(j.campus.jobs.parts['Tap washer'], 23);
@@ -216,7 +217,7 @@ void main() {
     j.sees('Vinay has the card for Kaveri 304');
     expect(j.badge('Repairs'), 0);
 
-    // Nobody can be Vinay or Riya, so the campus plays them.
+    // Vinay and Riya are nobody's role, so the campus plays them.
     final alive = LiveCampus(j.campus, j.session);
     for (var i = 0; i < 4; i++) {
       await j.later(const Duration(minutes: 1));

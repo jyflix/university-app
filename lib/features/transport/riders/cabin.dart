@@ -4,8 +4,8 @@ import 'dart:ui' as ui;
 import '../../../core/core.dart';
 import '../bus/bus_art.dart';
 
-/// Where the seats are inside a bus drawn in a scene of [size]. The roof and
-/// the near wall are cut away; there are two rows, one behind the other.
+/// Where the seats are inside a bus drawn in a scene of [size]. The bus is cut
+/// open on the side towards you; there are two rows, one behind the other.
 class CabinLayout {
   CabinLayout(this.size, double clear, int riders) : columns = math.max(4, (riders / 2).ceil()) {
     top = clear + 25;
@@ -16,7 +16,7 @@ class CabinLayout {
   final Size size;
   final int columns;
 
-  /// The ceiling, and the front edge of the floor.
+  /// The ceiling, and the front edge of the floor, from the top of the scene.
   late final double top, floor;
 
   /// From one seat to the next, and how tall a rider would be standing.
@@ -24,8 +24,8 @@ class CabinLayout {
 
   double get _back => floor - tall * .4;
 
-  /// The middle of seat [i]. Seats fill from the front, which is on the right,
-  /// window side first by turns.
+  /// The middle of seat [i]. Seats are counted from the front of the bus, which
+  /// is on the right: even ones are in the far row, odd ones in the near row.
   Offset seat(int i) {
     final column = i ~/ 2, near = i.isOdd;
     return Offset(
@@ -48,7 +48,8 @@ class CabinPainter extends CustomPainter {
   final ValueNotifier<double> time;
   final bool moving;
 
-  /// Paints only what is in front of the people in the far row.
+  /// Whether to paint only the seats of the near row, which cover the people in
+  /// the far row. Otherwise everything behind them is painted.
   final bool near;
 
   @override

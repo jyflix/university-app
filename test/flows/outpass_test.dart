@@ -66,7 +66,8 @@ void main() {
   }
 
   bool signed(WidgetTester tester) => tester.widget<Signature>(find.byType(Signature)).signed;
-  // The first Stamped on the slip is for a pass that was taken back.
+  // The slip has two [Stamped]. The first is for a pass that was taken back, so
+  // the last one is the warden's.
   bool stamped(WidgetTester tester) => tester
       .widget<Stamped>(
         find.descendant(of: find.byType(OutpassSlip), matching: find.byType(Stamped)).last,

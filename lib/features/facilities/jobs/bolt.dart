@@ -14,13 +14,14 @@ class Bolt extends StatefulWidget {
   /// Called once, when the bolt has seated.
   final VoidCallback onTight;
 
-  /// Shows it done.
+  /// Whether the job is done already. The bolt is then in, without a spanner.
   final bool tight;
 
   @override
   State<Bolt> createState() => BoltState();
 }
 
+/// Public, so that a button can [tighten] the bolt as well.
 class BoltState extends State<Bolt> with TickerProviderStateMixin {
   /// How far it is in, 0 to 1, and the angle of the spanner.
   final _turned = ValueNotifier<({double depth, double arm})>((depth: 0, arm: _rest));
@@ -54,7 +55,7 @@ class BoltState extends State<Bolt> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(Bolt oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Sent back: the bolt has come loose again.
+    // The job was sent back, so the bolt is loose again.
     if (oldWidget.tight && !widget.tight) {
       _done = false;
       _turned.value = (depth: 0, arm: _rest);
@@ -70,10 +71,10 @@ class BoltState extends State<Bolt> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  /// Does it without a finger, for the plain button.
+  /// Turns the bolt all the way in without a finger on the spanner.
   void tighten() => _runIn(const Duration(milliseconds: 1500), Curves.easeInOutSine);
 
-  /// The rest of the way by itself, then it seats.
+  /// Turns the bolt the rest of the way in [time], then seats it.
   void _runIn(Duration time, Curve curve) {
     if (_done || _alone.isAnimating) return;
     _finger = null;
@@ -119,7 +120,8 @@ class BoltState extends State<Bolt> with TickerProviderStateMixin {
     _finger = now;
     final t = _turned.value;
     if (by <= 0) return _set(t.depth, t.arm + by);
-    // Harder and harder, until it bites and goes home by itself.
+    // The bolt follows the finger less and less. The last bit it turns by
+    // itself.
     final gives = 1 - .5 * Curves.easeIn.transform(t.depth);
     final depth = math.min(1.0, t.depth + by * gives / (_turns * math.pi * 2));
     _set(depth, t.arm + by * gives);
@@ -187,7 +189,7 @@ class _BoltPainter extends CustomPainter {
   final PlanInk ink;
   final IndoorLight light;
 
-  /// The spanner is put away once it is.
+  /// Whether the job is done. The spanner is then put away.
   final bool tight;
 
   static Path _hex(double r) =>

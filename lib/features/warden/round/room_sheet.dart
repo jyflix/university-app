@@ -2,7 +2,8 @@ import '../../../core/core.dart';
 import '../house/house_look.dart';
 import 'roll_call.dart';
 
-/// A room that has been counted: correct a mark, or reach somebody.
+/// The sheet for a room that has been counted. The warden can correct a mark
+/// there, or reach somebody.
 class RoomSheet extends StatelessWidget {
   const RoomSheet(this.no, {super.key});
   final String no;

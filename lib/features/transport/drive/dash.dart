@@ -4,9 +4,9 @@ import 'package:flutter/physics.dart';
 
 import '../../../core/core.dart';
 
-/// The dashboard with the ignition. The key turns under the finger, against a
-/// spring: on, the lamps glow and the needles wake up; held at start, the
-/// starter turns until the engine catches. It is locked until [ready].
+/// The dashboard with the ignition key, which turns under the finger against a
+/// spring. At "on" the lamps glow and the needles rise. Held at "start", the
+/// starter runs until the engine catches. The key is locked until [ready].
 class Dash extends StatefulWidget {
   const Dash({
     super.key,
@@ -21,16 +21,18 @@ class Dash extends StatefulWidget {
   final double fuel;
   final VoidCallback onStart;
 
-  /// Somebody tried to turn the locked key.
+  /// Called when somebody tries to turn the locked key.
   final VoidCallback onLocked;
 
   @override
   State<Dash> createState() => DashState();
 }
 
-/// Angles of the key: off, on, and starting.
+/// Angles of the key in radians: off, on and start, and how far it moves while
+/// it is locked.
 const _off = -1.05, _on = 0.0, _go = 1.05, _lock = -.8;
 
+/// Public, so that a button on the page can [turn] the key as well.
 class DashState extends State<Dash> with TickerProviderStateMixin {
   late final _key = AnimationController.unbounded(vsync: this, value: _off)..addListener(_notch);
   late final _power = AnimationController(
@@ -38,7 +40,7 @@ class DashState extends State<Dash> with TickerProviderStateMixin {
     duration: const Duration(milliseconds: 1100),
   );
 
-  /// The starter, until the engine catches.
+  /// Runs while the key is held at start. When it is through, the engine is on.
   late final _crank = AnimationController(vsync: this, duration: const Duration(milliseconds: 820))
     ..addStatusListener(_caught);
   double _pull = 0;
@@ -122,7 +124,8 @@ class DashState extends State<Dash> with TickerProviderStateMixin {
       ? _key.value = to
       : _key.animateWith(SpringSimulation(_spring, _key.value, to, 0));
 
-  /// Turns the key without a finger on it.
+  /// Turns the key by itself and starts the engine, for those who cannot or do
+  /// not want to drag it.
   Future<void> turn() async {
     if (_started) return;
     if (!widget.ready) {
@@ -377,7 +380,7 @@ class _DashPainter extends CustomPainter {
       ..drawCircle(center, r - 4, p..color = const Color(0xFFA9B4C0))
       ..drawCircle(center, r - 8, p..color = const Color(0xFFD5DCE4));
     if (hint) {
-      // Shows which way it wants to go, until it is on.
+      // An arc that shows which way to turn the key, until it is on.
       final wave = (time.value * .55) % 1,
           idle = (1 - (key.value - _off) / (_on - _off)).clamp(0.0, 1.0);
       final from = _off + (_go - _off) * wave * .8;
@@ -397,7 +400,7 @@ class _DashPainter extends CustomPainter {
       ..save()
       ..translate(center.dx, center.dy)
       ..rotate(key.value);
-    // The key: its head stands out towards you, a tag swings from it.
+    // The key, with a tag that swings from its head.
     canvas
       ..drawRRect(
         RRect.fromLTRBR(-4.5, -24, 4.5, 24, const Radius.circular(2)),
@@ -450,7 +453,7 @@ class _DashPainter extends CustomPainter {
     }
   }
 
-  /// A brass ring and the flower of the drivers.
+  /// The tag on the key: a brass ring and the flower of the drivers.
   static void paintBlossomTag(Canvas canvas) {
     canvas
       ..drawCircle(

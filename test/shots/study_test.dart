@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
+/// Pictures of the student's classes, work and results.
 void main() {
   for (final (name, b, size, scale) in [
     ('light', Brightness.light, const Size(390, 844), 1.0),

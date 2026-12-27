@@ -14,8 +14,8 @@ enum Part {
   final String label;
 }
 
-/// One true number about a part, how far its wheel is polished, and the
-/// sentence that says it.
+/// How one part of the university is doing: a number, how much of its wheel is
+/// polished, and a sentence that says the same.
 @immutable
 class Reading {
   const Reading({
@@ -28,7 +28,7 @@ class Reading {
     this.teeth,
   });
 
-  /// On the enamel plate: `22`, `58%`.
+  /// The number on the enamel plate: `22`, `58%`.
   final String figure;
 
   /// Below the figure when the name of the part does not say enough:
@@ -45,10 +45,11 @@ class Reading {
   /// Part of the wheel that is polished, 0 to 1.
   final double? share;
 
-  /// Instead of a share: one polished tooth for each.
+  /// How many teeth are polished, for parts that count things and have no
+  /// [share].
   final int? teeth;
 
-  /// How far round a wheel with [count] teeth is polished.
+  /// How much of a wheel with [count] teeth is polished, 0 to 1.
   double polished(int count) => (share ?? (teeth ?? 0) / count).clamp(0, 1);
 
   @override
@@ -72,7 +73,9 @@ String paired(String line) {
   return i < 0 ? line : line.replaceRange(i, i + 1, '\u00A0');
 }
 
-/// What the registers closed today add up to. Null while none is closed.
+/// What the registers closed today add up to: how many students came, late ones
+/// included, how many should have come, and how many registers that is. Null
+/// while none is closed.
 ({int came, int asked, int closed})? cameToday(Campus c) {
   var came = 0, asked = 0, closed = 0;
   for (final s in classesOn(c, c.clock.now)) {
@@ -96,7 +99,7 @@ List<ClassSession> classesOn(Campus c, DateTime day) =>
     [for (final s in sections) ...c.timetable.sectionDay(s, day)]
       ..sort((a, b) => a.start.compareTo(b.start));
 
-/// How often [people] came this term, all courses together.
+/// The average attendance of [people] this term, all courses together, 0 to 1.
 double termRate(Campus c, Iterable<Person> people) {
   final list = [
     for (final p in people)
@@ -105,13 +108,13 @@ double termRate(Campus c, Iterable<Person> people) {
   return list.isEmpty ? 0 : list.reduce((a, b) => a + b) / list.length;
 }
 
-/// Repairs that have been open for more than a day, oldest first.
+/// Repairs that have been open for a day or longer, oldest first.
 List<Job> oldJobs(Campus c) => [
   for (final j in c.jobs.openJobs)
     if (c.clock.now.difference(j.raisedAt).inHours >= 24) j,
 ]..sort((a, b) => a.raisedAt.compareTo(b.raisedAt));
 
-/// Reads every part. Rebuilds the caller when any of them changes.
+/// The present [Reading] of every part. Rebuilds the caller when one changes.
 Map<Part, Reading> readParts(BuildContext context) {
   context.watchNow();
   context.watch<OutpassStore>();
@@ -155,7 +158,7 @@ Map<Part, Reading> readParts(BuildContext context) {
           open: 'See today’s classes',
         );
 
-  // The warden counts whoever is in their room, so the same count stands here.
+  // Only those in their rooms count as in, as on the warden's own screens.
   final beds = hostel.residents.length,
       inside = hostel.countOf(Presence.room),
       about = hostel.countOf(Presence.campus);
@@ -213,7 +216,8 @@ Map<Part, Reading> readParts(BuildContext context) {
   };
 }
 
-/// Something that only the registrar can decide.
+/// Something that only the registrar can decide: a leave letter, a certificate
+/// or an offer. Two are equal when they link to the same thing.
 @immutable
 class Decision {
   const Decision({
@@ -227,7 +231,8 @@ class Decision {
   final AppLink link;
   final Paper paper;
 
-  /// Whom it is about. Not everybody is on campus yet.
+  /// The face and name of whoever it is about. Not a [Person], because an
+  /// applicant is not one yet.
   final Face face;
   final String name;
 
@@ -242,7 +247,8 @@ class Decision {
   int get hashCode => link.hashCode;
 }
 
-/// Everything waiting for the registrar, longest wait first.
+/// Everything waiting for the registrar, longest wait first. Rebuilds the
+/// caller when that changes, unless [listen] is false.
 List<Decision> decisions(BuildContext context, {bool listen = true}) {
   final leave = listen ? context.watch<LeaveStore>() : context.read<LeaveStore>();
   final papers = listen ? context.watch<PaperStore>() : context.read<PaperStore>();

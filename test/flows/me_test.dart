@@ -35,7 +35,7 @@ Future<_T> _open(
   return t;
 }
 
-/// The host above the navigator, as in the app, with one button under it.
+/// Whatever lies over every page in the app, here over a page with one button.
 Future<_T> _app(WidgetTester tester, {Role role = Role.student, VoidCallback? onUnder}) async {
   usePhone(tester, dpr: 1);
   final t = testCampus(role: role);
@@ -69,6 +69,7 @@ Future<_T> _app(WidgetTester tester, {Role role = Role.student, VoidCallback? on
   return t;
 }
 
+/// What everybody has: the card, the inbox, the settings and the calls for help.
 void main() {
   setUpAll(loadFonts);
 
@@ -236,7 +237,7 @@ void main() {
       final t = await _open(tester, link);
       final clock = t.campus.clock;
       final was = clock.hour;
-      // The sun goes round the time written in the middle of the planet.
+      // The sun is dragged round the planet, which has the time in its middle.
       final middle = tester.getCenter(find.text('10:20'));
       final sun = await tester.startGesture(middle + const Offset(-65, -140));
       for (var i = 0; i < 12; i++) {
@@ -325,8 +326,8 @@ void main() {
         (t.session.me.id, 'Clock Tower', 'I feel unsafe'),
       );
       expect(find.text('Help is called'), findsWidgets);
-      // The page carries the name of the alert, so the app keeps news about it
-      // from dropping in over it.
+      // The route is named after the alert. That is how the app knows not to drop
+      // messages about it over its own page.
       expect(
         ModalRoute.of(tester.element(find.text('I am safe now')))!.settings.name,
         '${AppLink(LinkKind.alert, alert.id)}',

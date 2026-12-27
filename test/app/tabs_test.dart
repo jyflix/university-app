@@ -70,7 +70,7 @@ void main() {
     expect(shown(tester), ['Today', 'Study']);
     await settle(tester, const Duration(milliseconds: 400));
     expect(shown(tester), ['Today']);
-    // Closing, and wanted after all.
+    // Study is closing when it is tapped again.
     await go(tester, 'Study', 200);
     await go(tester, 'Today', 60);
     await go(tester, 'Study', 100);

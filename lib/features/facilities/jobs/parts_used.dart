@@ -1,7 +1,8 @@
 import '../../../core/core.dart';
 import '../store/part_art.dart';
 
-/// The jobs that took some of [part], the latest first.
+/// The finished jobs that took some of [part] and how many each took, the
+/// latest first.
 List<({Job job, int n})> wentTo(String part, Iterable<Job> jobs) => [
   for (final job in jobs)
     if (job.doneAt != null && (job.used[part] ?? 0) > 0) (job: job, n: job.used[part]!),

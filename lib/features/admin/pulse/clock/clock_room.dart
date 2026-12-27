@@ -40,20 +40,20 @@ class ClockRoom extends StatefulWidget {
   final Map<Part, Reading> readings;
   final List<Decision> waiting;
 
-  /// The wheel that was asked to come closer.
+  /// The part whose wheel has come closer, or null when all are in their places.
   final Part? front;
   final ValueChanged<Part?> onFront;
   final ValueChanged<Part> onOpen;
   final Future<void> Function(BuildContext sheet, Decision decision) onPull;
 
-  /// The works were turned by hand.
+  /// Called when somebody has turned the works by hand.
   final VoidCallback onTurned;
 
   /// What is written on the red wheel. Null while nobody needs help.
   final String? help;
   final VoidCallback? onHelp;
 
-  /// There is room for this many slips between the wheels.
+  /// How many slips there is room for between the wheels.
   static const most = 5;
 
   @override
@@ -79,7 +79,8 @@ class _ClockRoomState extends State<ClockRoom> with SingleTickerProviderStateMix
   /// The last slip is out, but nobody has seen the works run yet.
   bool _freed = false;
 
-  /// Plates that turn over to a new number, 1 to 0.
+  /// The plates that are turning over to a new number, each from 1 to 0, and the
+  /// old numbers they still show in the first half of the turn.
   final _flips = <Part, double>{};
   final _shown = <Part, String>{};
 
@@ -91,8 +92,9 @@ class _ClockRoomState extends State<ClockRoom> with SingleTickerProviderStateMix
     if (_freed) _celebrate();
   }
 
-  /// Free at last: the train leaps ahead before it finds its beat. It waits
-  /// until the registrar is back from the desk or the page that decided it.
+  /// Celebrates that nothing is caught any more: the train leaps ahead before it
+  /// finds its beat, and petals fly. This waits until the registrar is back from
+  /// the page where the last slip was decided.
   void _celebrate() {
     if (!(ModalRoute.of(context)?.isCurrent ?? true) || !TickerMode.valuesOf(context).enabled) {
       return;
@@ -162,8 +164,8 @@ class _ClockRoomState extends State<ClockRoom> with SingleTickerProviderStateMix
     if (!busy) _ticker.stop();
   }
 
-  /// Every tooth that passes can be felt, as far as a finger can tell them
-  /// apart.
+  /// Lets the phone tick for every tooth that passes, but not faster than a
+  /// finger can tell the ticks apart.
   void _click(Duration at) {
     final tooth = _works.travel(_time.value).floor();
     if (tooth == _tooth) return;
@@ -231,7 +233,7 @@ class _ClockRoomState extends State<ClockRoom> with SingleTickerProviderStateMix
     }
     final scale = _place(w).$2;
     final arm = Offset.fromDirection(_angle);
-    // Only what goes round the hub turns the wheel.
+    // Only the part of the movement that goes round the hub turns the wheel.
     final round = arm.dx * speed.dy - arm.dy * speed.dx;
     final teeth = round / (w.radius * scale) * w.way * w.teeth / (2 * math.pi);
     if (context.calm) {
@@ -260,7 +262,8 @@ class _ClockRoomState extends State<ClockRoom> with SingleTickerProviderStateMix
     final light = RoomLight(widget.hour, dark: context.hues.dark);
     return LayoutBuilder(
       builder: (context, box) {
-        // The page stretches the scene when it is pulled down. The works stay.
+        // The page stretches the scene when it is pulled down. The works stay as
+        // they are.
         var plan = _plan;
         if (plan == null ||
             plan.top != widget.top ||
@@ -320,13 +323,13 @@ class _ClockRoomState extends State<ClockRoom> with SingleTickerProviderStateMix
     );
   }
 
-  /// Which teeth get caught first. The ones in the middle are easiest to
-  /// reach.
+  /// The order in which the places between the wheels fill up. Place 0 is
+  /// between the first wheel and the second.
   static const _order = [4, 3, 0, 2, 1];
   static const _leans = [.36, -.3, .26, .5, -.26];
 
-  /// Between which teeth each slip is. It stays there when another one is
-  /// decided, and a free place goes to the next in line.
+  /// The place of each slip, counted as in [_order]. A slip stays there when
+  /// another one is decided, and a free place goes to the next in line.
   final _places = <AppLink, int>{};
 
   Map<int, Decision> _caught() {

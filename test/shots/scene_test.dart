@@ -62,6 +62,7 @@ class _Test extends CustomPainter {
   bool shouldRepaint(_Test old) => true;
 }
 
+/// Pictures of the sky through the day.
 void main() {
   testWidgets('sky through the day', (tester) async {
     await loadFonts();

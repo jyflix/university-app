@@ -4,7 +4,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../../../core/core.dart';
 
-/// One piece in the glass.
+/// One piece in a [Heap]: where it is, and where it was one step before.
 class Pill {
   Pill(this.at, this.seed) : was = at;
   Offset at;
@@ -15,7 +15,9 @@ class Pill {
 }
 
 /// Loose pieces in a glass. They fall, knock into each other and settle.
-/// Positions are moved, speeds follow from that, so the heap cannot explode.
+///
+/// A small physics simulation. It stores no speeds: they follow from how far a
+/// piece has moved since the last step. That keeps the heap stable.
 class Heap extends ChangeNotifier {
   Heap(
     TickerProvider vsync, {
@@ -52,7 +54,7 @@ class Heap extends ChangeNotifier {
   final Rect box;
   final double radius;
 
-  /// A falling piece hit something.
+  /// Called when a falling piece hits the bottom of the glass.
   final VoidCallback onKnock;
   final pills = <Pill>[];
   late final Ticker _ticker;
@@ -62,6 +64,7 @@ class Heap extends ChangeNotifier {
 
   static const _gravity = 1500.0;
 
+  /// Lets one piece fall into the glass from above, at [x].
   void drop(double x) {
     final p = Pill(Offset(x + (_dice.unit() - .5) * radius, box.top - radius * 2.8), pills.length)
       ..spin = (_dice.unit() - .5) * 12;
@@ -70,7 +73,7 @@ class Heap extends ChangeNotifier {
     _wake();
   }
 
-  /// Puts [n] pieces in without any fall.
+  /// Adds [n] pieces that lie still at once, for people who want less motion.
   void lay(int n) {
     for (var i = 0; i < n; i++) {
       pills.add(
@@ -89,6 +92,7 @@ class Heap extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Takes out everything but the first [n] pieces.
   void keep(int n) {
     if (pills.length <= n) return;
     pills.removeRange(n, pills.length);
@@ -140,7 +144,7 @@ class Heap extends ChangeNotifier {
     _knocked += dt;
     for (final p in pills) {
       final speed = (p.at - p.was) / dt;
-      // Rubbing against each other takes the speed out of slow ones.
+      // Friction: slow pieces lose half of their speed in every step.
       if (speed.distance < 26) p.was = Offset.lerp(p.was, p.at, .5)!;
       final before = p.spin;
       p
@@ -160,7 +164,7 @@ class Heap extends ChangeNotifier {
         onKnock();
       }
       y = low;
-      // The floor holds them back.
+      // Friction on the bottom of the glass slows them down sideways.
       x += (p.was.dx - x) * .2;
     }
     if (y > box.top) x = x.clamp(box.left + radius, box.right - radius);

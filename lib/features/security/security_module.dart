@@ -14,7 +14,8 @@ import 'visitors/ask_host_form.dart';
 import 'visitors/guest_page.dart';
 import 'visitors/visitors_page.dart';
 
-/// Harpreet at Banyan Gate: who comes, who goes, and the round at night.
+/// The guard at Banyan Gate: who comes and goes, the visitors and parcels in
+/// the booth, and the round across campus.
 final securityModule = RoleModule(
   tabs: [
     RoleTab(

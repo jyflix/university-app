@@ -18,14 +18,14 @@ class CounterPainter extends CustomPainter {
   final OfficeLight light;
   final ValueNotifier<double> time;
 
-  /// Payments today: the papers on the spike.
+  /// How many payments came in today. Each is a paper on the spike, up to nine.
   final int receipts;
 
-  /// How many of them were on the roll that is on the spike too. Null while
-  /// the day is still open.
+  /// How many of them are on the signed roll of the day, which hangs on the
+  /// spike as well. Null while the day is still open.
   final int? torn;
 
-  /// The roll drops onto the spike. 1 when it is there.
+  /// The fall of the roll onto the spike, 0 to 1.
   final Animation<double> landing;
 
   @override

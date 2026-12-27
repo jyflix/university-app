@@ -12,8 +12,8 @@ import 'read_page.dart';
 import 'scene/banyan.dart';
 import 'scene/gate_scene.dart';
 
-/// The gate at the present hour. Whoever is next stands at the bar and their
-/// pass lies below: punch it, and the bar goes up.
+/// The first tab of the guard: the gate at the present hour. Whoever is next
+/// stands at the bar and their pass lies below. Punch it, and the bar goes up.
 class GatePage extends StatefulWidget {
   const GatePage({super.key});
 
@@ -24,10 +24,10 @@ class GatePage extends StatefulWidget {
 class _GatePageState extends State<GatePage> {
   final _scroll = PageScroll();
 
-  /// Called to the bar before their turn.
+  /// The key of the caller who was called to the bar before their turn.
   String? _picked;
 
-  /// On the way through while the bar is up.
+  /// Whoever is on the way through while the bar is up.
   Caller? _passing;
 
   @override
@@ -281,7 +281,8 @@ class _Codes extends StatelessWidget {
   }
 }
 
-/// The names the warden found no one for at roll call.
+/// The students who were missing when the warden called the roll, each with a
+/// button for when they come in.
 class _Missing extends StatelessWidget {
   const _Missing();
 

@@ -96,7 +96,8 @@ class AwayStrip extends StatelessWidget {
     final left = math.min(x(p.leaveAt), width - 30),
         right = math.max(x(late ? now : p.backBy), left + 22);
     final before = left > width * .56;
-    // The name has its own ground, so that no day line runs through it.
+    // The name has a background of its own, so that no line between two days
+    // runs through it.
     final label = Align(
       alignment: before ? Alignment.centerRight : Alignment.centerLeft,
       child: ColoredBox(

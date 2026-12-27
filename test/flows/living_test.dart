@@ -16,6 +16,7 @@ import '../support/stage.dart';
 
 const _second = Duration(seconds: 1);
 
+/// The student's room, the things in it, and food from the canteen and the mess.
 void main() {
   setUpAll(loadFonts);
 
@@ -85,7 +86,7 @@ void main() {
         ..start(j.id)
         ..finish(j.id);
     }
-    // Until the note about it has gone from the top of the screen.
+    // Long enough for the message about it to leave the top of the screen.
     await settle(tester, const Duration(seconds: 8));
     expect(look().fanAiling, isFalse);
     expect(look().tags[RoomThing.fan], isNull);

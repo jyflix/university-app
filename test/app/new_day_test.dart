@@ -13,7 +13,8 @@ const _line = 'A new day on campus. Everything starts afresh.';
 final _late = DateTime(2026, 7, 14, 23, 52);
 
 /// Midnight passes while somebody holds the phone. The example day begins
-/// again, but never under their hands, and one line says so.
+/// again, but never while they are in the middle of something, and one line on
+/// the screen says so.
 void main() {
   setUpAll(loadFonts);
 
@@ -22,7 +23,7 @@ void main() {
       final j = await Journey.begin(tester, role, at: _late);
       for (final (i, tab) in [...moduleFor(role).tabs, campusTab].indexed) {
         await j.tab(tab.label);
-        // Things of this day that the next one does not know.
+        // Things made today that are gone tomorrow.
         final made = _made(j.campus);
         await j.wait(15000);
         j.misses(_line);
@@ -70,7 +71,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
-    // Another minute begins while it slides out.
+    // Another minute begins while the page slides out.
     j.campus.clock.shift += const Duration(minutes: 1);
     await tester.pump(const Duration(milliseconds: 16));
     j.sees('Nothing was cooked');
@@ -117,7 +118,7 @@ void main() {
     await j.later(const Duration(minutes: 20));
     c.grove.ripen();
     await j.later(const Duration(minutes: 1));
-    // It waits for the message about the food.
+    // The line waits until the message about the food has gone.
     await j.wait(6000);
     j.sees(_line);
     expect(c.canteen.liveOrderOf(Cast.student), isNull);
@@ -226,7 +227,8 @@ void main() {
   }
 }
 
-/// Makes one new thing of every kind, that no example day has.
+/// Makes one new thing of every kind, none of them part of the example day, and
+/// returns the links to them.
 List<AppLink> _made(Campus c) {
   final now = c.clock.now, me = Cast.student;
   return [

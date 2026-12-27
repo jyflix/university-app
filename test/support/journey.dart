@@ -8,20 +8,45 @@ import 'package:flutter_test/flutter_test.dart';
 import 'shots.dart';
 import 'stage.dart';
 
-/// The whole app in the hands of one person after the other. It is pressed
-/// where a finger would press it: what is covered, gone or below the edge of
-/// the screen has to be brought into view first, and a tap that hits nothing
-/// fails.
+/// The whole app in the hands of one person after the other. For tests that
+/// follow a slip from the first tap to the last:
+///
+///     testWidgets('food is ordered and cooked', (tester) async {
+///       final j = await Journey.begin(tester, Role.student);
+///       await j.tab('Living');
+///       await j.tap('Menu');
+///       await j.tap('Masala dosa');
+///       await j.tap('Pay and send it in', then: 2600);
+///       await j.handOver(Role.cafeteria);
+///       j.sees('Token 48');
+///     });
+///
+/// The test file needs `setUpAll(loadFonts)`. A single page is tested faster
+/// with `stage`.
+///
+/// The app is pressed where a finger would press it. What lies further down is
+/// scrolled into view first, and a tap on something that is covered or gone
+/// fails. Nobody else on campus acts by themselves.
+///
+/// Wherever a method takes `what`, that is a whole piece of text, a [RegExp] for
+/// a part of one, an [IconData] or any [Finder].
+///
+/// Environment variables change how the journeys run:
+///
+/// - `LOOK` sets up the phone, see [looks].
+/// - `PICTURES`, if set, makes [shot] write its pictures, into [shotsDir].
+/// - `MAIL`, if set, prints every message that somebody on campus gets.
 class Journey {
   Journey._(this.tester, this.campus, this.session);
   final WidgetTester tester;
   final Campus campus;
   final Session session;
 
-  /// Pictures of every station are written when `PICTURES` is set, and every
-  /// message somebody gets is printed when `MAIL` is.
+  /// Whether [shot] writes pictures.
   static final _pictures = Platform.environment.containsKey('PICTURES');
 
+  /// Starts the app with [role] signed in, on the campus of [testCampus] at [at].
+  /// [before] can change that campus before the first frame.
   static Future<Journey> begin(
     WidgetTester tester,
     Role role, {
@@ -62,9 +87,12 @@ class Journey {
     return j;
   }
 
+  /// Whoever holds the phone. The tests call people by their names: the student
+  /// is Ira, the cook Joseph, and [Cast] has them all.
   Person get me => session.me;
 
-  /// Lets the app run on, in steps that are long enough to be quick.
+  /// Lets the app run on for [ms] milliseconds, with a frame every [step]. Long
+  /// steps keep the tests quick. The clock on campus stands still: see [later].
   Future<void> wait([int ms = 800, int step = 160]) async {
     await tester.pump();
     for (var left = ms; left > 0; left -= step) {
@@ -72,7 +100,7 @@ class Journey {
     }
   }
 
-  /// Lets time pass on campus.
+  /// Moves the clock on campus on by [by].
   Future<void> later(Duration by) async {
     campus.clock.shift += by;
     await wait(300);
@@ -83,7 +111,8 @@ class Journey {
   static String _words(RichText t) => _plain(t.text.toPlainText(includePlaceholders: false).trim());
   static String _plain(String s) => s.replaceAll('\u00A0', ' ');
 
-  /// A whole piece of text, a pattern in one, an icon, or any other finder.
+  /// The finder for a whole piece of text, a pattern in one, or an icon. A finder
+  /// stays what it is.
   static Finder _of(Object what) => switch (what) {
     final Finder f => f,
     final IconData icon => find.byIcon(icon),
@@ -98,7 +127,8 @@ class Journey {
     _ => throw ArgumentError('Nothing to look for: $what'),
   };
 
-  /// The list on the page on top.
+  /// The scroll position of the page on top: of the list that takes up the most
+  /// height, if there are several. Null when nothing scrolls up and down.
   ScrollPosition? get _list {
     final all = [
       for (final e in find.byType(Scrollable).hitTestable().evaluate())
@@ -170,18 +200,19 @@ class Journey {
         (top?.secondaryAnimation?.isAnimating ?? false);
   }
 
-  /// While a list still moves, a finger would only stop it.
+  /// Waits until the list has stopped. While it moves, a tap would only stop it.
   Future<void> _still() async {
     do {
       await wait(100);
     } while (_list?.isScrollingNotifier.value ?? false);
   }
 
-  /// Scrolls until [what] is in view.
+  /// Scrolls until [what] is in view, and fails when it is nowhere on the page.
   Future<void> look(Object what) => _reach(what);
 
-  /// Presses [what] the way people do: the finger stays for a moment. When it
-  /// is there more than once, the first is pressed, or the [last].
+  /// Presses [what] the way people do: the finger stays for a moment. When it is
+  /// there more than once, the first is pressed, or with [last] the last one.
+  /// Afterwards the app runs on for [then] milliseconds.
   Future<void> tap(Object what, {int then = 800, bool last = false}) async {
     final finger = await tester.startGesture(tester.getCenter(await _reach(what, last: last)));
     await tester.pump(const Duration(milliseconds: 60));
@@ -190,7 +221,7 @@ class Journey {
     await wait(then);
   }
 
-  /// Presses and holds.
+  /// Presses [what] and holds it for [ms] milliseconds.
   Future<void> hold(Object what, {required int ms, int then = 800}) async {
     final finger = await tester.startGesture(tester.getCenter(await _reach(what)));
     await wait(ms);
@@ -198,7 +229,8 @@ class Journey {
     await wait(then);
   }
 
-  /// Drags from [what] by [by], as slow as people do, and lets go.
+  /// Drags by [by], as slowly as people do, and lets go. The finger starts in the
+  /// middle of [what], or [from] away from there.
   Future<void> drag(Object what, Offset by, {int then = 800, Offset from = Offset.zero}) async {
     final finger = await tester.startGesture(tester.getCenter(await _reach(what)) + from);
     await tester.pump(const Duration(milliseconds: 40));
@@ -210,7 +242,7 @@ class Journey {
     await wait(then);
   }
 
-  /// Writes into the field called [into], or into the only one.
+  /// Writes [text] into the field with the label [into], or into the only field.
   Future<void> type(String text, {String? into}) async {
     final any = into == null
         ? find.byType(EditableText)
@@ -230,16 +262,18 @@ class Journey {
     await wait(300);
   }
 
+  /// Opens the tab called [label].
   Future<void> tab(String label) =>
       tap(find.descendant(of: find.byType(BloomNavBar), matching: find.text(label)));
 
-  /// The number on a tab.
+  /// The number on the tab called [tab], for what waits there.
   int badge(String tab) => tester
       .widget<BloomNavBar>(find.byType(BloomNavBar))
       .items
       .firstWhere((i) => i.label == tab)
       .badge;
 
+  /// Presses the back button of the page.
   Future<void> back() => tap(find.bySemanticsLabel('Back'));
 
   /// Back to the tabs, however many pages are open.
@@ -249,14 +283,15 @@ class Journey {
     await wait(500);
   }
 
-  /// Becomes somebody else, and starts on their first tab.
+  /// Changes to [role] directly, and starts on their first tab.
   Future<void> become(Role role) async {
     await home();
     tester.element(find.byType(BloomNavBar)).switchTo(role);
     await _travelled(role);
   }
 
-  /// Goes to whoever has to act next, the way the page offers it.
+  /// Taps the button on the page that leads to whoever has to act next, and fails
+  /// when that is not [to]. It opens the same slip in their hands.
   Future<void> handOver(Role to) async {
     final next = await _reach(find.byType(Handoff));
     expect(tester.widget<Handoff>(next).to, to);
@@ -264,7 +299,7 @@ class Journey {
     await _travelled(to);
   }
 
-  /// Waits until the curtain has gone.
+  /// Waits until the change of role is over, and checks that it led to [to].
   Future<void> _travelled(Role to) async {
     final curtain = tester.state<CurtainState>(find.byType(Curtain));
     do {
@@ -273,7 +308,8 @@ class Journey {
     expect(session.role, to);
   }
 
-  /// Looks [deed] up on the last tab, for whoever does not know where it is.
+  /// Finds the action called [deed] with the search on the Campus tab, and opens
+  /// it.
   Future<void> lookUp(String deed) async {
     await tab('Campus');
     await tap(find.bySemanticsLabel('Search the campus'));
@@ -290,12 +326,15 @@ class Journey {
   /// Every message of whoever holds the phone, newest first.
   List<InboxItem> get letters => campus.inbox.of(me.id);
 
-  /// What the bell still counts.
+  /// The titles of the messages that are not read yet, newest first.
   List<String> get unread => [
     for (final m in letters)
       if (!m.read) m.title,
   ];
 
+  /// Fails unless [what] is on the page, exactly [times] times if that is given.
+  /// It need not be in view, but it has to be built: [look] scrolls to it. With
+  /// `LOOK=small` nothing is checked on a page that scrolls.
   void sees(Object what, {int? times}) {
     // On a small phone it may lie further down, where nothing is built yet.
     if (looks.contains('small') && (_list?.maxScrollExtent ?? 0) > 0) return;
@@ -310,16 +349,20 @@ class Journey {
     );
   }
 
+  /// Fails if [what] is on the page. A long list builds only what is near, so
+  /// something far below is not noticed.
   void misses(Object what) =>
       expect(_of(what), findsNothing, reason: '${me.first} should not see "$what"');
 
-  /// All words on the page, in the order they were built.
+  /// All words on the page, in the order they were built, without the icons. The
+  /// messages of failed tests quote it.
   String script() => [
     for (final e in find.byType(RichText).evaluate())
       if (_words(e.widget as RichText) case final s when s.isNotEmpty && s.runes.first < 0xE000) s,
   ].join(' | ');
 
-  /// Takes a picture of the station when pictures are wanted.
+  /// Writes a picture called [name] and prints the words on the page, but only
+  /// when `PICTURES` is set.
   Future<void> shot(String name) async {
     if (!_pictures) return;
     await shoot(tester, name, dpr: 2);

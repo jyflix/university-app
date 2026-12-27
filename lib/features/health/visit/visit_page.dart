@@ -4,8 +4,8 @@ import '../queue/waited.dart';
 import 'note_form.dart';
 import 'receivers.dart';
 
-/// One visit, whatever has become of it: booked, on the bench, in the room,
-/// or written up.
+/// The page of one visit. What it shows depends on the status: whoever is still
+/// to come, the form for the note, or the finished note.
 class VisitPage extends StatelessWidget {
   const VisitPage(this.id, {super.key});
   final String id;
@@ -29,7 +29,7 @@ class VisitPage extends StatelessWidget {
   }
 }
 
-/// Not in the room yet.
+/// A visit that is booked, waiting on the bench, or cancelled.
 class _Coming extends StatelessWidget {
   const _Coming(this.visit);
   final Visit visit;
@@ -107,7 +107,7 @@ class _Coming extends StatelessWidget {
   }
 }
 
-/// The note as it was signed, and who has it.
+/// The note as it was signed, and who got it.
 class _Written extends StatelessWidget {
   const _Written(this.visit);
   final Visit visit;

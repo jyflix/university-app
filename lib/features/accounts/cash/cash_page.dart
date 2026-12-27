@@ -3,9 +3,9 @@ import 'cash_count.dart';
 import 'note_art.dart';
 import 'piles.dart';
 
-/// Counts notes at the counter. Closes with true once the money is right; the
-/// bill behind it does the stamping. When somebody pays the bill from their
-/// phone meanwhile, the notes go back.
+/// Counts the notes for the bill with this [id]. It closes with true once the
+/// money is taken, and the page of the bill then marks it as paid. When
+/// somebody pays from their phone meanwhile, the notes go back.
 class CashPage extends StatefulWidget {
   const CashPage(this.id, {super.key});
   final String id;

@@ -22,7 +22,7 @@ class _BillPageState extends State<BillPage> {
   final _slip = GlobalKey();
   final _face = GlobalKey();
 
-  /// The letter is in the air.
+  /// Whether the reminder is still on its flight to the face of the payer.
   bool _air = false;
 
   /// Paid while this page was open: the stamp falls first, then the receipt
@@ -42,7 +42,7 @@ class _BillPageState extends State<BillPage> {
   void _remind(Invoice bill) {
     context.campus.finance.remind(bill.id);
     final slip = _slip.currentContext, face = _face.currentContext;
-    // On a small phone the face may be scrolled away.
+    // On a small phone the face may be scrolled away. Then no letter flies.
     if (slip == null || face == null) return Buzz.tap(context);
     setState(() => _air = true);
     Letters.of(slip).send(
@@ -59,8 +59,8 @@ class _BillPageState extends State<BillPage> {
   Future<void> _takeCash(Invoice bill) async {
     final finance = context.campus.finance;
     if (await context.push<bool>(CashPage(bill.id)) != true) return;
-    // The page is still sliding away: the stamp waits until it can be seen.
-    // The money is in the till either way, so this does not depend on us.
+    // The money is in the till, so the bill is paid even if this page has gone.
+    // Otherwise the stamp waits until the page with the notes has slid away.
     if (!mounted || context.calm) {
       finance.pay(bill.id, method: 'Cash', byId: Cast.accounts);
       if (mounted) setState(() => _fresh = _printing = true);

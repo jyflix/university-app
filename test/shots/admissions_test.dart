@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
+/// Pictures of the admission desk.
 void main() {
   setUpAll(loadFonts);
 
@@ -315,7 +316,7 @@ void main() {
     }
 
     Finder pot(String name) => find.bySemanticsLabel(RegExp('^$name'));
-    // One that lacks something.
+    // A plant whose file still lacks something.
     var g = await tester.startGesture(tester.getCenter(pot('Vivek')));
     for (var i = 0; i < 12; i++) {
       await g.moveBy(const Offset(0, -6));
@@ -324,7 +325,7 @@ void main() {
     await film('blocked', [300]);
     await g.up();
     await film('shake', [200, 420]);
-    // One that is ready.
+    // A plant that is ready for the next step.
     g = await tester.startGesture(tester.getCenter(pot('Varun')));
     for (var i = 0; i < 6; i++) {
       await g.moveBy(const Offset(0, -6));

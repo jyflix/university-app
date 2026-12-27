@@ -165,7 +165,8 @@ void main() {
       j.sees('Taken back');
       j.misses('Punch out and open');
 
-      // The other one, for the weekend, is signed and then refused.
+      // The other outpass, for the weekend, is signed by the guardian and then
+      // refused by the warden.
       j.campus.outpass.consent('op-2');
       await j.become(Role.warden);
       await j.mail('Outpass for Ira Sen, room 206');
@@ -344,7 +345,7 @@ void main() {
       await j.tap('Done', then: 900);
       await j.tap('Tear off and send', then: 2600);
 
-      // Vikram has the new one in front of him when she takes it back.
+      // Vikram has the new request open when it is taken back.
       await j.handOver(Role.admin);
       await j.tap('Not this time');
       j.campus.papers.withdraw(j.campus.papers.all.first.id);

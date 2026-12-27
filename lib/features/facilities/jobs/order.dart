@@ -1,7 +1,8 @@
 import '../../../core/core.dart';
 
-/// What to do first: what you have begun, then urgent things, then whatever
-/// has waited longest. Of two that waited as long, the nearer one.
+/// [jobs] in the order to do them: what is begun, then what is urgent, then
+/// whatever has waited longest. Of two that were reported within an hour of
+/// each other, the one nearer to [from] comes first.
 List<Job> inOrder(Iterable<Job> jobs, Place from) {
   double far(Job j) {
     final p = placeOf(j);
@@ -18,12 +19,13 @@ List<Job> inOrder(Iterable<Job> jobs, Place from) {
   });
 }
 
-/// The building of a job. Old cards may name one that is gone.
+/// The building of a job, or the clock tower when the job names a building that
+/// does not exist.
 Place placeOf(Job j) =>
     University.places.firstWhere((p) => p.id == j.placeId, orElse: () => University.place('admin'));
 
-/// Where the technician is: at the job they have begun, else where they last
-/// finished one today, else in the office under the clock.
+/// Where the technician probably is: at the job they have begun, else where
+/// they last finished one today, else in the office in the clock tower.
 Place whereabouts(JobStore jobs, String personId, DateTime now) {
   final mine = jobs.assignedTo(personId);
   final begun = mine.where((j) => j.status == JobStatus.started).firstOrNull;

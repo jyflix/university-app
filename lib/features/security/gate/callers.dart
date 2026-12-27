@@ -1,6 +1,6 @@
 import '../../../core/core.dart';
 
-/// Somebody at the bar: a student with an outpass, or a guest.
+/// Somebody who wants to pass the gate: a student with an outpass, or a guest.
 @immutable
 class Caller {
   const Caller._({
@@ -47,7 +47,7 @@ class Caller {
   final Face face;
   final int seed;
 
-  /// On the way out. Everybody else is on the way in.
+  /// Whether they are on the way out. Everybody else is on the way in.
   final bool out;
   bool get guest => link.kind == LinkKind.visitor;
   final DateTime due;
@@ -55,8 +55,8 @@ class Caller {
   final AppLink link;
 }
 
-/// Whoever stands at the gate now or is about to, soonest first. Late passes
-/// are not here: nobody knows where those people are.
+/// Whoever stands at the gate now or is about to, soonest first. Students who
+/// are 20 minutes late or more are left out: nobody knows where they are.
 List<Caller> callersNow(Campus campus) {
   final now = campus.clock.now;
   int mins(DateTime t) => t.difference(now).inMinutes;
@@ -74,7 +74,7 @@ List<Caller> callersNow(Campus campus) {
 /// Why the bar stays down for a pass, in one line, and what helps.
 typedef Snag = ({String line, String why});
 
-/// Null when the pass is good.
+/// What is wrong with the pass [p] of [who], or null when it is good.
 Snag? snagOf(Outpass p, Person who, DateTime now) => switch (p.status) {
   _ when p.overAt(now) => (
     line: 'This pass is over',

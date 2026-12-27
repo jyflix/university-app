@@ -3,11 +3,11 @@ import 'dart:ui' as ui;
 
 import '../../../core/core.dart';
 
-/// The house's rubber stamp: a turned wooden handle on a round brass base. The
-/// middle of the rubber is at the origin.
+/// Paints the rubber stamp of the house: a turned wooden handle on a round
+/// brass base. The middle of the rubber is at the origin.
 ///
-/// [lift] raises it off the paper, [turn] is the angle of the print, and
-/// [squash] is how hard it is pressed down.
+/// [lift] is its height above the paper in pixels, [turn] the angle of the
+/// print in radians, and [squash] how hard it is pressed down, from 0 to 1.
 void paintStamp(
   Canvas canvas, {
   double lift = 0,
@@ -113,7 +113,7 @@ void paintStamp(
     ..restore();
 }
 
-/// The ink pad in its open tin. The felt is where the stamp stands.
+/// Paints the ink pad in its open tin. The stamp stands on the felt.
 void paintInkPad(Canvas canvas, Rect r) {
   final p = Paint();
   RRect box(Rect r, double c) => RRect.fromRectAndRadius(r, Radius.circular(c));

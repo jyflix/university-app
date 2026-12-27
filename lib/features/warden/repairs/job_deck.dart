@@ -23,11 +23,16 @@ class JobDeck extends StatefulWidget {
   final List<Job> jobs;
   final List<Person> crew;
 
-  /// Who stands at this point of the screen.
+  /// The index in [crew] of whoever stands at this point of the screen, or
+  /// null.
   final int? Function(Offset at) over;
+
+  /// Called when the card comes to somebody else, or with null when it is over
+  /// nobody.
   final ValueChanged<int?> onOver;
 
-  /// Where on the screen that person takes the card, and where it hangs then.
+  /// Where on the screen a person of the crew takes the card, and where it
+  /// hangs afterwards.
   final Offset Function(int who) handOf;
   final Offset Function(int who) nailOf;
   final void Function(Job job, Person to, bool urgent) onGive;
@@ -47,8 +52,8 @@ class _JobDeckState extends State<JobDeck> with TickerProviderStateMixin {
   /// Where the finger has taken the card, counted from where it lay.
   final _pull = ValueNotifier(Offset.zero);
 
-  /// How much further it goes towards the hand that is held out for it, so
-  /// that nobody's face is covered by a card, and how small it is there.
+  /// How far the card has moved from the finger towards the hand that is held
+  /// out for it, so that it covers nobody's face, and the scale it is drawn at.
   final _drawn = ValueNotifier(Offset.zero);
   final _small = ValueNotifier<double>(1);
   Offset _from = Offset.zero;
@@ -112,7 +117,9 @@ class _JobDeckState extends State<JobDeck> with TickerProviderStateMixin {
     if (context.calm) _draw(null);
   }
 
-  /// The card follows the finger exactly and leans over to the hand by and by.
+  /// One frame of a pull. The card follows the finger exactly, and drifts from
+  /// there to the hand of whoever is under it. Without [now] it is there at
+  /// once.
   void _draw(Duration? now) {
     final k = now == null
         ? 1.0
@@ -166,14 +173,15 @@ class _JobDeckState extends State<JobDeck> with TickerProviderStateMixin {
     }
   }
 
-  /// The card goes from the hand to the nail and stays there.
+  /// Moves the card to the nail of person [who] and reports it as given.
   Future<void> _give(int who) async {
     if (_busy) return;
     final job = _job, to = widget.crew[who];
     widget.onOver(who);
     if (!context.calm) {
       _goal = widget.nailOf(who) - _middle;
-      // From the deck it is a longer way, and the arm has to come up first.
+      // With the button the card starts on the deck: the way is longer, and
+      // the arm has to come up first.
       _go.duration = Duration(milliseconds: _pull.value == Offset.zero ? 620 : 420);
       await _go.forward(from: 0).orCancel.catchError((_) {});
       if (!mounted) return;
@@ -190,7 +198,7 @@ class _JobDeckState extends State<JobDeck> with TickerProviderStateMixin {
     widget.onGive(job, to, _isUrgent(job));
   }
 
-  /// Puts the top card to the back.
+  /// Puts the top card at the back of the deck.
   Future<void> _next() async {
     if (_busy || _held) return;
     Buzz.tick(context);
@@ -241,7 +249,8 @@ class _JobDeckState extends State<JobDeck> with TickerProviderStateMixin {
               ),
             ),
             builder: (_, top) {
-              // The first one comes back below the others while it is put away.
+              // While the top card is put away, it is also drawn below the
+              // others, where it comes back.
               final below = math.min(3, _turn.value > 0 ? n : n - 1);
               return Stack(
                 clipBehavior: Clip.none,
@@ -357,7 +366,7 @@ class _JobDeckState extends State<JobDeck> with TickerProviderStateMixin {
   Widget _pulled(Widget card) {
     final t = Curves.easeInOutCubic.transform(_go.value);
     final at = Offset.lerp(_pull.value + _drawn.value, _goal, t)!;
-    // Back on the deck it is as large as it was.
+    // On its way back to the deck the card grows to its full size.
     final size = _back.isAnimating ? 1 - (at.distance / 240).clamp(0.0, 1.0) * .42 : _small.value;
     return Opacity(
       opacity: 1 - Curves.easeIn.transform(((_go.value - .82) / .18).clamp(0, 1)),

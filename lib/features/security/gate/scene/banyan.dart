@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import '../../../../core/core.dart';
 import 'gate_layout.dart';
 
-/// The banyan we stand under. Its leaves fill the top of the picture and carry
-/// the headline, so that is readable at any hour.
+/// The crown of the banyan at the gate. Its leaves fill the top of the picture,
+/// so the headline stands on dark green and can be read at any hour.
 class BanyanCrown extends CustomPainter {
   BanyanCrown(this.gate, this.tone);
   final GateLayout gate;
@@ -121,7 +121,8 @@ class BanyanRoots extends CustomPainter {
   final SkyTone tone;
   final ValueNotifier<double> time;
 
-  /// When the bar last touched the leaves, in [time].
+  /// When the bar last touched the leaves, on the clock of [time]. Null when it
+  /// has not yet.
   final ValueNotifier<double?> brushed;
 
   @override

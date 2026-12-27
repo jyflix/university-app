@@ -98,12 +98,12 @@ void main() {
       await j.wait();
       j.sees('You are number 1 in the queue', times: 0);
       expect(j.unread, isNot(contains(RegExp('is kept for you'))));
-      // Whoever was first does not want it any more.
+      // The reader before Ira does not want the book any more.
       j.campus.library.unreserve('b4', 's-51');
       await j.wait();
       j.sees('Kept for you at the desk until tomorrow');
       await j.home();
-      // The word drops in from above. Whoever touches it is there.
+      // A tap on the message that drops in from above opens the book.
       await j.tap('Structure and Interpretation of Computer Programs is kept for you', then: 1600);
       expect(j.unread, isNot(contains(RegExp('is kept for you'))));
       await j.tap('Structure and Interpretation of Computer Programs', then: 1600);

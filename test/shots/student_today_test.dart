@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
+/// Pictures of the student's first tab.
 void main() {
   for (final (name, at, b, size, scale) in [
     ('morning', DateTime(2026, 7, 14, 10, 20), Brightness.light, const Size(390, 1560), 1.0),

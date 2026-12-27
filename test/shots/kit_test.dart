@@ -267,6 +267,7 @@ class _Charts extends StatelessWidget {
   }
 }
 
+/// Pictures of the shared widgets: slips and forms, controls, and charts.
 void main() {
   const pages = <String, (Widget, double)>{
     'forms_a': (_Forms(0), 2300),

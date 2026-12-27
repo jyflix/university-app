@@ -35,7 +35,8 @@ void main() {
     }
   }
 
-  /// Faces blink now and then, so a moment without any motion has to be found.
+  /// Whether the app comes to rest within four seconds, so that no frame is asked
+  /// for. Faces blink now and then, so one quiet moment is enough.
   Future<bool> stops(WidgetTester tester) async {
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -46,7 +47,8 @@ void main() {
     return false;
   }
 
-  /// How many widgets of the tabs are built when every store has news.
+  /// How many widgets of the tabs and pages are built again when every store
+  /// tells its listeners that something has changed.
   Future<int> builtByNews(WidgetTester tester, Campus campus) async {
     var built = 0;
     debugOnRebuildDirtyWidget = (e, _) {

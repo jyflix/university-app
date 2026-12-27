@@ -18,7 +18,8 @@ import 'round_list.dart';
 class RoundPage extends StatefulWidget {
   const RoundPage({super.key, required this.from});
 
-  /// The house as it stands on the page below. It grows from there.
+  /// The layout of the house on the page below. The house grows from there
+  /// until it fills the screen.
   final HouseLayout from;
 
   static Route<void> route(HouseLayout from, {bool calm = false}) => PageRouteBuilder(
@@ -36,7 +37,8 @@ class RoundPage extends StatefulWidget {
     ),
   );
 
-  /// From here on nothing of the page below can be seen.
+  /// The part of the opening animation after which this page covers the one
+  /// below completely.
   static const _there = .2;
 
   @override
@@ -58,8 +60,8 @@ class _RoundPageState extends State<RoundPage> {
     _begin();
   }
 
-  /// The shutters close once this page is there to be seen. The numbers on the
-  /// page below must not run while they still show.
+  /// Starts roll call and closes the shutters as soon as this page covers the
+  /// one below. Otherwise the numbers down there would be seen to change.
   void _begin() {
     // For its first frame a page is laid out unseen, with its animation at 1.
     if (_route!.offstage || _route!.animation!.value < RoundPage._there) return;
@@ -85,7 +87,8 @@ class _RoundPageState extends State<RoundPage> {
     setState(() => (_floor = room.floor, _touched = true));
   }
 
-  /// [night] lies inside the dark theme, so the sheet is dark as well.
+  /// Counts a room, or opens its sheet when it has been counted. [night] is a
+  /// context inside the dark theme, so that the sheet is dark as well.
   void _tap(BuildContext night, RoomSight room) {
     if (_mood != HouseMood.round) return;
     if (!roomChecked(context.campus.hostel, room.people)) {
@@ -95,7 +98,7 @@ class _RoundPageState extends State<RoundPage> {
     showCampusSheet<void>(night, title: 'Room ${room.no}', builder: (_) => RoomSheet(room.no));
   }
 
-  /// `304, Dev and Karan are in`
+  /// What the sign above a window says: `304, Dev in, Karan not in`.
   String _tag(RoomSight s) {
     final hostel = context.campus.hostel;
     final here = [
@@ -240,7 +243,8 @@ class _RoundPageState extends State<RoundPage> {
   }
 }
 
-/// How many have been counted, rolling up as shutters open.
+/// The headline with the number of people counted, which rolls up as shutters
+/// open.
 class _Headline extends StatelessWidget {
   const _Headline(this.roll, {required this.asleep, required this.touched});
   final RollCall roll;
@@ -324,7 +328,7 @@ class _Headline extends StatelessWidget {
   }
 }
 
-/// Parijat falls over the sleeping house.
+/// The parijat flowers that fall over the house after roll call.
 class _Flowers extends StatelessWidget {
   const _Flowers(this.seed);
   final DateTime seed;

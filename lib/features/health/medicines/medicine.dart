@@ -3,7 +3,7 @@ import '../../../core/core.dart';
 /// What one piece of a medicine looks like when it falls into its jar.
 enum Piece { tablet, capsule, sweet, sachet, roll, vial }
 
-/// The shape of the glass it lives in.
+/// The shape of the glass that a medicine is kept in.
 enum Glass { jar, bottle, canister }
 
 /// When in the day a medicine is taken.
@@ -12,7 +12,7 @@ enum Daytime { morning, noon, night }
 const _thrice = {Daytime.morning, Daytime.noon, Daytime.night},
     _twice = {Daytime.morning, Daytime.night};
 
-/// `morning and night`, as it is said and written on a note.
+/// The times of day in words, as they stand on a note: `morning and night`.
 String doseLine(Set<Daytime> when) => switch ((
   when.contains(Daytime.morning),
   when.contains(Daytime.noon),
@@ -28,7 +28,8 @@ String doseLine(Set<Daytime> when) => switch ((
   (false, false, false) => 'when needed',
 };
 
-/// What the shelf does not have, but the chemist at the gate does.
+/// Medicines that are not kept on the shelf at first, but that the chemist at
+/// the gate sells.
 const atTheChemist = ['Azithromycin 250', 'Vitamin C', 'Eye drops', 'Plasters'];
 
 /// How a medicine on the shelf is drawn, and what to know before giving it.
@@ -44,8 +45,8 @@ class Medicine {
     this.dose = _twice,
   });
 
-  /// Finds the drawing for [name]. A name nobody drew yet gets capsules in a
-  /// colour of its own.
+  /// Looks [name] up by how it begins. A medicine that is not known gets tablets
+  /// or capsules, with a colour and a glass that are always the same for its name.
   factory Medicine.of(String name) {
     final key = name.toLowerCase();
     for (final MapEntry(key: start, value: m) in _known.entries) {
@@ -64,7 +65,7 @@ class Medicine {
   final Color second;
   final Glass glass;
 
-  /// What it is counted in.
+  /// What it is counted in, in the singular: `strip`, `box`.
   final String unit;
 
   /// What it is for, in two or three words.
@@ -186,26 +187,28 @@ String? clashOf(String medicine, Person who) {
   final name = medicine.toLowerCase();
   for (final a in who.allergies) {
     final allergy = a.toLowerCase();
-    // Everything of the penicillin family ends the same way.
+    // The names of the penicillins end in "cillin".
     if (name.contains(allergy) || (allergy == 'penicillin' && name.contains('cillin'))) return a;
   }
   return null;
 }
 
-/// `Cetirizine 10 and Antiseptic, 100 ml are running low.`
+/// Which medicines are running low, as a sentence:
+/// `Cetirizine 10 and Antiseptic are running low.`
 String lowLine(HealthStore health) {
   final low = [for (final m in health.runningLow) m.split(',').first];
   if (low.isEmpty) return 'Everything is well stocked.';
   return '${Fmt.list(low)} ${low.length == 1 ? 'is' : 'are'} running low.';
 }
 
+/// How much of the medicines in [names] the [shelf] still has, as a sentence:
 /// `Only 9 strips of Cetirizine 10 are left.`
 String leftLine(List<String> names, Map<String, int> shelf) {
   final left = [for (final n in names) '${howMany(shelf[n] ?? 0, n)} of ${n.split(',').first}'];
   return 'Only ${Fmt.list(left)} ${left.length == 1 && shelf[names.single] == 1 ? 'is' : 'are'} left.';
 }
 
-/// `9 strips`, counted in what [medicine] comes in.
+/// [n] with the unit that [medicine] is counted in: `9 strips`.
 String howMany(int n, String medicine) {
   final unit = Medicine.of(medicine).unit;
   return Fmt.plural(n, unit, unit == 'box' ? 'boxes' : '${unit}s');

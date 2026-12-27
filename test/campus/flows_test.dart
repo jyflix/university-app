@@ -25,6 +25,8 @@ final tuesday = DateTime(2026, 7, 14, 10, 20);
 
 Campus campusAt(DateTime at) => Campus(clock: CampusClock.fixed(at), persist: false)..reset();
 
+/// What happens on campus when people act, without any screen: the stores of
+/// the different desks, and what one of them changes in the others.
 void main() {
   group('outpass', () {
     test('travels from student to guardian to warden to gate and back', () {

@@ -1,6 +1,7 @@
 import '../../../core/core.dart';
 
-/// Everybody who gets a note about [patient], and why they do.
+/// Everybody who gets a note about [patient], and why they do. The teacher and
+/// the warden only get it when there are days of rest.
 List<({Person who, String why})> receiversOf(
   Campus campus,
   Person patient, {

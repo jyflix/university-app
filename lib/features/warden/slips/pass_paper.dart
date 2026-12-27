@@ -6,10 +6,10 @@ class PassPaper extends StatelessWidget {
   const PassPaper(this.pass, {super.key, this.wet = false, this.ring});
   final Outpass pass;
 
-  /// The stamp came down just now.
+  /// Whether the stamp has only just come down, so that the ink still shines.
   final bool wet;
 
-  /// On the ring, to find it from outside.
+  /// The key of the empty ring. The page finds its place on the screen with it.
   final Key? ring;
 
   @override
@@ -88,7 +88,7 @@ class PassPaper extends StatelessWidget {
                 ],
               ),
             ),
-            // Ink that misses the paper is not seen.
+            // The print is cut off at the edge of the paper.
             if (stamped)
               Positioned.fill(
                 child: IgnorePointer(
@@ -105,7 +105,8 @@ class PassPaper extends StatelessWidget {
   }
 }
 
-/// Puts the print where the stamp was let go, or on its ring.
+/// Puts the print where the stamp came down, or on the ring when the pass does
+/// not say where that was.
 class _PrintLayout extends SingleChildLayoutDelegate {
   const _PrintLayout(this.mark);
   final StampMark? mark;
@@ -129,7 +130,8 @@ class InkPrint extends StatelessWidget {
   const InkPrint(this.pass, {super.key, this.wet = false});
   final Outpass pass;
 
-  /// Just made. Wet ink shines, then dries.
+  /// Whether the print has only just been made. Wet ink is brighter, then
+  /// dries.
   final bool wet;
 
   @override

@@ -8,8 +8,9 @@ import 'liquid.dart';
 import 'nudge.dart';
 
 /// The counter of the accounts office. The jar holds this term's fees: it can
-/// be pushed about, and every payment falls in as a coin. The things around it
-/// are ways to the rest of the desk.
+/// be pushed about, and every payment falls in as a coin. The spike, the
+/// calculator and the till can be tapped, and call [onSpike], [onCalculator]
+/// and [onTill].
 class JarScene extends StatefulWidget {
   const JarScene({
     super.key,
@@ -19,7 +20,7 @@ class JarScene extends StatefulWidget {
     required this.onTill,
   });
 
-  /// Where the headline ends.
+  /// Where the headline ends, in pixels from the top.
   final double clear;
   final VoidCallback onSpike;
   final VoidCallback onCalculator;
@@ -32,7 +33,8 @@ class JarScene extends StatefulWidget {
 class _JarSceneState extends State<JarScene> with TickerProviderStateMixin {
   late final Liquid _liquid;
 
-  /// The roll of the day drops onto the spike, once this page shows again.
+  /// The signed roll of the day drops onto the spike. It waits until this page
+  /// is in sight again.
   late final _landing = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1050),
@@ -45,11 +47,11 @@ class _JarSceneState extends State<JarScene> with TickerProviderStateMixin {
   Set<String> _paid = const {};
   double _from = 0;
 
-  /// Hidden once the jar was pushed.
+  /// Whether to show that the jar can be pushed. False after the first push.
   bool _hint = true;
 
-  /// Money that came in while nobody was looking still falls in when somebody
-  /// does.
+  /// Payments younger than this still fall in as coins when the page opens.
+  /// Older ones lie in the jar already.
   static const _fresh = Duration(minutes: 2);
 
   @override
@@ -96,7 +98,7 @@ class _JarSceneState extends State<JarScene> with TickerProviderStateMixin {
     final rolls = finance.rollsToday.length;
     if (rolls > (_rolls ?? rolls) && !context.calm) _landing.value = 0;
     _rolls = rolls;
-    // Not before the page over this one goes away.
+    // The roll waits until the page on top of this one has gone.
     if (_landing.value == 0 &&
         !(_drops?.isActive ?? false) &&
         TickerMode.valuesOf(context).enabled) {
@@ -204,7 +206,7 @@ class _JarSceneState extends State<JarScene> with TickerProviderStateMixin {
                 child: CustomPaint(painter: JarPainter(_liquid, plan, light, time, words: _words!)),
               ),
             ),
-            // Pushed sideways. Up and down is for the page.
+            // A sideways drag pushes the jar. Up and down scrolls the page.
             Positioned.fromRect(
               rect: plan.jarBox,
               child: Semantics(

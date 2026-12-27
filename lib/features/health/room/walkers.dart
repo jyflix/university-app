@@ -5,8 +5,8 @@ import '../../../core/core.dart';
 import 'room_motion.dart';
 import 'room_plan.dart';
 
-/// Paints somebody between the bench and the chair. They grow as they come
-/// closer.
+/// Paints somebody on the way between the bench and the chair, or on the chair.
+/// They grow as they come closer. [time] makes them blink.
 void paintPatient(Canvas canvas, RoomPlan plan, Walker who, double time, {SkyTone? tone}) {
   final way = who.way, far = plan.person, near = plan.near, blink = time % 3.7;
   final lids = blink < .16 ? math.sin(blink / .16 * math.pi) : 0.0;
@@ -38,7 +38,7 @@ void paintPatient(Canvas canvas, RoomPlan plan, Walker who, double time, {SkyTon
           );
     return;
   }
-  // Coming closer, somebody grows faster and faster.
+  // The closer somebody comes, the faster they grow.
   final k = (way - Walker.door) / (1 - Walker.door), low = far * 1.1;
   final tall = low * math.pow(near / low, k);
   final feet = Offset.lerp(gate, plan.seat + Offset(0, near * .147), (tall - low) / (near - low))!;
@@ -65,7 +65,8 @@ void paintPatient(Canvas canvas, RoomPlan plan, Walker who, double time, {SkyTon
   }
 }
 
-/// Whoever is still on the veranda, or there again: behind the doors.
+/// Paints whoever is walking on the veranda, on the way in or out. It lies behind
+/// the door. Inside the room [ChairPainter] takes over.
 class VerandaWalkPainter extends CustomPainter {
   VerandaWalkPainter(this.plan, this.tone, this.motion, this.time)
     : super(repaint: Listenable.merge([motion, time]));

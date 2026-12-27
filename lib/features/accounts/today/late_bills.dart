@@ -2,8 +2,8 @@ import '../../../core/core.dart';
 import '../mail/letters.dart';
 import '../mail/payer.dart';
 
-/// Bills past their day, the oldest first. Touch a face to send a letter to
-/// whoever pays, or send all of them at once.
+/// The first four bills past their day, the oldest first. Touch a face to send
+/// a reminder to whoever pays, or remind everybody who is late at once.
 class LateBills extends StatefulWidget {
   const LateBills({super.key, required this.onAll});
   final VoidCallback onAll;

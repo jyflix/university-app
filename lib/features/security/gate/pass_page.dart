@@ -13,7 +13,8 @@ class PassPage extends StatefulWidget {
   const PassPage(this.id, {super.key, this.here = false});
   final String id;
 
-  /// They are standing at the bar, because their code was just read.
+  /// Whether the student is known to stand at the bar, because their code was
+  /// just read.
   final bool here;
 
   @override
@@ -64,7 +65,7 @@ class _PassPageState extends State<PassPage> {
     final caller = Caller.pass(p, who);
     final snag = snagOf(p, who, now);
     final going = p.status == PassStatus.approved, coming = p.status == PassStatus.out;
-    // Gone through already, or never on the way: nobody is at the bar.
+    // Once they are back, or the pass was cancelled, nobody is at the bar.
     final there =
         _here &&
         _passing == null &&

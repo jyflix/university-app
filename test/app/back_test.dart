@@ -13,8 +13,8 @@ import '../support/stage.dart';
 void main() {
   setUpAll(loadFonts);
 
-  /// Whether the app told Android that the next press of the back button is for
-  /// it. Otherwise Android leaves the app, with its own animation.
+  /// Whether the app has told Android that it handles the next press of the back
+  /// button itself. Otherwise Android leaves the app, with its own animation.
   late bool ours;
 
   Future<({Campus campus, Session session, BuildContext shell})> open(

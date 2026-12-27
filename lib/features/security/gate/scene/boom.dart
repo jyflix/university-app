@@ -17,7 +17,7 @@ class BoomPainter extends CustomPainter {
   final Animation<double> alarm;
   final ValueNotifier<double> time;
 
-  /// Upright, a little short of a quarter turn.
+  /// The angle of the open bar in radians, a little short of a quarter turn.
   static const _up = 1.42;
 
   @override
@@ -43,7 +43,8 @@ class BoomPainter extends CustomPainter {
         p..color = pale,
       );
 
-    // The bar knocks once or twice in its fork when it falls.
+    // The spring of a falling bar swings below 0. Without the minus sign that
+    // looks like the bar knocking once or twice in its fork.
     canvas
       ..save()
       ..translate(o.dx, o.dy)
@@ -78,7 +79,7 @@ class BoomPainter extends CustomPainter {
         thick * .6,
         p..color = alarm.value > 0 ? Color.lerp(red, const Color(0xFFFF8A70), alarm.value)! : red,
       )
-      // What makes it easy to lift.
+      // The counterweight on the short end.
       ..drawRRect(
         RRect.fromLTRBR(6, -thick * 1.9, 27, thick * 1.9, const Radius.circular(3)),
         p..color = steel,

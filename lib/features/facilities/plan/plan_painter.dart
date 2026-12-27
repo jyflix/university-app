@@ -6,7 +6,8 @@ import 'buildings.dart';
 import 'plan_ink.dart';
 import 'walks.dart';
 
-/// Which part of the sheet you look at. [zoom] is 1 when all of it shows.
+/// Which part of the sheet is on the screen. [middle] is in the units of the
+/// sheet, and [zoom] is 1 when all of it shows.
 @immutable
 class PlanCamera {
   const PlanCamera(this.middle, this.zoom);
@@ -40,7 +41,7 @@ class PlanSheet {
 
   PlanCamera get whole => PlanCamera(size.center(Offset.zero), 1);
 
-  /// Close enough to read the rooms of [b].
+  /// The camera close enough to see the rooms of [b].
   PlanCamera close(Building b) => PlanCamera(
     walks.at(b.place) + Offset(0, b.size.height * .06),
     math.min(area.width * .66 / (b.size.width * k), area.height * .56 / (b.size.height * k)),
@@ -70,7 +71,7 @@ class PlanArt {
       buildings[p.id] = b;
       _walls[p.id] = b.walls.computeMetrics().toList();
       _inside[p.id] = b.inside.computeMetrics().toList();
-      // A small sheet has room for the names that matter today.
+      // A small sheet only has room for the names of buildings with a job.
       if (sheet.k > .75 || pins.containsKey(p.id)) {
         _names[p.id] = _word(_short[p.id] ?? p.name.split(' ').first, 11.5, ink.line, 600);
       }
@@ -105,13 +106,15 @@ class PlanArt {
   late final List<TextPainter> _title;
   late final TextPainter _north, _long;
 
-  /// What everybody calls a place whose first word is not enough.
+  /// Names for the places where the first word of the full name does not do.
   static const _short = {'gate': 'Gate', 'admin': 'Clock Tower', 'bus': 'Bus Bay'};
 
   /// Names are lettered a little smaller on a small sheet.
   double get _lettering => math.min(1.15, .7 + sheet.k * .3);
 
-  /// Under the middle of the building, or as far to a side as a pin asks for.
+  /// How far to the side [name] has to go so that it misses the pins in
+  /// [taken]. 0 is under the middle of the building, and also the answer when
+  /// no place is free.
   double _place(Building b, TextPainter name, List<Rect> taken) {
     final at = sheet.toScreen(
           sheet.walks.at(b.place) + Offset(0, b.size.height / 2 + 1),
@@ -299,7 +302,7 @@ class PlanArt {
     }
     _trace(canvas, _inside[b.place.id]!, inside, pen(.8, ink.soft, fade));
     _trace(canvas, _walls[b.place.id]!, walls, pen(1.8, ink.line, fade));
-    // Measurements, for the one you look at.
+    // Measurements, for the building the camera is at.
     if (near > 0) {
       final box = b.box.inflate(5.5);
       _measure(
@@ -423,7 +426,8 @@ class PlanArt {
   }
 }
 
-/// A cup stood on the drawing for a while.
+/// Paints the ring that a coffee cup has left on the drawing, with radius [r]
+/// around [c].
 void paintCoffeeRing(Canvas canvas, Offset c, double r, PlanInk ink) {
   final wet = Paint()
     ..style = PaintingStyle.stroke

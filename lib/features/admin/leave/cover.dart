@@ -6,7 +6,8 @@ class CoverPlan {
   final Campus campus;
   final Leave leave;
 
-  /// The classes that would stand open. Once it is granted, those it changed.
+  /// The classes that would be without a teacher. Once the leave is granted,
+  /// those it changed.
   late final List<ClassSession> classes = campus.leave.classesOf(leave);
 
   /// Why [who] cannot take [s], or null when they can.
@@ -16,9 +17,10 @@ class CoverPlan {
     return busy == null ? null : 'teaches ${busy.slot.section} at ${Fmt.timeShort(busy.start)}';
   }
 
+  /// Whether [who] is neither away nor teaching while [s] is on.
   bool canTake(Person who, ClassSession s) => campus.leave.free(who.id, s);
 
-  /// Every teacher, whoever can take most first.
+  /// Every other teacher, whoever can take the most classes first.
   late final List<Person> teachers = [
     for (final p in campus.people.ofRole(Role.teacher))
       if (p.id != leave.personId && p.active) p,
@@ -26,11 +28,12 @@ class CoverPlan {
 
   int _share(Person p) => classes.where((s) => canTake(p, s)).length;
 
-  /// Somebody who can do it all, or as much of it as possible.
+  /// The id of the teacher who can take the most of the classes. Null when there
+  /// are none, or when nobody can take any.
   String? get best =>
       classes.isEmpty || teachers.isEmpty || _share(teachers.first) == 0 ? null : teachers.first.id;
 
-  /// `Free for both classes`, `Teaches CS-2B at 9:00`.
+  /// `Free for all 2`, or what keeps [p] from it: `Teaches CS-2B at 9:00`.
   String line(Person p) {
     final n = _share(p);
     if (n == classes.length) {

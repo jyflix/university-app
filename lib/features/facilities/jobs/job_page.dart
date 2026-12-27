@@ -17,12 +17,13 @@ class _JobPageState extends State<JobPage> {
   final _bench = GlobalKey<BenchState>();
   final _scroll = PageScroll();
 
-  /// Keep a thumb on the buttons of whoever asked while their row gives way.
+  /// Keys for the buttons that call and write to whoever asked. With them a
+  /// button survives when the row around it is rebuilt under a thumb.
   final _call = GlobalKey(), _write = GlobalKey();
   final _note = TextEditingController();
   final _used = <String, int>{};
 
-  /// While the spanner turns by itself.
+  /// Whether the spanner is turning by itself, after a tap on the button.
   bool _turning = false;
 
   JobStore get _store => context.campus.jobs;
@@ -48,7 +49,7 @@ class _JobPageState extends State<JobPage> {
     );
   }
 
-  /// Up to the bolt, so that everybody sees it go in.
+  /// Scrolls up to the bolt and tightens it. The job is finished once it seats.
   void _done() {
     setState(() => _turning = true);
     context.calm
@@ -179,7 +180,8 @@ class _JobPageState extends State<JobPage> {
     );
   }
 
-  /// What comes after the last bolt.
+  /// What a finished job shows: the petals it was given, or who has to try the
+  /// repair first.
   List<Widget> _after(Job job, Person asker) {
     final h = context.hues;
     if (job.rating case final petals?) {
@@ -219,7 +221,7 @@ class _JobPageState extends State<JobPage> {
   }
 }
 
-/// Ready sentences, and room for your own.
+/// The note on what was done: ready sentences to tap, and a field for your own.
 class _Notes extends StatelessWidget {
   const _Notes({required this.kind, required this.note});
   final JobKind kind;

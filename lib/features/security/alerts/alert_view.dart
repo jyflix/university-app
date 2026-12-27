@@ -1,12 +1,12 @@
 import '../../../core/core.dart';
 import 'alert_plan.dart';
 
-/// An SOS over the whole Rounds tab.
+/// The Rounds tab while an SOS is open: the alert takes the place of the round.
 class AlertHome extends StatelessWidget {
   const AlertHome(this.alert, {super.key, this.more = 0});
   final SosAlert alert;
 
-  /// How many others are open.
+  /// How many other alerts are open.
   final int more;
 
   @override
@@ -35,7 +35,7 @@ class AlertHome extends StatelessWidget {
   }
 }
 
-/// One SOS, open or long sorted.
+/// The page of one SOS, whether it is still open or was dealt with long ago.
 class AlertPage extends StatelessWidget {
   const AlertPage(this.id, {super.key});
   final String id;
@@ -158,7 +158,8 @@ List<Widget> _facts(BuildContext context, SosAlert a) {
   ];
 }
 
-/// Set out, then say that it is over.
+/// The buttons of an alert: first to set out, then to say that it is over, and
+/// always one to call the doctor.
 class _Act extends StatelessWidget {
   const _Act(this.alert);
   final SosAlert alert;

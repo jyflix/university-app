@@ -1,6 +1,7 @@
 import '../../../core/core.dart';
 
-/// For how long, and why. Closes with both, or with null when it stays on.
+/// Asks for how long [supply] will be off in [place], and why. Gives both back,
+/// or null when the sheet was closed and it stays on.
 Future<(Duration, String)?> askToSwitchOff(BuildContext context, Supply supply, Place place) =>
     showCampusSheet<(Duration, String)>(
       context,

@@ -5,6 +5,8 @@ import '../../shared/applicants/plant_picture.dart';
 /// reads the files; the admissions counter moves them.
 class FilesPage extends StatefulWidget {
   const FilesPage({super.key, this.stage});
+
+  /// The stage that is chosen at first, or null for all of them.
   final Stage? stage;
 
   @override

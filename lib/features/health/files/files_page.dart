@@ -45,7 +45,7 @@ class _FilesPageState extends State<FilesPage> {
               onAction: () => setState(_search.clear),
             ),
           ),
-        // Each one hides the lower end of the one behind it.
+        // Each folder hides the lower end of the one behind it.
         for (final p in found)
           Align(
             key: ValueKey(p.id),
@@ -58,7 +58,7 @@ class _FilesPageState extends State<FilesPage> {
   }
 }
 
-/// One folder in the drawer. It comes up and opens.
+/// One folder in the drawer. A touch opens it as a [FilePage].
 class _Folder extends StatelessWidget {
   const _Folder(this.person);
   final Person person;
@@ -119,7 +119,8 @@ class _Folder extends StatelessWidget {
     );
   }
 
-  /// What must not be overlooked comes before who they are.
+  /// The line below the name: allergies if there are any, because they must not
+  /// be overlooked, or else who the person is.
   static String _line(Person p) => p.allergies.isNotEmpty
       ? 'Allergic to ${Fmt.list([for (final a in p.allergies) a.toLowerCase()])}'
       : (p.room == null ? p.title : '${p.title}, room\u00A0${p.room}');

@@ -5,8 +5,8 @@ import '../plan/glyphs.dart';
 import '../plan/plan_ink.dart';
 import 'order.dart';
 
-/// The day of a technician: the campus as a blueprint with a pin for every
-/// open job, and the jobs in the order that makes sense.
+/// The technician's home screen: the campus as a blueprint with a pin for every
+/// open job, and below it the jobs, sorted by [inOrder].
 class JobsPage extends StatefulWidget {
   const JobsPage({super.key});
 
@@ -29,7 +29,7 @@ class _JobsPageState extends State<JobsPage> {
   void _take(Job j) {
     Buzz.thud(context);
     context.campus.jobs.take(j.id, context.me.id);
-    // From the list, the plan goes and shows where it is.
+    // Taken from the list, the job is also shown on the plan.
     if (_picked != j.id) _pick(j);
   }
 
@@ -59,13 +59,14 @@ class _JobsPageState extends State<JobsPage> {
       for (final j in done)
         if (j.doneAt != null && DateUtils.isSameDay(j.doneAt, now)) j,
     ];
-    // The one in your hands is not a place to walk to.
+    // You are already at the job you have begun, so the way leads to another.
     final next = mine.where((j) => j.status != JobStatus.started).firstOrNull;
     final first = mine.firstOrNull;
     final picked = open.where((j) => j.id == _picked).firstOrNull;
     final shown = picked ?? first;
     final ink = PlanInk.of(context);
-    // On a short phone the drawing needs the line more than the headline does.
+    // A short phone goes without the line below the headline, to leave more
+    // room for the drawing.
     final short = MediaQuery.sizeOf(context).height < 740;
     final title = shown == null
         ? SceneTitle(
@@ -98,7 +99,7 @@ class _JobsPageState extends State<JobsPage> {
           SceneAction(Icons.zoom_out_map_rounded, 'Whole campus', () => _pick(null)),
       ],
       controller: _scroll,
-      // One headline passes upwards into the next.
+      // The old headline leaves upwards as the next one comes in.
       headline: SceneHeadline(
         like: title,
         child: Swap(
@@ -267,8 +268,8 @@ class _JobRow extends StatefulWidget {
 }
 
 class _JobRowState extends State<_JobRow> {
-  /// A row that gives way under a thumb builds what is in it anew. The keys
-  /// keep the thumb on the button it came down on.
+  /// Keys for the two buttons in the row. With them a button survives when the
+  /// row around it is rebuilt under a thumb.
   final _tile = GlobalKey(), _take = GlobalKey();
 
   @override
@@ -308,7 +309,8 @@ class _JobRowState extends State<_JobRow> {
   }
 }
 
-/// One that is behind you, with the petals it earned.
+/// One finished job, with the petals it was given, or an hourglass until
+/// whoever asked has tried the repair.
 class _DoneRow extends StatelessWidget {
   const _DoneRow(this.job, {super.key, required this.now, required this.rule, required this.onTap});
   final Job job;
@@ -333,7 +335,8 @@ class _DoneRow extends StatelessWidget {
   );
 }
 
-/// What is off, or will be, and the way to the switches.
+/// The water, power and Wi-Fi that is off or will be, and the way to the
+/// switches.
 class _Mains extends StatelessWidget {
   const _Mains();
 

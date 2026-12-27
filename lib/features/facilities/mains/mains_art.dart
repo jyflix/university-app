@@ -2,8 +2,9 @@ import 'dart:math' as math;
 
 import '../../../core/core.dart';
 
-/// The switches in the cellar of a building, each in a box 100 wide and 150
-/// high. [on] goes from 1 to 0 while one of them is turned off.
+/// Paints the switch of one [supply] in a box 100 wide and 150 high: a valve
+/// for water, a lever for power, a router for Wi-Fi. [on] goes from 1 to 0
+/// while it is turned off.
 void paintSupply(Canvas canvas, Supply supply, IndoorLight light, double on, double time) {
   final b = _Mains(canvas, light, on.clamp(0, 1), time);
   switch (supply) {
@@ -49,7 +50,8 @@ class _Mains {
       ..drawRRect(glass, _fill(const Color(0xFFDDEFF6)))
       ..save()
       ..clipRRect(glass);
-    // Full while it runs. Then it sinks, and only drops are left.
+    // The glass is full while the water runs. Turned off, the level sinks and
+    // only drops still fall.
     final top = 90 + 36 * (1 - on);
     c.drawRect(Rect.fromLTRB(37, top, 63, 126), _fill(const Color(0xFF7CC4EA)));
     if (on > .05) {

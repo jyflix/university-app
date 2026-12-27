@@ -1,7 +1,7 @@
 import '../../../core/core.dart';
 
-/// A rider beside the bus at the Bus Bay. Let on, they walk to the door and
-/// climb in. Whoever comes later walks up from the right.
+/// A rider who waits beside the bus at the Bus Bay. Once the driver lets them
+/// on, they walk to the door and climb in.
 class AtTheBay extends StatefulWidget {
   const AtTheBay(
     this.person, {
@@ -23,11 +23,14 @@ class AtTheBay extends StatefulWidget {
   final double height;
   final SkyTone tone;
 
-  /// They were not here when the picture was opened.
+  /// Whether they joined the queue after the scene was opened. Then they walk up
+  /// from the right instead of standing there from the start.
   final bool late;
+
+  /// Whether they are on their way to the door.
   final bool boards;
 
-  /// They are in the bus now.
+  /// Called when they have reached the door and are in the bus.
   final VoidCallback onIn;
   final VoidCallback? onTap;
 

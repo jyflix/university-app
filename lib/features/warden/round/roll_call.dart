@@ -2,7 +2,8 @@ import '../../../core/core.dart';
 import '../house/house_look.dart';
 import '../rooms/pass_record.dart';
 
-/// Where tonight's roll call stands, read from the stores.
+/// How far tonight's roll call is. The numbers are counted once, when the
+/// object is made, so make a new one after a change.
 class RollCall {
   RollCall(this.campus) {
     for (final p in campus.hostel.residents) {
@@ -29,24 +30,26 @@ class RollCall {
   bool get begun => counted > 0;
   bool get done => counted == total;
 
-  /// When shutters may close and lamps may go out.
+  /// Whether it is late enough for roll call: from half past seven in the
+  /// evening until five.
   static bool eveningAt(double hour) => hour >= 19.5 || hour < 5;
 
-  /// Tonight's roll call is over.
+  /// Whether tonight's roll call has been closed.
   static bool closedTonight(Campus c) =>
       c.hostel.rollClosedAt != null &&
       eveningAt(c.clock.hour) &&
       c.clock.now.difference(c.hostel.rollClosedAt!).inHours.abs() < 10;
 
-  /// Clears the marks of an earlier night and rings the bell.
+  /// Starts tonight's roll call, unless it is closed already, and sends people
+  /// to their rooms when nobody has been counted yet.
   static void begin(Campus c) {
     if (closedTonight(c)) return;
     if (!c.hostel.rollOpen) c.hostel.startRoll();
     if (c.hostel.rollCounted == 0) gather(c, .93);
   }
 
-  /// It is time to be home: whoever is about on campus goes to their room,
-  /// save for the few who never hear the bell.
+  /// Sends people who are on campus to their rooms, as at curfew. [share] is
+  /// how many of them go, from 0 to 1.
   static void gather(Campus c, double share) {
     for (final p in c.hostel.residents) {
       if (c.hostel.presenceOf(p.id) == Presence.campus && _usual(p, share)) {
@@ -55,7 +58,8 @@ class RollCall {
     }
   }
 
-  /// The clock was moved back to the day: most go where they were going.
+  /// Sends people from their rooms out to the campus, for a clock that was
+  /// moved back to the day. [share] is how many stay in, from 0 to 1.
   static void scatter(Campus c, double share) {
     for (final p in c.hostel.residents) {
       if (c.hostel.presenceOf(p.id) == Presence.room && !_usual(p, share)) {
@@ -64,11 +68,12 @@ class RollCall {
     }
   }
 
-  /// The same people are in and out every time, as when the campus was seeded.
+  /// Whether somebody belongs to the [share] of people who are in. It is the
+  /// same people every time.
   static bool _usual(Person p, double share) => Dice(stableHash(p.id) + 17).chance(share);
 
-  /// Knocks at one room. Whoever is there counts as in, whoever should be there
-  /// and is not counts as missing.
+  /// Counts one room: whoever is there is marked as in, everybody else as
+  /// missing. People who are out on a pass or already marked are left alone.
   static void knock(Campus c, RoomSight room) {
     for (final p in room.people) {
       final at = c.hostel.presenceOf(p.id);
@@ -78,7 +83,7 @@ class RollCall {
   }
 }
 
-/// `Dev`, `Dev and Karan`, `Dev, Karan and 3 more`
+/// First names in one line: `Dev`, `Dev and Karan`, `Dev, Karan and 3 more`.
 String namesOf(List<Person> people) => switch (people) {
   [] => 'Nobody',
   [final a] => a.first,

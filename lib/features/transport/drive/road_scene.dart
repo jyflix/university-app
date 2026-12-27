@@ -24,7 +24,8 @@ class RoadScene extends StatefulWidget {
   });
   final BusRoute route;
 
-  /// Compared by value, because stores change trips in place.
+  /// A copy of what the scene needs, because the store changes a [Trip] in place
+  /// and the old and the new one could not be compared.
   final TripLook trip;
   final double hour;
 
@@ -35,14 +36,15 @@ class RoadScene extends StatefulWidget {
   final List<Person> queue;
   final ValueChanged<Person>? onBoard;
 
-  /// It is back at the Bus Bay after a run.
+  /// Called when the bus is back at the Bus Bay after a run.
   final VoidCallback? onHome;
 
   @override
   State<RoadScene> createState() => _RoadSceneState();
 }
 
-/// The parts of a trip the picture shows.
+/// The parts of a trip that the scene shows. [near] means that the bus is due
+/// at the next stop.
 typedef TripLook = ({
   TripStatus status,
   int leg,
@@ -52,6 +54,7 @@ typedef TripLook = ({
   List<Face> riders,
 });
 
+/// What the trip of a route looks like at this moment.
 TripLook lookOf(TransitStore transit, String routeId) {
   final t = transit.trip(routeId);
   return (
@@ -75,6 +78,8 @@ class _RoadSceneState extends State<RoadScene> with TickerProviderStateMixin {
   /// Who stands at the Bus Bay: two of the queue, and whoever is climbing in.
   late var _waiting = [...widget.queue.take(2)];
   final _climbing = <String>{};
+
+  /// The ids of those who joined the queue after the scene was opened.
   final _late = <String>{};
 
   /// Who was in the bus on its last stretch, until they have all got off.
@@ -101,7 +106,8 @@ class _RoadSceneState extends State<RoadScene> with TickerProviderStateMixin {
       return _motion.place(widget.route, _trip, still: context.calm);
     }
     final a = old.trip, b = widget.trip;
-    // Whoever is still waiting when the bus leaves is left behind.
+    // The queue only moves up while the bus is parked. Whoever still waits when
+    // it leaves is left behind.
     if (b.status == TripStatus.parked) _comeUp(back: a.status != TripStatus.parked);
     _motion.slow = b.rain;
     if (a.status == b.status && a.leg == b.leg && a.near == b.near) return;
@@ -118,7 +124,8 @@ class _RoadSceneState extends State<RoadScene> with TickerProviderStateMixin {
       case TripStatus.finished:
         _motion.pullIn(_stops.last, open: true, stays: true, takes: 1.6 + _off.length * .45);
       case TripStatus.parked when a.status == TripStatus.finished:
-        // Far enough that the campus comes into view from the side.
+        // Far enough that the campus is off the screen at first and comes into
+        // view from the side.
         _motion.goHome(
           _stops.first,
           after: math.max(620, _layout.size.width * 2 / _layout.k),
@@ -135,7 +142,8 @@ class _RoadSceneState extends State<RoadScene> with TickerProviderStateMixin {
     final next = widget.queue.take(2).toList();
     if (back) _climbing.clear();
     for (final p in _waiting) {
-      // Others leave because the bus does not go soon any more.
+      // Only those who got on walk to the door. The others are gone because the
+      // bus does not leave soon.
       if (!back && !context.calm && widget.trip.riders.contains(p.face)) _climbing.add(p.id);
     }
     if (!back) {
@@ -162,7 +170,8 @@ class _RoadSceneState extends State<RoadScene> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  /// Near a stop the land already looks like it, in between are fields.
+  /// The land beside the road: near a stop it suits that stop, in between there
+  /// are fields.
   Land get _land {
     final t = widget.trip;
     final from = landAt(_stops[t.leg].name);
@@ -185,7 +194,8 @@ class _RoadSceneState extends State<RoadScene> with TickerProviderStateMixin {
         return Stack(
           fit: StackFit.expand,
           children: [
-            // Low in the sky it would sit right behind the headline.
+            // The sun is left out while it is low, where it would stand right
+            // behind the headline.
             Sky(
               hour: widget.hour,
               dim: dim,
@@ -229,7 +239,7 @@ class _RoadSceneState extends State<RoadScene> with TickerProviderStateMixin {
                 ),
               ),
             ),
-            // The people at the Bus Bay belong to it: they stay where it is.
+            // The people at the Bus Bay move out of the picture together with it.
             ListenableBuilder(
               listenable: _motion,
               builder: (context, queue) {
@@ -302,7 +312,7 @@ class RoadLayout {
   final double near;
   double get road => near - 34 * k;
 
-  /// Top left corner of the bus. Its nose leaves room for the sign ahead.
+  /// Top left corner of the bus. There is room for the sign in front of it.
   Offset get bus => Offset(size.width * .755 - busLength * k, near - 7 * k - 100 * k);
   double get door => bus.dx + busDoor * k;
   double get sign => (size.width + bus.dx + busLength * k) / 2 + 2;
@@ -314,7 +324,7 @@ class RoadLayout {
     near + 10 * k + i * 3,
   );
 
-  /// In front of the door.
+  /// The spot on the ground in front of the door.
   Offset get step => Offset(door, near + 1 * k);
 }
 
@@ -399,7 +409,8 @@ class _RoadPainter extends CustomPainter {
       clear: at.clear,
       horizon: Country.horizonOf(size, at.road),
     );
-    // Where people wait, the ground is paved: far along at the Bus Bay.
+    // The ground is paved where people wait: a short stretch at a stop, a long
+    // one at the Bus Bay.
     final paved = [
       for (final (x, back) in m.stops.map(
         (sign) => (at.sign + sign.at * k - s, sign.at == m.bay ? 480 : 46),
@@ -476,7 +487,7 @@ class _RoadPainter extends CustomPainter {
     }
   }
 
-  /// Water off the wheels.
+  /// The water that the wheels throw up in the rain.
   void _spray(Canvas canvas, SkyTone tone, RoadMotion m, double k, double t) {
     final p = Paint();
     for (final wheel in const [48.0, 176.0]) {
@@ -534,7 +545,7 @@ class _RoadPainter extends CustomPainter {
     }
     final door = Offset(x - (layout.sign - layout.door), layout.near + 1 * k);
     if (sign.stop == last) {
-      // The end of the line: down the step and off to the lake.
+      // At the end of the line everybody steps down and walks off to the right.
       for (final (i, face) in off.indexed) {
         final go = sign.through * (off.length + 1) - i;
         if (go <= 0 || go >= 2.6) continue;
@@ -550,7 +561,7 @@ class _RoadPainter extends CustomPainter {
       return;
     }
     if (sign.at == motion.bay) return;
-    // Two people from the neighbourhood get on.
+    // At every other stop two strangers get on. They are only scenery.
     for (final (i, wear, bag) in const [
       (0, Color(0xFFD65A9E), Color(0xFFE0A100)),
       (1, Color(0xFF1E9E86), null),
@@ -581,7 +592,7 @@ class _RoadPainter extends CustomPainter {
     }
   }
 
-  /// Somebody in the door, half in and half out.
+  /// Paints a [figure] that fades in or out as it passes through the door.
   static void _faint(Canvas canvas, Offset at, double k, double alpha, VoidCallback figure) {
     if (alpha < 1) {
       canvas.saveLayer(

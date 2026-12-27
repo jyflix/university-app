@@ -5,8 +5,8 @@ import '../../../core/core.dart';
 import 'plan_layout.dart';
 import 'plan_painter.dart';
 
-/// The round: the campus lies in the dark, and the torch goes where the finger
-/// goes. Held on a checkpoint, it tags it.
+/// The round: the campus lies in the dark, and the light of the torch follows
+/// the finger. Holding it on a checkpoint tags that checkpoint.
 class TorchWalk extends StatefulWidget {
   const TorchWalk({super.key, required this.clear, required this.patrol, required this.onTag});
   final double clear;
@@ -18,7 +18,7 @@ class TorchWalk extends StatefulWidget {
 }
 
 class _TorchWalkState extends State<TorchWalk> with TickerProviderStateMixin {
-  /// Where the light falls while a finger is down.
+  /// Where the light falls while a finger is down, otherwise null.
   final _finger = ValueNotifier<Offset?>(null);
   late final _hold = AnimationController(
     vsync: this,
@@ -31,13 +31,13 @@ class _TorchWalkState extends State<TorchWalk> with TickerProviderStateMixin {
     value: 1,
   );
 
-  /// How far along the loop the guard was and is.
+  /// Where the guard's walk starts and ends, in pixels along the loop.
   double _from = 0, _to = 0;
   late int _on = _last;
   int? _over;
   PlanLayout? _plan;
 
-  /// The checkpoint tagged most recently, or the gate.
+  /// The number of the checkpoint tagged most recently, or 0 when none is.
   int get _last {
     var best = 0;
     DateTime? at;
@@ -188,11 +188,13 @@ class _NightPainter extends CustomPainter {
 
   bool get _all => next < 0;
 
-  /// Three steps from full light to full dark. Each one is a flat shape.
+  /// The dark is three flat layers on top of each other. Each one starts this
+  /// many pixels outside the light, which gives it a soft edge.
   static const _steps = [0.0, 9.0, 20.0];
 
-  /// The dark of every step without the lights that stay on at the checkpoints
-  /// that are done. It only changes with them, so the frames share it.
+  /// The shape of each layer, with holes for the lights that stay on at the
+  /// checkpoints that are done. It only changes with those, so it is not worked
+  /// out again for every frame.
   late final _dark = [
     for (final grow in _steps)
       Path.combine(
@@ -211,8 +213,8 @@ class _NightPainter extends CustomPainter {
       ),
   ];
 
-  /// Footprints from one checkpoint to the next, for every stretch with both
-  /// ends done, and how far along the loop each print lies.
+  /// The footprints on every stretch between two checkpoints that are both done,
+  /// with how far along the loop each print lies.
   late final _tracks = [
     for (var i = 0; i < done.length - 1; i++)
       if (done[i] && done[i + 1]) _track(plan.marks[i], plan.marks[i + 1]),
@@ -313,7 +315,8 @@ class _NightPainter extends CustomPainter {
     }
   }
 
-  /// Footprints between checkpoints that are both done, and behind the guard.
+  /// Paints the footprints. On the stretch where the guard is walking, only those
+  /// behind the guard are shown.
   void _prints(Canvas canvas, double s) {
     final p = Paint()..color = _all ? const Color(0xFFB07A45) : const Color(0xFFFFE9B8);
     for (final track in _tracks) {
@@ -321,7 +324,7 @@ class _NightPainter extends CustomPainter {
         canvas.drawPath(track.all, p);
         continue;
       }
-      // While they are still on this stretch, only what lies behind them.
+      // The guard is still on this stretch: only the prints behind them.
       for (final (d, print) in track.each) {
         if (d < s - 5) canvas.drawPath(print, p);
       }
@@ -367,7 +370,7 @@ class _NightPainter extends CustomPainter {
     }
   }
 
-  /// Fills while the light is held on a checkpoint.
+  /// The ring that fills while the light is held on a checkpoint.
   void _ring(Canvas canvas) {
     final i = over();
     if (i == null || hold.value <= 0) return;

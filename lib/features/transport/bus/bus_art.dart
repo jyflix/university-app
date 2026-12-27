@@ -12,7 +12,7 @@ const busDoor = 213.0;
 const _rear = 48.0, _front = 176.0, _wheel = 14.5;
 const busYellow = Color(0xFFF2B21E);
 
-/// Everything about a bus that can change while you look at it.
+/// Everything about a bus that can change from one frame to the next.
 class BusState {
   const BusState({
     this.turn = 0,
@@ -31,14 +31,15 @@ class BusState {
   /// How far the door is open, 0 to 1.
   final double door;
 
-  /// How far the body hangs below its rest, and how far its nose is down.
+  /// How far the body hangs below its place at rest, in the units of the bus,
+  /// and how far its nose is tipped down, in radians.
   final double bounce;
   final double pitch;
   final bool lights;
   final bool braking;
   final bool blink;
 
-  /// Angle of the garland and the lemon under the bumper.
+  /// Angle at which the lemon hangs under the bumper, in radians.
   final double swing;
 }
 
@@ -51,7 +52,7 @@ class BusArt {
     _board = _word(route, 6.2, const Color(0xFFFFC94D), 700);
   }
 
-  /// `GU 07`.
+  /// The number painted on the bus, such as `GU 07`.
   final String name;
   final String route;
   late final TextPainter _campus, _number, _board;
@@ -87,8 +88,8 @@ class BusArt {
     ..lineTo(229, 49)
     ..close();
 
-  /// Paints with the back of the bus at the origin and the roof at y 0. A
-  /// null among the [riders] is an empty seat.
+  /// Paints the bus with its back at x 0 and its roof at y 0. A null among the
+  /// [riders] is an empty seat.
   void paint(
     Canvas canvas,
     SkyTone tone,
@@ -269,7 +270,7 @@ class BusArt {
         ..drawRRect(pane, p..color = glass)
         ..save()
         ..clipRRect(pane);
-      // The back of a seat for every place, whoever is in it.
+      // Every place has the back of a seat, taken or not.
       for (final (k, dx) in const [(0, 8.6), (1, 24.2)]) {
         final x = pane.left + dx;
         canvas.drawRRect(
@@ -395,7 +396,8 @@ class BusArt {
     }
   }
 
-  /// A lemon and chillies on a thread keep trouble off the road.
+  /// The lemon and chillies on a thread that hang from the bumper, as a charm
+  /// against bad luck.
   static void _lemon(Canvas canvas, SkyTone tone, double swing) {
     canvas
       ..save()

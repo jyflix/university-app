@@ -2,7 +2,8 @@ import '../../../core/core.dart';
 import 'part_page.dart';
 import 'parts.dart';
 
-/// Vikram's copy of the last day roll the accounts office has signed.
+/// The registrar's copy of the last day roll, the list of a day's payments that
+/// the accounts office has signed.
 class RollPage extends StatelessWidget {
   const RollPage({super.key});
 

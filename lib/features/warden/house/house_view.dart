@@ -14,8 +14,8 @@ import 'life_painter.dart';
 import 'window_painter.dart';
 
 /// Kaveri House from the garden at one hour of the day. Every window is a room
-/// and shows who is in it. The house only shows and reports: what a touch
-/// means is up to the page.
+/// and shows who is in it. The view only reports which room was touched: what
+/// happens then is up to the page.
 class HouseView extends StatefulWidget {
   const HouseView({
     super.key,
@@ -40,31 +40,35 @@ class HouseView extends StatefulWidget {
   final HouseMood mood;
   final ValueChanged<RoomSight> onTap;
 
-  /// A finger runs across the windows.
+  /// Called for each room a finger passes as it runs across the windows.
   final ValueChanged<RoomSight>? onSweep;
 
   /// What the sign above a touched window says.
   final String Function(RoomSight s)? tag;
 
-  /// Sweeps may start in any direction. Leave off inside a scrolling page.
+  /// Whether a sweep may start in any direction. Leave it off inside a
+  /// scrolling page, which needs the vertical ones.
   final bool anyWay;
 
-  /// Whoever makes the evening round, and the floor they are on.
+  /// Whoever makes the evening round, or null when there is none, and the floor
+  /// they are on.
   final Person? warden;
   final int floor;
 
-  /// A room whose shutters are pushed open to look in.
+  /// The number of the room whose shutters are pushed open to look in, or null.
   final String? peek;
 
-  /// How far the camera has come to that room.
+  /// How far the camera has come to the room [peek], from 0 to 1.
   final Animation<double>? lean;
 
   /// Everyone at a window hops when this number grows.
   final int waved;
 
-  /// The sign over this room shows by itself once, to say that windows can be
-  /// read with a finger.
+  /// The number of a room whose sign shows by itself once, to say that a finger
+  /// on the windows tells who is in.
   final String? hint;
+
+  /// What a screen reader says for the whole picture.
   final String? label;
 
   @override
@@ -248,7 +252,7 @@ class _HouseViewState extends State<HouseView> with TickerProviderStateMixin {
               seed: 11,
             ),
             TweenAnimationBuilder<double>(
-              // The moon waits behind the roof until everyone is counted.
+              // The moon waits behind the roof until roll call is closed.
               tween: Tween(end: widget.mood == HouseMood.round ? 0 : 1),
               duration: context.motion(
                 Duration(milliseconds: widget.mood == HouseMood.round ? 900 : 3200),

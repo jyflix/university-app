@@ -46,7 +46,8 @@ class _SkyPainter extends CustomPainter {
   _SkyPainter(this.time, this.lit, this.off);
   final Daytime time;
 
-  /// 0 is out. It swings a little past 1 when it comes on.
+  /// How far the light is on: 0 is off, 1 is on. It goes a little past 1 while it
+  /// comes on.
   final double lit;
   final Color off;
 
@@ -76,7 +77,7 @@ class _SkyPainter extends CustomPainter {
     final c = size.center(Offset.zero), grey = Color.lerp(off, const Color(0xFF7B7391), .5)!;
     switch (time) {
       case Daytime.morning:
-        // It comes up behind the hill.
+        // The sun comes up behind the hill.
         final sun = Offset(c.dx, size.height * (.86 - .3 * lit));
         canvas
           ..drawCircle(sun, 15, p..color = const Color(0xFFFFF0C9).withValues(alpha: .6 * on))

@@ -4,17 +4,18 @@ import 'package:flutter/scheduler.dart';
 
 import '../../../core/core.dart';
 
-/// A stop sign somewhere along the road.
+/// A stop sign that stands [at] some distance along the road.
 class Milestone {
   Milestone(this.stop, this.at, {this.takes = 1.7});
   final BusStop stop;
 
-  /// The distance at which the door of the bus is beside it.
+  /// The distance driven at which the bus stands beside it.
   final double at;
 
-  /// Seconds until everybody here has got on or off, and how far they are,
-  /// 0 to 1.
+  /// Seconds until everybody here has got on or off.
   final double takes;
+
+  /// How far they are with it, 0 to 1.
   double through = 0;
 }
 
@@ -30,17 +31,20 @@ class RoadMotion extends ChangeNotifier {
   late final Ticker _ticker;
   Duration _last = Duration.zero;
 
-  /// Distance driven, and the speed now.
+  /// Distance driven, and speed per second.
   double s = 0;
   double v = 0;
+
+  /// How far the door is open, 0 to 1.
   double door = 0;
 
-  /// The body on its springs.
+  /// How the body sits on its springs: how far it has sunk, and how far its nose
+  /// is tipped down, in radians.
   double sink = 0;
   double pitch = 0;
   double _sinkV = 0, _pitchV = 0;
 
-  /// The starter shakes everything, 1 to 0.
+  /// How much the starting engine shakes the bus: 1 at first, then down to 0.
   double shudder = 0;
   final stops = <Milestone>[];
   _Gear _gear = _Gear.still;
@@ -48,21 +52,23 @@ class RoadMotion extends ChangeNotifier {
   bool _stays = false;
   double _held = 0;
 
-  /// Where the Bus Bay is, or was, if the trip has been there.
+  /// The distance at which the Bus Bay stands. Null when the bus has not been
+  /// there since this scene was opened.
   double? bay;
   VoidCallback? _onHome;
 
-  /// Drives slowly while it rains.
+  /// Whether the bus drives slowly, because of rain.
   bool slow = false;
 
-  /// Speed on the open road, how it pulls away and how it brakes.
+  /// Speed on the open road, and how fast the bus gains and loses it.
   static const cruise = 165.0, _pull = 62.0, _brake = 78.0;
   double get _top => slow ? cruise * .62 : cruise;
 
-  /// How far ahead a sign is put up, so that it is still off the screen.
+  /// A new sign is put up at least this far ahead, where it is still off the
+  /// screen.
   static const ahead = 330.0;
 
-  /// Between two signs, so that there is never more than one in the picture.
+  /// The least distance between two signs, so that only one is ever in view.
   static const _apart = 390.0;
 
   bool get moving => v > 1;
@@ -71,7 +77,8 @@ class RoadMotion extends ChangeNotifier {
   /// The sign the bus stands at or is heading for.
   Milestone? get sign => stops.lastOrNull;
 
-  /// Puts the bus where the trip says it is, without driving there.
+  /// Puts the bus where the trip says it is, without driving there. With [still]
+  /// it does not move even when it is between two stops.
   void place(BusRoute route, Trip trip, {required bool still}) {
     stops.clear();
     v = 0;
@@ -99,7 +106,7 @@ class RoadMotion extends ChangeNotifier {
     TripStatus.running => null,
   };
 
-  /// The engine has just started.
+  /// Starts the engine: the bus shakes, shuts its door and drives off.
   void start() {
     shudder = 1;
     _opens = true;
@@ -124,8 +131,8 @@ class RoadMotion extends ChangeNotifier {
     if (sign?.stop == stop && (_gear == _Gear.pullingIn || _gear == _Gear.still)) {
       if (_gear == _Gear.still && _opens) _open();
     } else {
-      // Whoever calls the stops faster than the bus drives has passed those
-      // that were not in sight yet.
+      // When stops are called faster than the bus gets to them, the signs
+      // that are not in view yet are skipped.
       stops.removeWhere((m) => m.at > s + ahead);
       stops.add(Milestone(stop, math.max(s + after, (sign?.at ?? s) + _apart), takes: takes));
       _gear = _Gear.pullingIn;
@@ -133,11 +140,12 @@ class RoadMotion extends ChangeNotifier {
     _wake();
   }
 
-  /// The run is over: back to [stop], where the next one begins, [after] that
-  /// distance. Says so when it stands there.
+  /// Drives back to [stop], where the next run begins, over a distance of at
+  /// least [after]. Calls [onHome] when the bus stands there.
   void goHome(BusStop stop, {required double after, VoidCallback? onHome}) {
     pullIn(stop, open: true, stays: true, after: after);
-    // Further than asked when the bus is not even at the last stop yet.
+    // This can be further than asked, when the bus has not reached the last
+    // stop yet.
     bay = sign!.at;
     _onHome = onHome;
   }
@@ -153,7 +161,7 @@ class RoadMotion extends ChangeNotifier {
     _ticker.start();
   }
 
-  /// Up to the speed it likes today, or down to it.
+  /// The speed after [dt] seconds, on its way up or down to the top speed.
   double _faster(double dt) =>
       v > _top ? math.max(_top, v - _pull * dt) : math.min(_top, v + _pull * dt);
 
@@ -164,7 +172,7 @@ class RoadMotion extends ChangeNotifier {
     step(dt);
   }
 
-  /// One step of the simulation, in seconds.
+  /// Moves everything on by [dt] seconds.
   void step(double dt) {
     final before = v;
     switch (_gear) {

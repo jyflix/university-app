@@ -14,7 +14,7 @@ class FuelGauge extends StatefulWidget {
   const FuelGauge({super.key, required this.litres, required this.onFill});
   final double litres;
 
-  /// Litres that went in.
+  /// Called with the litres that went in, once the pump stops.
   final ValueChanged<double> onFill;
 
   @override
@@ -142,7 +142,8 @@ class _FuelGaugeState extends State<FuelGauge> with TickerProviderStateMixin {
               onPointerDown: _start,
               onPointerUp: _stop,
               onPointerCancel: _stop,
-              // Holding must not turn into scrolling.
+              // Claims the long press, so that holding the pump does not scroll
+              // the page.
               child: GestureDetector(
                 onLongPress: () {},
                 child: AnimatedContainer(

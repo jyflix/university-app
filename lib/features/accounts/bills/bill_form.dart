@@ -182,7 +182,8 @@ class _Lines extends StatefulWidget {
   });
   final List<InvoiceLine> lines;
 
-  /// Suggested for the first line.
+  /// The kind of bill that was picked. Its words before the comma are filled in
+  /// for the first line.
   final String? first;
   final ValueChanged<InvoiceLine> onAdd;
   final ValueChanged<int> onDrop;

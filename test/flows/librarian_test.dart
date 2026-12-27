@@ -76,6 +76,8 @@ Offset _on(WidgetTester tester, Offset Function(DeskPlan p) spot) {
   return plan.px(spot(plan));
 }
 
+/// The librarian: lending and taking back at the desk, the reminders, the
+/// shelves and the reading room.
 void main() {
   setUpAll(loadFonts);
 
@@ -97,7 +99,7 @@ void main() {
     expect(loan.dueAt, DateTime(2026, 7, 28));
     expect(c.library.held('b16', 's-28'), isFalse);
     expect(find.text('Due back 28 Jul'), findsWidgets);
-    // The next one steps up by themselves.
+    // The next reader steps up without a tap.
     await settle(tester, const Duration(seconds: 4));
     expect(find.text('Back from Ira'), findsWidgets);
   });

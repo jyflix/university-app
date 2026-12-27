@@ -6,7 +6,8 @@ import '../alerts/broadcast_page.dart';
 import 'report_form.dart';
 import 'torch_walk.dart';
 
-/// The round across campus. An SOS takes its place until it is sorted.
+/// The Rounds tab: the round across campus, or an SOS for as long as one is
+/// open.
 class RoundsPage extends StatelessWidget {
   const RoundsPage({super.key});
 
@@ -204,7 +205,7 @@ class _IncidentRow extends StatelessWidget {
     );
   }
 
-  /// Nobody mends a noise, a dog or an argument.
+  /// Whether a repair could help. Nobody mends a noise, a dog or an argument.
   bool get _broken => !const {'Noise at night', 'Stray dog', 'Argument'}.contains(incident.title);
 
   Future<void> _open(BuildContext context, Person by) async {

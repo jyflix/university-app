@@ -13,7 +13,8 @@ class LedgerLook {
   static const pen = Color(0xFF1B2E8A);
 }
 
-/// Columns of a page: name, then the time under Out or In.
+/// The measures of a page in the gate book: the margin with the face, the
+/// column for a time, and the height of a line, which grows with the letters.
 abstract final class LedgerPage {
   static const margin = 46.0, time = 66.0;
   static double row(BuildContext context) =>
@@ -87,6 +88,7 @@ class _MarginPainter extends CustomPainter {
   bool shouldRepaint(_MarginPainter old) => old.color != color;
 }
 
+/// The printed head of a page: Name, Out and In.
 class LedgerHead extends StatelessWidget {
   const LedgerHead({super.key});
 
@@ -118,12 +120,14 @@ class LedgerHead extends StatelessWidget {
   }
 }
 
-/// One line, in blue pen on ruled paper.
+/// One line of the gate book, in blue pen on ruled paper. The time stands under
+/// Out or In.
 class LedgerRow extends StatelessWidget {
   const LedgerRow(this.entry, {super.key, this.fresh = false, this.onTap});
   final GateEntry entry;
 
-  /// Written while you watch, if it is from just now.
+  /// Whether the line writes itself while you watch. It only does so when the
+  /// entry is less than 20 seconds old.
   final bool fresh;
   final VoidCallback? onTap;
 
@@ -212,6 +216,7 @@ class LedgerRow extends StatelessWidget {
   }
 }
 
+/// Shows a line from the left up to the share [t], as if it were being written.
 class _Pen extends CustomClipper<Rect> {
   _Pen(this.t);
   final double t;

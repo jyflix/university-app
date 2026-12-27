@@ -1,6 +1,7 @@
 import '../../../core/core.dart';
 
-/// How somebody's earlier trips went.
+/// How a student's earlier trips went. The pass with the id `except` is left
+/// out.
 class PassRecord {
   PassRecord(Campus c, String studentId, {String? except})
     : trips = [
@@ -11,6 +12,7 @@ class PassRecord {
   /// Finished ones, newest first.
   final List<Outpass> trips;
 
+  /// How many of the [trips] ended late.
   int get late => trips.where((p) => p.inAt!.isAfter(p.backBy)).length;
 
   /// `Out twice before, always back in time`
@@ -30,7 +32,7 @@ class PassRecord {
   };
 }
 
-/// Only the hour when it is today, else the day as well: `12:20 pm`,
+/// The time alone when [at] is today, otherwise with the day: `12:20 pm`,
 /// `tomorrow at 9:00 pm`.
 String hourOrDay(DateTime at, DateTime now) =>
     sameDay(at, now) ? Fmt.time(at) : Fmt.dayTimeIn(at, now);

@@ -9,7 +9,8 @@ import 'package:material_ui/material_ui.dart';
 
 bool _fontsReady = false;
 
-/// Loads the app's real fonts, so tests measure and paint real text.
+/// Loads the app's real fonts, so tests measure and paint real text. Call it
+/// once at the start of `main`: `setUpAll(loadFonts);`.
 Future<void> loadFonts() async {
   if (_fontsReady) return;
   final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
@@ -23,12 +24,16 @@ Future<void> loadFonts() async {
   _fontsReady = true;
 }
 
-/// Folder that screenshots are written to. Override with `SHOTS_DIR`.
+/// The folder that [shoot] writes to: `build/shots`, or whatever the environment
+/// variable `SHOTS_DIR` says.
 String get shotsDir => Platform.environment['SHOTS_DIR'] ?? 'build/shots';
 
+/// The key of what [shoot] takes a picture of. `stage` and `Journey` set it.
 final shotKey = GlobalKey();
 
-/// Sets the screen to a phone of [size] logical pixels.
+/// Turns the screen of the test into a phone of [size] logical pixels, with
+/// [dpr] real pixels to each. [inset] is the room for the clock at the top and
+/// the home bar at the bottom. After the test everything is as before.
 void usePhone(
   WidgetTester tester, {
   Size size = const Size(390, 844),
@@ -43,8 +48,16 @@ void usePhone(
   addTearDown(tester.view.reset);
 }
 
-/// Writes what is on screen to `<shotsDir>/<name>.png`. The widget under test
-/// must be wrapped in a `RepaintBoundary` keyed with [shotKey].
+/// Writes what is on screen to `<shotsDir>/<name>.png`:
+///
+///     usePhone(tester);
+///     await tester.pumpWidget(stage(campus: c, session: s, child: page));
+///     await settle(tester);
+///     await shoot(tester, 'my_page');
+///
+/// The pictures are there to be looked at, no test compares them. Without
+/// `stage` the widget needs a `RepaintBoundary` with [shotKey] around it. [dpr]
+/// is the scale of the picture, otherwise that of the screen.
 Future<File> shoot(WidgetTester tester, String name, {double? dpr}) async {
   final boundary = shotKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
   late File file;

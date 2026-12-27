@@ -2,7 +2,8 @@ import '../../../core/core.dart';
 import '../visitors/pick_person.dart';
 import 'box.dart';
 
-/// A courier hands something over. The owner hears of it right away.
+/// The form for a parcel that a courier hands over. The owner hears of it right
+/// away.
 class ReceiveForm extends StatefulWidget {
   const ReceiveForm({super.key});
 

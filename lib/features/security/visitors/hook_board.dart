@@ -14,7 +14,7 @@ class HookBoard extends StatelessWidget {
   final List<Visitor> guests;
   final ValueChanged<Visitor> onTake;
 
-  /// From hook to hook, so that three passes fit on a small phone.
+  /// The distance from hook to hook, so that three passes fit on a small phone.
   static double _step(Rect board) => ((board.width - 20) / 3).clamp(92.0, 104.0);
 
   @override
@@ -102,7 +102,8 @@ class _BadgeState extends State<_Badge> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
-  /// The hook holds on after the first bit.
+  /// Pulls the pass down. After the first 20 pixels it follows the finger only
+  /// about half as fast, as if the hook held on to it.
   void _drag(DragUpdateDetails d) {
     if (!_off) _pull.value = math.max(0, _pull.value + d.delta.dy * (_pull.value > 20 ? .55 : 1));
   }

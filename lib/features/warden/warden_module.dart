@@ -8,7 +8,8 @@ import 'rooms/room_page.dart';
 import 'slips/pass_page.dart';
 import 'slips/slips_page.dart';
 
-/// The warden: a house whose windows show who is in, a stamp, and a crew.
+/// The warden: the hostel, whose windows show who is in, the outpasses that
+/// need a stamp, and the repairs to give to the crew.
 final wardenModule = RoleModule(
   tabs: [
     RoleTab(
@@ -75,7 +76,8 @@ final wardenModule = RoleModule(
   ],
 );
 
-/// Whoever has waited longest for a bed, else the room that has one.
+/// Opens the request for a bed that has waited longest. Without one it opens a
+/// room with a free bed, and without that the list of residents.
 void _giveBed(BuildContext row) {
   final hostel = row.campus.hostel;
   if (hostel.toHouse.firstOrNull case final b?) return row.openLink(AppLink(LinkKind.bed, b.id));
@@ -85,8 +87,8 @@ void _giveBed(BuildContext row) {
   });
 }
 
-/// Cards nobody has started on are for the warden to give out. From then on
-/// the shared page follows the repair.
+/// Whether the warden can still give this repair to somebody, because nobody
+/// has started on it. After that the page that all roles share shows it.
 bool _toGive(BuildContext context, String id) => context.campus.jobs.all.any(
   (j) => j.id == id && (j.status == JobStatus.raised || j.status == JobStatus.assigned),
 );

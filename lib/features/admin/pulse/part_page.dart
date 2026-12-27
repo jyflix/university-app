@@ -8,12 +8,13 @@ import 'clock/train.dart';
 import 'clock/wheel_paint.dart';
 import 'parts.dart';
 
-/// One wheel of the works by itself, and the slips that make its number.
+/// One part of the university: its wheel, large, and the slips behind the
+/// number, such as late books or open repairs.
 class PartPage extends StatelessWidget {
   const PartPage(this.part, {super.key});
   final Part part;
 
-  /// Opens the page behind a wheel. Classes have a page of their own.
+  /// Opens the page behind a wheel. For the classes that is [ClassesPage].
   static void open(BuildContext context, Part part) =>
       context.push(part == Part.classes ? const ClassesPage() : PartPage(part));
 
@@ -92,7 +93,8 @@ class PartPage extends StatelessWidget {
     );
   }
 
-  /// Late ones first, then in the order they are due back.
+  /// Everybody who is out on a pass, in the order they are due back. So those who
+  /// are late come first.
   static List<(String, Widget)> _passes(Campus c) => [
     for (final p in c.outpass.withStatus(
       PassStatus.out,
@@ -101,7 +103,7 @@ class PartPage extends StatelessWidget {
   ];
 }
 
-/// The person a question about this part goes to.
+/// The person who runs this part, for questions about it.
 class _Runner extends StatelessWidget {
   const _Runner(this.who);
   final Person who;
@@ -167,7 +169,8 @@ class _SlipsState extends State<_Slips> {
   }
 }
 
-/// A single large wheel, half out of the picture, with its polished share.
+/// The picture at the top: a single large wheel, half out of view, with its
+/// polished share, and a small wheel that turns with it.
 class _WheelPicture extends StatefulWidget {
   const _WheelPicture(this.part, this.reading, {required this.clear, required this.hour});
   final Part part;

@@ -20,7 +20,7 @@ class RestockPage extends StatefulWidget {
 }
 
 class _RestockPageState extends State<RestockPage> with TickerProviderStateMixin {
-  /// More does not fit into one glass.
+  /// The most that fits into one glass.
   static const _most = 120;
 
   late final int _had = context.campus.health.shelf[widget.name] ?? 0;
@@ -28,14 +28,15 @@ class _RestockPageState extends State<RestockPage> with TickerProviderStateMixin
   Heap? _heap;
   int _more = 0;
 
-  /// The box: where it is held across the glass, and how far it is tipped over.
+  /// Where the box is held across the glass, from 0 at the left to 1 at the right.
+  /// [_tip] is how far it is tipped over: 0 is upright, 1 is pouring.
   late final _hold = AnimationController.unbounded(vsync: this, value: .5);
   late final _tip = AnimationController.unbounded(vsync: this);
 
-  /// The finger is down.
+  /// Whether a finger holds the box.
   bool _held = false;
 
-  /// Pieces that 'Add ten' still owes.
+  /// How many pieces of 'Add ten' have still to fall.
   int _due = 0;
   int _poured = 0;
   Timer? _next;
@@ -51,7 +52,8 @@ class _RestockPageState extends State<RestockPage> with TickerProviderStateMixin
     super.dispose();
   }
 
-  /// Brings the box somewhere like a hand would, with a little give.
+  /// Moves one [part] of the box, its place or its tilt, to a new value on a
+  /// spring.
   void _move(AnimationController part, double to, {double stiffness = 300, double damping = 20}) {
     if (context.calm) {
       part.value = to;
@@ -87,7 +89,7 @@ class _RestockPageState extends State<RestockPage> with TickerProviderStateMixin
     if (_due == n && !_held) _pour();
   }
 
-  /// Tips the box. Nothing falls before it is over.
+  /// Tips the box. The first piece falls a moment later, when it has turned.
   void _pour() {
     _poured = 0;
     _move(_tip, 1);
@@ -98,7 +100,7 @@ class _RestockPageState extends State<RestockPage> with TickerProviderStateMixin
   void _drip() {
     if (_room == 0 || !_held && _due == 0) return _back();
     if (!_held) {
-      // From one side of the glass to the other.
+      // For 'Add ten' the box moves by itself, from side to side.
       _due--;
       _over(.5 - .32 * math.cos(_poured * .34));
     }
@@ -117,7 +119,7 @@ class _RestockPageState extends State<RestockPage> with TickerProviderStateMixin
   void _letGo() {
     if (!_held) return;
     _held = false;
-    // A tap is over before the first one falls, and still counts.
+    // A short tap ends before the first piece falls. It still adds one.
     if (_poured == 0) _one();
     if (_due == 0) _back();
   }
@@ -252,7 +254,8 @@ class _RestockPageState extends State<RestockPage> with TickerProviderStateMixin
   }
 }
 
-/// Where across the glass the mouth of the box is when it is held at [x].
+/// Where the mouth of the box is when it is held at [x], as a share of the width
+/// of the glass. It keeps clear of both sides.
 double _across(double x) => .2 + .6 * x;
 
 /// The shelf, the glass and the box that pours into it.
@@ -330,7 +333,7 @@ class _PourPainter extends CustomPainter {
       ..translate(mouth.dx + 6 * (1 - t), mouth.dy + 5 * (1 - t))
       ..rotate(ui.lerpDouble(-.1, -.74, t)! + hold.velocity.clamp(-4, 4) * .035);
     const w = 64.0, h = 40.0;
-    // It hangs from its open end, which stays over the glass.
+    // The box turns around its open end, which stays over the glass.
     canvas
       ..translate(0, -h * .5)
       ..drawRRect(
@@ -356,7 +359,7 @@ class _PourPainter extends CustomPainter {
       old.heap != heap || old.glass != glass || old.light != light;
 }
 
-/// The washable tiles behind every shelf here.
+/// Paints the green tiles on the wall behind the medicines.
 void paintTiles(Canvas canvas, Rect r, IndoorLight light) {
   canvas.drawRect(r, Paint()..color = light.wall(const Color(0xFFCDEBDD)));
   final line = Paint()

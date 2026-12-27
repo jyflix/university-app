@@ -4,8 +4,9 @@ import '../../../core/core.dart';
 import 'cabinet.dart';
 import 'part_art.dart';
 
-/// A drawer pulled out, seen from above: every part lies in it, in number.
-/// [pull] says how far it has come out from under the cabinet.
+/// A drawer pulled out, seen from above, with as many parts in it as there are
+/// in the store. [pull] says how far it has come out from under the cabinet,
+/// 0 to 1.
 class OpenDrawer extends StatefulWidget {
   const OpenDrawer({
     super.key,
@@ -19,10 +20,11 @@ class OpenDrawer extends StatefulWidget {
   final int count;
   final Animation<double> pull;
 
-  /// A finger on the drawer moves it, then lets go at a speed.
+  /// Called while a finger moves the drawer, with the pixels it moved, and when
+  /// it lets go, with its speed in pixels per second.
   final ValueChanged<double> onPull, onDrop;
 
-  /// How deep a drawer is.
+  /// How deep a drawer is, in pixels.
   static const depth = 218.0;
 
   @override
@@ -30,7 +32,8 @@ class OpenDrawer extends StatefulWidget {
 }
 
 class _OpenDrawerState extends State<OpenDrawer> with SingleTickerProviderStateMixin {
-  /// Counts along with what is taken out or put in, so that parts land one by one.
+  /// The number of parts drawn. It runs after the real count, so that parts
+  /// land one by one.
   late final _shown = AnimationController.unbounded(vsync: this, value: widget.count.toDouble());
 
   @override
@@ -185,7 +188,7 @@ class _DrawerPainter extends CustomPainter {
       ..save()
       ..clipRect(Rect.fromLTRB(tray.left + 9, 0, tray.right - 9, tray.bottom - 48));
     for (final (i, item) in layParts(look, count.ceil(), inside.size, scale).indexed) {
-      // The last one is still on its way.
+      // The last part may still be falling into the drawer.
       final there = (count - i).clamp(0.0, 1.0);
       paintPart(
         canvas,
@@ -212,7 +215,8 @@ class _DrawerPainter extends CustomPainter {
     }
   }
 
-  /// Large when there are few, smaller when all have to fit.
+  /// The scale at which [count] parts fit into [room], large when there are
+  /// few.
   static double _fit(PartLook look, int count, Size room) {
     for (final s in const [1.5, 1.35, 1.2, 1.05, .92, .8, .7, .6]) {
       if ((room.width / (look.size.width * s + 5)).floor() *
@@ -228,6 +232,6 @@ class _DrawerPainter extends CustomPainter {
   bool shouldRepaint(_DrawerPainter old) => old.look != look || old.light != light;
 }
 
-/// Says whether there is enough of a part, in a word.
+/// Says in a few words whether [count] of a part is enough.
 String stockWord(int count) =>
     count == 0 ? 'Empty' : (count <= lowMark ? 'Running low' : 'Enough for now');

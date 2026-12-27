@@ -2,7 +2,8 @@ import '../../../core/core.dart';
 import '../big_button.dart';
 import 'checks.dart';
 
-/// The question about the thing you stand in front of, with two answers.
+/// The question about one part of the bus, with the answers fine and not fine.
+/// While the part waits for a repair, the card shows how far that is.
 class CheckCard extends StatelessWidget {
   const CheckCard({
     super.key,
@@ -14,10 +15,10 @@ class CheckCard extends StatelessWidget {
   });
   final Check check;
 
-  /// What was found, or null while nobody has looked.
+  /// Whether the part is fine, or null while nobody has looked.
   final bool? state;
 
-  /// The card for its repair, if one was asked for.
+  /// The repair job for this part, if one was asked for.
   final Job? repair;
   final VoidCallback onFine;
   final ValueChanged<String> onWrong;

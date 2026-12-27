@@ -8,8 +8,8 @@ import '../pulse/clock/room_light.dart';
 import '../pulse/clock/room_paint.dart';
 import '../pulse/clock/train.dart';
 
-/// One applicant's file, to read. Its pot stands on the sill of the clock room
-/// as far as it has grown.
+/// One applicant's file, for the registrar to read. At the top, a plant on the
+/// sill of the clock room shows how far the application has come.
 class ApplicantPage extends StatelessWidget {
   const ApplicantPage(this.id, {super.key});
   final String id;
@@ -199,7 +199,7 @@ class ApplicantPage extends StatelessWidget {
   }
 }
 
-/// Five pots, one for each stage. Those ahead are still empty.
+/// A row of pots, one for each stage. Those still ahead are pale and empty.
 class _Sill extends StatelessWidget {
   const _Sill(this.a, {required this.clear, required this.hour});
   final Applicant a;

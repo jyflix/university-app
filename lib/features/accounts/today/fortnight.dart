@@ -47,7 +47,7 @@ class _FortnightState extends State<Fortnight> {
   }
 }
 
-/// Every payment of today, the latest first.
+/// The latest payments of today, four at most. [onAll] opens the rest.
 class TodaysMoney extends StatelessWidget {
   const TodaysMoney({super.key, required this.onAll});
   final VoidCallback onAll;

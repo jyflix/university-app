@@ -1,7 +1,7 @@
 import '../../../core/core.dart';
 import '../repairs/job_card.dart';
 
-/// What the house is doing.
+/// The state of the house, which decides about its shutters and lamps.
 enum HouseMood {
   /// Shutters open wherever somebody might be.
   open,
@@ -32,22 +32,24 @@ class RoomSight {
   final int index;
   final List<Person> people;
 
-  /// Who shows at the window, in the order of [people].
+  /// Who can be seen at the window, in the order of [people].
   final List<bool> seen;
 
-  /// Shutters open.
+  /// Whether the shutters are open.
   final bool open;
 
-  /// The lamp in the room is on.
+  /// Whether the lamp in the room is on.
   final bool lit;
 
-  /// Somebody who should be here is not: an amber lamp hangs outside.
+  /// Whether somebody who should be here is not. An amber lamp hangs outside
+  /// then.
   final bool late;
 
-  /// Canary slips pinned to the shutter, one for everyone out on a pass.
+  /// How many yellow slips are pinned to the shutter: one for everyone who is
+  /// out on a pass.
   final int slips;
 
-  /// A job card hangs from the sill.
+  /// Whether a job card hangs from the sill, because something needs repair.
   final bool job;
 
   String get no => HostelStore.roomNo(floor, index);
@@ -66,7 +68,8 @@ class RoomSight {
   );
 }
 
-/// The whole house, five floors of eight rooms, the first floor first.
+/// How every room looks in this [mood]: five floors of eight rooms, the first
+/// floor first.
 List<RoomSight> sightsOf(Campus c, HouseMood mood) {
   final rooms = <String, List<Person>>{};
   for (final p in c.hostel.residents) {
@@ -120,11 +123,12 @@ RoomSight _sight(
   );
 }
 
-/// Everyone who has to be counted in this room has been. A room whose people
-/// are all out on a pass has nobody to count.
+/// Whether roll call is finished for a room with these [people]. Those who are
+/// out on a pass are not counted, so a room where all are out is finished too.
 bool roomChecked(HostelStore hostel, List<Person> people) =>
     people.every((p) => hostel.rollOf(p.id) != null || hostel.presenceOf(p.id) == Presence.out);
 
-/// The room of Kaveri House a job card is about, if it is about one.
+/// The number of the room in Kaveri House that a job card is about, or null
+/// when it is about another place.
 String? roomOfJob(Job j) =>
     inHouse(j) ? RegExp(r'\b[1-5]0[1-8]\b').firstMatch(j.place)?.group(0) : null;

@@ -13,8 +13,12 @@ import '../support/stage.dart';
 /// runs out of its box.
 ///
 /// Two of them play with every role: one in the morning, and one in the last
-/// minutes of a day, on a small phone with large text and little motion. For
-/// others: `MONKEYS=1-40 STEPS=400 flutter test test/app/monkey_test.dart`.
+/// minutes of a day, on a small phone with large text and little motion.
+///
+/// `MONKEYS` is the range of seeds and `STEPS` how much each monkey does. With
+/// `SAY` set, everything they did is printed:
+///
+///     MONKEYS=1-40 STEPS=400 flutter test test/app/monkey_test.dart
 void main() {
   setUpAll(loadFonts);
   final env = Platform.environment;
@@ -31,6 +35,7 @@ void main() {
   }
 }
 
+/// Plays with the app as [role]. The same [seed] always does the same.
 class _Monkey {
   _Monkey(this.tester, this.role, this.seed);
 
@@ -41,7 +46,7 @@ class _Monkey {
   late final _dice = math.Random(seed * 101 + role.index);
   final _deeds = <String>[];
 
-  /// What went wrong, as the framework heard it.
+  /// The errors that Flutter reported on the way.
   final _faults = <FlutterErrorDetails>[];
 
   late Size _screen;

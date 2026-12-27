@@ -15,8 +15,8 @@ Land landAt(String stop) {
 }
 
 /// The country around Vanagiri as it goes by: hills that hardly move, fields,
-/// houses, telegraph poles, and the road under the wheels. Whatever has come
-/// into view stays what it is until it has gone.
+/// houses, telegraph poles, and the road under the wheels. What is in view
+/// keeps its kind of land until it has gone by, even when the land changes.
 class Country {
   final _middle = <int, Land>{};
   final _far = <int, Land>{};
@@ -25,7 +25,7 @@ class Country {
 
   static const _pace = 82.0, _field = 128.0;
 
-  /// Where the land ends, above the far edge of the [road].
+  /// The height of the horizon on the screen. [road] is the far edge of the road.
   static double horizonOf(Size size, double road) => road - size.height * .17;
 
   /// Paints everything behind the bus. [road] is the far edge of the road,
@@ -63,7 +63,8 @@ class Country {
   }
 
   void _paintHills(Canvas canvas, Size size, SkyTone tone, double horizon, double s) {
-    // Two widths that repeat, so they can be moved instead of built again.
+    // Each ridge is two screens wide and repeats after one, so it is built once
+    // and only shifted.
     if (_hillsFor != size) {
       _hillsFor = size;
       _hills.clear();
@@ -205,7 +206,7 @@ class Country {
   ) {
     final first = (s / _pace).floor() - 2, last = ((s + size.width) / _pace).ceil() + 1;
     _middle.removeWhere((i, _) => i < first - 1);
-    // Nothing grows into the headline.
+    // Trees and houses stay below the headline.
     final h = math.min(size.height * .27, (road - clear - 4) / 1.12);
     for (var i = first; i < last; i++) {
       final here = i == tower ? Land.campus : _middle.putIfAbsent(i, () => land);
@@ -449,7 +450,7 @@ class Country {
     for (final x in const [-.52, -.34, .3, .46]) {
       canvas.drawLine(base + Offset(h * x, -h * .4), base + Offset(h * x, -h * .06), leg);
     }
-    // It eats, and looks up now and then.
+    // The head is down to graze, and comes up now and then.
     final nod = math.sin(t * .5) > .3 ? .34 : -.06;
     final head = base + Offset(h * .86, -h * (.62 - nod));
     canvas
@@ -514,7 +515,7 @@ class Country {
         );
       }
       if (i % 3 == 0 && tone.night < .6) {
-        // Birds sit on the wire, as they do.
+        // Three birds on the wire.
         for (final k in const [.34, .4, .52]) {
           canvas.drawOval(
             Rect.fromCenter(
@@ -529,8 +530,9 @@ class Country {
     }
   }
 
-  /// The road, and the ground on this side of it from [near] on: grass, with
-  /// stretches [paved] for people to wait on. [v] is the speed.
+  /// Paints the road, and the ground on this side of it from [near] down: grass,
+  /// with [paved] stretches, each from its left to its right edge, where people
+  /// wait. [v] is the speed of the bus.
   void paintRoad(
     Canvas canvas,
     Size size,
@@ -592,7 +594,7 @@ class Country {
     _paintGrass(canvas, size, tone, near, s, v, paved);
   }
 
-  /// Tufts and stones that rush past.
+  /// Tufts of grass and stones that rush past in front.
   void _paintGrass(
     Canvas canvas,
     Size size,

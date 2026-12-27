@@ -53,7 +53,7 @@ class DeskTopPainter extends CustomPainter {
     _pen(canvas, Offset(14, h - 46));
   }
 
-  /// A sheet of gold foil with the seals of this morning punched out.
+  /// A sheet of gold foil that some seals have been punched out of.
   void _foil(Canvas canvas, Offset at) {
     canvas
       ..save()

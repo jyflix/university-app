@@ -15,21 +15,24 @@ class _Step {
     this.at,
   });
 
-  /// `an outpass to sign`
+  /// The name of the test, like `an outpass to sign`.
   final String what;
 
-  /// Brings the campus to that moment.
+  /// Brings the campus to that moment, and returns the link to the slip.
   final AppLink Function(Campus c) set;
 
   /// Who has to act.
   final Role next;
 
-  /// Everybody else who has it on a desk or in a message. The first of them
-  /// goes all the way.
+  /// Everybody else who has it on a desk or in a message. For all of them the
+  /// slip has to name [next]. The first one also taps and follows it there.
   final Set<Role> from;
 
-  /// The words on what is to be done, found where the way ends.
+  /// What [next] has to find on the page they arrive at: words, a pattern or a
+  /// finder, as `Journey.look` takes them.
   final Object there;
+
+  /// The hour of the test, or null for the usual Tuesday morning.
   final DateTime? at;
 }
 
@@ -94,7 +97,8 @@ AppLink _visit(Campus c, {bool called = false}) {
   return AppLink(LinkKind.visit, v.id);
 }
 
-/// The file of somebody who may have an offer.
+/// Takes the file of an applicant whom nothing holds back [steps] steps further
+/// on the way to an offer, and returns the link to it.
 AppLink _offer(Campus c, int steps) {
   final store = c.admissions,
       id = store.at(Stage.verified).firstWhere((a) => store.blocker(a) == null).id;
@@ -481,8 +485,8 @@ final _steps = [
   ),
 ];
 
-/// From everybody who can have a slip in front of them, one tap leads to
-/// whoever has to act on it next, and to the very slip.
+/// Whoever has a slip in front of them gets to the person who has to act on it
+/// next with one tap, and lands on that very slip.
 void main() {
   setUpAll(loadFonts);
 

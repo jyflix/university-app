@@ -1,7 +1,8 @@
 import '../../../core/core.dart';
 
-/// Follows the hour of the campus. When the clock is moved the light goes
-/// there in a few seconds, like a film of a day played fast.
+/// Builds something for the [hour] of the campus. When the clock is moved, the
+/// hour given to [builder] runs there in a few seconds, so that the light
+/// changes like a film of a day played fast.
 class GlidingHour extends StatefulWidget {
   const GlidingHour(this.hour, {super.key, required this.builder});
   final double hour;

@@ -56,7 +56,8 @@ final facilitiesModule = RoleModule(
   ],
 );
 
-/// The one in your hands, or the one to walk to next.
+/// Opens the job you have begun, or else the first one on your list. With an
+/// empty list it opens the page of all jobs.
 void _nextJob(BuildContext row) {
   final campus = row.campus;
   final mine = campus.jobs.assignedTo(row.me.id).where((j) => j.open);

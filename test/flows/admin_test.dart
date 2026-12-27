@@ -18,6 +18,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
+/// The registrar: the clock room with the slips between its wheels, the
+/// decisions, and the pages behind them.
 void main() {
   setUpAll(loadFonts);
 
@@ -217,7 +219,7 @@ void main() {
   });
 
   group('leave', () {
-    /// The class Nalini teaches on Friday morning.
+    /// The first class that Nalini teaches on Friday.
     ClassSession friday(Campus c) => c.timetable
         .sectionDay('CS-2A', DateTime(2026, 7, 17))
         .firstWhere((s) => s.course.teacherId == 'p-nalini');
@@ -363,7 +365,7 @@ void main() {
       expect(find.text('Teachers, 5'), findsOneWidget);
       expect(find.text('Dr. Kavya Raman'), findsOneWidget);
       expect(find.text('Harpreet Singh'), findsNothing);
-      // The page came up to show them. The search is at its top.
+      // The page has scrolled to show them. The search field is at its top.
       await scrollOn(tester, find.byType(CustomScrollView), -500);
       await settle(tester);
       await tester.enterText(find.byType(EditableText), 'harpreet');

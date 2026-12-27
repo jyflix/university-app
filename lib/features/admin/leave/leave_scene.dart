@@ -17,7 +17,7 @@ class LeaveScene extends StatelessWidget {
   final Person asker;
   final Person? cover;
 
-  /// The leave is granted and they are on their way.
+  /// Whether the leave is granted. Then whoever asked walks out of the picture.
   final bool gone;
 
   /// What the board says: a heading and a line.
@@ -90,7 +90,7 @@ class LeaveScene extends StatelessWidget {
   );
 }
 
-/// Comes in from the side when first shown.
+/// Whoever steps in, walking to their place from the side when first shown.
 class _Arriving extends StatefulWidget {
   const _Arriving(
     this.who, {
@@ -138,7 +138,7 @@ class _HallPainter extends CustomPainter {
   final double clear;
   final double floor;
 
-  /// A blackboard. Otherwise cork with cards on it.
+  /// Whether the board is a blackboard. Otherwise it is cork with cards on it.
   final bool chalk;
 
   static Rect boardOf(Size size, double clear, double floor) =>

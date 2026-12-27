@@ -4,8 +4,8 @@ import 'medicines/medicines_page.dart';
 import 'queue/queue_page.dart';
 import 'visit/visit_page.dart';
 
-/// Neem House: the room with its queue outside, the notes, and the medicine
-/// shelf.
+/// The doctor's part of the app. Neem House is the campus clinic: a room with
+/// a queue outside, the notes, and the medicine shelf.
 final healthModule = RoleModule(
   tabs: [
     RoleTab(

@@ -13,7 +13,7 @@ class RoomChart extends StatefulWidget {
   });
   final List<ClassSession> classes;
 
-  /// Whether a class is one of those looked for. The others step back.
+  /// Whether a class is one of those looked for. The others are drawn paler.
   final bool Function(ClassSession) isOn;
   final ValueChanged<ClassSession> onTap;
   final void Function(ClassSession s, String room) onMove;
@@ -119,7 +119,8 @@ class _RoomChartState extends State<RoomChart> {
                       ),
                     ),
                   ),
-                // The hour runs behind the slips, or it would strike them through.
+                // The line of the present hour runs behind the slips, or it would
+                // strike them through.
                 if (today && hourOf(now) >= RoomChart._from && hourOf(now) < RoomChart._to)
                   Positioned(
                     left: x(hourOf(now)) - 1,
@@ -292,7 +293,7 @@ class _GridPainter extends CustomPainter {
     for (var i = 0; i <= hours; i++) {
       canvas.drawRect(Rect.fromLTWH(side + i * step - .5, head, 1, size.height - head), p);
     }
-    // Nobody teaches over lunch.
+    // The lunch hour is shaded, because nobody teaches then.
     canvas.drawRect(
       Rect.fromLTRB(side + step * 4, head, side + step * 5, size.height),
       p..color = well.withValues(alpha: .7),

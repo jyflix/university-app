@@ -7,21 +7,22 @@ class CashCount extends ChangeNotifier {
   /// What the bill asks for.
   final int due;
 
-  /// Largest first, the way they are counted.
+  /// The notes there are, in rupees, largest first.
   static const values = [500, 200, 100, 50, 20, 10];
 
   final _notes = {for (final v in values) v: 0};
   int of(int value) => _notes[value]!;
   int get total => _notes.entries.fold(0, (s, e) => s + e.key * e.value);
 
-  /// Still missing. Negative when there is too much.
+  /// How many rupees are still missing. Negative when there is too much.
   int get short => due - total;
   bool get enough => short <= 0;
 
-  /// Nobody pays with more notes than this in one pile.
+  /// The most notes that one pile can hold.
   static const most = 400;
 
-  /// Puts [n] notes on a pile, or takes them off. Returns how many moved.
+  /// Puts [n] notes on the pile of [value], or takes them off when [n] is
+  /// negative. Returns how many moved, negative for notes taken off.
   int add(int value, int n) {
     final before = of(value);
     final now = (before + n).clamp(0, most);
@@ -36,14 +37,15 @@ class CashCount extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Puts down exactly what is asked, in as few notes as possible. What is
-  /// smaller than the smallest note comes back as change.
+  /// Replaces what is on the counter with the sum that is due, in as few notes
+  /// as possible. The sum is rounded up to the next ten, the smallest note.
   void exact() {
     _notes.addAll(split(due % 10 == 0 ? due : due + 10 - due % 10));
     notifyListeners();
   }
 
-  /// The notes that make up [sum], largest first. A rest below ten is coins.
+  /// How many of each note make up [sum], largest first. What is left below ten
+  /// would be coins, and is not in the result.
   static Map<int, int> split(int sum) {
     final out = <int, int>{};
     for (final v in values) {

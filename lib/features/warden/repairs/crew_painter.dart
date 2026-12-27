@@ -12,7 +12,8 @@ class CrewPainter extends CustomPainter {
   });
   final IndoorLight light;
 
-  /// Nothing hangs above this line.
+  /// The line, from the top, above which nothing hangs. The headline stands
+  /// there.
   final double clear;
   final double floor;
   final int crew;
@@ -155,7 +156,7 @@ class CrewPainter extends CustomPainter {
       old.light != light || old.clear != clear || old.floor != floor || old.crew != crew;
 }
 
-/// Job cards on somebody's nail, the newest in front.
+/// The job cards on somebody's nail. No more than four are drawn.
 class NailPainter extends CustomPainter {
   const NailPainter(this.cards, this.paper);
   final int cards;

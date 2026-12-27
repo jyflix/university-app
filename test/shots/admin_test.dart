@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
+/// Pictures of the registrar's pages.
 void main() {
   setUpAll(loadFonts);
 
@@ -50,7 +51,8 @@ void main() {
     });
   }
 
-  /// Decides everything, so the works run free.
+  /// Decides everything that is waiting, so that no slip is left between the
+  /// wheels of the clock.
   void clear(Campus c) {
     for (final l in [...c.leave.pending]) {
       c.leave.decide(l.id, approve: true);
@@ -65,7 +67,7 @@ void main() {
     final t = testCampus(role: Role.admin);
     await tester.pumpWidget(stage(campus: t.campus, session: t.session, child: const PulsePage()));
     await settle(tester);
-    // A slip half way out of the teeth.
+    // A slip pulled half way out from between two wheels.
     final slip = find.byType(CaughtSlip).first;
     final g = await tester.startGesture(tester.getCenter(slip));
     for (var i = 0; i < 12; i++) {
@@ -77,7 +79,7 @@ void main() {
     await settle(tester);
     clear(t.campus);
     await settle(tester);
-    // Back at the works, which are free now.
+    // Back in the clock room, where the wheels can turn now.
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pump();
     for (var i = 0; i < 18; i++) {

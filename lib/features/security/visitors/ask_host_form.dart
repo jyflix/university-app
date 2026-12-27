@@ -2,8 +2,8 @@ import '../../../core/core.dart';
 import 'guest_page.dart';
 import 'pick_person.dart';
 
-/// Somebody stands at the gate and nobody announced them. The gate writes the
-/// pass and the host hears of it.
+/// The form for a guest whom nobody announced. The guard writes the pass, and
+/// the host is asked whether they may come in.
 class AskHostForm extends StatefulWidget {
   const AskHostForm({super.key});
 

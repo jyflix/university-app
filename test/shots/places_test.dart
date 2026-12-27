@@ -16,7 +16,8 @@ const _small = Size(360, 690);
 
 typedef _On = ({Campus campus, Session session});
 
-/// Puts [child] on a phone. Links inside the area open for real.
+/// Puts [child] on a phone. Links to pages of the same feature open, others do
+/// nothing.
 Future<_On> _show(
   WidgetTester tester,
   Widget child, {
@@ -78,6 +79,7 @@ Future<void> _scroll(WidgetTester tester, double by) async {
   await settle(tester, const Duration(milliseconds: 1500));
 }
 
+/// Pictures of the campus, the map and the places.
 void main() {
   group('campus', () {
     for (final (name, role, at, dark, small) in [

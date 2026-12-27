@@ -4,8 +4,8 @@ import 'dart:ui' as ui;
 import '../../../../core/core.dart';
 import 'gate_layout.dart';
 
-/// Lake Road goes past the gate. Now and then an autorickshaw does too, with
-/// its lamp on after dark.
+/// The traffic on Lake Road, in front of the gate: now and then an autorickshaw,
+/// with its lamp on after dark.
 class TrafficPainter extends CustomPainter {
   TrafficPainter(this.gate, this.tone, this.time) : super(repaint: time);
   final GateLayout gate;
@@ -30,7 +30,7 @@ class TrafficPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// Faces right, wheels on the origin's line, [h] tall.
+  /// The autorickshaw, facing right and [h] tall. Its wheels stand on y = 0.
   void _auto(Canvas c, double h, double t) {
     final p = Paint();
     final green = tone.on(const Color(0xFF1F7F55)),

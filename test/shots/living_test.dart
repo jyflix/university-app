@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
+/// Pictures of the student's room, the canteen and the mess.
 void main() {
   testWidgets('scene', (tester) async {
     await loadFonts();

@@ -1,7 +1,6 @@
 import '../../../core/core.dart';
 
-/// Every room on the timetable, top floor first, the way you would look at the
-/// building.
+/// Every room on the timetable, top floor first, as they lie in the building.
 final rooms =
     [
       ...{for (final s in TimetableStore.slots) s.room},
@@ -23,7 +22,8 @@ ClassSession? takenBy(TimetableStore table, String room, ClassSession s) {
 /// Whether two classes on the same day are on at the same time.
 bool overlap(ClassSession a, ClassSession b) => a.start.isBefore(b.end) && b.start.isBefore(a.end);
 
-/// Teachers who could step in for [s].
+/// Teachers who could step in for [s]: they are not away and teach nothing else
+/// at that time.
 List<Person> freeFor(Campus c, ClassSession s) => [
   for (final p in c.people.ofRole(Role.teacher))
     if (p.id != s.teacherId && p.active && c.leave.free(p.id, s)) p,

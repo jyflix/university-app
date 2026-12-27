@@ -43,19 +43,20 @@ class GateLayout {
   /// The red lamp, on the pillar beside the bar.
   Offset get beacon => Offset(right, floor - tall * .56);
 
-  /// People and the bar stand in the light of the lamp after dark.
+  /// The light on people and on the bar. The lamp shines on them after dark, so
+  /// the night is weaker there than in the rest of the picture.
   static SkyTone lamplit(SkyTone tone) =>
       SkyTone(tone.top, tone.middle, tone.low, tone.night * .42, glow: tone.glow);
 
   double x(double share) => left + gap * share;
 
-  /// At the bar, on one side or the other.
+  /// The place at the bar, on one side or the other.
   Spot bar({required bool inside}) => inside
       ? Spot(Offset(x(.56), floor - tall * .045), person * .95, inside: true)
       : Spot(Offset(x(.5), floor + 21), person * 1.04);
 
-  /// The ones behind, the nearest first. Those inside stand so that the arch
-  /// ends above their hair.
+  /// The place of number [i] behind the one at the bar, the nearest first. Those
+  /// inside stand so that the arch ends above their hair.
   Spot behind(int i, {required bool inside}) => inside
       ? switch (i) {
           0 => Spot(Offset(x(.22), floor - tall * .11), person * .8, inside: true),
@@ -68,7 +69,7 @@ class GateLayout {
           _ => Spot(Offset(x(.92), floor + 30), person * 1.02),
         };
 
-  /// From the bar out to the road, or in towards the clock tower.
+  /// The way from the bar out to the road, or in towards the clock tower.
   List<Spot> through({required bool out}) => out
       ? [
           bar(inside: true),
@@ -83,10 +84,11 @@ class GateLayout {
           Spot(Offset(right + w * .12, floor - 34), person * .6, inside: true),
         ];
 
-  /// Turned away: back down the road they came from.
+  /// The way of somebody who is turned away: back down the road they came from.
   List<Spot> get back => [bar(inside: false), Spot(Offset(-w * .16, floor + 34), person * 1.06)];
 
-  /// People with a campus card, through the wicket.
+  /// The way of somebody with a campus card, through the wicket. Each [lane] lies
+  /// a little beside the others, so that people do not walk in one line.
   List<Spot> passer({required bool into, required int lane}) {
     final near = floor + 27 + lane * 4.0;
     final far = floor - 33 - lane * 3.0;
@@ -103,13 +105,14 @@ class GateLayout {
   /// Where a note hangs on the trunk of the banyan.
   Offset get trunk => Offset(4, floor - tall * .74);
 
-  /// Where whoever comes to the gate walks up from.
+  /// Where people start who walk up to the gate, outside the picture or far up
+  /// the drive.
   Spot from({required bool inside}) => inside
       ? Spot(Offset(right + w * .1, floor - 36), person * .58, inside: true)
       : Spot(Offset(-w * .14, floor + 34), person * 1.05);
 
-  /// The leaves hang less deep where the gate is small, so that its name can be
-  /// read.
+  /// How deep the leaves hang, 1 at the most. It is less where the gate is small,
+  /// so that the name on the arch can be read.
   double get leafy => (tall / 140).clamp(.55, 1);
 
   /// Lower edge of the leaves at [x], from 0 to 1 across.

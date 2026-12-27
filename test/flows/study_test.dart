@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
+/// The student's classes, the work to hand in, polls, marks and the grove, where
+/// time spent studying grows into trees.
 void main() {
   // Before the first page, so the news of new fonts does not reach a test that has just ended.
   setUpAll(() async {
@@ -84,7 +86,7 @@ void main() {
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
     await settle(tester, const Duration(seconds: 1));
     await tester.tap(find.text('Fold it and send'));
-    // The page goes up to the sheet by itself, and is caught.
+    // The page starts to scroll up to the sheet by itself, and a finger stops it.
     await tester.pump(const Duration(milliseconds: 16));
     final finger = await tester.startGesture(tester.getCenter(find.byType(CustomScrollView)));
     for (var i = 0; i < 12; i++) {
@@ -158,7 +160,7 @@ void main() {
     await tester.tap(find.text('See the grove'));
     await settle(tester, const Duration(seconds: 2));
     expect(find.byType(GrovePage), findsOneWidget);
-    // The grove speaks of the new tree first.
+    // The headline of the grove is about the new tree.
     expect(find.textContaining('25 minutes, today'), findsOneWidget);
   });
 
@@ -177,7 +179,8 @@ void main() {
     await settle(tester);
     expect(find.text('It is in the grove'), findsWidgets);
     expect(t.campus.grove.trees.length, trees + 1);
-    // One that grew to its end unseen stands in the grove from the start.
+    // A tree that was finished while the app was closed stands in the grove as
+    // soon as it opens.
     final later = testCampus(at: DateTime(2026, 7, 14, 11)).campus..decode(saved);
     expect(later.grove.growing, isNull);
     expect(later.grove.trees.length, trees + 1);

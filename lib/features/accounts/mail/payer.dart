@@ -6,7 +6,7 @@ Person payerOf(Campus campus, Invoice bill) {
   return campus.people.find(student.guardianId) ?? student;
 }
 
-/// `6 days late`, `due today`, `due in 4 days`.
+/// When a bill is due, in words: `6 days late`, `due today`, `due in 4 days`.
 String dueLine(Invoice bill, DateTime now) {
   final days = daysBetween(now, bill.due);
   return switch (days) {
@@ -17,5 +17,5 @@ String dueLine(Invoice bill, DateTime now) {
   };
 }
 
-/// [line] as the beginning of a sentence.
+/// [line] with a capital at the start. It must not be empty.
 String sentence(String line) => line[0].toUpperCase() + line.substring(1);

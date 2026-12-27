@@ -23,6 +23,8 @@ class _BrokenPhone extends SharedPreferencesStorePlatform {
       throw PlatformException(code: 'full');
 }
 
+/// What the app writes to the phone, and how it opens again: later the same
+/// day, on another day, and when the storage is broken.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   var at = DateTime(2026, 7, 14, 10, 20);
@@ -30,7 +32,8 @@ void main() {
   setUp(() {
     at = DateTime(2026, 7, 14, 10, 20);
     SharedPreferences.setMockInitialValues({});
-    // Both say what they could not read or write.
+    // Reading and writing both print what went wrong. This keeps it out of the
+    // test output.
     debugPrint = (_, {wrapWidth}) {};
   });
   tearDown(() => debugPrint = print);

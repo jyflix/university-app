@@ -24,17 +24,19 @@ class Pin extends StatefulWidget {
   final Job job;
   final PlanInk ink;
 
-  /// The plan as it draws itself the first time. Its pins drop in [order].
+  /// Runs from 0 to 1 while the plan draws itself for the first time. The pins
+  /// drop in towards the end, one after the other by [order].
   final Animation<double> drawn;
   final int order;
 
-  /// The camera. Nobody looks at a pin while it flies.
+  /// The flight of the camera. While it runs, a pin waits before it moves, so
+  /// that nobody misses it.
   final Animation<double> flight;
   final double scale;
   final bool picked;
   final VoidCallback onTap;
 
-  /// Called once the tick has left.
+  /// Called once the job is done and the pin has left the plan.
   final VoidCallback onGone;
 
   @override
@@ -42,21 +44,23 @@ class Pin extends StatefulWidget {
 }
 
 class _PinState extends State<Pin> with TickerProviderStateMixin {
-  /// Falls by itself when the plan was there first.
+  /// The fall of a pin that is added when the plan is already drawn.
   late final _fall = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 640),
     value: widget.drawn.value < 1 || context.calm ? 1 : 0,
   );
 
-  /// 1 in the colour of what is yours.
+  /// Goes to 1 when the job becomes yours. The pin hops and takes on your
+  /// colour.
   late final _own = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 620),
     value: _yours ? 1 : 0,
   );
 
-  /// Turns into a tick, stands for a moment, and leaves.
+  /// The end of a finished job: the pin turns into a tick, stands for a moment,
+  /// and leaves.
   late final _done = AnimationController(vsync: this, duration: const Duration(milliseconds: 1900));
   Timer? _wait;
 
@@ -74,7 +78,7 @@ class _PinState extends State<Pin> with TickerProviderStateMixin {
     _follow();
   }
 
-  /// Catches up with the job, as soon as somebody can see it.
+  /// Plays what has happened to the job, as soon as the pin is on the screen.
   void _follow() {
     final own = _yours ? 1.0 : 0.0;
     if (context.calm) {
@@ -113,7 +117,7 @@ class _PinState extends State<Pin> with TickerProviderStateMixin {
         final fell =
             _fall.value * ((widget.drawn.value - .72 - widget.order * .015) / .2).clamp(0.0, 1.0);
         final own = _own.value, hop = math.sin(own * math.pi);
-        // A turn on its needle, a rest, and up.
+        // The pin turns on its needle, rests, and rises.
         final turn = Curves.easeInOut.transform(((_done.value - .2) / .2).clamp(0, 1));
         final up = Curves.easeIn.transform(((_done.value - .78) / .22).clamp(0, 1));
         return Transform.translate(
@@ -164,7 +168,8 @@ class _PinPainter extends CustomPainter {
   final PlanInk ink;
   final Color color;
 
-  /// Half way round, the other side shows: a tick.
+  /// How far the pin has turned, 0 to 1. From .5 on it shows its other side, a
+  /// tick.
   final double turn;
   final bool urgent, picked;
   final ValueNotifier<double>? time;

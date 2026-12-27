@@ -12,7 +12,7 @@ class Lately extends StatelessWidget {
 
   List<_Line> _lines(BuildContext context, DateTime now) {
     final id = who.id, jobs = context.watch<JobStore>().all;
-    // The hour stops mattering after a day.
+    // After a day and a half only the date matters.
     String when(DateTime at) =>
         now.difference(at).inHours < 36 ? Fmt.dayTimeIn(at, now) : Fmt.onDay(at, now);
     String asked(DateTime at, String state) => 'Asked ${when(at)}, $state';

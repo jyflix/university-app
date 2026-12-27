@@ -11,13 +11,13 @@ import 'check_card.dart';
 import 'checks.dart';
 import 'fuel_gauge.dart';
 
-/// The walk round the bus before the first run. Swipe and you walk on; tap a
-/// part to say whether it is fine. It is the Bus tab of a driver, and one tap
-/// away from the wheel.
+/// The walk round the bus before a run. Swipe to walk on; tap a part to say
+/// whether it is fine. The key only turns when every part is. The page is the
+/// Bus tab of a driver, and also opens from the Drive tab.
 class WalkPage extends StatefulWidget {
   const WalkPage({super.key, this.toFuel = false});
 
-  /// Goes straight down to the pump.
+  /// Whether the page scrolls down to the fuel pump when it opens.
   final bool toFuel;
 
   @override
@@ -40,10 +40,12 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
   final _fuel = GlobalKey();
   Timer? _toPump;
 
-  /// The bus waits here for a repair. Once it was tried, the walk goes on.
+  /// The part on the card while it waits for a repair. When the repair has been
+  /// tried and the part is fine, the walk goes on.
   Check? _waits;
 
-  /// A little past square, so that you see it is a real thing.
+  /// You always stop a little past the middle of a side, in quarter turns, so
+  /// that the bus is seen at an angle and does not look flat.
   static const _slant = .13;
 
   TransitStore get _transit => context.campus.transit;
@@ -76,7 +78,8 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  /// The next thing nobody has looked at, going on from [after].
+  /// The next part that is not ticked as fine, going on from [after] and round
+  /// to the start. Null when all of them are.
   Check? _next(Check? after) {
     final all = Check.all;
     final checks = context.campus.transit.trip(_route.id).checks;
@@ -99,7 +102,7 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
     }
   }
 
-  /// The shortest way round to [side].
+  /// The turn to walk to for [side], on the shorter way round.
   double _to(Side side) {
     final target = side.turn + _slant;
     return target + ((_turn.value - target) / 4).round() * 4;
@@ -134,7 +137,8 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
     Buzz.thud(context);
     final all = Check.all, again = _transit.checksDone(_route.id);
     _transit.check(_route.id, c.name, ok: true);
-    // A second round for its own sake ends where the first one did.
+    // When everything was fine already, this is a second round just to look: it
+    // goes through the parts in order and ends at the last one.
     final next = again && c != all.last ? all[all.indexOf(c) + 1] : _next(c);
     setState(() => _at = next);
     if (next != null) return _look(next);
@@ -183,8 +187,8 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
       _ when fine == 0 => ('Walk round it', '${all.length} things to look at. Swipe to walk on.'),
       _ => ('${all.length - fine} to go', '$fine looked at. Swipe to walk on.'),
     };
-    // The bus says itself which one it is. On a short phone that has to do, so
-    // that the answer below stays in sight.
+    // On a short phone the line with the route and the bus is left out, so that
+    // the answers below stay in sight. The number is painted on the bus anyway.
     final short = MediaQuery.sizeOf(context).height < 680;
     final headline = SceneTitle(
       line,
@@ -318,7 +322,7 @@ class _WalkPageState extends State<WalkPage> with TickerProviderStateMixin {
 }
 
 /// A ring on a part of the bus. It pulses until somebody has looked, then it
-/// closes into a tick.
+/// becomes a green tick or a red exclamation mark.
 class _Ring extends StatelessWidget {
   const _Ring({required this.on, required this.state});
   final bool on;
@@ -394,7 +398,8 @@ class _Ring extends StatelessWidget {
   }
 }
 
-/// Everything is ticked. Opened from the wheel, the way back leads to the key.
+/// Shown when everything is ticked. If the page was opened from the Drive tab,
+/// its button leads back there; otherwise it starts another round.
 class _Done extends StatelessWidget {
   const _Done({super.key, required this.over, required this.onAgain});
   final bool over;

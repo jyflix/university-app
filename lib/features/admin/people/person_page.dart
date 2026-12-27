@@ -140,8 +140,8 @@ class PersonPage extends StatelessWidget {
   }
 }
 
-/// The person in front of the flower of their role. It folds its petals while
-/// access is paused.
+/// The person in front of the flower of their role. While their access is
+/// paused the flower folds its petals and the person sleeps.
 class _Portrait extends StatelessWidget {
   const _Portrait(this.p, {required this.clear, required this.back});
   final Person p;

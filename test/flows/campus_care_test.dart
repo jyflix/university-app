@@ -39,7 +39,8 @@ void main() {
     await j.tap('Try it');
     await j.tap('It works', then: 1500);
     await j.back();
-    // What was tried is ticked, and the walk goes on by itself.
+    // The tyre was just tried, so it is ticked already, and the walk round the
+    // bus goes on with what is left.
     j
       ..sees('3 to go')
       ..sees('Lights and horn');
@@ -127,7 +128,7 @@ void main() {
     await j.tap('I am here', then: 1600);
     j.sees('2 people before you');
 
-    // The two before Ira are quickly seen.
+    // The doctor sees the two before Ira.
     final health = j.campus.health;
     for (var i = 0; i < 2; i++) {
       health.finish(health.callNext()!.id, note: 'Drink more water.');
@@ -208,7 +209,7 @@ void main() {
     await j.hold(find.byType(HoldDisc), ms: 3300, then: 1600);
     j.sees('Help is called');
 
-    // It lies on top of whatever the others are doing.
+    // The call for help lies on top of whatever the others are doing.
     await j.become(Role.health);
     await j.tap('SOS from Ira Sen');
     j.sees('Banyan Block. “I am hurt”');
@@ -219,7 +220,7 @@ void main() {
     await j.tap('I am on my way');
     j.sees('You are on the way');
 
-    // The others can stay where they are.
+    // The others read that somebody is on the way, and are not asked any more.
     await j.become(Role.warden);
     j.sees('Banyan Block. Harpreet is on the way');
     await j.mail('Harpreet is on the way to Ira');

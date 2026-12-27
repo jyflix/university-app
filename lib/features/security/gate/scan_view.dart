@@ -3,8 +3,9 @@ import 'dart:math' as math;
 import '../../../core/core.dart';
 import 'callers.dart';
 
-/// A viewfinder that plays being a camera: the people nearby hold up their
-/// phones one after the other. Swipe to the right one and read it.
+/// A make-believe scanner that never turns the camera on. In its viewfinder the
+/// [callers] hold up their phones one after the other: swipe to the right one
+/// and read it.
 class ScanView extends StatefulWidget {
   const ScanView({super.key, required this.callers, required this.onRead});
   final List<Caller> callers;
@@ -243,7 +244,7 @@ class _FinderPainter extends CustomPainter {
   final Animation<double> locked;
   final ValueNotifier<double> clock;
 
-  /// Shows the line in one place.
+  /// Whether the red line stays in one place instead of moving up and down.
   final bool still;
 
   @override

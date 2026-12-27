@@ -3,18 +3,19 @@ import 'dart:math' as math;
 import '../../../core/core.dart';
 
 /// Where everything stands in room 1 of Neem House, seen from the doctor's
-/// chair, for a scene of one size.
+/// chair, for a scene of this [size]. All values are in pixels from the top left,
+/// unless they say otherwise.
 @immutable
 class RoomPlan {
   const RoomPlan(this.size, {required this.clear});
   final Size size;
 
-  /// Where the headline ends.
+  /// Where the headline ends, from the top.
   final double clear;
 
   bool get small => size.height < 400;
 
-  /// The heartbeat runs along the wall here.
+  /// The height on the wall at which the heartbeat runs.
   double get pulse => clear + (small ? 17 : 22);
 
   /// The opening of the doorway, with nothing in it.
@@ -27,12 +28,14 @@ class RoomPlan {
 
   /// The brass rail the doors hang from.
   double get rail => opening.top - 5;
+
+  /// The width of one leaf of the door.
   double get leaf => opening.width / 2;
 
   /// The far edge of the desk.
   double get desk => size.height - (small ? 44 : 58);
 
-  /// Height of somebody on the veranda.
+  /// How tall somebody on the veranda is.
   double get person => opening.height * .7;
 
   /// Where feet stand on the veranda.
@@ -50,11 +53,13 @@ class RoomPlan {
   /// How many fit on the bench.
   static const seats = 4;
 
-  /// Height of the patient in front of us, were they standing.
+  /// How tall the patient at the chair would be if they stood.
   double get near => math.min(206, (seat.dy - opening.top - 10) / .73);
+
+  /// Where the patient sits across the desk.
   Offset get seat => Offset(size.width * .3, desk + 12);
 
-  /// The jar on the desk.
+  /// The jar of lozenges on the desk.
   Rect get jar => Rect.fromLTWH(size.width * .855, desk - 38, 44, 52);
 
   /// The tumbler with the thermometer.

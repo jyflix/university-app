@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
-/// Hours at which sentences like to be wrong: a minute into a meal, between two
+/// Hours at which sentences are easily wrong: a minute into a meal, between two
 /// classes, a Sunday, the last minutes of a year and the first of the next.
 final _moments = [
   DateTime(2026, 7, 14, 12, 35),
@@ -68,7 +68,7 @@ Iterable<String> _lines(WidgetTester tester) sync* {
   }
 }
 
-/// People open this app at any hour of any day.
+/// What the screens say about time is right at any hour of any day.
 void main() {
   setUpAll(loadFonts);
 

@@ -47,7 +47,8 @@ class FeesChart extends StatelessWidget {
   }
 }
 
-/// How often each section comes to class, against the bar for the exams.
+/// How often each section comes to class, next to the attendance that is needed
+/// to sit the exams.
 class SectionsChart extends StatelessWidget {
   const SectionsChart({super.key});
 
@@ -119,7 +120,7 @@ class SectionsChart extends StatelessWidget {
   }
 }
 
-/// Where this year's applicants stand, from seed to bloom.
+/// How many of this year's applicants are at each stage, from seed to bloom.
 class ApplicantsChart extends StatefulWidget {
   const ApplicantsChart({super.key});
 

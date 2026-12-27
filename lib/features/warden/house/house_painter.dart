@@ -162,7 +162,7 @@ class HousePainter extends CustomPainter {
       canvas
         ..drawRect(w.inflate(1.8), _fill(HouseColor.cream))
         ..drawRect(w, _p..color = glow);
-      // The flight behind, going up to the right.
+      // The flight of stairs inside, going up to the right.
       final steps = Path()..moveTo(w.left, w.bottom);
       const n = 5;
       for (var i = 0; i < n; i++) {
@@ -180,7 +180,8 @@ class HousePainter extends CustomPainter {
     }
   }
 
-  /// The opening on the stairs where you can see somebody climb.
+  /// The opening in the wall of the stairs on [floor], through which somebody
+  /// who climbs can be seen.
   static Rect landing(HouseLayout l, int floor) {
     final w = l.window(floor, 0);
     final s = l.stairs;
@@ -233,7 +234,7 @@ class HousePainter extends CustomPainter {
     _bicycle(canvas, Offset(l.bay(6) - 5, g + 12), const Color(0xFFF2B21E));
   }
 
-  /// [at] is the ground between the wheels.
+  /// A parked bicycle. [at] is the point on the ground between the wheels.
   void _bicycle(Canvas canvas, Offset at, Color color) {
     const r = 6.2, half = 9.0;
     final line = Paint()

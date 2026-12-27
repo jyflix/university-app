@@ -27,12 +27,12 @@ class PlanInk {
   /// The sheet, and its darker corners.
   final Color paper, shade;
 
-  /// Lines that matter, and lines that help.
+  /// For the main lines, and for fainter ones such as measurements.
   final Color line, soft;
 
-  /// What concerns you.
+  /// For what concerns you: your jobs, and the way to the next one.
   final Color mark;
 
-  /// Coffee.
+  /// For the ring that a coffee cup has left on the drawing.
   final Color ring;
 }

@@ -9,7 +9,8 @@ class Darts extends StatefulWidget {
   final Offset from;
   final List<Offset> to;
 
-  /// Called for each plane as it arrives, and once more with null at the end.
+  /// Called with the place in [to] of each plane that arrives, and once more with
+  /// null at the end.
   final ValueChanged<int?> onLand;
 
   @override

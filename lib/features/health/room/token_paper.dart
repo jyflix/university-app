@@ -1,7 +1,7 @@
 import '../../../core/core.dart';
 
-/// The mint paper from the token box, as it is held on the lap. It is painted
-/// in the hand of a figure.
+/// The slip of paper with a token number, as somebody on the bench holds it on
+/// their lap.
 class _TokenPaper {
   _TokenPaper(int number, {required this.next})
     : _text = TextPainter(
@@ -9,7 +9,8 @@ class _TokenPaper {
         textDirection: TextDirection.ltr,
       )..layout();
 
-  /// The next one in has a paper that stands out.
+  /// Whether its holder is the next to go in. Their paper is cream instead of
+  /// mint, so that it stands out.
   final bool next;
   final TextPainter _text;
 
@@ -23,13 +24,13 @@ class _TokenPaper {
   }
 }
 
-/// All papers that are out. Everybody keeps theirs, so that nothing is laid out
-/// twice.
+/// Keeps the painted token papers, so that the text of each number is laid out
+/// only once.
 class TokenBox {
   final _out = <(int, bool), _TokenPaper>{};
 
-  /// Paints the paper with this number. Whoever has got this may go on painting
-  /// with it for as long as the box is there.
+  /// Returns the function that paints the paper with this number. It works until
+  /// the box is disposed of.
   void Function(Canvas canvas) of(int number, {required bool next}) =>
       (_out[(number, next)] ??= _TokenPaper(number, next: next)).paint;
 

@@ -14,8 +14,9 @@ class Weather {
   /// Seconds it takes to come over, and to move on.
   static const _coming = 9.0, _going = 14.0;
 
-  /// Carries on until [time]. It keeps raining as long as [wet]. A [still]
-  /// picture shows the end of every change at once.
+  /// Moves the weather on to [time], in seconds. It rains as long as it is [wet],
+  /// and with [showers] for a short while every few minutes. A [still] picture
+  /// has no showers and shows every change at once.
   void step(double time, {required bool wet, required bool showers, required bool still}) {
     final raining = wet || showers && (time % 170 - 73).abs() < 11;
     final before = _last;
@@ -36,7 +37,7 @@ class Weather {
       Curves.easeInOut.transform((_way <= 1 ? _way / .9 : 1 - (_way - 1) / .8).clamp(0, 1));
   double get _bow => _way <= 1 ? 0 : math.sin(((_way - 1.12) / .8).clamp(0, 1) * math.pi);
 
-  /// The light under the cloud, from the light of the hour.
+  /// The light under the cloud, made from [tone], the light of the hour.
   SkyTone light(SkyTone tone) {
     final grey = cover;
     if (grey == 0) return tone;
@@ -54,7 +55,8 @@ class Weather {
     );
   }
 
-  /// The two layers of the cloud. At any hour the headline reads on them.
+  /// The colour of one layer of the cloud: [deck] 0 is the one behind, 1 the one
+  /// in front. The headline can be read on both at any hour.
   static Color cloud(SkyTone tone, int deck) {
     final grey = tone.on(deck == 0 ? const Color(0xFFB4C0CD) : const Color(0xFF9AA9BA));
     return tone.darkSky
@@ -85,7 +87,7 @@ class Weather {
         ..addAll([_deck(size.width, down + 14, 3), _deck(size.width, down - 12, 8)]);
     }
     for (final (i, late) in const [(0, 0.0), (1, .16)]) {
-      // The lower layer comes a little later and leaves a little later.
+      // The layer in front comes and leaves a little later.
       final u = _way <= 1
           ? ((_way - late) / (1 - late)).clamp(0.0, 1.0) - 1
           : ((_way - 1 - late * .5) / (1 - late * .5)).clamp(0.0, 1.0);

@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/shots.dart';
 import '../support/stage.dart';
 
+/// Pictures of `ScenePage`, the page with a painted scene on top, with a short
+/// headline and with a long one.
 void main() {
   setUpAll(loadFonts);
 

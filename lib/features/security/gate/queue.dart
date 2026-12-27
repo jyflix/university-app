@@ -1,8 +1,8 @@
 import '../../../core/core.dart';
 import 'callers.dart';
 
-/// Everybody at the gate, when there are more than fit into the picture.
-/// Returns whoever is called to the bar.
+/// Opens a list of everybody at the gate, for when there are more than fit into
+/// the picture. Returns whoever is called to the bar, or null.
 Future<Caller?> showQueue(BuildContext context, List<Caller> callers) => showCampusSheet<Caller>(
   context,
   title: '${callers.length} people at the gate',

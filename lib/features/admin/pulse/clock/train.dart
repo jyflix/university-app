@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import '../../../../core/core.dart';
 import '../parts.dart';
 
-/// One wheel of the train, at rest where it meshes with its neighbours.
+/// One toothed wheel of the train: its shape, its place, and how it meshes with
+/// its neighbours.
 class Wheel {
   Wheel(this.part, this.teeth, this.hub, this.radius, this.module, this.rest, this.way) {
     outline = _outline();
@@ -20,17 +21,23 @@ class Wheel {
 
   /// Radius at which it touches its neighbours.
   final double radius;
+
+  /// The size of a tooth: [radius] times two, divided by [teeth]. Wheels only
+  /// mesh when it is the same for both.
   final double module;
 
   /// Angle at which its teeth fall into the gaps of the wheel before it.
   final double rest;
 
-  /// 1 or -1: neighbours turn the other way.
+  /// 1 when it turns clockwise, -1 when it turns the other way, as its neighbours
+  /// do.
   final int way;
 
-  /// Around the origin, at angle zero.
+  /// The whole wheel, only its toothed edge, and the wheel with its openings cut
+  /// out. All lie around the origin, at angle zero.
   late final Path outline, rim, body;
 
+  /// How far the teeth reach from the hub.
   double get reach => radius + module;
 
   /// The angle after the train has moved on by [travel] teeth.
@@ -131,8 +138,8 @@ class Wheel {
 }
 
 /// Where everything in the clock room is, for one size of the scene. The
-/// picture belongs below [top], where the headline ends. A wheel that comes
-/// closer stays below [clear], because it brings a longer headline.
+/// picture belongs below [top], where the usual headline ends. A wheel that
+/// comes closer brings a longer headline, so it stays below [clear].
 class TrainPlan {
   TrainPlan(this.size, this.top, this.clear) {
     final w = size.width, field = size.height - top;
@@ -163,7 +170,7 @@ class TrainPlan {
       return x;
     }
 
-    // The size of a tooth that lets six meshing wheels span the screen.
+    // Look for the size of a tooth that lets six meshing wheels span the screen.
     var lo = .5, hi = 14.0;
     for (var i = 0; i < 40; i++) {
       final mid = (lo + hi) / 2;
@@ -199,7 +206,7 @@ class TrainPlan {
   double get dialRadius => math.min(size.width * .36, field * .64);
   Offset get dial => Offset(size.width * .5, top + dialRadius * 1.1);
 
-  /// Where a wheel swings to when somebody wants a closer look.
+  /// The middle of a wheel that has come closer.
   Offset get front => Offset(size.width / 2, clear + (size.height - clear) * .5);
   double get frontRadius => math.min((size.height - clear) * .47, size.width * .31);
 
@@ -209,10 +216,10 @@ class TrainPlan {
     return a.hub + (b.hub - a.hub) * (a.radius / (a.radius + b.radius));
   }
 
-  /// Enamel plates get smaller on a flat scene.
+  /// The scale of the enamel plates. They get smaller on a flat scene.
   double get plates => (field / 210).clamp(.8, 1);
 
-  /// The red wheel that turns when somebody needs help.
+  /// The middle of the red wheel that turns when somebody needs help.
   Offset get alarm => Offset(size.width * .5, top + alarmRadius + 6);
   double get alarmRadius => math.min(38, field * .24);
 }

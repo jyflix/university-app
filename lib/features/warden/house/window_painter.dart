@@ -26,17 +26,20 @@ class WindowPainter extends CustomPainter {
   final HouseMotion motion;
   final FigureSheet? sheet;
 
-  /// Roll call is on: closed shutters are the grey-blue of something not done.
+  /// How far the house has changed to roll call, from 0 to 1. Closed shutters
+  /// are grey-blue then, because their rooms are still to be checked.
   final double waiting;
 
-  /// The room somebody is looking into. Its people are drawn with care, as
+  /// The number of the room the camera goes up to, or null. The people in it
+  /// and next door are drawn in full instead of copied from [sheet], because
   /// they are about to be seen from close by.
   final String? near;
 
-  /// As the camera comes up to that room, its people step back into it.
+  /// How far the camera has come to the room [near], from 0 to 1. Its people
+  /// step back into the room meanwhile.
   final Animation<double>? lean;
 
-  /// Walks the stairs during roll call.
+  /// Whoever walks the stairs during roll call.
   final Person? warden;
 
   final _p = Paint();
@@ -59,7 +62,7 @@ class WindowPainter extends CustomPainter {
     [0, .4, 1],
   );
 
-  /// Lamps inside count for little by day and for everything at night.
+  /// How much the lamps in the rooms can be seen: from 0 by day to 1 at night.
   double get _dusk => ((tone.night - .06) / .5).clamp(0.0, 1.0);
 
   @override
@@ -213,7 +216,7 @@ class WindowPainter extends CustomPainter {
           ..close(),
         _p..color = cloth,
       );
-    // The sky in the glass of an empty room.
+    // The sky reflected in the window of a room without light.
     if (lit < .95) {
       canvas.drawPath(
         Path()
@@ -232,7 +235,7 @@ class WindowPainter extends CustomPainter {
   Color get _woodDark =>
       tone.on(Color.lerp(HouseColor.shutterDark, const Color(0xFF3D5473), waiting)!);
 
-  /// The dark behind shutters that are only just opening.
+  /// The darkness in a window, which goes as the shutters [open].
   void _shut(Canvas canvas, Rect w, double open) => canvas.drawRect(
     w,
     _p..color = tone.on(const Color(0xFF1B2A3C)).withValues(alpha: (1 - open).clamp(0, 1)),
@@ -286,7 +289,8 @@ class WindowPainter extends CustomPainter {
     }
   }
 
-  /// An outpass on a nail. Late ones have a red edge.
+  /// The outpasses of a room on their nail. When somebody is late they have a
+  /// red edge.
   void _slip(Canvas canvas, Rect w, RoomSight s, double t) {
     final wide = math.max(8.5, w.width * .4), tall = wide * 1.24;
     for (var i = s.slips - 1; i >= 0; i--) {
@@ -342,7 +346,7 @@ class WindowPainter extends CustomPainter {
       );
   }
 
-  /// Something in this room is on a job card.
+  /// The job card on the sill of a room where something needs repair.
   void _jobCard(Canvas canvas, Rect w) {
     canvas
       ..save()
@@ -391,8 +395,9 @@ class WindowPainter extends CustomPainter {
     }
   }
 
-  /// The room the camera leans into and those around it. They come close
-  /// enough to be drawn afresh instead of from the sheet.
+  /// Whether room [no] is the one the camera goes up to, or next to it. These
+  /// come so close that their people are drawn in full instead of from the
+  /// sheet.
   bool _beside(String no) {
     if (near == null) return false;
     final a = int.parse(near!), b = int.parse(no);

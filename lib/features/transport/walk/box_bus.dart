@@ -8,9 +8,9 @@ import 'roof.dart';
 
 const _wide = 88.0;
 
-/// How the bus stands in front of you: which way you have walked, how large
-/// it is and where the ground is. Turns points on the bus into points on the
-/// screen.
+/// How the bus stands in front of you: how far you have walked round it, how
+/// large it is and where the ground is. It turns points on the bus into points
+/// on the screen.
 class BusView {
   BusView(this.size, double clear, this.turn) {
     // Up close at the front and the back, a step away along the sides, and
@@ -35,8 +35,8 @@ class BusView {
   late final double scale, ground;
   late final Matrix4 _view;
 
-  /// From a point on a side, in the units of the bus, to the bus standing with
-  /// its middle at the origin.
+  /// The transform that puts the flat drawing of [side] in its place on the
+  /// screen.
   Matrix4 onto(Side side) {
     final m = switch (side) {
       Side.door => (Matrix4.identity()..translateByDouble(-busLength / 2, -60, _wide / 2, 1)),
@@ -58,9 +58,10 @@ class BusView {
     return _view.multiplied(m);
   }
 
-  /// How squarely [side] faces you, 1 to -1.
+  /// How squarely [side] faces you: 1 straight on, 0 edge on, -1 turned away.
   double facing(Side side) => math.cos((turn - side.turn) * math.pi / 2);
 
+  /// Where the point [at] on the drawing of [side] is on the screen.
   Offset spot(Side side, Offset at) => MatrixUtils.transformPoint(onto(side), at);
 
   /// Where a point in space is on the screen. [at] runs along the bus and
@@ -86,7 +87,8 @@ class BusView {
   );
 }
 
-/// What the parts of the bus are doing, each from 0 to 1.
+/// The part of the bus that is showing what it does, such as a door that opens
+/// and shuts, and how far through that it is, 0 to 1.
 typedef Poke = ({Check? part, double t});
 
 /// The bus as a box you can walk around. Each side is a flat drawing, put in
@@ -162,7 +164,7 @@ class BoxBusPainter extends CustomPainter {
     if (!behind) roof.paintLadder(canvas);
   }
 
-  /// The bay it is parked in.
+  /// The ground with the marked bay that the bus is parked in, and its shadow.
   void _yard(Canvas canvas, Size size) {
     final far = view.ground - 40;
     final p = Paint();
@@ -201,7 +203,8 @@ class BoxBusPainter extends CustomPainter {
 }
 
 extension on BusView {
-  /// With perspective a side goes out of sight a little before it is edge on.
+  /// Whether [side] cannot be seen. With perspective that happens a little before
+  /// it is edge on.
   bool spotFacesAway(Side side) {
     final a = spot(side, Offset.zero),
         b = spot(side, const Offset(60, 0)),

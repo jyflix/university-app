@@ -12,7 +12,8 @@ String countToday(GateStore gate) => switch ((gate.inToday, gate.outToday)) {
   (final come, final out) => '${Fmt.plural(come, 'person', 'people')} came in today, $out went out',
 };
 
-/// What is going on with a pass. [here] is false while somebody is still out.
+/// The headline about a pass and the line below it. [here] says whether the
+/// student stands at the gate: it tells `is back` from `is out`.
 ({String line, String below}) wordsForPass(
   Outpass p,
   Person who,
@@ -38,6 +39,7 @@ String countToday(GateStore gate) => switch ((gate.inToday, gate.outToday)) {
   };
 }
 
+/// The headline about a guest and the line below it.
 ({String line, String below}) wordsForGuest(BuildContext context, Visitor v, DateTime now) {
   final host = context.campus.people.find(v.hostId);
   final wait = v.expectedAt.difference(now).inMinutes;

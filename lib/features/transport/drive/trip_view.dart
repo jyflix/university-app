@@ -6,8 +6,8 @@ import 'delay_sheet.dart';
 import 'road_scene.dart';
 import 'stop_line.dart';
 
-/// One run of one bus. For whoever drives it, everything needed on the road is
-/// one large button; for everybody else it is a window to look through.
+/// One run of one bus. Whoever drives it gets one large button for the next
+/// thing to do; everybody else can only watch, and call the driver.
 ///
 /// It is the first tab of a driver, and a page of its own for the other buses.
 class TripView extends StatefulWidget {
@@ -21,14 +21,17 @@ class TripView extends StatefulWidget {
 class _TripViewState extends State<TripView> {
   final _dash = GlobalKey<DashState>();
 
-  /// Keeps a thumb on the button while the row around it gives way.
+  /// The key of the button that calls the driver, so that it stays the same
+  /// button when the row around it is built again.
   final _call = GlobalKey();
   TransitStore get _transit => context.campus.transit;
 
-  /// How many rode to the last stop. Null when this page was not there to see.
+  /// How many were on the bus when it last came to a stop. Null when that
+  /// happened while this page was not open.
   int? _riders;
 
-  /// The run that is over, while the bus still rolls back to the Bus Bay.
+  /// The run that is over, as long as the bus is still on its way back to the
+  /// Bus Bay. Null at any other time.
   ({int? riders, int delay, DateTime at})? _over;
 
   void _walk() => context.push(const WalkPage());
@@ -69,8 +72,9 @@ class _TripViewState extends State<TripView> {
     final now = context.watchNow();
     final route = transit.route(widget.routeId);
     final trip = transit.trip(route.id);
-    // The picture says when the bus is back. Where there is none that moves,
-    // it is back already.
+    // The scene reports when the bus is back. With reduced motion it does not
+    // drive, so the bus counts as back at once; otherwise after a minute at the
+    // latest.
     if (_over case final run? when context.calm || now.difference(run.at).inMinutes > 0) {
       _over = null;
     }
@@ -86,7 +90,7 @@ class _TripViewState extends State<TripView> {
       size: wheelSize,
       oneLine: true,
     );
-    // Nobody waits at the Bus Bay the evening before.
+    // Riders only wait at the Bus Bay on the day the bus leaves.
     final soon = trip.status == TripStatus.parked && sameDay(transit.nextDeparture(route.id), now);
     final queue = soon
         ? [
@@ -245,8 +249,8 @@ class _TripViewState extends State<TripView> {
   }
 }
 
-/// What the run was good for and when the next one begins, for as long as there
-/// is nothing to press.
+/// How many people rode along and when the next run begins. It stands in place
+/// of the buttons while the bus drives back.
 class _Done extends StatelessWidget {
   const _Done(this.riders, this.next);
   final int? riders;
@@ -299,7 +303,7 @@ class _Driver extends StatelessWidget {
   }
 }
 
-/// Where the colleagues are.
+/// The buses of the other drivers, and where each of them is.
 class _OtherBuses extends StatelessWidget {
   const _OtherBuses();
 

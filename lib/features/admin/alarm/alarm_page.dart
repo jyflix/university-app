@@ -1,8 +1,9 @@
 import '../../../core/core.dart';
 import 'belfry.dart';
 
-/// Rings the bell for the whole campus: one message over every screen until it
-/// is over. It has to be held, because it cannot be taken back quietly.
+/// Rings the bell for the whole campus: one message covers every screen until
+/// the registrar ends the alarm. The button has to be held, because an alarm
+/// cannot be taken back quietly.
 class AlarmPage extends StatefulWidget {
   const AlarmPage({super.key});
 

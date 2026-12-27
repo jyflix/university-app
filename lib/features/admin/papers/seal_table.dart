@@ -3,7 +3,8 @@ import '../pulse/clock/room_light.dart';
 import 'desk_top.dart';
 import 'press.dart';
 
-/// Where the seal goes on a paper, counted from its lower right corner.
+/// Where the seal goes on a paper that is 346 wide: how far from its right and
+/// lower edges, and how large.
 typedef SealSpot = ({double right, double bottom, double size});
 
 /// A paper on the registrar's desk with the press above it. Hold the press
@@ -28,11 +29,12 @@ class SealTable extends StatefulWidget {
   final String title;
   final String above;
 
-  /// What has become of it. Null while the press waits.
+  /// The headline once the paper is decided. Null while it waits for the seal.
   final String? line;
   final String below;
 
-  /// The paper, 346 wide. The key belongs on its seal.
+  /// Builds the paper, 346 wide. The key belongs on its seal, because the petals
+  /// burst from there.
   final Widget Function(Key seal) paper;
   final SealSpot spot;
 
@@ -42,7 +44,7 @@ class SealTable extends StatefulWidget {
   final String refuse;
   final VoidCallback onRefuse;
 
-  /// The button once it is decided.
+  /// What stands at the bottom instead of the two buttons when [open] is false.
   final Widget after;
   final List<Widget> children;
 
@@ -62,7 +64,8 @@ class _SealTableState extends State<SealTable> with TickerProviderStateMixin {
   bool _holding = false;
   bool _touched = false;
 
-  /// All the gold is out. Only letting go is left.
+  /// Whether the press has been held long enough. Letting go now seals the
+  /// paper.
   bool get _full => _down.value >= 1;
 
   @override
@@ -111,7 +114,7 @@ class _SealTableState extends State<SealTable> with TickerProviderStateMixin {
     }
   }
 
-  /// Everything at once, for people who cannot hold.
+  /// Seals the paper at once, for people who cannot hold the button.
   void _sealNow() {
     _down.value = 1;
     _finish();
@@ -206,7 +209,8 @@ class _SealTableState extends State<SealTable> with TickerProviderStateMixin {
   }
 }
 
-/// The same press, for thumbs that rest at the bottom of the phone.
+/// The button at the bottom that works the press as well, within reach of the
+/// thumb. It fills up while it is held.
 class _HoldBar extends StatelessWidget {
   const _HoldBar({
     required this.label,
@@ -268,7 +272,8 @@ class _HoldBar extends StatelessWidget {
   }
 }
 
-/// One line of what the registrar looks up before sealing anything.
+/// One line of what the registrar looks up before sealing anything. [good] is
+/// whether it speaks for the seal.
 class SealCheck extends StatelessWidget {
   const SealCheck(this.good, this.text, {super.key});
   final bool good;

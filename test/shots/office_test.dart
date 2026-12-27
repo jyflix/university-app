@@ -72,6 +72,7 @@ void _two(Campus c) {
 
 DateTime _hour(int h, [int m = 0]) => DateTime(2026, 7, 14, h, m);
 
+/// Pictures of the accounts desk and the clinic.
 void main() {
   for (final (name, at, look, size, scale) in <(String, DateTime, Brightness, Size, double)>[
     ('noon', _hour(12), Brightness.light, const Size(390, 844), 1.0),

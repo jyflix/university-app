@@ -381,6 +381,9 @@ class JarWords {
        amount = _lay(amount, _glass.tint(ink)),
        amountShade = _lay(amount, _around(shade)),
        share = _lay(share, T.figure.size(18).tint(Hues.slipInk));
+
+  /// The sum of all bills, with the word "billed" and without it. A small jar has
+  /// room only for the second.
   final TextPainter full, amount;
 
   /// The same words with a dark edge, for when the bright window is behind.

@@ -5,7 +5,8 @@ import 'gate_words.dart';
 List<Outpass> outNow(Campus campus) =>
     campus.outpass.withStatus(PassStatus.out)..sort((a, b) => a.backBy.compareTo(b.backBy));
 
-/// Telling the warden that somebody has not come back.
+/// Tells the warden that a student has not come back, and knows whether that
+/// message was sent already.
 extension LateNews on Campus {
   String _title(Outpass p) => '${people.byId(p.studentId).name} is not back';
 
@@ -23,7 +24,7 @@ extension LateNews on Campus {
   );
 }
 
-/// Somebody who is out, and until when.
+/// The row of a student who is out: who, and until when.
 class OutRow extends StatelessWidget {
   const OutRow(this.pass, {super.key, this.rule = true});
   final Outpass pass;

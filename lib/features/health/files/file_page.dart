@@ -3,8 +3,8 @@ import 'dart:async';
 import '../../../core/core.dart';
 import '../queue/patient_file.dart';
 
-/// Somebody's folder, open: what they must never be given, every visit, and
-/// whom to call. Whoever comes without a booking is taken in from here.
+/// The medical file of one person: what they must never be given, every visit,
+/// and whom to call. Whoever comes without a booking is taken in from here.
 class FilePage extends StatelessWidget {
   const FilePage(this.personId, {super.key});
   final String personId;
@@ -61,8 +61,8 @@ class FilePage extends StatelessWidget {
             ),
       children: [
         const SizedBox(height: 6),
-        // Once somebody is taken in, the way leads to the bench and not back
-        // into the drawer.
+        // Once somebody is taken in, the page closes and the queue comes up.
+        // The folder must not fly back into the drawer then.
         HeroMode(
           enabled: open == null,
           child: SlipHero(id: 'file-$personId', child: PatientFile.whole(personId)),
@@ -97,6 +97,7 @@ class FilePage extends StatelessWidget {
   }
 }
 
+/// Asks why somebody has come, and returns the answer as text.
 class _ReasonSheet extends StatefulWidget {
   const _ReasonSheet();
 
