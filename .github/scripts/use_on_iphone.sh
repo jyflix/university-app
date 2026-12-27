@@ -23,8 +23,24 @@ record() {
 record &
 recorder=$!
 
-flutter test integration_test --device-id "$device"
+# Now and then Flutter does not find the app that it has just started, and would
+# wait for it forever. So it has twenty minutes, and then a second try.
+use() {
+  flutter test integration_test --device-id "$device" &
+  local tests=$!
+  (sleep 1200 && kill "$tests") &
+  local clock=$!
+  wait "$tests"
+  local result=$?
+  pkill -P "$clock"
+  return $result
+}
+use
 result=$?
+if [ $result -eq 143 ]; then
+  use
+  result=$?
+fi
 
 # An interrupt makes the camera finish its file.
 kill -INT "$recorder"
