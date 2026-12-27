@@ -5,9 +5,13 @@
         <item name="android:windowBackground">@drawable/launch_background</item>
         <item name="android:windowSplashScreenBackground">@color/launch</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_icon</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
     <!-- Behind the Flutter view while the app runs. -->
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowBackground">@color/launch</item>
+        <!-- Named, because Android 15 would otherwise take it from the background of the
+             window, and with it the colour of the three buttons. -->
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 </resources>

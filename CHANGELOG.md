@@ -24,7 +24,8 @@ The first public release.
 
 ### Fixed
 
-- On Android 15, a strip in the colour of the launch screen lay behind the three buttons at the bottom.
+- On Android 15, a strip in the colour of the launch screen lay behind the three buttons at the bottom,
+  and in the dark the buttons could hardly be seen.
 - On an iPhone, the form of a notice, an event or a found thing could flash when it made way for the
   finished page.
 - With motion turned off, the library desk and the gate went on to the next person without saying what
