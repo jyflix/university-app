@@ -192,7 +192,7 @@ class Errands {
           host: 'p-vinay',
         ),
         (
-          name: 'Firoz Merchant',
+          name: 'Mahesh Gaikwad',
           phone: '12190 55557',
           why: 'Fresh milk and curd',
           host: 'p-devika',
