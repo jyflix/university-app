@@ -625,14 +625,14 @@ class LibraryStore extends CampusStore {
     ),
     Book(
       'b12',
-      'Wings of Fire',
-      'A. P. J. Abdul Kalam',
+      'Madame Curie',
+      'Ève Curie',
       'BG 02',
       5,
       tone: 4,
       height: .68,
       thick: .3,
-      about: 'From Rameswaram to the launch pad.',
+      about: 'From a cold room in Paris to two Nobel Prizes.',
     ),
     Book(
       'b13',
