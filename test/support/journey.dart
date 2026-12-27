@@ -280,7 +280,8 @@ class Journey {
   Future<void> home() async {
     final nav = Navigator.of(tester.element(find.byType(BloomNavBar, skipOffstage: false)));
     nav.popUntil((r) => r.isFirst);
-    await wait(500);
+    // An iPhone takes half a second for that.
+    await wait(600);
   }
 
   /// Changes to [role] directly, and starts on their first tab.
