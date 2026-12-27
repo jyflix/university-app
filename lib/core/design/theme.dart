@@ -242,6 +242,9 @@ SystemUiOverlayStyle overlayFor({required bool onDark}) {
     statusBarIconBrightness: icons,
     systemNavigationBarColor: Colors.transparent,
     systemNavigationBarIconBrightness: icons,
+    // Otherwise Android 15 lays a strip in the colour of the launch screen
+    // behind its three buttons.
+    systemNavigationBarContrastEnforced: false,
   );
 }
 

@@ -27,8 +27,12 @@ void main() {
       await settle(tester);
 
       final icons = look == Brightness.light ? Brightness.dark : Brightness.light;
-      void see(String where) =>
-          expect(SystemChrome.latestStyle!.systemNavigationBarIconBrightness, icons, reason: where);
+      void see(String where) {
+        final style = SystemChrome.latestStyle!;
+        expect(style.systemNavigationBarIconBrightness, icons, reason: where);
+        // Or Android 15 would put a strip behind them.
+        expect(style.systemNavigationBarContrastEnforced, isFalse, reason: where);
+      }
 
       for (final tab in [...moduleFor(Role.teacher).tabs, campusTab]) {
         await tester.tap(

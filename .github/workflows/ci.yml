@@ -3,9 +3,9 @@
 name: CI
 
 on:
+  # Every commit on main, because a release is only made of one that has passed.
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**', 'LICENSE', '.github/ISSUE_TEMPLATE/**']
   pull_request:
     paths-ignore: ['**.md', 'docs/**', 'LICENSE', '.github/ISSUE_TEMPLATE/**']
   workflow_dispatch:
@@ -96,7 +96,7 @@ jobs:
           # Drawn by the processor, Vulkan is slow and not always stable.
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -feature -Vulkan
           script: bash .github/scripts/use_on_android.sh
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: android-recording
@@ -119,7 +119,7 @@ jobs:
       - run: flutter build ios --release --no-codesign
       - name: Use the app on a simulator
         run: bash .github/scripts/use_on_iphone.sh
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: iphone-recording
