@@ -31,7 +31,7 @@ class _LivingHomeState extends State<LivingHome> {
     final id = context.me.id;
     final loans = campus.library.openLoansOf(id)..sort((a, b) => a.dueAt.compareTo(b.dueAt));
     context.openLink(switch (thing) {
-      RoomThing.fan => AppLink(LinkKind.job, openRepair(campus.jobs, context.me)?.id),
+      RoomThing.fan => AppLink(LinkKind.job, fanRepair(campus.jobs, context.me)?.id),
       RoomThing.gullak => const AppLink(LinkKind.wallet),
       RoomThing.tiffin => AppLink(LinkKind.order, campus.canteen.liveOrderOf(id)?.id),
       RoomThing.books => AppLink(LinkKind.loan, loans.firstOrNull?.id),

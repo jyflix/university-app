@@ -5,30 +5,28 @@ import '../../../../core/core.dart';
 /// The kinds of lost things that have a drawing. What somebody writes down is
 /// matched to one of them by its words.
 enum Thing {
-  bottle('Water bottle', ['bottle', 'flask']),
+  bottle('Water bottle', ['bottle', 'flask', 'thermos']),
   calculator('Calculator', ['calculator']),
   umbrella('Umbrella', ['umbrella']),
-  keys('Keys', ['key']),
-  earbud('Earphones', ['earbud', 'earphone', 'headphone']),
-  phone('Phone', ['phone', 'tablet']),
+  keys('Keys', ['key', 'keyring', 'keychain']),
+  earbud('Earphones', ['earbud', 'earphone', 'headphone', 'headset']),
+  phone('Phone', ['phone', 'smartphone', 'mobile', 'tablet']),
   wallet('Wallet', ['wallet', 'purse']),
-  book('Notebook', ['book', 'notes', 'file']),
-  glasses('Glasses', ['glass', 'spectacle']),
+  book('Notebook', ['book', 'notebook', 'textbook', 'sketchbook', 'notes', 'file']),
+  glasses('Glasses', ['glass', 'sunglass', 'spectacle']),
   card('ID card', ['card', 'licence']),
-  jacket('Jacket', ['jacket', 'hoodie', 'sweater', 'shawl', 'scarf']),
-  bag('Bag', ['bag', 'rucksack', 'backpack']),
-  watch('Watch', ['watch']),
-  ball('Ball', ['ball']),
+  jacket('Jacket', ['jacket', 'hoodie', 'sweater', 'cardigan', 'shawl', 'scarf']),
+  bag('Bag', ['bag', 'handbag', 'schoolbag', 'rucksack', 'backpack']),
+  watch('Watch', ['watch', 'wristwatch', 'smartwatch']),
+  ball('Ball', ['ball', 'football', 'basketball', 'volleyball']),
   other('Something else', []);
 
   const Thing(this.label, this.words);
   final String label;
   final List<String> words;
 
-  static Thing of(String what) {
-    final w = what.toLowerCase();
-    return values.firstWhere((t) => t.words.any(w.contains), orElse: () => other);
-  }
+  static Thing of(String what) =>
+      values.firstWhere((t) => mentions(what, t.words), orElse: () => other);
 }
 
 /// Draws a found thing standing on the bottom edge of its box.
@@ -48,7 +46,6 @@ class ThingPicture extends StatelessWidget {
       CustomPaint(size: Size.square(size), painter: _ThingPainter(Thing.of(what), _tint));
 
   Color get _tint {
-    final w = what.toLowerCase();
     for (final (name, color) in const [
       ('blue', Color(0xFF2F6FE0)),
       ('red', Color(0xFFDB3515)),
@@ -64,12 +61,14 @@ class ThingPicture extends StatelessWidget {
       ('steel', Color(0xFFAEB9C6)),
       ('silver', Color(0xFFAEB9C6)),
       ('grey', Color(0xFF8D93A3)),
+      ('gray', Color(0xFF8D93A3)),
       ('gold', Color(0xFFE0A93E)),
+      ('golden', Color(0xFFE0A93E)),
       ('white', Color(0xFFF1ECE4)),
       ('cricket', Color(0xFFB8261C)),
       ('tennis', Color(0xFFC6D83A)),
     ]) {
-      if (w.contains(name)) return color;
+      if (mentions(what, [name])) return color;
     }
     return Hues.toneSolid(tone);
   }

@@ -8,6 +8,8 @@ import '../../../core/core.dart';
 /// first. Below a hundred it is a coin.
 const purse = [10, 20, 100, 200, 500];
 
+/// Whether a piece of [worth] rupees is made of paper. Notes flutter, coins
+/// drop.
 bool isNote(int worth) => worth >= 100;
 
 /// Where everything stands in the scene of a given size.

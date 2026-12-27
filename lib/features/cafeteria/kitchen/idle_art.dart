@@ -8,6 +8,8 @@ import 'ticket_art.dart';
 /// What stands around in a kitchen when the cooking is over.
 
 const _drinks = {'chai', 'coffee', 'lassi', 'soda'};
+
+/// Whether a dish is served in a glass or a cup, and not on a plate.
 bool isDrink(String dishId) => _drinks.contains(dishId);
 
 /// The cook's checked towel, which hangs over the rail while there is nothing to

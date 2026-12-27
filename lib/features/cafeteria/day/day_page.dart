@@ -31,9 +31,13 @@ class _DayPageState extends State<DayPage> {
     final headline = SceneTitle(
       canteen.servedToday == 0 ? 'Nobody served yet' : '${canteen.servedToday} served so far',
       above: Fmt.date(now),
-      below: wait == null || canteen.servedToday == 0
-          ? 'The till is still empty'
-          : 'They waited ${wait.round()} min on average',
+      below: switch (canteen.rail.length) {
+        _ when canteen.servedToday > 0 && wait != null =>
+          'They waited ${wait.round()} min on average',
+        _ when canteen.takingsToday == 0 => 'The till is still empty',
+        1 => 'The first order is in the kitchen',
+        final n => '$n orders are in the kitchen',
+      },
       ink: h.dark ? KitchenLight.cream : Hues.slipInk,
       oneLine: true,
     );

@@ -527,6 +527,33 @@ void main() {
       expect(whereabouts(c.jobs, Cast.fixer, c.clock.now).id, 'library');
     });
 
+    test('the order of the jobs does not depend on how they come in', () {
+      final from = University.place('admin');
+      double far(Place p) => (Offset(p.x, p.y) - Offset(from.x, from.y)).distance;
+      final places = [...University.places]..sort((a, b) => far(a).compareTo(far(b)));
+      final noon = DateTime(2026, 7, 14, 12);
+      Job job(String id, Place at, int minutes) => Job(
+        id: id,
+        kind: JobKind.other,
+        title: id,
+        detail: '',
+        place: at.name,
+        placeId: at.id,
+        raisedBy: Cast.warden,
+        raisedAt: noon.add(Duration(minutes: minutes)),
+      );
+      // Each was reported within an hour of the one before, but the last more
+      // than an hour after the first.
+      final a = job('far', places.last, 0),
+          b = job('middle', places[places.length ~/ 2], 40),
+          c = job('near', places[1], 80);
+      for (final jobs in [
+        [a, b, c], [a, c, b], [b, a, c], [b, c, a], [c, a, b], [c, b, a], //
+      ]) {
+        expect([for (final j in inOrder(jobs, from)) j.id], ['middle', 'far', 'near']);
+      }
+    });
+
     test('every building has a plan and a way to every other', () {
       final walks = Walks(const Size(350, 236));
       for (final a in University.places) {

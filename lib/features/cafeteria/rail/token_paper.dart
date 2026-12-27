@@ -42,6 +42,8 @@ class TokenPaper extends StatefulWidget {
   State<TokenPaper> createState() => TokenPaperState();
 }
 
+/// Public, so that a button on the page can [give] the stub to the customer as
+/// well.
 class TokenPaperState extends State<TokenPaper> with TickerProviderStateMixin {
   /// How many pixels the stub is pulled before it tears off.
   static const _holds = 54.0;

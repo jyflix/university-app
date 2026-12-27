@@ -7,6 +7,8 @@ import 'kitchen_light.dart';
 /// pot, or a jug for cold drinks.
 enum Vessel { tawa, kadhai, pot, jug }
 
+/// What the kitchen cooks a dish in. Anything it does not know, such as a new
+/// special, goes into the kadhai.
 Vessel vesselOf(String dishId) => switch (dishId) {
   'dosa' || 'paratha' || 'roll' => Vessel.tawa,
   'chai' || 'coffee' || 'noodles' || 'idli' || 'rajma' || 'thali' || 'biryani' => Vessel.pot,

@@ -23,12 +23,7 @@ RoomLook lookAtRoom(BuildContext context, DateTime now) {
       canteen = context.watch<CanteenStore>(),
       library = context.watch<LibraryStore>();
   final bills = context.watch<FinanceStore>().dueFor(me.id);
-  // Only a repair in this room counts. After a move, the student may still have
-  // one open in the old room.
-  final repair = switch (openRepair(context.watch<JobStore>(), me)) {
-    final j? when j.place.endsWith(' ${me.room}') => j,
-    _ => null,
-  };
+  final repair = fanRepair(context.watch<JobStore>(), me);
   final parcels = context.watch<GateStore>().parcelsFor(me.id).where((p) => p.waiting).length;
   final hostel = context.watch<HostelStore>();
   final mate = roommateOf(context);
@@ -78,8 +73,20 @@ RoomLook lookAtRoom(BuildContext context, DateTime now) {
   );
 }
 
-/// The oldest repair [me] has asked for that is still open, or null.
-Job? openRepair(JobStore jobs, Person me) => jobs.raisedBy(me.id).where((j) => j.open).lastOrNull;
+/// The open repair that [me] asked for last, or null. One in their own room goes
+/// first: after a move, there may still be another in the old room.
+Job? openRepair(JobStore jobs, Person me) {
+  final open = jobs.raisedBy(me.id).where((j) => j.open);
+  return open.where((j) => _inRoomOf(me, j)).firstOrNull ?? open.firstOrNull;
+}
+
+/// The open repair of the fan over the bed of [me], or null.
+Job? fanRepair(JobStore jobs, Person me) => jobs
+    .raisedBy(me.id)
+    .where((j) => j.open && _inRoomOf(me, j) && mentions('${j.title} ${j.detail}', ['fan']))
+    .firstOrNull;
+
+bool _inRoomOf(Person me, Job j) => j.place.endsWith(' ${me.room}');
 
 String _dueTag(Invoice bill, DateTime now) => switch (daysBetween(now, bill.due)) {
   < 0 => 'Late',

@@ -26,8 +26,11 @@ class PotFill extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Takes out what lies in the pot. A coin or note in the air still counts, for
+  /// it lands in the next sum.
   void empty() {
-    _sum = _on = 0;
+    _on -= _sum;
+    _sum = 0;
     notifyListeners();
   }
 }

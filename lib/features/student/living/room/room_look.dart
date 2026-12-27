@@ -27,7 +27,7 @@ class RoomLook {
   final double hour;
   final bool dark;
 
-  /// Whether a repair in this room is still open. The fan then turns unevenly.
+  /// Whether the fan waits for a repair. It turns unevenly then.
   final bool fanAiling;
 
   /// Whether there is electricity. Without it the fan stands still and the lamp

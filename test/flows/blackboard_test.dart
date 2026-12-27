@@ -138,6 +138,16 @@ void main() {
     expect(marks(), hasLength(1));
   });
 
+  test('touching a word without moving it costs no step back', () {
+    final slate = Slate(const [])..write('push');
+    final word = slate.marks.single as BoardWord;
+    slate
+      ..down(Offset(word.x + .0, word.y + .0))
+      ..up()
+      ..undo();
+    expect(slate.marks, isEmpty);
+  });
+
   test('the duster cuts a line in two and leaves the rest alone', () {
     final other = BoardLine(ChalkColor.pink, [
       for (var x = 100; x <= 900; x += 20) ...[x, 700],

@@ -101,7 +101,7 @@ class _CashPilesState extends State<CashPiles> with SingleTickerProviderStateMix
     var n = (_travel / _notch).truncate();
     if (n == 0 || _on == null) return;
     _travel -= n * _notch;
-    if (flick && n > 0) n = math.min(n, (widget.count.short / _on!).ceil());
+    if (flick && n > 0) n = math.min(n, math.max(0, (widget.count.short / _on!).ceil()));
     if (n != 0) _add(_on!, n);
   }
 

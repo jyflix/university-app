@@ -145,7 +145,7 @@ class LostNote {
   final String byId;
   final DateTime at;
 
-  bool fits(FoundItem f) => words.any(f.what.toLowerCase().contains);
+  bool fits(FoundItem f) => mentions(f.what, words);
 }
 
 /// The notice board, the events wall and the lost-and-found shelf. All roles

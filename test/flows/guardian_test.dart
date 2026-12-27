@@ -255,6 +255,21 @@ void main() {
     expect(find.text('Send ₹200 to Ira'), findsOneWidget);
   });
 
+  test('money still in the air counts towards the next sum', () {
+    final fill = PotFill()
+      ..take(500)
+      ..land(500)
+      ..take(200)
+      ..empty()
+      ..land(200);
+    expect(fill.sum, 200);
+    for (var i = 0; i < 9; i++) {
+      expect(fill.take(500), isTrue);
+    }
+    expect(fill.take(500), isFalse);
+    expect(fill.take(200), isTrue);
+  });
+
   testWidgets('the pot takes ₹5,000 at most, and money can be taken out', (tester) async {
     final c = await open(tester, const MoneyPage(), calm: true);
     final before = c.wallet.balance(Cast.student);

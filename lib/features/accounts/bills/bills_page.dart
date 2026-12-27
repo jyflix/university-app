@@ -57,7 +57,7 @@ class _BillsPageState extends State<BillsPage> {
     final shelves = <String, List<Invoice>>{};
     for (final i in some) {
       final name = switch (_filter) {
-        BillFilter.late => days(i.due) >= -7 ? 'Less than a week' : 'More than a week',
+        BillFilter.late => days(i.due) > -7 ? 'Less than a week' : 'A week or more',
         BillFilter.due => switch (days(i.due)) {
           <= 0 => 'Today',
           < 7 => 'In the next seven days',

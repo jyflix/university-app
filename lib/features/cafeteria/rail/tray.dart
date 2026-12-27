@@ -22,6 +22,7 @@ class Tray extends StatefulWidget {
   State<Tray> createState() => TrayState();
 }
 
+/// Public, so that the menu can ask for the [spot] a plate flies to.
 class TrayState extends State<Tray> {
   double _wide = 0;
 
@@ -232,6 +233,7 @@ class PlatesInTheAir extends StatefulWidget {
   State<PlatesInTheAir> createState() => PlatesInTheAirState();
 }
 
+/// Public, so that the menu can [toss] a plate.
 class PlatesInTheAirState extends State<PlatesInTheAir> {
   final _plates = <({int n, String id, Offset from, Offset to, VoidCallback onLand})>[];
   int _count = 0;

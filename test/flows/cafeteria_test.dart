@@ -409,6 +409,20 @@ void main() {
     );
   });
 
+  testWidgets('before anybody was served, the day says what is in the till', (tester) async {
+    final c = await _open(tester, const DayPage());
+    c.canteen.orders.clear();
+    c.canteen.walkIn(Cast.student, const {'chai': 1});
+    await settle(tester);
+    expect(find.text('Nobody served yet'), findsWidgets);
+    expect(find.text('The first order is in the kitchen'), findsWidgets);
+    c.canteen.walkIn(Cast.teacher, const {'chai': 1});
+    await settle(tester);
+    expect(find.text('2 orders are in the kitchen'), findsWidgets);
+    c.canteen.orders.clear();
+    c.canteen.turned(Duration.zero);
+  });
+
   testWidgets('an order opens from a link, a lost one says so, other links are left alone', (
     tester,
   ) async {

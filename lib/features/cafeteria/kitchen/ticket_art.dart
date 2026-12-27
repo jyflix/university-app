@@ -131,6 +131,7 @@ void _lines(
   if (words.noted && !words.allergy) _scribble(canvas, Offset(w / 2 - 28, h - 11), Hues.stampRed);
 }
 
+/// The number at [t] on the way from [a] to [b], with 0 at [a] and 1 at [b].
 double mix(double a, double b, double t) => a + (b - a) * t;
 
 /// The outline of the ticket. The older it is, the more its lower edge waves.

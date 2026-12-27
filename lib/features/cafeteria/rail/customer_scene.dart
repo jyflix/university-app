@@ -72,6 +72,7 @@ class CustomerScene extends StatefulWidget {
   State<CustomerScene> createState() => CustomerSceneState();
 }
 
+/// Public, so that the token paper can ask where the customer's [hand] is.
 class CustomerSceneState extends State<CustomerScene> {
   final _ink = TicketInk();
   HatchLayout? _layout;

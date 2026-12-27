@@ -9,6 +9,7 @@ import 'package:campus/features/student/living/money/gullak_view.dart';
 import 'package:campus/features/student/living/money/wallet_page.dart';
 import 'package:campus/features/student/living/room/room_look.dart';
 import 'package:campus/features/student/living/room/room_scene.dart';
+import 'package:campus/features/student/living/tab/room_news.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/shots.dart';
@@ -94,6 +95,28 @@ void main() {
     await settle(tester, _second);
     expect(links.single.kind, LinkKind.job);
     expect(links.single.id, isNull);
+  });
+
+  test('only the fan itself makes the fan ail, and the own room goes first', () {
+    final (:campus, :session) = testCampus(role: Role.student);
+    final me = session.me, jobs = campus.jobs;
+    Job raise(String what, String place) =>
+        jobs.raise(kind: JobKind.other, title: what, detail: '', place: place, by: me.id);
+    final fan = fanRepair(jobs, me)!;
+    final tap = raise('Tap drips', 'Kaveri ${me.room}');
+    expect(fanRepair(jobs, me), fan);
+    expect(openRepair(jobs, me), tap);
+    raise('Lamp flickers', 'Peepal Library');
+    expect(openRepair(jobs, me), tap);
+    jobs
+      ..start(fan.id)
+      ..finish(fan.id);
+    expect(fanRepair(jobs, me), isNull);
+
+    me.room = '301';
+    expect(openRepair(jobs, me)!.title, 'Lamp flickers');
+    final here = raise('Fan stands still', 'Kaveri 301');
+    expect((fanRepair(jobs, me), openRepair(jobs, me)), (here, here));
   });
 
   testWidgets('the headline follows what matters most', (tester) async {

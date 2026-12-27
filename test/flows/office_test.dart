@@ -130,6 +130,54 @@ void main() {
       expect(find.byType(ReceiptSlip), findsOneWidget);
     });
 
+    testWidgets('a flick upwards never takes notes away', (tester) async {
+      await open(tester, Role.accounts, const BillPage('iv-2'));
+      await say(tester, 'Take ₹9,800 in cash');
+      final piles = tester.getRect(find.byType(CashPiles));
+      CashCount count() => tester.widget<CashPiles>(find.byType(CashPiles)).count;
+      count().exact();
+      // Now push the pile of tens up although nothing is missing any more.
+      final finger = await tester.startGesture(
+        Offset(piles.right - piles.width / CashCount.values.length / 2, piles.bottom - 40),
+      );
+      for (var i = 1; i <= 8; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        await finger.moveBy(const Offset(0, -10), timeStamp: Duration(milliseconds: 16 * i));
+      }
+      final pushed = count().of(10);
+      expect(pushed, greaterThan(4));
+      await finger.up(timeStamp: const Duration(milliseconds: 130));
+      // Frame by frame, as on a phone.
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(count().of(10), pushed);
+    });
+
+    testWidgets('a bill that is a week late is not less than a week late', (tester) async {
+      await open(
+        tester,
+        Role.accounts,
+        const BillsPage(),
+        set: (c) {
+          c.finance.all.clear();
+          for (final (title, days) in [('Six days', -6), ('Seven days', -7)]) {
+            c.finance.raise(
+              studentId: Cast.student,
+              title: title,
+              lines: const [InvoiceLine('Broken glass', 100)],
+              due: dayPlus(c.clock.now, days),
+            );
+          }
+        },
+      );
+      await say(tester, 'Late');
+      final seen = [for (final e in find.byType(Text).evaluate()) (e.widget as Text).data ?? ''];
+      final old = seen.indexOf('A week or more'), fresh = seen.indexOf('Less than a week');
+      final bill = seen.indexWhere((t) => t.startsWith('Seven days'));
+      expect((old >= 0, old < bill, bill < fresh), (true, true, true));
+    });
+
     test('change is worked out in as few notes as possible', () {
       expect(CashCount.split(1880), {500: 3, 200: 1, 100: 1, 50: 1, 20: 1, 10: 1});
       final count = CashCount(1234)..exact();

@@ -1,4 +1,5 @@
 import 'package:campus/core/core.dart';
+import 'package:campus/features/shared/places/found/found_art.dart';
 import 'package:campus/features/shared/places/map/campus_view.dart';
 import 'package:campus/features/shared/places/map/layout.dart';
 import 'package:campus/features/shared/places/map/map_page.dart';
@@ -313,6 +314,28 @@ void main() {
     expect(f.place, University.canteen);
     expect(f.byId, t.session.me.id);
     expect(find.text('Red lunch box'), findsOneWidget);
+  });
+
+  test('a found keyboard is nobody’s key', () {
+    for (final (what, thing) in const [
+      ('Bunch of keys', Thing.keys),
+      ('Two notebooks', Thing.book),
+      ('My sunglasses', Thing.glasses),
+      ('Keyboard', Thing.other),
+      ('Hockey stick', Thing.other),
+      ('Ballpoint pen', Thing.other),
+    ]) {
+      expect(Thing.of(what), thing, reason: what);
+    }
+    final (:campus, :session) = testCampus(role: Role.student);
+    final me = session.me.id;
+    int asked() =>
+        campus.inbox.of(me).where((i) => i.title.startsWith('Is this what you miss')).length;
+    campus.board.miss(me, what: Thing.keys.label, words: Thing.keys.words);
+    campus.board.reportFound(what: 'Keyboard', place: 'Bus Bay', byId: Cast.guard);
+    expect(asked(), 0);
+    campus.board.reportFound(what: 'Three keys', place: 'Bus Bay', byId: Cast.guard);
+    expect(asked(), 1);
   });
 
   testWidgets('people are found by name and written to', (tester) async {

@@ -102,6 +102,13 @@ T enumOf<T extends Enum>(List<T> values, Object? name, T fallback) {
   return fallback;
 }
 
+/// Whether [text] names one of [things], which are single words in lower case. It
+/// may be the plural, but it has to be the whole word: a keyboard is not a key.
+bool mentions(String text, Iterable<String> things) {
+  final words = text.toLowerCase().split(RegExp('[^a-z]+'));
+  return things.any((t) => words.any((w) => w == t || w == '${t}s' || w == '${t}es'));
+}
+
 /// A number made from [text]. Unlike [Object.hashCode], it is the same on every
 /// platform and in every run.
 int stableHash(String text) {

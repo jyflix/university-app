@@ -90,7 +90,8 @@ class Slate extends ChangeNotifier {
     if (line case final p?) {
       _keep();
       _marks = [..._marks, BoardLine(chalk, p)];
-    } else if (duster && _before.isNotEmpty && identical(_before.last, _marks)) {
+    } else if (_before.isNotEmpty && identical(_before.last, _marks)) {
+      // Nothing was wiped or moved, so there is nothing to undo either.
       _before.removeLast();
     }
     line = hand = _word = null;
