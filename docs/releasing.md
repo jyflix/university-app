@@ -48,10 +48,13 @@ When CI is green, the release workflow sees that this version has not been relea
 the files, takes the notes from the change log and publishes everything as `v1.2.0`. Without the
 secret it builds nothing and says so.
 
-**To look at it first,** open **Actions → Release → Run workflow**, choose the branch and tick "Only
-a draft". The draft shows up under Releases for you alone, together with the recordings that CI made
-of the app on an Android emulator and an iPhone simulator. The real release replaces it. The same
-button without the tick publishes at once, for example after you have added the secret.
+**To try it first,** open **Actions → Release → Run workflow** and tick "Only try it". GitHub then
+builds the files and shows the notes, and publishes nothing. The files are at the bottom of the page
+of that run. The same button without the tick publishes at once, for example after you have added
+the secret.
+
+What the app looked like on the emulator and the simulator is recorded in every run of CI, under
+**Artifacts**.
 
 ## The stores
 

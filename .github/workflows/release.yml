@@ -10,8 +10,8 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      draft:
-        description: Only a draft, which nobody else can see
+      dry_run:
+        description: Only try it. Builds the files and publishes nothing.
         type: boolean
         default: false
 
@@ -24,7 +24,7 @@ concurrency:
 
 env:
   FLUTTER_VERSION: 3.50.4
-  DRAFT: ${{ inputs.draft || false }}
+  DRY_RUN: ${{ inputs.dry_run || false }}
 
 jobs:
   version:
@@ -43,7 +43,6 @@ jobs:
       go: ${{ steps.look.outputs.go }}
       version: ${{ steps.look.outputs.version }}
       commit: ${{ steps.look.outputs.commit }}
-      ci: ${{ steps.look.outputs.ci }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -55,16 +54,15 @@ jobs:
         run: |
           commit=$(git rev-parse HEAD)
           version=$(awk '/^version:/ {split($2, v, "+"); print v[1]}' pubspec.yaml)
-          # A draft may also show what a failed run has recorded.
-          passed=(--status success)
-          if [ "$DRAFT" = true ]; then passed=(); fi
-          ci=$(gh run list --workflow ci.yml --commit "$commit" "${passed[@]}" --limit 1 --json databaseId --jq '.[].databaseId')
-          printf '%s\n' "commit=$commit" "version=$version" "ci=$ci" | tee -a "$GITHUB_OUTPUT"
-          if [ "$(gh release view "v$version" --json isDraft --jq .isDraft 2> /dev/null)" = false ]; then
+          passed=$(gh run list --workflow ci.yml --commit "$commit" --status success --limit 1 --json databaseId --jq '.[].databaseId')
+          printf '%s\n' "commit=$commit" "version=$version" | tee -a "$GITHUB_OUTPUT"
+          if [ "$DRY_RUN" = true ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          elif gh release view "v$version" > /dev/null 2>&1; then
             echo "::notice::Version $version is out already."
-          elif [ "$DRAFT" != true ] && [ "$HAS_KEY" != true ]; then
+          elif [ "$HAS_KEY" != true ]; then
             echo "::warning::No release: the secret ANDROID_SIGNING is missing. See docs/releasing.md."
-          elif [ "$DRAFT" != true ] && [ -z "$ci" ]; then
+          elif [ -z "$passed" ]; then
             echo "::error::No release: CI has not passed for this commit."
             exit 1
           else
@@ -110,7 +108,7 @@ jobs:
         run: |
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           for file in dist/*.apk; do "$signer" verify --print-certs "$file" | tee -a signers.txt; done
-          if [ "$DRAFT" != true ] && grep -q 'CN=Android Debug' signers.txt; then
+          if [ "$DRY_RUN" != true ] && grep -q 'CN=Android Debug' signers.txt; then
             echo "::error::Signed with the debug key, so nobody could update to the next version."
             exit 1
           fi
@@ -152,18 +150,16 @@ jobs:
           retention-days: 3
 
   publish:
-    name: Publish
+    name: ${{ inputs.dry_run && 'Show what would be published' || 'Publish' }}
     needs: [version, android, ios]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
-      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.version.outputs.version }}
       COMMIT: ${{ needs.version.outputs.commit }}
-      CI_RUN: ${{ needs.version.outputs.ci }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -177,20 +173,9 @@ jobs:
           awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[|^\[[0-9]/ {on=0} on' CHANGELOG.md > notes.md
           grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md says nothing about $VERSION."; exit 1; }
           sed "s/{version}/$VERSION/g" .github/release-footer.md >> notes.md
-          cat notes.md
-      - name: Add the recordings of the test devices to a draft
-        if: env.DRAFT == 'true' && env.CI_RUN != ''
-        run: |
-          gh run download "$CI_RUN" --dir recordings
-          find recordings -type f -exec mv {} dist/ \;
-      - name: Publish
-        run: |
           (cd dist && sha256sum -- * | tee ../SHA256SUMS.txt)
           mv SHA256SUMS.txt dist/
-          options=()
-          if [ "$DRAFT" = true ]; then options+=(--draft); fi
-          # An older draft of this version makes room.
-          if [ "$(gh release view "v$VERSION" --json isDraft --jq .isDraft 2> /dev/null)" = true ]; then
-            gh release delete "v$VERSION" --yes
-          fi
-          gh release create "v$VERSION" dist/* --target "$COMMIT" --title "Gulmohar $VERSION" --notes-file notes.md "${options[@]}"
+          cat notes.md | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish
+        if: env.DRY_RUN != 'true'
+        run: gh release create "v$VERSION" dist/* --target "$COMMIT" --title "Gulmohar $VERSION" --notes-file notes.md

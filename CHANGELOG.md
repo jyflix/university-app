@@ -66,6 +66,6 @@ The first public release.
   and help button.
 - Light and dark, large text, screen readers, reduced motion, phones and tablets.
 
-[1.2.0]: https://github.com/jyflix/university-app/compare/v1.1.0...v1.2.0
-[1.1.0]: https://github.com/jyflix/university-app/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/jyflix/university-app/releases/tag/v1.0.0
+[1.2.0]: https://github.com/jyflix/university-app/compare/e7be5b4...v1.2.0
+[1.1.0]: https://github.com/jyflix/university-app/compare/fdcf944...e7be5b4
+[1.0.0]: https://github.com/jyflix/university-app/tree/fdcf944
