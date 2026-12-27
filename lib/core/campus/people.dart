@@ -6,8 +6,8 @@ import 'store.dart';
 enum Role {
   student('Student', 'Classes, food and hostel'),
   teacher('Teacher', 'Registers, marking and messages'),
-  guardian('Guardian', 'Your child’s day, fees and outpasses'),
-  cafeteria('Cafeteria', 'Orders, dishes and the day’s takings'),
+  guardian('Guardian', 'Your child’s day and bills'),
+  cafeteria('Cafeteria', 'Orders, dishes and takings'),
   security('Security', 'Gates, visitors and alerts'),
   warden('Warden', 'Outpasses, rooms and roll call'),
   admin('Admin', 'The whole campus at a glance'),

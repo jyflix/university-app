@@ -190,6 +190,15 @@ void main() {
     expect(find.text('Teacher').hitTestable(), findsOneWidget);
   });
 
+  testWidgets('on a common phone every role takes two lines', (tester) async {
+    await _open(tester, size: const Size(360, 800));
+    await settle(tester);
+    final one = tester.getSize(find.text(Role.student.line)).height;
+    for (final role in Role.values) {
+      expect(tester.getSize(find.text(role.line)).height, one, reason: role.line);
+    }
+  });
+
   testWidgets('it can be read out, and with large letters on a small phone', (tester) async {
     final reader = tester.ensureSemantics();
     await _open(tester, size: const Size(320, 568), text: 1.4);

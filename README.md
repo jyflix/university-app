@@ -97,7 +97,7 @@ The stores are the seam. Each one has `toJson` and `fromJson`, and saves through
 
 ## What is pretend
 
-- Signing in: you pick a person. There are no passwords.
+- Signing in: you pick a role. There are no passwords.
 - Payments: no money moves. The bank and UPI steps are described, not run.
 - The gate's camera and the book scanner: they show drawn codes and read those.
 - Calls and replies: the other side is played by the app.
