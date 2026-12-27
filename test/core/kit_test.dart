@@ -82,7 +82,7 @@ void main() {
     expect(height(), lessThan(large * .7));
     await pull(-300);
     expect(page.pixels, greaterThan(300), reason: 'further down the page stays where it is');
-  });
+  }, moves: true);
 
   testWidgets('a tap counts while the page moves by itself', (tester) async {
     final scroll = PageScroll(), taps = <int>[];
@@ -173,7 +173,7 @@ void main() {
     );
     await settle(tester, const Duration(seconds: 1));
     expect(page().pixels, 52);
-  });
+  }, moves: true);
 
   testWidgets('a scene that hardly scrolls never shows half a headline or half a bar', (
     tester,
@@ -294,7 +294,7 @@ void main() {
     );
     await settle(tester);
     expect(find.text('The page'), findsNothing);
-  });
+  }, moves: true);
 
   testWidgets('a page made of a sheet and the page under it leave together', (tester) async {
     final under = Scaffold(
@@ -390,7 +390,7 @@ void main() {
     Navigator.of(tester.element(find.text('Signed'))).pop();
     await settle(tester);
     expect(find.text('On the desk'), findsOneWidget);
-  });
+  }, moves: true);
 
   testWidgets('a finger has to stay as long on a phone that takes animations out', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
@@ -447,7 +447,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await settle(tester);
     expect(arrived, 1);
-  });
+  }, moves: true);
 
   testWidgets('a slide that is busy cannot be pulled again', (tester) async {
     var done = 0;
@@ -503,7 +503,7 @@ void main() {
     final share = await busy(tester, const Duration(seconds: 20));
     expect(share, greaterThan(0));
     expect(share, lessThan(.12));
-  });
+  }, moves: true);
 
   testWidgets('a scene behind the bar stands still', (tester) async {
     await open(
@@ -526,7 +526,7 @@ void main() {
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 900));
     await settle(tester);
     expect(await busy(tester, const Duration(seconds: 1)), 1);
-  });
+  }, moves: true);
 
   testWidgets('what is covered hears the news once it is seen again', (tester) async {
     final seen = ValueNotifier(true);
@@ -598,7 +598,7 @@ void main() {
     await settle(tester);
     expect((built, painted), (b, p));
     expect(turned, greaterThan(t));
-  });
+  }, moves: true);
 
   group('read aloud', () {
     /// What a screen reader reads out, in its order. A ` >` marks what can be
