@@ -67,7 +67,7 @@ class Errands {
       return false;
     }
     campus.polls.ask(
-      byId: 'p-nusrat',
+      byId: 'p-nalini',
       section: _class,
       question: 'Shall we go over Bayes once more in the next class?',
       options: const ['Yes, all of it', 'Only the last question', 'No, go on'],
@@ -143,10 +143,10 @@ class Errands {
           host: 'p-arvind',
         ),
         (
-          name: 'Rehana Shaikh',
+          name: 'Rachana Shetye',
           phone: '12672 55531',
           why: 'Exam papers from the printer',
-          host: 'p-nusrat',
+          host: 'p-nalini',
         ),
         (
           name: 'Peter Mathew',
@@ -165,10 +165,10 @@ class Errands {
           name: 'Asha Rathod',
           phone: '13631 55527',
           why: 'Looks at a room for her daughter',
-          host: 'p-noor',
+          host: 'p-nisha',
         ),
         (
-          name: 'Dr. Iqbal Nair',
+          name: 'Dr. Gopal Nair',
           phone: '12470 55538',
           why: 'Speaks in the systems class',
           host: 'p-arvind',
@@ -332,11 +332,11 @@ class Errands {
         ('Heena Lal', 'Bhopal'),
         ('Kelvin Thomas', 'Vizag'),
         ('Shreya Basu', 'Ranchi'),
-        ('Imaad Hussain', 'Dharwad'), //
+        ('Akash Hiremath', 'Dharwad'), //
         ('Pavitra Iyer', 'Madurai'),
         ('Tashi Namgyal', 'Leh'),
         ('Nikhil Menon', 'Kochi'),
-        ('Zara Sheikh', 'Surat'),
+        ('Zeel Sheth', 'Surat'),
         ('Gagan Bedi', 'Jaipur'),
         ('Mrunal Jadhav', 'Nashik'), //
       ])

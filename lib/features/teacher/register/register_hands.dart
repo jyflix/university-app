@@ -47,7 +47,7 @@ class RegisterHands {
     );
   }
 
-  /// `Kabir, late`
+  /// `Kartik, late`
   String tag(BuildContext context, int i) {
     final mark = context.campus.attendance.registerFor(session).marks[people[i].id];
     return mark == null ? people[i].first : '${people[i].first}, ${mark.label.toLowerCase()}';

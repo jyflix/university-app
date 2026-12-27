@@ -260,7 +260,7 @@ void main() {
       j.sees('Paid by UPI');
     });
 
-    testWidgets('paid at the counter is on the roll of the day, and Farhan gets a copy', (
+    testWidgets('paid at the counter is on the roll of the day, and Vikram gets a copy', (
       tester,
     ) async {
       final j = await Journey.begin(tester, Role.accounts);
@@ -290,7 +290,7 @@ void main() {
   });
 
   group('a paper from the registrar', () {
-    testWidgets('is sealed by Farhan, kept by Ira and shared with Sunil', (tester) async {
+    testWidgets('is sealed by Vikram, kept by Ira and shared with Sunil', (tester) async {
       final j = await Journey.begin(tester, Role.student);
       await j.lookUp('Ask for a certificate');
       await j.tap('Bonafide certificate', then: 1500);
@@ -344,7 +344,7 @@ void main() {
       await j.tap('Done', then: 900);
       await j.tap('Tear off and send', then: 2600);
 
-      // Farhan has the new one in front of him when she takes it back.
+      // Vikram has the new one in front of him when she takes it back.
       await j.handOver(Role.admin);
       await j.tap('Not this time');
       j.campus.papers.withdraw(j.campus.papers.all.first.id);

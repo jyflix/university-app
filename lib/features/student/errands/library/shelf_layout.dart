@@ -8,27 +8,35 @@ class Spine {
   Spine(this.book, this.box, {this.words, this.lean = 0, this.art});
   final Book book;
 
-  /// Place on the shelf as if it stood straight. The bottom is the shelf.
+  /// Its place as if it stood upright. The left end of the room and the top of
+  /// the clear height above the shelf are 0, and the bottom stands on the shelf.
   final Rect box;
 
-  /// What the card says: when the first copy comes back. Null for a real book.
+  /// What the card says: when the first copy comes back. Null for a book.
   final TextPainter? words;
 
-  /// Radians it rests against its left neighbour.
+  /// How far it leans against its left neighbour, in radians.
   final double lean;
+
+  /// The picture of the spine. Null for a card.
   final SpineArt? art;
 
   bool get isCard => art == null;
 }
 
-/// A shape on one of the upper shelves. Row 0 is the lowest of them, [tall] a
-/// share of its height, [tone] a shade of the dark.
+/// A book on one of the upper shelves, which are out of reach. It is drawn as a
+/// plain rectangle. `row` counts these shelves from the lowest up, `tall` is a
+/// share of the height of a shelf, and `tone` picks one of four dark shades.
 typedef QuietBook = ({double x, double width, int row, double tall, int tone});
 
+/// The things that stand at the end of a section, after its last book.
 enum Prop { plant, globe, pile, bell }
 
-/// Where every book stands, in pixels from the left end of the room. The case
-/// is as wide as the collection.
+/// The place of every book and every thing on the bookcase, in pixels from the
+/// left end of the room. The case is as wide as the books need.
+///
+/// It holds laid-out text and spines ready to be painted, so [dispose] it when
+/// it is replaced by another one.
 class ShelfLayout {
   ShelfLayout({
     required this.spines,
@@ -44,7 +52,9 @@ class ShelfLayout {
            ),
        ];
 
-  /// [tall] is the clear height of the shelf.
+  /// Places the books of [library] by section, the one with the most books
+  /// first, and within a section by shelf mark. [tall] is the clear height above
+  /// the shelf, and [light] tints the spines.
   factory ShelfLayout.of(
     LibraryStore library, {
     required double tall,
@@ -91,7 +101,7 @@ class ShelfLayout {
           continue;
         }
         final size = spineSize(b, tall);
-        // Two of a kind are enough to show there are more.
+        // Two copies are enough to show that there is more than one.
         for (var c = 0; c < math.min(2, free); c++) {
           final last = b == books.last && c == math.min(2, free) - 1 && spines.isNotEmpty;
           final lean = last ? .17 : 0.0;
@@ -113,7 +123,7 @@ class ShelfLayout {
       sections.add((code, from, x));
       x += upright;
     }
-    // Books out of reach on the upper shelves, only shapes.
+    // The seed is fixed, so the upper shelves look the same every time.
     final d = Dice(91);
     for (final (_, from, to) in sections) {
       for (var row = 0; row < 3; row++) {
@@ -142,6 +152,7 @@ class ShelfLayout {
 
   final List<Spine> spines;
 
+  /// Lays out [text] on one line that is [most] pixels wide at most.
   static TextPainter _lay(String text, TextStyle style, [double most = double.infinity]) =>
       TextPainter(
         text: TextSpan(text: text, style: style),
@@ -149,17 +160,24 @@ class ShelfLayout {
         maxLines: 1,
       )..layout(maxWidth: most);
 
-  /// (code, from, to)
+  /// Each section: the letters of its shelf marks, where it starts and where it
+  /// ends.
   final List<(String, double, double)> sections;
 
   /// The name on the brass plate under each section.
   final List<TextPainter> plates;
+
+  /// The things between the books, and where the middle of each one stands.
   final List<(Prop, double)> props;
 
+  /// The books on the upper shelves.
   final List<QuietBook> quiet;
+
+  /// Width of the whole room: the window, the case and a strip of wall.
   final double width;
 
-  /// The place at [x], or the nearest one within reach of a finger.
+  /// Index of the spine at [x], or of the nearest one less than 14 pixels away.
+  /// Null when there is none.
   int? at(double x) {
     int? best;
     var gap = 14.0;

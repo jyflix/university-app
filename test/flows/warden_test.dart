@@ -121,7 +121,7 @@ void main() {
       await open(tester, const ResidentsPage());
       await tester.enterText(find.byType(TextField), '304');
       await settle(tester);
-      expect(find.text('Gautam Siddiqui'), findsOneWidget);
+      expect(find.text('Gautam Saxena'), findsOneWidget);
       expect(find.text('Tara Bose'), findsNothing);
       await tester.enterText(find.byType(TextField), 'zzz');
       await settle(tester);
@@ -294,7 +294,7 @@ void main() {
       expect(tester.widget<JobDeck>(find.byType(JobDeck)).jobs.last.id, far.id);
     });
 
-    testWidgets('one card: urgent, to Imran, then to somebody else', (tester) async {
+    testWidgets('one card: urgent, to Suraj, then to somebody else', (tester) async {
       final c = await open(tester, const GivePage('jb-1'));
       final crew = crewOf(c);
       await tester.tap(find.text('Urgent'));

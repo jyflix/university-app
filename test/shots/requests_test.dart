@@ -419,7 +419,7 @@ void main() {
         for (final (i, n) in const [
           'Rohan Iyer',
           'Prof. Annamalai Subramanian',
-          'Zara Sheikh',
+          'Zeel Sheth',
           'Om Prakash',
           'Li Wei',
         ].indexed) {

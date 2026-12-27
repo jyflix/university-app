@@ -1,8 +1,8 @@
 import '../../../../core/core.dart';
 import 'paper_form.dart';
 
-/// The registrar's window: four pads to ask with, and every paper you asked
-/// for so far.
+/// The overview of everything a student gets from the registrar: a pad for each
+/// kind of paper that can be asked for, and below it the requests made so far.
 class PapersPage extends StatelessWidget {
   const PapersPage({super.key});
 
@@ -75,8 +75,8 @@ class PapersPage extends StatelessWidget {
   }
 }
 
-/// A folded letter: sealed in gold when it is ready, with the registrar's face
-/// on it while it waits.
+/// One request, drawn as a folded letter. It carries the registrar's face while
+/// it waits, a gold seal once it is sealed, and a red sign when it was declined.
 class _Letter extends StatelessWidget {
   const _Letter(this.paper, this.now);
   final PaperRequest paper;
@@ -149,7 +149,8 @@ class _Letter extends StatelessWidget {
   }
 }
 
-/// The lower flap of a letter, a shade darker than the rest.
+/// Draws the lower flap of a folded letter: a slightly darker ground, with a
+/// shadow along the fold at its upper edge.
 class _FlapPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {

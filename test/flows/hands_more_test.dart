@@ -12,7 +12,7 @@ void main() {
 
   group('days off', () {
     testWidgets(
-      'are asked for by Kavya and granted by Farhan, Arvind steps in and Ira hears of it once',
+      'are asked for by Kavya and granted by Vikram, Arvind steps in and Ira hears of it once',
       (tester) async {
         final j = await Journey.begin(tester, Role.teacher);
         await j.tap(RegExp('days left this year'), then: 1200);
@@ -46,39 +46,39 @@ void main() {
       },
     );
 
-    testWidgets('of Nusrat are a class in Kavya’s own day', (tester) async {
+    testWidgets('of Nalini are a class in Kavya’s own day', (tester) async {
       final j = await Journey.begin(
         tester,
         Role.admin,
         before: (c) => c.leave.ask(
-          personId: 'p-nusrat',
+          personId: 'p-nalini',
           from: c.clock.now,
           to: c.clock.now,
           reason: 'A fever',
         ),
       );
-      await j.mail('Dr. Nusrat Alam asked for leave');
+      await j.mail('Dr. Nalini Apte asked for leave');
       await j.tap('Dr. Kavya Raman', then: 600);
       await j.tap('Grant, Kavya steps in', then: 2600);
       await j.handOver(Role.teacher);
       j.sees('Probability and Statistics, CS-2A');
-      j.sees(RegExp('^You stand in for Dr. Nusrat Alam'));
+      j.sees(RegExp('^You stand in for Dr. Nalini Apte'));
       expect(
         j.unread,
-        isNot(contains('You stand in for Dr. Nusrat Alam')),
+        isNot(contains('You stand in for Dr. Nalini Apte')),
         reason: 'it is in front of her',
       );
       await j.home();
-      await j.look('Banyan 301, in for Dr. Nusrat Alam');
+      await j.look('Banyan 301, in for Dr. Nalini Apte');
 
       await j.later(const Duration(hours: 3, minutes: 45));
       await j.become(Role.teacher);
-      j.sees('Banyan 301, in for Dr. Nusrat Alam. 45 min left');
+      j.sees('Banyan 301, in for Dr. Nalini Apte. 45 min left');
       await j.become(Role.admin);
-      j.sees(RegExp('^Dr. Nusrat Alam is on leave today. No class is left open'));
+      j.sees(RegExp('^Dr. Nalini Apte is on leave today. No class is left open'));
       await j.become(Role.student);
       await j.mail('Dr. Kavya Raman is taking Probability and Statistics');
-      j.sees('In for Dr. Nusrat Alam');
+      j.sees('In for Dr. Nalini Apte');
     });
 
     testWidgets('that are declined say why, and those taken back leave the desk', (tester) async {
@@ -122,7 +122,7 @@ void main() {
 
   group('a class', () {
     testWidgets(
-      'that Kavya moves is in the new room for Ira, for Sunil, for Farhan and on the map',
+      'that Kavya moves is in the new room for Ira, for Sunil, for Vikram and on the map',
       (tester) async {
         final j = await Journey.begin(tester, Role.teacher, at: DateTime(2026, 7, 14, 9, 30));
         await j.tap('CS-2A, Data Structures', then: 900);
@@ -153,7 +153,7 @@ void main() {
       },
     );
 
-    testWidgets('that Farhan cancels is an hour off for everyone, until he puts it back', (
+    testWidgets('that Vikram cancels is an hour off for everyone, until he puts it back', (
       tester,
     ) async {
       final j = await Journey.begin(tester, Role.admin);
@@ -190,7 +190,7 @@ void main() {
     });
   });
 
-  testWidgets('a register moves the same numbers for Ira, for Sunil and for Farhan', (
+  testWidgets('a register moves the same numbers for Ira, for Sunil and for Vikram', (
     tester,
   ) async {
     final j = await Journey.begin(tester, Role.admin);
@@ -247,7 +247,7 @@ void main() {
       },
     );
     final tally = j.campus.attendance.tally(Cast.student, 'CS201'), held = tally.held;
-    j.sees(RegExp('Ira and Meher have a doctor’s note'));
+    j.sees(RegExp('Ira and Megha have a doctor’s note'));
     await j.mail('Ira Sen rests for 2 days');
     j.sees(RegExp('^Rest until Thursday'));
     await j.home();

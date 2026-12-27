@@ -6,8 +6,12 @@ import '../study/work/work_list.dart' show WorkRow;
 import 'day_scene.dart';
 import 'desk.dart';
 
-/// The student's day: the sky is the timetable, the desk holds whatever is
-/// moving, and below is what comes next.
+/// The student's first tab. On top is the [DayScene] with a headline about the
+/// day, and below it the [Desk], the pads, the classes, the work that is due
+/// and the next meal at the mess.
+///
+/// The sun can be dragged along its path to look at another hour of the day.
+/// When it is let go it returns to the present time.
 class TodayPage extends StatefulWidget {
   const TodayPage({super.key});
 
@@ -16,24 +20,36 @@ class TodayPage extends StatefulWidget {
 }
 
 class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMixin {
-  /// Carries the sun to where it was sent, and back to where it belongs.
+  /// Moves the sun to the hour that was tapped and back to the present time.
+  /// After a drag it only does the way back.
   late final _trip = AnimationController(vsync: this, animationBehavior: AnimationBehavior.preserve)
     ..addListener(_travel);
 
-  /// The hour being looked at. Null follows the clock.
+  /// The hour that the scene shows. Null follows the clock.
   final _looking = ValueNotifier<double?>(null);
 
-  /// Where the trip starts, and where it stops for a while.
+  /// The hour at which a trip starts, and the hour at which it pauses. Without
+  /// a [_stop] the sun goes straight back to the present time.
   double _from = 0;
   double? _stop;
+
+  /// Whether a finger holds the sun.
   bool _held = false;
+
+  /// Whether the sun has been moved once, so the hint is not needed any more.
   bool _learned = false;
+
+  /// Index of the class under the sun during a drag, or -1.
   int _bead = -1;
 
+  /// The hours between which the sun can be dragged.
   static const _first = 5.4, _last = 23.4;
 
-  /// The share of a trip after which the sun heads home.
+  /// The share of a trip after which the sun starts on its way back.
   static const _leave = .75;
+
+  /// Height of the scene, and the least height of the picture below the
+  /// headline. See [SceneHome].
   static const _height = 432.0, _picture = 190.0;
 
   @override
@@ -45,6 +61,7 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
 
   double get _now => context.campus.clock.hour;
 
+  /// Follows [_trip] and sets the hour that is shown.
   void _travel() {
     if (_held) return;
     final t = _trip.value, stop = _stop;
@@ -62,14 +79,17 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
     }
   }
 
-  /// The hour the headline speaks of. On a trip that is where the sun is going,
-  /// not every class it passes. Null speaks of now.
+  /// The hour that the headline describes, or null for the present time. During
+  /// a trip this is the hour where the sun will pause. Otherwise the headline
+  /// would name every class that the sun passes on its way.
   double? get _spoken => !_trip.isAnimating
       ? _looking.value
       : _trip.value < _leave
       ? _stop
       : null;
 
+  /// Starts a trip to [stop], or straight back to the present time when it is
+  /// null.
   void _send(double? stop) {
     _from = _looking.value ?? _now;
     _stop = stop;
@@ -99,7 +119,7 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
   }
 
   void _release() {
-    // Taps and scrolls that begin on the scene end here too.
+    // This also runs for taps and scrolls that begin on the scene.
     if (!_held) return;
     setState(() => _held = false);
     if (context.calm) {
@@ -109,8 +129,9 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
     }
   }
 
-  /// A tap on the path sends the sun there for a moment. A tap on the headline
-  /// opens what it speaks of.
+  /// A tap on the picture sends the sun to that hour for a moment, or to the
+  /// middle of a class nearby. A tap above [clear] is one on the headline and
+  /// opens the page of what it describes.
   void _tap(
     Offset at,
     List<ClassSession> classes, {
@@ -128,7 +149,9 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
     _send(near == null ? h : (_of(near.start) + _of(near.end)) / 2);
   }
 
-  /// For screen readers: jumps from class to class.
+  /// Moves the sun to the start of the next class ([by] is 1) or of the one
+  /// before ([by] is -1), or to the present time when there is none. Screen
+  /// readers use it, because they cannot drag the sun.
   void _step(int by, List<ClassSession> classes) {
     _trip.stop();
     final h = _looking.value ?? _now;
@@ -139,6 +162,7 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
     setState(() {});
   }
 
+  /// The time of [d] as an hour with a fraction.
   static double _of(DateTime d) => d.hour + d.minute / 60;
 
   @override
@@ -162,7 +186,8 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
         final say = spoken == null ? usual : _say(context, classes, at, now, false);
         final sky = SkyTone.at(hour, dim: dim), ink = sky.ink;
         final headline = SceneHeadline(
-          // The picture keeps its height while the sun is moved.
+          // The room is always measured for the headline about now, so the
+          // picture keeps its height while the sun is moved.
           like: SceneTitle(usual.line, above: usual.above, below: usual.below, ink: ink),
           child: SceneTitle(
             say.line,
@@ -229,10 +254,11 @@ class _TodayPageState extends State<TodayPage> with SingleTickerProviderStateMix
   ];
 }
 
-/// The headline, and what it speaks of.
+/// The three lines of the headline, and the link that a tap on it opens. The
+/// link is null when there is nothing to open.
 typedef _Say = ({String above, String line, String below, AppLink? open});
 
-/// What to say while the student is out on [pass].
+/// The headline while the student is out on [pass].
 _Say _away(BuildContext context, Outpass pass, DateTime now) => (
   above: '${Fmt.greeting(now.hour + now.minute / 60)}, ${context.me.first}',
   line: pass.lateAt(now)
@@ -244,7 +270,7 @@ _Say _away(BuildContext context, Outpass pass, DateTime now) => (
   open: AppLink(LinkKind.outpass, pass.id),
 );
 
-/// What to say to somebody the doctor sent to bed.
+/// The headline while the student has a rest slip from the doctor.
 _Say _resting(BuildContext context, Visit note, DateTime now) => (
   above: '${Fmt.greeting(now.hour + now.minute / 60)}, ${context.me.first}',
   line: 'Rest until ${Fmt.dayIn(note.restUntil, now)}',
@@ -252,7 +278,10 @@ _Say _resting(BuildContext context, Visit note, DateTime now) => (
   open: AppLink(LinkKind.visit, note.id),
 );
 
-/// What to say about the day at [at].
+/// The headline about the time [at]: the class that is on, the next one, the
+/// next meal once the classes are over, or the next class on another day.
+/// [live] is true when [at] is the present time. It then starts with a greeting,
+/// and counts the minutes to a class that is near.
 _Say _say(BuildContext context, List<ClassSession> classes, DateTime at, DateTime now, bool live) {
   final above = live
       ? '${Fmt.greeting(at.hour + at.minute / 60)}, ${context.me.first}'
@@ -310,7 +339,8 @@ _Say _say(BuildContext context, List<ClassSession> classes, DateTime at, DateTim
   );
 }
 
-/// Today's classes, or the next day that has any.
+/// The list of today's classes. Once they are over it shows those of the next
+/// day that has any.
 class _Classes extends StatelessWidget {
   const _Classes();
 
@@ -346,6 +376,8 @@ class _Classes extends StatelessWidget {
   }
 }
 
+/// One class: its time, a piece of the [DayThread], its name and room, and a
+/// pill with the attendance mark or with what is unusual about it.
 class _ClassRow extends StatelessWidget {
   const _ClassRow(this.c, this.now, {required this.mark, required this.last});
   final ClassSession c;
@@ -434,7 +466,8 @@ class _ClassRow extends StatelessWidget {
   }
 }
 
-/// Work that is due today or tomorrow, or was. The rest waits under Study.
+/// The assignments that are overdue or due by tomorrow. The Study tab has all
+/// of them.
 class _Due extends StatelessWidget {
   const _Due();
 
@@ -466,7 +499,8 @@ class _Due extends StatelessWidget {
   }
 }
 
-/// What the mess is serving next, and whether to expect you.
+/// The next meal at the hostel mess. If it is today, the student can say whether
+/// the mess should cook for them. Nothing is shown without a hostel room.
 class _Tonight extends StatelessWidget {
   const _Tonight();
 

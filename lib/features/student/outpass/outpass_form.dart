@@ -5,11 +5,14 @@ import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import '../../../core/core.dart';
 import 'copy_route.dart';
 
-/// Fills in the canary slip and sends it to the guardian.
+/// The form for a new outpass. Sending it creates the pass in the
+/// [OutpassStore], which asks the guardian for a signature, and opens the page
+/// of the pass in place of the form.
 class OutpassForm extends StatefulWidget {
   const OutpassForm({super.key, this.like});
 
-  /// An earlier pass to copy from.
+  /// An earlier pass whose answers are filled in at the start. Without one the
+  /// slip is empty.
   final Outpass? like;
 
   @override
@@ -20,18 +23,26 @@ class _OutpassFormState extends State<OutpassForm> {
   late PassKind? _kind = widget.like?.kind;
   late final _where = TextEditingController(text: widget.like?.destination);
   late final _why = TextEditingController(text: widget.like?.reason);
+
+  /// The day and the times that the controls show before anything is chosen.
   late final _likely = _firstTimes(context.campus.clock.now);
   late DateTime _day = _likely.day;
+
+  /// Times of leaving and of coming back, in minutes after midnight.
   late int _leave = _likely.leave;
   late int _back = _likely.back;
+
+  /// Nights between the two.
   late int _nights = widget.like == null
       ? 0
       : daysBetween(widget.like!.leaveAt, widget.like!.backBy);
 
-  /// A pass that never got to be used is copied with its times.
+  /// Whether the times are written on the slip already. If the pass to copy lies
+  /// ahead, as a declined one usually does, its times are taken over as well.
   late bool _leaveSet = widget.like?.leaveAt.isAfter(context.campus.clock.now) ?? false;
   late bool _backSet = _leaveSet;
 
+  /// Suggestions for each kind of trip.
   static const _places = {
     PassKind.outing: ['Old Town', 'Civil Lines', 'Lakeside market', 'Railway station'],
     PassKind.home: <String>[],
@@ -43,8 +54,8 @@ class _OutpassFormState extends State<OutpassForm> {
     PassKind.urgent: ['Someone is ill', 'I need a doctor', 'Family emergency'],
   };
 
-  /// The same trip leaves at the same time of day, on the first day that time
-  /// is still ahead.
+  /// The times to start with. A copied trip keeps its times of day, and moves to
+  /// the first day on which the time of leaving is still ahead.
   ({DateTime day, int leave, int back}) _firstTimes(DateTime now) {
     final like = widget.like;
     if (like == null) return _likelyTimes(now);
@@ -56,9 +67,12 @@ class _OutpassFormState extends State<OutpassForm> {
     return (day: dateOnly(day), leave: leave, back: minutes(like.backBy));
   }
 
-  /// The next quarter of an hour, and two hours or more to be out. Late in the
-  /// evening that is tomorrow. The gate lets people out a little before the
-  /// time, so a pass that is signed and stamped quickly works right away.
+  /// The times for a new trip: from the next quarter of an hour until seven in
+  /// the evening, but two hours at least. After seven it is tomorrow from nine
+  /// to seven.
+  ///
+  /// The gate lets people out up to [Outpass.grace] before the time, so a pass
+  /// that is signed and stamped quickly can be used right away.
   static ({DateTime day, int leave, int back}) _likelyTimes(DateTime now) {
     final soon = ((now.hour * 60 + now.minute + 5) / 15).ceil() * 15;
     if (soon > 19 * 60) {
@@ -77,6 +91,8 @@ class _OutpassFormState extends State<OutpassForm> {
 
   DateTime get _leaveAt => dayPlus(_day, 0, _leave);
   DateTime get _backBy => dayPlus(_day, _nights, _back);
+
+  /// What is written in [c], or null when that is nothing.
   String? _text(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
 
   void _pick(PassKind k) => setState(() {
@@ -84,8 +100,9 @@ class _OutpassFormState extends State<OutpassForm> {
     _nights = k == PassKind.home ? 2 : 0;
   });
 
-  /// The usual answers for this kind of trip. What the student wrote on
-  /// earlier slips comes first.
+  /// Up to six answers to tap for this kind of trip. First come those that the
+  /// student [wrote] on earlier slips of the same kind, or of the kind [like],
+  /// and then those in [usual].
   List<String> _usual(
     Map<PassKind, List<String>> usual,
     String Function(Outpass) wrote, {
@@ -99,7 +116,8 @@ class _OutpassFormState extends State<OutpassForm> {
     return {...earlier, ...usual[kind]!}.take(6).toList();
   }
 
-  /// One of the usual answers, or your own words.
+  /// The [usual] answers to tap, and below them a field for anything else, up to
+  /// [most] characters long. Both write into [c].
   Widget _words(
     TextEditingController c,
     List<String> usual, {

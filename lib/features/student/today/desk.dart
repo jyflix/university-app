@@ -1,8 +1,9 @@
 import '../../../core/core.dart';
 import '../outpass/outpass_form.dart';
 
-/// Everything on campus that is in motion for this student, as a pile of
-/// slips. Most pressing first.
+/// The pile of slips on the Today tab: every open matter of the signed-in
+/// student, such as an outpass, an order, a parcel or a bill that is due. The
+/// most urgent ones come first, and a tap on a slip opens its page.
 class Desk extends StatelessWidget {
   const Desk({super.key});
 
@@ -20,6 +21,8 @@ class Desk extends StatelessWidget {
     final events = context.watch<BoardStore>().upcoming;
     final papers = context.watch<PaperStore>().of(me.id), inbox = context.campus.inbox;
     bool unseen(PaperRequest p) => inbox.hasNews(me.id, AppLink(LinkKind.paper, p.id));
+    // Builds the pile again when news about a paper has been read, but not for
+    // every other message.
     context.select<InboxStore, int>((_) => papers.where(unseen).length);
     final ride = context.watch<TransitStore>().rideOf(me.id);
 
@@ -54,7 +57,8 @@ class Desk extends StatelessWidget {
               figure: '${visit.token}',
             ),
           );
-    // Whoever sits on the bench listens for their number.
+    // Somebody who is already at the health centre waits for their number, so
+    // that slip goes on top. A visit that is only booked comes further down.
     final sits = visit != null && visit.status != VisitStatus.booked;
 
     return SlipPile(
@@ -101,7 +105,8 @@ class Desk extends StatelessWidget {
               urgent: l.daysLate(now) > 0,
             ),
           ),
-        // A paper lies here until its owner has seen what became of it.
+        // A certificate stays in the pile until the student has seen whether it
+        // was sealed or declined.
         for (final p in papers.where((p) => p.status == PaperStatus.asked || unseen(p)))
           slip(
             LinkKind.paper,
@@ -140,7 +145,8 @@ class Desk extends StatelessWidget {
   }
 }
 
-/// Blank slips for everything you might need to ask for.
+/// The row of blank pads on the Today tab. Each opens the form for one kind of
+/// request: an outpass, food, a doctor's visit, a repair or a certificate.
 class DeskPads extends StatelessWidget {
   const DeskPads({super.key});
 

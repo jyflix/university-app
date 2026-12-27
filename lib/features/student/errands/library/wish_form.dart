@@ -1,14 +1,14 @@
 import '../../../../core/core.dart';
 
-/// Asks the library for a book that is not on its shelves. Once the slip has
-/// gone out it goes on to [then], or closes with true.
+/// The form that asks the library to get a book it does not have. Once it is
+/// sent, [then] takes its place, or it closes with the result `true`.
 class WishForm extends StatefulWidget {
   const WishForm({super.key, this.title = '', this.then});
 
-  /// What was searched for in vain.
+  /// The title to start with, usually what was searched for.
   final String title;
 
-  /// The library, where the slip lies, for whoever does not come from there.
+  /// The page to go on to, for a form that was not opened from the library page.
   final Widget? then;
 
   @override
@@ -34,6 +34,7 @@ class _WishFormState extends State<WishForm> {
     super.dispose();
   }
 
+  /// What is written in [c], or null when that is nothing.
   static String? _text(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
 
   @override

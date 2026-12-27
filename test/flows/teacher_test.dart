@@ -62,7 +62,7 @@ Future<void> _press(WidgetTester tester, String text) async {
   await settle(tester);
 }
 
-/// Meher has a doctor's note for today, so the register has her excused.
+/// Megha has a doctor's note for today, so the register has her excused.
 const _ill = 's-17';
 
 void main() {
@@ -231,7 +231,7 @@ void main() {
 
   testWidgets('everyone gets one turn before anyone gets two', (tester) async {
     await _open(tester, const PickPage('CS-2A', seed: 2), calm: true);
-    // Everyone but Meher, who is ill.
+    // Everyone but Megha, who is ill.
     for (var i = 1; i <= 35; i++) {
       await tester.tap(find.textContaining('Pick someone'));
       await tester.pump(const Duration(milliseconds: 100));

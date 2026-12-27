@@ -99,7 +99,7 @@ class TimetableStore extends CampusStore {
     Course('CS201', 'Data Structures', 4, Cast.teacher, 0),
     Course('CS203', 'Computer Organisation', 4, 'p-arvind', 1),
     Course('CS205', 'Discrete Structures', 3, 'p-arvind', 2),
-    Course('MA202', 'Probability and Statistics', 4, 'p-nusrat', 3),
+    Course('MA202', 'Probability and Statistics', 4, 'p-nalini', 3),
     Course('HS204', 'Economics for Engineers', 3, 'p-thomas', 4),
     Course('CS207', 'Systems Lab', 2, 'p-arvind', 5),
     Course('EN205', 'Technical Writing', 2, 'p-anjali', 6),

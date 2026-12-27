@@ -5,7 +5,7 @@ import '../classes/classes_page.dart';
 import '../pulse/parts.dart';
 import 'in_tray.dart';
 
-/// Farhan's desk: what waits for a decision, the pads for writing something
+/// Vikram's desk: what waits for a decision, the pads for writing something
 /// new, and what was decided lately.
 class DeskPage extends StatelessWidget {
   const DeskPage({super.key});

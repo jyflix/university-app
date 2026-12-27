@@ -436,7 +436,7 @@ class GateStore extends CampusStore {
         ),
         Visitor(
           id: 'vs-3',
-          name: 'Farida Khan',
+          name: 'Smita Khanna',
           phone: '12110 55547',
           purpose: evening(papers) ? 'Bringing the exam papers' : 'Meeting the registrar',
           hostId: Cast.admin,
@@ -457,7 +457,7 @@ class GateStore extends CampusStore {
         ),
         Visitor(
           id: 'vs-5',
-          name: 'Rukhsar Bano',
+          name: 'Shobha Bane',
           phone: '12390 55526',
           purpose: 'Vegetable delivery',
           hostId: Cast.cook,

@@ -247,7 +247,7 @@ class InboxStore extends CampusStore {
       Cast.admin,
       300,
       InboxGlyph.leave,
-      'Dr. Nusrat Alam asked for leave',
+      'Dr. Nalini Apte asked for leave',
       '2 days. Statistics conference in Kochi.',
       const AppLink(LinkKind.leave, 'lv-1'),
     );

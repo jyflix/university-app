@@ -165,7 +165,7 @@ abstract final class Fmt {
       ? s
       : s[0].toLowerCase() + s.substring(1);
 
-  /// `Ira, Kabir and Meera`
+  /// `Ira, Kartik and Meera`
   static String list(Iterable<String> all) =>
       all.length < 2 ? all.join() : '${all.take(all.length - 1).join(', ')} and ${all.last}';
 

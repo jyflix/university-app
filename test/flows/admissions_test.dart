@@ -55,7 +55,7 @@ void main() {
   ) async {
     final campus = await open(tester, const GardenPage(), size: const Size(390, 844));
     final store = campus.admissions;
-    await pull(tester, 'Wasim');
+    await pull(tester, 'Vivek');
     expect(store.byId('ap-s17').stage, Stage.verified);
     expect(find.text('Needs an interview time'), findsWidgets);
     // Pulling up a sapling that is ready opens the letter.
@@ -77,7 +77,7 @@ void main() {
   testWidgets('papers come in, the file is verified, an interview is set', (tester) async {
     final campus = await open(tester, const FilePage('ap-s13'));
     final a = campus.admissions.byId('ap-s13');
-    expect(find.text('Remind Sameer'), findsOneWidget);
+    expect(find.text('Remind Sumeet'), findsOneWidget);
     while (a.papersIn < 5) {
       await tap(tester, find.text('Receive').first);
     }
@@ -101,7 +101,7 @@ void main() {
     expect(find.text('You have a place.'), findsOneWidget);
     await tap(tester, find.text('Sign it'), const Duration(seconds: 3));
     expect(campus.admissions.byId('ap-s16').atRegistrar, isFalse);
-    await tap(tester, find.text('Send it to Farhan'), const Duration(seconds: 5));
+    await tap(tester, find.text('Send it to Vikram'), const Duration(seconds: 5));
     expect(campus.admissions.byId('ap-s16').atRegistrar, isTrue);
     expect(find.byType(OfferPage), findsNothing);
     expect(find.byType(Handoff), findsOneWidget);
@@ -138,7 +138,7 @@ void main() {
     expect(find.text('Plays the tabla'), findsOneWidget);
     expect(find.text('Called, did not pick up.'), findsOneWidget);
     expect(find.text('14 Jul'), findsNWidgets(3));
-    await tap(tester, find.text('Remind Sameer'));
+    await tap(tester, find.text('Remind Sumeet'));
     expect(find.text('Reminded today'), findsOneWidget);
   });
 

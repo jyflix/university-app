@@ -13,6 +13,9 @@ import 'study/home/exams.dart';
 import 'study/study.dart';
 import 'today/today_page.dart';
 
+/// Everything the student role adds to the app: the tabs Today, Study and
+/// Living, the student's own page for each kind of link, and the actions that
+/// the search in the Campus tab can find.
 final studentModule = RoleModule(
   tabs: [
     RoleTab(

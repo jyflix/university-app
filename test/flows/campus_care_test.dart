@@ -21,7 +21,7 @@ void main() {
     j.sees('The bus waits for this');
 
     await j.handOver(Role.warden);
-    await j.tap('Give to Imran', then: 1600);
+    await j.tap('Give to Suraj', then: 1600);
     await j.handOver(Role.facilities);
     await j.tap('Start');
     await j.tap('Done', then: 2600);
@@ -187,7 +187,7 @@ void main() {
 
     // Teacher and warden learn how long, but not what it is.
     await j.become(Role.teacher);
-    await j.look(RegExp('Ira and Meher have a doctor’s note'));
+    await j.look(RegExp('Ira and Megha have a doctor’s note'));
     for (final role in [Role.teacher, Role.warden]) {
       if (role != j.session.role) await j.become(role);
       await j.mail('Ira Sen rests for 2 days');
@@ -351,7 +351,7 @@ void main() {
     await j.tap('Done');
     await j.tap('Tear off and send', then: 2200);
     await j.handOver(Role.warden);
-    j.sees('With Riya Siddiqui');
+    j.sees('With Riya Saxena');
     await j.tap('Give it to Ira');
     j.sees('They live with');
 

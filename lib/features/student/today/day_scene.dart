@@ -3,8 +3,12 @@ import 'dart:ui' as ui;
 
 import '../../../core/core.dart';
 
-/// The day as a sky. The sun runs along the timetable: every class is a bead on
-/// its path, and the campus below lives at the same hour.
+/// The picture at the top of the Today tab: a sky whose sun (at night the moon)
+/// stands at [hour], the day's classes as coloured beads on the path of the
+/// sun, and the campus below in the light of that hour.
+///
+/// It only draws. Whoever uses it moves the sun by passing another [hour], and
+/// turns places on the picture into hours with [hourAt] and [perWidth].
 class DayScene extends StatelessWidget {
   const DayScene({
     super.key,
@@ -15,28 +19,32 @@ class DayScene extends StatelessWidget {
     required this.room,
   });
 
-  /// Hour shown, which is not always the hour now.
+  /// The hour shown, as a number with a fraction: 13.5 is half past one. While
+  /// somebody drags the sun it differs from the campus time.
   final double hour;
   final List<ClassSession> classes;
 
-  /// The sun is under a finger.
+  /// Whether a finger holds the sun. Arrows then point to both sides of it.
   final bool held;
 
-  /// Shows that the sun can be moved.
+  /// Whether the arrows pulse beside the sun, to show that it can be dragged.
   final bool hint;
 
-  /// Height of the picture below the headline.
+  /// Height of the picture below the headline, in logical pixels.
   final double room;
 
-  /// How far the sun walks to each side, as a share of the width.
+  /// How far the sun gets from the middle, as a share of the width. It has to
+  /// be the same share as in [sunAt].
   static const _reach = .43;
 
-  /// The hour at which the sun stands [x] of the width from the left.
+  /// The hour at which the sun stands at [x], a share of the width from the
+  /// left. The result lies between sunrise and sunset.
   static double hourAt(double x) =>
       sunset - (sunset - sunrise) * math.acos(((x - .5) / _reach).clamp(-1.0, 1.0)) / math.pi;
 
-  /// Hours that go by while a finger drags the sun at [hour] over the whole
-  /// width. The sun stays under the finger, except close to the ground.
+  /// How many hours pass for a drag across the whole width while the sun stands
+  /// at [hour]. At this rate the sun stays under the finger. Near the horizon,
+  /// where the path is steep, the rate is limited and the sun falls behind.
   static double perWidth(double hour) =>
       (sunset - sunrise) /
       (_reach * math.pi * math.max(.45, math.sin(math.pi * (hour - sunrise) / (sunset - sunrise))));
@@ -47,8 +55,9 @@ class DayScene extends StatelessWidget {
     final dim = context.hues.dark ? .22 : 0.0;
     return LayoutBuilder(
       builder: (context, box) {
-        // Measured from the ground up, so the ring round the sun stays clear of
-        // the headline, also while the page is pulled down.
+        // Measured from the bottom, because the scene grows upwards while the
+        // page is pulled down. So the ring around the sun never reaches the
+        // headline.
         final horizon = 1 - room * .36 / box.maxHeight, peak = 1 - (room - 40) / box.maxHeight;
         return Stack(
           fit: StackFit.expand,
@@ -84,8 +93,10 @@ class DayScene extends StatelessWidget {
   }
 }
 
-/// The sun's path with the day's classes on it. While a class runs, the ring
-/// round the sun fills with its colour.
+/// Draws the path of the sun as a row of dots and every class as a thick bead on
+/// it: in the colour of its course, grey when it is cancelled, pale when it is
+/// over at [hour]. While a class is on, a ring around the sun fills up with its
+/// colour. The sun itself is drawn by [Sky].
 class _ArcPainter extends CustomPainter {
   _ArcPainter(
     this.hour,
@@ -99,15 +110,25 @@ class _ArcPainter extends CustomPainter {
   }) : super(repaint: hint ? time : null);
   final double hour;
   final List<ClassSession> classes;
+
+  /// How much darker the colours are in the dark theme, 0 to 1.
   final double dim;
+
+  /// Seconds of the ambient clock. They only move the pulse of the [hint].
   final ValueNotifier<double> time;
+
+  /// Where the path of the sun starts and where it is highest, as shares of the
+  /// height measured from the top.
   final double horizon;
   final double peak;
 
-  /// 1 while the sun is under a finger.
+  /// How far the arrows beside the sun have faded in because it is held, 0 to 1.
   final double grip;
+
+  /// Draws a pulsing ring and arrows, whether the sun is held or not.
   final bool hint;
 
+  /// The time of [d] as an hour with a fraction.
   static double _h(DateTime d) => d.hour + d.minute / 60;
 
   @override
@@ -124,7 +145,8 @@ class _ArcPainter extends CustomPainter {
       return p;
     }
 
-    // At night the moon does the sun's job. Beads pass behind either.
+    // At night the moon takes the place of the sun. The clip keeps the path out
+    // of the ring, so it seems to pass behind either of them.
     final day = hour > sunrise - .5 && hour < sunset + .5;
     final sun = day ? at(hour) : moonAt(size, hour, horizon: horizon, peak: peak);
     final ring = 29 + 3 * grip;
@@ -206,7 +228,8 @@ class _ArcPainter extends CustomPainter {
         ..color = (day ? Hues.slipInk : ink).withValues(
           alpha: (.4 + .5 * wave) * (hint ? 1 : grip),
         );
-      // On the face of the sun, but beside the moon, which is too thin for them.
+      // The arrows lie on the disc of the sun, but beside the moon, whose
+      // crescent is too thin for them.
       for (final s in const [-1.0, 1.0]) {
         final o = sun + Offset(s * (day ? 8 + 4 * wave : ring + 11 + 4 * wave), 0);
         canvas.drawPath(
@@ -231,17 +254,29 @@ class _ArcPainter extends CustomPainter {
       old.horizon != horizon;
 }
 
-/// The campus itself, low enough to leave the sky to the timetable.
+/// Draws the campus along the lower edge in the light of [hour]: hills, two
+/// buildings, the clock tower, trees, lamps, the lawn, people walking by, birds
+/// and a sleeping dog.
 class _GroundsPainter extends CustomPainter {
   _GroundsPainter(this.hour, this.classes, this.dim, this.time, {required this.room})
     : super(repaint: time);
   final double hour;
+
+  /// Shortly before one of these starts, more people are about.
   final List<ClassSession> classes;
+
+  /// How much darker the colours are in the dark theme, 0 to 1.
   final double dim;
+
+  /// Seconds of the ambient clock. They move people, trees, birds and the dog.
   final ValueNotifier<double> time;
+
+  /// Height of the picture below the headline. In a small one the buildings and
+  /// trees shrink and the farthest hill is left out.
   final double room;
 
-  /// How many people are about: most just before a class starts.
+  /// How busy the grounds are: 0 is nobody, 1 is six people. It is highest from
+  /// about 25 minutes before a class until it starts.
   double get _bustle {
     var b = hour > 7 && hour < 21.5 ? .3 : 0.0;
     for (final c in classes) {
@@ -257,8 +292,8 @@ class _GroundsPainter extends CustomPainter {
     final t = time.value;
     final w = size.width, h = size.height;
     final ground = h - 38;
-    // Where there is little room the buildings shrink and the farthest hill
-    // goes: the sun has to pass over them with its ring.
+    // The sun has to pass over the buildings with its ring, so they shrink
+    // where there is little room.
     final k = ((room - 105) / 132).clamp(.72, 1.0), tree = .4 + .6 * k;
     paintHills(canvas, size, tone, y: h - 62 * k, seed: 5, layers: k < .9 ? 2 : 3);
 
@@ -346,7 +381,8 @@ class _GroundsPainter extends CustomPainter {
     paintBirds(canvas, size, tone, t, y: .5, seed: 2);
   }
 
-  /// Every campus has one. It sleeps under the same tree all day.
+  /// The campus dog, asleep beside the tree on the left. It breathes, and now
+  /// and then it wags its tail.
   void _dog(Canvas canvas, Offset at, SkyTone tone, double t) {
     final coat = Paint()..color = tone.on(const Color(0xFFC98A4B));
     final dark = Paint()..color = tone.on(const Color(0xFF8A5A30));

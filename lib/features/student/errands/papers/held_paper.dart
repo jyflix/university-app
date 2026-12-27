@@ -2,13 +2,13 @@ import 'package:flutter/physics.dart';
 
 import '../../../../core/core.dart';
 
-/// A sealed paper in your hands. It unfolds when it arrives, and a sideways
-/// drag tilts it so the gold catches the light.
+/// A sealed certificate. It unfolds when it is first shown, and a sideways drag
+/// tilts it, so that the light moves over its gold seal.
 class HeldPaper extends StatefulWidget {
   const HeldPaper(this.request, {super.key, this.onOpen});
   final PaperRequest request;
 
-  /// It lies open.
+  /// Called once it has unfolded.
   final VoidCallback? onOpen;
 
   @override
@@ -16,9 +16,13 @@ class HeldPaper extends StatefulWidget {
 }
 
 class _HeldPaperState extends State<HeldPaper> with TickerProviderStateMixin {
+  /// How far it is tilted to the side and up or down. A finger takes it from -1
+  /// to 1, the spring a little further.
   final _tilt = ValueNotifier(Offset.zero);
   late final _x = AnimationController.unbounded(vsync: this)..addListener(_move);
   late final _y = AnimationController.unbounded(vsync: this)..addListener(_move);
+
+  /// Where the finger came down, on the whole screen.
   Offset _from = Offset.zero;
 
   static const _spring = SpringDescription(mass: 1, stiffness: 150, damping: 11);

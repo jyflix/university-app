@@ -7,7 +7,11 @@ import 'shelf.dart';
 import 'shelf_painter.dart';
 import 'wish_form.dart';
 
-/// Peepal Library: the shelf, the books you have, and a seat to read them in.
+/// The student's page of the library. On top is the [LibraryShelf]. Below it are
+/// the reservations, the loans, the [ReadingRoom] and the books read before.
+///
+/// The search button puts a field in the place of the headline and a list of
+/// books in the place of everything else.
 class LibraryPage extends StatefulWidget {
   const LibraryPage({super.key});
 
@@ -27,6 +31,7 @@ class _LibraryPageState extends State<LibraryPage> {
     super.dispose();
   }
 
+  /// Starts or ends the search.
   void _toggle() {
     FocusScope.of(context).unfocus();
     setState(() => _searching = !_searching);
@@ -40,7 +45,8 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
-  /// Asks for the book that was not found. The slip then lies with the others.
+  /// Opens the form that asks the library to get the book that was searched for.
+  /// Once it is sent the search ends, and the wish shows among the reservations.
   Future<void> _miss(BuildContext button) async {
     final sent = await button.pushPaper<bool>(
       WishForm(title: _query.text.trim()),
@@ -53,7 +59,8 @@ class _LibraryPageState extends State<LibraryPage> {
   Widget build(BuildContext context) {
     final library = context.watch<LibraryStore>();
     final title = _headline(context, library);
-    // The words end above the board that carries the lamps.
+    // The headline has to end above the beam with the lamps, so a long one makes
+    // the scene taller.
     final height = math.max(
       SceneHome.heightOf(context, height: 540, share: .66),
       (SceneTitle.clearOf(context, title) + 16) / ShelfFrame.reach,
@@ -120,13 +127,16 @@ class _LibraryPageState extends State<LibraryPage> {
     );
   }
 
-  /// Enough of a long title to know the book by.
+  /// The first words of a long [title], enough to recognise the book.
   static String _short(String title) {
     if (title.length <= 36) return title;
     final cut = title.substring(0, 34);
     return '${cut.substring(0, cut.lastIndexOf(' '))}…';
   }
 
+  /// The headline and the line below it. Late books come first, then a book that
+  /// is kept for the student, then books due within two days, and otherwise the
+  /// free seats. [mine] are the open loans, the one that is due first in front.
   static (String, String) _say(LibraryStore library, List<Loan> mine, String me, DateTime now) {
     final late = [
       for (final l in mine)
@@ -155,7 +165,8 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 }
 
-/// What was asked for: books that lie at the desk, and queues.
+/// The student's reservations, with the place in the queue, and the books they
+/// asked the library to get. Nothing is shown when there are none.
 class _Holds extends StatelessWidget {
   const _Holds();
 
@@ -217,7 +228,8 @@ class _Holds extends StatelessWidget {
   }
 }
 
-/// The slips of the books at home.
+/// The slips of the books the student has borrowed, the one that is due first on
+/// top.
 class _Loans extends StatelessWidget {
   const _Loans();
 
@@ -259,6 +271,7 @@ class _Loans extends StatelessWidget {
   }
 }
 
+/// The [ReadingRoom] with its heading.
 class _Room extends StatelessWidget {
   const _Room();
 
@@ -269,7 +282,7 @@ class _Room extends StatelessWidget {
   );
 }
 
-/// Books that went back.
+/// The books the student has given back, the latest first.
 class _Before extends StatelessWidget {
   const _Before();
 
@@ -299,13 +312,15 @@ class _Before extends StatelessWidget {
   }
 }
 
-/// What a search came up with. Before anything is typed, the whole catalogue.
+/// The books that a search has found, and a button to ask for one that the
+/// library does not have. While nothing is typed, [found] is null and [all]
+/// books are listed by title.
 class _Found extends StatelessWidget {
   const _Found(this.found, {required this.all, required this.onMiss});
   final List<Book>? found;
   final List<Book> all;
 
-  /// The book is not here, and somebody wants it.
+  /// Called with the context of the button, so that the form can open out of it.
   final ValueChanged<BuildContext> onMiss;
 
   @override
@@ -350,7 +365,7 @@ class _Found extends StatelessWidget {
   }
 }
 
-/// One book. Its small cover is what grows when you tap.
+/// One book in the list of the search. Its page opens out of the small cover.
 class _FoundRow extends StatelessWidget {
   const _FoundRow(this.book, {required this.free, required this.rule, super.key});
   final Book book;

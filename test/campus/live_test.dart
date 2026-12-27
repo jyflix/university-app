@@ -165,7 +165,7 @@ void main() {
     final d = _Day(Role.student);
     await d.run(40);
     final poll = d.c.polls.all.first;
-    expect((poll.byId, poll.open), ('p-nusrat', true));
+    expect((poll.byId, poll.open), ('p-nalini', true));
     expect(poll.votes.length, greaterThan(20));
     await d.run(240);
     expect(poll.open, isFalse);

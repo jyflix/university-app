@@ -143,7 +143,7 @@ void main() {
     await j.look('Lunch for 237');
   });
 
-  testWidgets('a repair goes to Imran, comes back once and is closed', (tester) async {
+  testWidgets('a repair goes to Suraj, comes back once and is closed', (tester) async {
     final j = await Journey.begin(tester, Role.student);
     await j.tap('A repair');
     await j.tap('Ask for a repair', then: 1200);
@@ -158,8 +158,8 @@ void main() {
 
     await j.handOver(Role.warden);
     j.sees('Who fixes it?');
-    await j.tap('Give to Imran', then: 1600);
-    j.sees('Imran has it');
+    await j.tap('Give to Suraj', then: 1600);
+    j.sees('Suraj has it');
 
     await j.become(Role.facilities);
     expect(j.badge('Jobs'), 4);
@@ -209,7 +209,7 @@ void main() {
     await j.tab('Repairs');
     j.sees('One new card');
     await j.tap('No Wi-Fi in the corner room');
-    j.sees('Imran took it');
+    j.sees('Suraj took it');
     await j.back();
     await j.look('Give to Vinay');
     await j.tap('Give to Vinay', then: 1600);

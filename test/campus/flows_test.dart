@@ -174,9 +174,9 @@ void main() {
     final c = campusAt(tuesday);
     c.leave.decide('lv-1', approve: false, reason: 'It is an exam week');
     expect(c.leave.byId('lv-1').declineReason, 'It is an exam week');
-    expect(c.inbox.of('p-nusrat').first.body, 'It is an exam week');
+    expect(c.inbox.of('p-nalini').first.body, 'It is an exam week');
     expect(
-      c.timetable.teacherDay('p-nusrat', c.leave.byId('lv-1').from).every((s) => s.change == null),
+      c.timetable.teacherDay('p-nalini', c.leave.byId('lv-1').from).every((s) => s.change == null),
       isTrue,
     );
 
@@ -528,7 +528,7 @@ void main() {
     final offered = c.admissions.at(Stage.offered).first;
     c.admissions.advance(offered.id);
     c.library.addBook(
-      title: 'Riyaz',
+      title: 'Evening raga',
       author: 'A. Teacher',
       shelf: 'LT 40',
       copies: 1,
@@ -587,10 +587,10 @@ void main() {
       [
         Fmt.list(const []),
         Fmt.list(const ['Ira']),
-        Fmt.list(const ['Ira', 'Kabir']),
-        Fmt.list(const ['Ira', 'Kabir', 'Meera']),
+        Fmt.list(const ['Ira', 'Kartik']),
+        Fmt.list(const ['Ira', 'Kartik', 'Meera']),
       ],
-      ['', 'Ira', 'Ira and Kabir', 'Ira, Kabir and Meera'],
+      ['', 'Ira', 'Ira and Kartik', 'Ira, Kartik and Meera'],
     );
     expect(
       [

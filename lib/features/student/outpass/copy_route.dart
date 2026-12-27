@@ -3,9 +3,11 @@ import 'package:flutter/rendering.dart' show RenderStack;
 import '../../../core/core.dart';
 import 'outpass_page.dart';
 
-/// Opens a pass out of the pad it was just torn from. The sheet that is left on
-/// the pad becomes your copy: the page grows from its edges, while the copy
-/// slides up into its place.
+/// The route from a finished outpass form to the page of the new pass.
+///
+/// The page is first cut to the outline of the pad on the form, and then grows
+/// until it fills the screen. It looks as if the sheet that is left on the pad
+/// were the student's copy. Going back is that of any other page.
 class CopyRoute extends MaterialPageRoute<void> {
   CopyRoute(Outpass pass, {required this.pad})
     : super(
@@ -13,10 +15,12 @@ class CopyRoute extends MaterialPageRoute<void> {
         builder: (_) => OutpassPage(pass.id, torn: true),
       );
 
-  /// Where the pad lies.
+  /// Where the pad lies on the screen, as found by [padOn]. When it is null the
+  /// page only fades in.
   final Rect? pad;
 
-  /// The pad on the page below [context].
+  /// Finds the pad of the [SlipForm] below [context], by the [Binding] that runs
+  /// along its top. Returns null when there is none.
   static Rect? padOn(BuildContext context) {
     RenderBox? pad;
     void look(Element e) {
@@ -39,7 +43,7 @@ class CopyRoute extends MaterialPageRoute<void> {
   @override
   Duration get transitionDuration => const Duration(milliseconds: 480);
 
-  /// The pad lies still.
+  /// Keeps the form below from sliding away, because the page grows out of it.
   @override
   bool canTransitionFrom(TransitionRoute<dynamic> previousRoute) => false;
 
@@ -64,7 +68,8 @@ class CopyRoute extends MaterialPageRoute<void> {
   }
 }
 
-/// From the top sheet of the pad to the whole screen.
+/// Cuts the page to the top sheet of [pad] when [t] is 0, and shows all of it
+/// when [t] is 1.
 class _Opening extends CustomClipper<Rect> {
   _Opening(this.pad, this.t) : super(reclip: t);
   final Rect pad;

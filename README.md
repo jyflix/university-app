@@ -38,11 +38,11 @@ To switch roles at any time, tap your face in the top left corner, then **Switch
 | Cafeteria | Joseph D’Souza | Pulls tickets from the rail to the stove and on to the counter. Strikes dishes off the chalkboard, pins the special of the day, turns the sign when it gets too much, sees how much the mess has to cook, serves people without a phone. |
 | Security | Harpreet Singh | Punches outpasses, and the bar at Banyan Gate lifts. Lets visitors in, keeps the parcel shelf, checks tickets, walks the grounds with a torch, answers calls for help. |
 | Warden | Meera Kurup | Looks into Kaveri House window by window. Takes the roll call in one sweep, stamps outpasses, gives out beds, hands repairs to technicians, writes to the house or to one floor. |
-| Admin | Dr. Farhan Naqvi | Stands behind the great clock and pulls slips out of its gears: papers to seal, offers to seal, leave to decide. Moves classes, finds cover, pins notices, rings the alarm. |
+| Admin | Dr. Vikram Nayar | Stands behind the great clock and pulls slips out of its gears: papers to seal, offers to seal, leave to decide. Moves classes, finds cover, pins notices, rings the alarm. |
 | Admissions | Tashi Bhutia | Grows applicants from seed to flower in a greenhouse, calls numbers at the counter, signs offers that go to the registrar and then off as paper planes. |
 | Librarian | Leela Pinto | Stamps books out and takes them back, keeps the shelves and the waiting list, gets books that people miss, sees who sits at which lamp in the reading room. |
 | Transport | Ganesh Patil | Walks round the bus, turns the key and drives the route. Counts riders in, tells them when the bus is late, fills the tank. |
-| Facilities | Imran Sheikh | Follows a blueprint of the campus from fault to fault, turns the bolts, takes parts from the drawers, switches water, power or Wi-Fi off for a while and tells everyone it concerns. |
+| Facilities | Suraj Sawant | Follows a blueprint of the campus from fault to fault, turns the bolts, takes parts from the drawers, switches water, power or Wi-Fi off for a while and tells everyone it concerns. |
 | Accounts | Priya Bansal | Fills a jar with the fees of the semester, writes bills, reminds those who are late, takes cash, closes the day. |
 | Health centre | Dr. Samuel Ao | Opens the door for the next in line, takes a temperature, writes a mint slip for medicine and rest, finds anyone's file, keeps the jars full. |
 

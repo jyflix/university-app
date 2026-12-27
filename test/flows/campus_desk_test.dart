@@ -192,9 +192,9 @@ void main() {
     await j.tap('We have talked');
     await j.tap('Write the offer');
     await j.tap('Sign it', then: 1600);
-    await j.tap('Send it to Farhan', then: 3600);
+    await j.tap('Send it to Vikram', then: 3600);
 
-    // It is on Farhan's desk before he looks.
+    // It is on Vikram's desk before he looks.
     await j.handOver(Role.admin);
     j
       ..sees('Ready for the seal')
@@ -207,7 +207,7 @@ void main() {
     await j.tap('Enrol Asmi', then: 2400);
     j.sees('Enrolled. 7 seats left after them.');
 
-    // The fee waits at the accounts desk, and Farhan reads the same number.
+    // The fee waits at the accounts desk, and Vikram reads the same number.
     await j.handOver(Role.accounts);
     j
       ..sees('Asmi Rana pays this')
@@ -222,8 +222,8 @@ void main() {
     final j = await Journey.begin(tester, Role.admissions);
     await j.tap('Write the offer');
     await j.tap('Sign it', then: 1600);
-    await j.tap('Send it to Farhan', then: 3600);
-    await j.look('With Farhan for the seal');
+    await j.tap('Send it to Vikram', then: 3600);
+    await j.look('With Vikram for the seal');
     await j.become(Role.admin);
     expect(j.badge('Desk'), 5);
     await j.mail('An offer for Varun Nambiar');
@@ -231,12 +231,12 @@ void main() {
     await j.tap('How did the interview go?');
     j.sees('Back at the desk');
     await j.handOver(Role.admissions);
-    j.sees('Farhan sent the offer back: how did the interview go?');
+    j.sees('Vikram sent the offer back: how did the interview go?');
     await j.type('Very calm, and knows what a compiler is', into: 'Add a note');
     await j.tap(Icons.edit_rounded);
     await j.tap('Write the offer');
     await j.tap('Sign it', then: 1600);
-    await j.tap('Send it to Farhan', then: 3600);
+    await j.tap('Send it to Vikram', then: 3600);
 
     await j.become(Role.admin);
     await j.mail('An offer for Varun Nambiar');

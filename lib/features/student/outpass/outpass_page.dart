@@ -7,14 +7,18 @@ import '../../../core/core.dart';
 import 'new_marks.dart';
 import 'outpass_form.dart';
 
-/// One pass and where it has got to. Every mark on it was made by somebody.
-/// What matters now lies right under the slip: the code for the gate, or the
-/// time that is left.
+/// The page of one outpass: the full slip with its signature, stamp and punches,
+/// the people it goes through, and what the student can do next.
+///
+/// Right under the slip is what matters most at the moment: the code for the
+/// gate once the pass is approved, or the time that is left while the student is
+/// out.
 class OutpassPage extends StatefulWidget {
   const OutpassPage(this.id, {super.key, this.torn = false});
   final String id;
 
-  /// Just torn off its pad, which is still on the screen behind.
+  /// Whether the pass has just been sent and opens out of its form. The slip then
+  /// slides up from where the pad lay, and the rest of the page follows.
   final bool torn;
 
   @override
@@ -27,8 +31,14 @@ class _OutpassPageState extends State<OutpassPage> {
   final _card = GlobalKey();
   final _hands = GlobalKey();
   final _rest = GlobalKey();
+
+  /// Scrolls to the card under the slip after a moment.
   Timer? _look;
+
+  /// Throws petals after a moment.
   Timer? _cheer;
+
+  /// The status of the pass when it was last looked at.
   PassStatus? _was;
 
   @override
@@ -53,8 +63,10 @@ class _OutpassPageState extends State<OutpassPage> {
     super.dispose();
   }
 
+  /// The pass, or null when it is gone.
   Outpass? _find(OutpassStore store) => store.all.where((p) => p.id == widget.id).firstOrNull;
 
+  /// Scrolls down until the whole card under the slip can be seen.
   void _reveal() {
     final box = _card.currentContext?.findRenderObject();
     if (!mounted || box is! RenderBox || !_scroll.hasClients) return;
@@ -69,7 +81,8 @@ class _OutpassPageState extends State<OutpassPage> {
         : _scroll.animateTo(to, duration: const Duration(milliseconds: 700), curve: Moves.inOut);
   }
 
-  /// The trip is over and the slip is full. That deserves a few petals.
+  /// Throws petals from the slip when the last punch says that the student is
+  /// back, and in time.
   void _marked(PassStatus status) {
     if (status != PassStatus.returned ||
         (_find(context.campus.outpass)?.lateAt(context.campus.clock.now) ?? true)) {
@@ -156,7 +169,8 @@ class _OutpassPageState extends State<OutpassPage> {
                   _ => const SizedBox(width: double.infinity),
                 },
               ),
-              // Nobody else is asked once it has been taken back or has run out.
+              // Once the pass is taken back or has run out, nobody has to act
+              // on it, so the row of people closes.
               _after(
                 5,
                 Fold(
@@ -187,11 +201,13 @@ class _OutpassPageState extends State<OutpassPage> {
     );
   }
 
-  /// The rest of the page waits until the copy has slid into place. The keys
-  /// keep it alive when it has arrived.
+  /// Brings [child] in once the slip has slid into its place. A page that did
+  /// not open out of the form shows it at once.
   Widget _after(int index, Widget child) =>
       widget.torn ? Appear(index: index, child: child) : child;
 
+  /// The end of the page: who has to act next, or what the student can do with a
+  /// pass that is over.
   List<Widget> _next(BuildContext context, Outpass pass, DateTime now) {
     final link = AppLink(LinkKind.outpass, pass.id);
     final late = pass.lateAt(now);
@@ -261,21 +277,22 @@ class _OutpassPageState extends State<OutpassPage> {
   }
 }
 
-/// `Meera and Sunil`: whoever sees that somebody is late.
+/// The first names of the warden and of the guardian, who both see when the
+/// student is late: `Meera and Sunil`.
 String _whoKnows(BuildContext context) => [
   context.campus.people.persona(Role.warden).first,
   ?context.campus.people.find(context.me.guardianId)?.first,
 ].join(' and ');
 
-/// Lets the slip start where the pad's top sheet lies, and slide up into its
-/// place while the page appears around it.
+/// Slides [child] up into its place from where the top sheet of the pad lay on
+/// the form, if [on]. The page appears around it meanwhile.
 class _FromPad extends StatelessWidget {
   const _FromPad({required this.on, required this.child});
   final bool on;
   final Widget child;
 
-  /// The row with the receiver and the pad's binding, which a page does not
-  /// have.
+  /// How much lower the sheet lies on the form. That page also has a row with
+  /// the receiver, and the binding of the pad.
   static const _way = 62.0;
 
   @override
@@ -288,7 +305,8 @@ class _FromPad extends StatelessWidget {
   );
 }
 
-/// The card under the slip. When it changes or goes, the page follows at once.
+/// The place of the card under the slip. A new card fades in over the old one,
+/// while the page below moves to make room or to close up.
 class _Now extends StatelessWidget {
   const _Now({super.key, required this.child});
   final Widget child;
@@ -312,7 +330,9 @@ class _Now extends StatelessWidget {
   );
 }
 
-/// The code the gate reads.
+/// The card with the code of the pass: a square for the camera at the gate, and
+/// the number to read out. For a pass that starts later it also says from when
+/// the gate accepts it.
 class _GateCode extends StatelessWidget {
   const _GateCode(this.pass, this.now);
   final Outpass pass;
@@ -349,7 +369,7 @@ class _GateCode extends StatelessWidget {
   );
 }
 
-/// Time left before the gate counts you as late.
+/// The card that counts down to the time at which the student has to be back.
 class _BackBy extends StatelessWidget {
   const _BackBy(this.pass, this.now);
   final Outpass pass;
@@ -400,7 +420,7 @@ class _BackBy extends StatelessWidget {
   }
 }
 
-/// Somebody who knows why you are late worries less.
+/// The button that calls the warden, for a student who is late.
 class _CallWarden extends StatelessWidget {
   const _CallWarden(this.warden);
   final Person warden;

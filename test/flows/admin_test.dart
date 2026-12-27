@@ -217,14 +217,14 @@ void main() {
   });
 
   group('leave', () {
-    /// The class Nusrat teaches on Friday morning.
+    /// The class Nalini teaches on Friday morning.
     ClassSession friday(Campus c) => c.timetable
         .sectionDay('CS-2A', DateTime(2026, 7, 17))
-        .firstWhere((s) => s.course.teacherId == 'p-nusrat');
+        .firstWhere((s) => s.course.teacherId == 'p-nalini');
 
     testWidgets('granted with cover: a colleague has the class', (tester) async {
       final c = await open(tester, const LeaveDeskPage('lv-1'));
-      expect(friday(c).teacherId, 'p-nusrat');
+      expect(friday(c).teacherId, 'p-nalini');
       await tap(tester, find.textContaining('steps in').last);
       expect(c.leave.byId('lv-1').status, LeaveStatus.approved);
       expect(friday(c).substituted, isTrue);
@@ -259,7 +259,7 @@ void main() {
       expect(c.leave.byId('lv-1').status, LeaveStatus.declined);
       expect(find.text('“It is an exam week”'), findsOneWidget);
       expect(find.text('The classes stay as they are.'), findsOneWidget);
-      expect(friday(c).teacherId, 'p-nusrat');
+      expect(friday(c).teacherId, 'p-nalini');
     });
   });
 

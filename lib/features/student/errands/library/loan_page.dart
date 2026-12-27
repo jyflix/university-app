@@ -1,7 +1,7 @@
 import '../../../../core/core.dart';
 import 'book_page.dart';
 
-/// Why a loan can or cannot be renewed, in a sentence.
+/// One sentence that says how often [l] can still be renewed, or why it cannot.
 String renewLine(LibraryStore library, Loan l, DateTime now) {
   final left = LibraryStore.maxRenewals - l.renewals;
   if (l.daysLate(now) > 0) return 'A late book cannot be renewed. Bring it to the desk.';
@@ -16,7 +16,8 @@ String renewLine(LibraryStore library, Loan l, DateTime now) {
   };
 }
 
-/// One loan: the mint slip from inside the cover, and what can be done with it.
+/// The page of one loan: the slip with its due dates, a button to renew it while
+/// that is possible, and the fine when the book is or was late.
 class LoanPage extends StatefulWidget {
   const LoanPage(this.id, {super.key});
   final String id;
@@ -26,8 +27,8 @@ class LoanPage extends StatefulWidget {
 }
 
 class _LoanPageState extends State<LoanPage> {
-  /// While the new date is being stamped. A second tap then is a slip of the
-  /// finger, not another two weeks.
+  /// Whether the new date is just being stamped. A second tap meanwhile is a
+  /// slip of the finger and must not renew the book twice.
   bool _stamping = false;
 
   static String _title(Loan l, DateTime now) {
@@ -122,7 +123,8 @@ class _LoanPageState extends State<LoanPage> {
   }
 }
 
-/// What a late book cost, and two ways to pay it.
+/// The open fine of a book that came back late. It can be paid from the wallet
+/// or at the desk.
 class _Fine extends StatelessWidget {
   const _Fine(this.loan);
   final Loan loan;

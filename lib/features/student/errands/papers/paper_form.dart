@@ -3,12 +3,13 @@ import 'package:flutter/services.dart';
 import '../../../../core/core.dart';
 import 'paper_page.dart';
 
-/// Asks the registrar for one kind of paper.
+/// The form that asks the registrar for one [kind] of paper. Once it is sent,
+/// the [PaperPage] of the request takes its place.
 class PaperForm extends StatefulWidget {
   const PaperForm(this.kind, {super.key, this.like});
   final PaperKind kind;
 
-  /// A request that was refused, to put right.
+  /// A request that was declined, whose answers are filled in at the start.
   final PaperRequest? like;
 
   @override
@@ -19,10 +20,14 @@ class _PaperFormState extends State<PaperForm> {
   late final _text = TextEditingController(
     text: widget.kind == PaperKind.nameChange ? widget.like?.corrected?.$1 : widget.like?.why,
   );
+
+  /// The document that shows the correct name. Only for a name correction.
   late String? _proof = _proofs
       .where((p) => p.toLowerCase() == widget.like?.corrected?.$2.toLowerCase())
       .firstOrNull;
 
+  // Suggestions for a certificate, a transcript, a new card and a name
+  // correction.
   static const _uses = [
     'Education loan',
     'Student rail pass',
@@ -123,7 +128,8 @@ class _PaperFormState extends State<PaperForm> {
     );
   }
 
-  /// One line in your own words, or one of the usual answers.
+  /// A step that is answered by tapping one of the [usual] answers, or in one's
+  /// own words.
   SlipStep _words(String label, String question, List<String> usual, String? hint) => SlipStep(
     label: label,
     question: question,

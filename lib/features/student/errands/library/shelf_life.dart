@@ -5,20 +5,29 @@ import '../../../../core/core.dart';
 import 'shelf_layout.dart';
 import 'shelf_painter.dart';
 
-/// What lives in the room: the cat on the sill, the light through the window
-/// and the dust in it.
+/// Draws what moves by itself in the library: the cat asleep on the window
+/// sill, and by day the sunbeam from the window with dust in it. It lies over
+/// the [ShelfPainter], which then does not have to paint on every frame.
 class ShelfLifePainter extends CustomPainter {
   ShelfLifePainter(this.motion, this.light, this.time, {required this.awakeUntil})
     : super(repaint: Listenable.merge([motion, time]));
+
+  /// Only its offset is used, so the cat moves along with the window.
   final ShelfMotion motion;
+
+  /// Decides how strong the sunbeam is and how far it reaches.
   final LibraryLight light;
+
+  /// Seconds of the ambient clock, for the breath of the cat and the dust.
   final ValueNotifier<double> time;
 
-  /// Ambient second until which the cat keeps its eyes open.
+  /// Second of the ambient clock until which the cat has its eyes open and its
+  /// head up.
   final double awakeUntil;
 
   @override
   void paint(Canvas canvas, Size size) {
+    // The window has long left the screen.
     if (motion.offset > size.width * 1.4) return;
     final f = ShelfFrame(size.height);
     canvas
@@ -109,7 +118,8 @@ class ShelfLifePainter extends CustomPainter {
       canvas.drawLine(Offset(x, -42 - breath), Offset(x + 2.5, -27 - breath * .5), stripe);
     }
     canvas.restore();
-    // The tail comes round to the nose. Its tip dreams.
+    // The tail lies around the body up to the nose. Its tip twitches now and
+    // then.
     final flick = math.sin(t * 4) * (math.sin(t * .41) > .72 ? 3.0 : 0);
     canvas
       ..drawPath(

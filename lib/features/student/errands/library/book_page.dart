@@ -6,11 +6,15 @@ import 'package:flutter/physics.dart';
 import '../../../../core/core.dart';
 import 'book_details.dart';
 
-/// Where a spine is on the screen, and how far it leans on its left neighbour.
+/// Where a spine is on the screen, and how far it leans against its left
+/// neighbour, in radians.
 typedef SpineSpot = ({Rect box, double lean});
 
-/// Takes a book off the shelf: it leaves [from], turns until the cover faces
-/// you, and a sheet says what it is about. Leaving puts it back.
+/// The page of one book, opened out of the shelf or out of a list.
+///
+/// The book flies from [from] to the middle and turns until its cover faces the
+/// viewer, while a sheet with the [BookDetails] slides in below. When the page
+/// is closed it flies back.
 class BookRoute extends PageRoute<void> {
   BookRoute({
     required this.book,
@@ -21,8 +25,9 @@ class BookRoute extends PageRoute<void> {
     this.onHome,
   });
 
-  /// Opens [book] out of whatever widget [context] belongs to. When that is a
-  /// small picture of its [cover], the picture itself grows.
+  /// Opens [book] out of the widget that [context] belongs to. Set [cover] when
+  /// that widget shows the cover of the book: then the cover grows, and the book
+  /// does not start with its spine.
   factory BookRoute.over(BuildContext context, Book book, {bool cover = false}) {
     final box = context.findRenderObject()! as RenderBox;
     return BookRoute(
@@ -35,21 +40,23 @@ class BookRoute extends PageRoute<void> {
 
   final Book book;
 
-  /// How far round it is when it leaves, in radians. At 0 it shows its spine.
+  /// How far the book is turned at the start, in radians. At 0 it shows its
+  /// spine, after a quarter turn its cover.
   final double turned;
 
   /// Size of the spine on the shelf.
   final Size spine;
 
-  /// Where the spine is now.
+  /// Where the book starts.
   final SpineSpot from;
 
-  /// Its own place on the shelf, when it was pulled out of it by hand. Without
-  /// one it goes back to where it came [from].
+  /// Returns the place on the shelf where the book belongs. It is asked on every
+  /// frame of the way back, because the shelf may have moved meanwhile. Without
+  /// it, or while it returns null, the book goes back to [from].
   final SpineSpot? Function()? home;
 
-  /// Called in the frame it arrives there, so whoever stands it up again is
-  /// not a frame late.
+  /// Called in the very frame in which the book arrives, so that the shelf can
+  /// show it again without a gap.
   final VoidCallback? onHome;
 
   @override
@@ -73,6 +80,8 @@ class BookRoute extends PageRoute<void> {
   ) => _BookView(this, animation);
 }
 
+/// What a [BookRoute] shows: a dark veil over the page below, the book, which a
+/// finger can turn and lift, and the sheet.
 class _BookView extends StatefulWidget {
   const _BookView(this.route, this.animation);
   final BookRoute route;
@@ -83,10 +92,11 @@ class _BookView extends StatefulWidget {
 }
 
 class _BookViewState extends State<_BookView> with TickerProviderStateMixin {
-  /// Turned by hand, in radians away from resting on its cover.
+  /// How far the book is turned by hand, in radians. At 0 its cover faces the
+  /// viewer.
   late final _spin = AnimationController.unbounded(vsync: this);
 
-  /// Lifted by hand, in pixels.
+  /// How far the book is moved down by hand, in pixels. Negative is up.
   late final _lift = AnimationController.unbounded(vsync: this);
   late final _veil = CurvedAnimation(parent: widget.animation, curve: const Interval(0, .6));
   late final _sheet = CurvedAnimation(
@@ -96,12 +106,14 @@ class _BookViewState extends State<_BookView> with TickerProviderStateMixin {
   );
   bool _leaving = false;
 
-  /// When it was sent home, and how far from the shelf it was by then.
+  /// The value of [BookRoute.animation] when the page was closed, and how far
+  /// from the shelf the book was at that moment.
   (double, double) _sent = (1, 1);
 
   static const _spring = SpringDescription(mass: 1, stiffness: 130, damping: 15);
 
-  /// Arrives with some speed left, so it knocks against its neighbours.
+  /// The curve of the way back. It arrives with some speed left, so the book
+  /// seems to knock against its neighbours.
   static const _homeward = Cubic(.16, .24, .42, 1);
 
   @override
@@ -120,6 +132,7 @@ class _BookViewState extends State<_BookView> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  /// Notes where the way back begins, and tells the shelf when it is over.
   void _turned(AnimationStatus status) {
     if (status == AnimationStatus.reverse) {
       _sent = (widget.animation.value, Moves.spring.transform(widget.animation.value));
@@ -127,7 +140,8 @@ class _BookViewState extends State<_BookView> with TickerProviderStateMixin {
     if (status == AnimationStatus.dismissed) widget.route.onHome?.call();
   }
 
-  /// How far the book is from the shelf, 0 to 1 and a little over.
+  /// How far the book is from the shelf (0) to its place in the middle (1) when
+  /// the animation is at [v]. The spring takes it a little beyond 1.
   double _away(double v) {
     if (context.calm) return 1;
     if (widget.animation.status != AnimationStatus.reverse) return Moves.spring.transform(v);
@@ -141,6 +155,8 @@ class _BookViewState extends State<_BookView> with TickerProviderStateMixin {
     Navigator.of(context).pop();
   }
 
+  /// The finger lets go. A book that was moved far enough up or down goes back
+  /// to the shelf, otherwise it returns to the middle.
   void _letGo(DragEndDetails d) {
     final v = d.velocity.pixelsPerSecond;
     if (_lift.value.abs() + v.dy.abs() * .1 > 120 && v.dy.abs() >= v.dx.abs()) return _leave();
@@ -205,7 +221,8 @@ class _BookViewState extends State<_BookView> with TickerProviderStateMixin {
                         animation: Listenable.merge([widget.animation, _spin, _lift, time]),
                         builder: (context, _) {
                           final v = widget.animation.value;
-                          // Out first, then around. The other way when it goes home.
+                          // First it leaves the shelf, then it turns. On the way
+                          // back it is the other way round.
                           final go = _away(v);
                           final turn = context.calm
                               ? 1.0

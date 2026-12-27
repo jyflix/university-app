@@ -184,7 +184,7 @@ void main() {
       stage(campus: t.campus, session: t.session, child: const FilePage('ap-s13')),
     );
     await settle(tester);
-    await tester.tap(find.text('Remind Sameer'));
+    await tester.tap(find.text('Remind Sumeet'));
     var ms = 0;
     for (final to in const [500, 1000, 1600]) {
       for (; ms < to; ms += 20) {
@@ -269,7 +269,7 @@ void main() {
     await tester.tap(find.text('Sign it'));
     await settle(tester, const Duration(seconds: 3));
     await shoot(tester, 'offer_1', dpr: 1.4);
-    await tester.tap(find.text('Send it to Farhan'));
+    await tester.tap(find.text('Send it to Vikram'));
     await settle(tester, const Duration(milliseconds: 700));
     await shoot(tester, 'offer_2', dpr: 1.4);
     await settle(tester, const Duration(milliseconds: 1000));
@@ -316,7 +316,7 @@ void main() {
 
     Finder pot(String name) => find.bySemanticsLabel(RegExp('^$name'));
     // One that lacks something.
-    var g = await tester.startGesture(tester.getCenter(pot('Wasim')));
+    var g = await tester.startGesture(tester.getCenter(pot('Vivek')));
     for (var i = 0; i < 12; i++) {
       await g.moveBy(const Offset(0, -6));
       await tester.pump(const Duration(milliseconds: 16));

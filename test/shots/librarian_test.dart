@@ -144,7 +144,7 @@ void main() {
       await tester.tap(find.text('Put someone in the queue'));
       await settle(tester);
       await shoot(tester, 'state_queue_$name');
-      await tester.tap(find.text('Zoya').last);
+      await tester.tap(find.text('Juhi').last);
       await settle(tester);
       await down(tester, 420);
       await shoot(tester, 'state_queued_$name');

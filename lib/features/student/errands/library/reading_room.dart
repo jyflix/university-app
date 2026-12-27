@@ -1,6 +1,7 @@
 import '../../../../core/core.dart';
 
-/// How full the room is, the way you would say it.
+/// How full the reading room is, in words and in free seats:
+/// `Filling up. 14 seats free.`
 String roomLine(LibraryStore l) {
   final free = l.seatsTotal - l.seatsTaken;
   if (free == 0) return 'Every seat is taken.';
@@ -14,7 +15,9 @@ String roomLine(LibraryStore l) {
   return '$feel. ${Fmt.plural(free, 'seat')} free.';
 }
 
-/// The reading room with your own seat in it. Tap a dark lamp to sit down.
+/// The reading room from above, with a lamp at every seat. The student takes a
+/// free seat by tapping its dark lamp, and leaves it by tapping it once more or
+/// with the button below.
 class ReadingRoom extends StatefulWidget {
   const ReadingRoom({super.key});
 
@@ -23,7 +26,8 @@ class ReadingRoom extends StatefulWidget {
 }
 
 class _ReadingRoomState extends State<ReadingRoom> {
-  /// A taken seat that was tapped.
+  /// The seat that was tapped although somebody sits there. The line below the
+  /// picture then says that it is taken.
   int? _asked;
 
   void _tap(int seat) {

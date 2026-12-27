@@ -1,7 +1,8 @@
 import '../../../../core/core.dart';
 
-/// The sheet under a book in your hands: what it is about, whether you can
-/// have it, and the button that keeps it for you.
+/// The sheet below the book on a [BookRoute]: what the book is about, how many
+/// copies are in, and the button that reserves it, leaves the queue or opens the
+/// loan slip.
 class BookDetails extends StatefulWidget {
   const BookDetails(this.book, {super.key, required this.onBack});
   final Book book;
@@ -22,8 +23,8 @@ class _BookDetailsState extends State<BookDetails> {
     super.dispose();
   }
 
-  /// On a small phone the slip that comes of it would land below the edge, so
-  /// the sheet moves up to it.
+  /// Reserves the book. On a small phone the slip that then appears lies below
+  /// the edge of the screen, so the sheet scrolls down to it.
   void _keep(LibraryStore library) {
     Buzz.thud(context);
     library.reserve(widget.book.id, context.me.id);
@@ -62,7 +63,8 @@ class _BookDetailsState extends State<BookDetails> {
           borderRadius: BorderRadius.vertical(top: Radius.circular(Corners.sheet)),
         ),
         clipBehavior: Clip.antiAlias,
-        // It grows and shrinks with what it says, and the book above moves along.
+        // The sheet grows and shrinks with its content, and the book above it
+        // moves along.
         child: Resize(
           child: SingleChildScrollView(
             controller: _scroll,
@@ -164,10 +166,13 @@ class _BookDetailsState extends State<BookDetails> {
   }
 }
 
-/// Every copy as a small spine: solid ones are in, outlines are out.
+/// A row of small spines, one for each copy of a book (eight at most), and the
+/// same in words with the shelf mark. Filled spines are in, outlines are out.
 class CopyRow extends StatelessWidget {
   const CopyRow(this.book, {super.key, required this.free});
   final Book book;
+
+  /// How many copies are in.
   final int free;
 
   @override

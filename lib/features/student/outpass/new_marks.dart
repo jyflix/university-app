@@ -2,16 +2,21 @@ import 'dart:async';
 
 import '../../../core/core.dart';
 
-/// Makes the marks that others put on a pass while the student was looking
-/// elsewhere, one after the other, the way they would have seen them made.
-/// [builder] gets the pass as far as it has been told.
+/// Replays what happened to an outpass since the student last looked at it. The
+/// signature, the stamp and the punches then appear one after the other instead
+/// of all at once.
+///
+/// While that goes on, [builder] gets a copy of the pass as it was at the step
+/// being shown. Afterwards, and when motion is turned down, it gets the pass
+/// itself.
 class NewMarks extends StatefulWidget {
   const NewMarks(this.pass, {super.key, required this.builder, this.onMark});
   final Outpass pass;
   final Widget Function(BuildContext context, Outpass shown) builder;
 
-  /// A mark was made in front of the student, now or as news. Called while the
-  /// page is being built.
+  /// Called with every step that is shown for the first time, whether it is
+  /// replayed or has just happened. This may be in the middle of a build, so it
+  /// must not call `setState`.
   final ValueChanged<PassStatus>? onMark;
 
   @override
@@ -19,12 +24,14 @@ class NewMarks extends StatefulWidget {
 }
 
 class _NewMarksState extends State<NewMarks> {
-  /// How far the student had followed each pass when they last closed it.
+  /// How many steps of each pass the student has seen. It is kept until the app
+  /// is closed.
   static final _known = Expando<int>();
 
-  /// A pass that was never opened before only tells what is this new.
+  /// On the first visit to a pass, only steps younger than this are replayed.
   static const _news = Duration(minutes: 10);
 
+  /// The steps of a pass that nobody declines, in their order.
   static const _way = [
     PassStatus.requested,
     PassStatus.consented,
@@ -33,19 +40,23 @@ class _NewMarksState extends State<NewMarks> {
     PassStatus.returned,
   ];
 
-  /// The step being shown, while the story catches up. Then null.
+  /// The step that is shown during the replay, as an index into [_way]. Null
+  /// shows the pass as it is.
   int? _at;
+
+  /// How many steps have been shown so far.
   int _told = 0;
   Timer? _next;
   bool _begun = false;
 
-  /// How many steps a pass has behind it. A no is a step as well.
+  /// How many steps [p] has behind it. Being declined counts as one.
   static int _steps(Outpass p) => switch (p.status) {
     PassStatus.declined => p.consentAt == null ? 1 : 2,
     PassStatus.cancelled => p.approvedAt != null ? 2 : (p.consentAt == null ? 0 : 1),
     final s => _way.indexOf(s),
   };
 
+  /// How many steps of [p] are too old to be replayed on a first visit.
   static int _old(Outpass p, DateTime now) {
     if (p.status == PassStatus.declined || p.status == PassStatus.cancelled) return _steps(p);
     var n = 0;
@@ -55,6 +66,7 @@ class _NewMarksState extends State<NewMarks> {
     return n;
   }
 
+  /// A copy of [p] as it was when it had [steps] steps behind it.
   static Outpass _after(Outpass p, int steps) => Outpass(
     id: p.id,
     studentId: p.studentId,
@@ -86,16 +98,18 @@ class _NewMarksState extends State<NewMarks> {
     _next = Timer(const Duration(milliseconds: 700), _tell);
   }
 
+  /// Shows the next step, and the one after it a little later.
   void _tell() {
     if (!mounted) return;
     var to = _at! + 1;
-    // Residents without a guardian on file have no signature to wait for.
+    // An urgent pass may be stamped before anybody has signed it.
     if (to == 1 && widget.pass.consentAt == null) to++;
     setState(() => _at = to >= _steps(widget.pass) ? null : to);
     _report();
     if (_at != null) _next = Timer(Duration(milliseconds: to == 1 ? 1200 : 900), _tell);
   }
 
+  /// Calls [NewMarks.onMark] if the step on the screen is a new one.
   void _report() {
     final at = _at ?? _steps(widget.pass);
     if (at <= _told) return;

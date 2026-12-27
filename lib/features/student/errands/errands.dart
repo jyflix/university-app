@@ -4,7 +4,9 @@ import 'library/loan_page.dart';
 import 'papers/paper_page.dart';
 import 'papers/papers_page.dart';
 
-/// Pages for the library and the registrar's office.
+/// The student's page for a [link] to the library (a loan or a reservation) or
+/// to the registrar (a certificate). Without an id, or with one that is not
+/// known, it is the overview. Returns null for every other kind of link.
 Widget? errandsPage(BuildContext context, AppLink link) => switch (link) {
   AppLink(kind: LinkKind.loan, :final id?)
       when context.campus.library.loans.any((l) => l.id == id) =>

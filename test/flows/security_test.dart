@@ -146,7 +146,7 @@ void main() {
         tester,
         const GatePage(),
         before: (c) {
-          for (final name in ['Asha Rane', 'Bina Shah', 'Chetan Lal', 'Dev Anand']) {
+          for (final name in ['Asha Rane', 'Bina Sheth', 'Chetan Lal', 'Dev Anand']) {
             c.gate.invite(
               name: name,
               phone: '12450 55500',

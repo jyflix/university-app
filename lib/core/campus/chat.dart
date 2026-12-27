@@ -148,7 +148,7 @@ class ChatStore extends CampusStore {
           (Cast.guard, ago(130), 'Noted.'),
         ]),
         chat('ch-5', Cast.admin, Cast.teacher, [
-          (Cast.admin, ago(800), 'Could you take one of Dr. Nusrat’s classes this week?'),
+          (Cast.admin, ago(800), 'Could you take one of Dr. Nalini’s classes this week?'),
         ]),
         chat('ch-6', Cast.cook, Cast.warden, [
           (Cast.cook, ago(210), 'Dinner count is up by twenty tonight. Is there a match?'),

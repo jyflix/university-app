@@ -4,25 +4,29 @@ import 'dart:ui' as ui;
 import '../../../../core/core.dart';
 import 'shelf_layout.dart';
 
-/// What moves on the shelf from frame to frame.
+/// Everything about the bookcase that changes from frame to frame. The
+/// [LibraryShelf] sets the values and calls [tell], and the painters draw them.
 class ShelfMotion extends ChangeNotifier {
-  /// How far along the shelf we stand.
+  /// How far the case is scrolled, in pixels.
   double offset = 0;
 
-  /// Lean of all books in radians, from the shove of a scroll.
+  /// How far all books lean at the moment, in radians, because the case was
+  /// scrolled.
   double sway = 0;
 
-  /// The book under the finger and how far it is down, in pixels.
+  /// Index of the spine that is held, and how far it is pulled down, in pixels.
   int? held;
   double pull = 0;
 
-  /// The book that has left the shelf.
+  /// Index of the spine whose book is open. Its place on the shelf is empty.
   int? away;
 
-  /// Books that match the search, and how far they have come forward, 0 to 1.
+  /// Ids of the books that match the search, and how far they have come forward,
+  /// 0 to 1.
   Set<String> found = const {};
   double search = 0;
 
+  /// Makes the painters draw the new values.
   void tell() => notifyListeners();
 
   /// Where the held book is now, given its [box] on the screen.
@@ -39,25 +43,41 @@ class ShelfMotion extends ChangeNotifier {
   double leaning(Spine s) => s.lean * (1 - (pull / 40).clamp(0, 1));
 }
 
-/// Heights in the room, from the height of the scene.
+/// The heights in the picture of the bookcase, in pixels from its top, worked
+/// out from the [height] of the picture.
 class ShelfFrame {
   ShelfFrame(this.height);
   final double height;
+
+  /// The board on which the books stand.
   double get floor => height - 54;
+
+  /// The lower edge of the beam with the lamps, above the books.
   double get beam => height * reach;
+
+  /// The clear height between the two.
   double get tall => floor - beam;
+
+  /// Height of the front of the board, where the name plates are.
   static const front = 27.0;
 
-  /// The share of the height above the shelf that hands can reach.
+  /// Where the beam is, as a share of the height. The shelves above it are out
+  /// of reach.
   static const reach = .47;
 }
 
-/// The bookcase: the lit shelf within reach, the dark ones above it, a window
-/// at the near end and a ladder on its rail.
+/// Draws the bookcase: the shelf with the books, the dark shelves above it, a
+/// window at the left end, lamps on the beam and a ladder.
 class ShelfPainter extends CustomPainter {
   ShelfPainter(this.layout, this.motion, this.light) : super(repaint: motion);
+
+  /// Where everything stands.
   final ShelfLayout layout;
+
+  /// How far the case is scrolled, and which books lean, hang or come forward.
   final ShelfMotion motion;
+
+  /// Colours of the room, how bright the lamps are, and the sky in the window.
   final LibraryLight light;
 
   @override
@@ -91,7 +111,8 @@ class ShelfPainter extends CustomPainter {
     _wood(canvas, f, from, to, end);
     _window(canvas, f);
     canvas.restore();
-    // A book in the hand is in front of everything, the page below included.
+    // The held book is drawn last and is not clipped, because it may hang down
+    // over the page below.
     if (motion.held case final i?) {
       final s = layout.spines[i];
       final box = motion.lifted(s.box.translate(-motion.offset, f.beam));
@@ -112,6 +133,7 @@ class ShelfPainter extends CustomPainter {
     }
   }
 
+  /// One spine or card on the shelf.
   void _stand(Canvas canvas, Spine s, ShelfFrame f) {
     final hit = motion.found.contains(s.book.id);
     final forward = motion.search * (hit ? 1 : 0);
@@ -139,7 +161,7 @@ class ShelfPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// A mint card in the gap, saying when the book comes back.
+  /// The mint card in the gap of a book, with the date on which it comes back.
   void _card(Canvas canvas, Spine s) {
     final r = Offset.zero & s.box.size;
     canvas
@@ -158,7 +180,8 @@ class ShelfPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// Shelves up in the shade. They are texture, and stay behind the headline.
+  /// The dark shelves above the beam. The headline lies over them, so they show
+  /// only shapes and no detail.
   void _upper(Canvas canvas, ShelfFrame f, double from, double to) {
     final p = Paint();
     const start = ShelfLayout.window;
@@ -186,6 +209,8 @@ class ShelfPainter extends CustomPainter {
     }
   }
 
+  /// Everything in front of the books: the beam, the boards between sections,
+  /// the shelf with its name plates, the lamps and the ladder.
   void _wood(Canvas canvas, ShelfFrame f, double from, double to, double end) {
     final p = Paint();
     const start = ShelfLayout.window;
@@ -304,14 +329,15 @@ class ShelfPainter extends CustomPainter {
     }
   }
 
-  /// Where the brass lamps hang on the beam.
+  /// Where the brass lamps hang on the beam, those near the screen only.
   Iterable<double> _lamps(double from, double to) sync* {
     for (var x = ShelfLayout.window + 110; x < layout.width - 60; x += 210) {
       if (x > from - 80 && x < to + 80) yield x;
     }
   }
 
-  /// The cone of a lamp on the back of the case, and [over] the books.
+  /// The cones of light under the lamps. They are drawn on the back of the case,
+  /// and once more, fainter, [over] the books.
   void _lamplight(Canvas canvas, ShelfFrame f, double from, double to, {bool over = false}) {
     if (light.lamps < .05) return;
     for (final x in _lamps(from, to)) {
@@ -332,6 +358,7 @@ class ShelfPainter extends CustomPainter {
     }
   }
 
+  /// The window at the left end, with the sky of the hour, a hill and a tree.
   void _window(Canvas canvas, ShelfFrame f) {
     final sky = light.sky;
     final box = Rect.fromLTRB(22, f.beam - 4, ShelfLayout.window - 18, f.floor - 8);
@@ -415,6 +442,7 @@ class ShelfPainter extends CustomPainter {
       );
   }
 
+  /// One of the things between the books. The middle of its foot is at [at].
   void _prop(Canvas canvas, Prop kind, Offset at) {
     final p = Paint();
     canvas

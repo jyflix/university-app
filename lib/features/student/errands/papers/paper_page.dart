@@ -4,8 +4,9 @@ import '../../../../core/core.dart';
 import 'held_paper.dart';
 import 'paper_form.dart';
 
-/// One paper. While it waits it lies on the registrar's desk; once sealed it
-/// is yours to hold.
+/// The page of one request to the registrar: the paper, who has it, and what the
+/// student can do. A waiting request can be taken back, a sealed paper can be
+/// tilted and shared, and a declined one can be asked for again.
 class PaperPage extends StatelessWidget {
   const PaperPage({super.key, required this.id});
   final String id;
