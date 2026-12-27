@@ -23,6 +23,7 @@ The first public release.
 
 ### Fixed
 
+- On Android 15, a strip in the colour of the launch screen lay behind the three buttons at the bottom.
 - On an iPhone, the form of a notice, an event or a found thing could flash when it made way for the
   finished page.
 - When two messages came in at once, the first could vanish before anybody had read it.
