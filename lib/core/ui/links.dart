@@ -7,6 +7,17 @@ import '../campus/people.dart';
 import '../campus/session.dart';
 import 'module.dart';
 
+/// What on the screen turns into the curtain between two roles: the flower that
+/// grows until it covers everything, and the face that goes to the middle.
+/// Both as they lie on the whole screen.
+typedef TakeOff = ({Rect flower, Rect face});
+
+/// Where the widget with [key] lies on the whole screen.
+Rect placeOnScreen(GlobalKey key) {
+  final box = key.currentContext!.findRenderObject()! as RenderBox;
+  return box.localToGlobal(Offset.zero) & box.size;
+}
+
 /// Lets any widget open any item on campus without knowing which screen shows
 /// it. The app shell decides, because a pass looks different to a student and
 /// to a warden.
@@ -14,10 +25,9 @@ class LinkScope extends InheritedWidget {
   const LinkScope({super.key, required this.open, this.travel, this.deeds = const [], required super.child});
   final void Function(BuildContext context, AppLink link) open;
 
-  /// Moves to another role behind a flower that fills the screen. Null goes
-  /// back to the garden where roles are picked. [from] and [radius] name a
-  /// flower already on screen that should do the covering.
-  final void Function(Role? role, {AppLink? open, Offset? from, double radius})? travel;
+  /// Moves to another role behind a flower that fills the screen. Null signs
+  /// out, and leads to the list of roles.
+  final void Function(Role? role, {AppLink? open, TakeOff? from})? travel;
 
   /// What the role signed in can do, for the search.
   final List<Deed> deeds;
@@ -56,15 +66,14 @@ extension CampusNavigation on BuildContext {
   /// Opens the conversation with somebody, or an empty one to begin.
   void writeTo(Person p) => openLink(AppLink(LinkKind.write, p.id));
 
-  /// Signs in as [role] and opens [open] there. [from] and [radius] name a
-  /// flower on screen that grows to do it.
-  void switchTo(Role role, {AppLink? open, Offset? from, double radius = 0}) {
+  /// Signs in as [role] and opens [open] there.
+  void switchTo(Role role, {AppLink? open, TakeOff? from}) {
     final travel = LinkScope.maybeOf(this)?.travel;
-    travel == null ? read<Session>().enter(role, open: open) : travel(role, open: open, from: from, radius: radius);
+    travel == null ? read<Session>().enter(role, open: open) : travel(role, open: open, from: from);
   }
 
-  /// Signs out, back to the garden.
-  void leaveRole() {
+  /// Signs out, back to the list of roles.
+  void signOut() {
     final travel = LinkScope.maybeOf(this)?.travel;
     travel == null ? read<Session>().leave() : travel(null);
   }

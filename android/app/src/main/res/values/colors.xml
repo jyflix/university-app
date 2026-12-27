@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="icon_sky">#46A6EE</color>
-    <!-- The first frame of the opening, so the petal falls into view without a cut. -->
+    <!-- Behind the flower, on the launch screen and on the first frame of the app. -->
     <color name="launch">#FFD9C4</color>
 </resources>

@@ -2,9 +2,9 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/core.dart';
 import '../ground_edge.dart';
+import '../roles/switch_page.dart';
 import 'clock_scene.dart';
 import 'look_sky.dart';
-import 'role_strip.dart';
 
 /// How the campus looks and feels, what time it is there, and who you are.
 class SettingsPage extends StatefulWidget {
@@ -55,14 +55,9 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             SliverToBoxAdapter(child: _Hours(onPick: (hour) => _clock.currentState?.goTo(hour))),
             SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: Gap.page),
-              sliver: SliverToBoxAdapter(child: _You()),
-            ),
-            const SliverToBoxAdapter(child: RoleStrip()),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(Gap.page, 6, Gap.page, media.padding.bottom + 32),
+              padding: EdgeInsets.fromLTRB(Gap.page, 18, Gap.page, media.padding.bottom + 32),
               sliver: SliverList.list(children: [
-                CampusButton('Back to the garden', icon: Icons.local_florist_rounded, tone: Tone.quiet, onTap: () => context.leaveRole()),
+                const _You(),
                 const _Preferences(),
                 const SectionHead('This campus'),
                 CampusRow(
@@ -160,20 +155,32 @@ class _Hours extends StatelessWidget {
 }
 
 class _You extends StatelessWidget {
+  const _You();
+
   @override
   Widget build(BuildContext context) {
     final me = context.me;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const SizedBox(height: 18),
+    return Column(children: [
       CampusRow(
         leading: FaceAvatar.of(me, size: 54),
         title: 'You are ${me.styled}',
         sub: me.title,
         trailing: Icon(Icons.badge_rounded, color: context.hues.bloomText),
         onTap: () => context.openLink(const AppLink(LinkKind.card)),
+      ),
+      CampusRow(
+        leading: const GlyphDisc(Icons.switch_account_rounded),
+        title: 'Switch role',
+        sub: 'Use the app as somebody else',
+        onTap: () => context.push(const SwitchPage()),
+      ),
+      CampusRow(
+        leading: const GlyphDisc(Icons.logout_rounded),
+        title: 'Sign out',
+        sub: 'Back to the first page',
+        onTap: context.signOut,
         rule: false,
       ),
-      const SectionHead('Be someone else', top: 12),
     ]);
   }
 }

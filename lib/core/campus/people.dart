@@ -4,25 +4,25 @@ import '../fmt.dart';
 import 'store.dart';
 
 enum Role {
-  student('Student', 'Classes, food, hostel and everything between'),
-  teacher('Teacher', 'Registers, marking and the people in your class'),
-  guardian('Guardian', 'Stay close to the day without calling'),
-  cafeteria('Cafeteria', 'Orders on the rail, dishes on the pass'),
-  security('Security', 'Every gate, visitor and alert'),
-  warden('Warden', 'Who is in, who is out, who needs help'),
+  student('Student', 'Classes, food and hostel'),
+  teacher('Teacher', 'Registers, marking and messages'),
+  guardian('Guardian', 'Your child’s day, fees and outpasses'),
+  cafeteria('Cafeteria', 'Orders, dishes and the day’s takings'),
+  security('Security', 'Gates, visitors and alerts'),
+  warden('Warden', 'Outpasses, rooms and roll call'),
   admin('Admin', 'The whole campus at a glance'),
   admissions('Admissions', 'From first enquiry to first day'),
-  librarian('Librarian', 'Books out, books back, seats free'),
-  transport('Transport', 'Buses, stops and who is on board'),
-  accounts('Accounts', 'Fees in, receipts out'),
-  health('Health centre', 'The queue, the notes, the medicine shelf'),
-  facilities('Facilities', 'Whatever is broken, fixed');
+  librarian('Librarian', 'Loans, returns and seats'),
+  transport('Transport', 'Buses, stops and passengers'),
+  accounts('Accounts', 'Fees, dues and receipts'),
+  health('Health centre', 'Patients, notes and medicines'),
+  facilities('Facilities', 'Repairs all over campus');
 
   const Role(this.label, this.line);
 
   final String label;
 
-  /// One line that says what this role does here.
+  /// What this role has to do with, in a few words.
   final String line;
 }
 

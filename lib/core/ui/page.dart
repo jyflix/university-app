@@ -20,7 +20,7 @@ import 'settles.dart';
 /// you scroll, and stretches when you pull the page down. As a tab it carries
 /// your face in place of the way back, and the inbox.
 class CampusPage extends StatelessWidget {
-  const CampusPage({super.key, required this.title, this.lead, this.actions = const [], this.children = const [], this.slivers, this.footer, this.controller, this.ground, this.gutter = Gap.page, this.onBack});
+  const CampusPage({super.key, required this.title, this.lead, this.actions = const [], this.children = const [], this.slivers, this.footer, this.controller, this.ground, this.gutter = Gap.page, this.onBack, this.front = false});
 
   final String title;
 
@@ -45,6 +45,10 @@ class CampusPage extends StatelessWidget {
   /// Replaces the normal back action.
   final VoidCallback? onBack;
 
+  /// The page before anybody has signed in. There is nowhere to go back to,
+  /// and no face to show.
+  final bool front;
+
   @override
   Widget build(BuildContext context) {
     final h = context.hues;
@@ -52,7 +56,7 @@ class CampusPage extends StatelessWidget {
     final media = MediaQuery.of(context);
     final scale = media.textScaler.scale(16) / 16;
     final leave = onBack ?? (ModalRoute.canPopOf(context) ?? false ? () => Navigator.of(context).maybePop() : null);
-    final bar = _TitleBar(title: title, actions: [...actions, if (leave == null) InboxBell(fill: ground == null ? null : Color.lerp(back, h.ink, .12))], top: media.padding.top, scale: scale, ground: back, onBack: leave);
+    final bar = _TitleBar(title: title, actions: [...actions, if (leave == null && !front) InboxBell(fill: ground == null ? null : Color.lerp(back, h.ink, .12))], top: media.padding.top, scale: scale, ground: back, onBack: leave, front: front);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlayFor(onDark: back.computeLuminance() < .3),
       child: Scaffold(
@@ -134,24 +138,25 @@ class _Foot extends StatelessWidget {
 }
 
 class _TitleBar extends SliverPersistentHeaderDelegate {
-  _TitleBar({required this.title, required this.actions, required this.top, required this.scale, required this.ground, required this.onBack});
+  _TitleBar({required this.title, required this.actions, required this.top, required this.scale, required this.ground, required this.onBack, required this.front});
   final String title;
   final List<Widget> actions;
   final double top;
   final double scale;
   final Color ground;
   final VoidCallback? onBack;
+  final bool front;
 
   /// Tab pages have nowhere to go back to, so the title stands beside the face
   /// and shares its line with the actions. Their bar is that of a scene.
-  bool get _root => onBack == null;
+  bool get _root => onBack == null && !front;
 
   double get _bar => (_root ? 60 : 56) + 10 * (scale - 1);
 
   @override
   double get minExtent => top + _bar;
   @override
-  double get maxExtent => top + (_root ? math.max(_bar, 20 + 48 * scale) : _bar + 52 * scale);
+  double get maxExtent => top + (_root ? math.max(_bar, 20 + 48 * scale) : (front ? 24 : _bar) + 52 * scale);
 
   @override
   OverScrollHeaderStretchConfiguration get stretchConfiguration => OverScrollHeaderStretchConfiguration();
@@ -159,7 +164,7 @@ class _TitleBar extends SliverPersistentHeaderDelegate {
   @override
   Widget build(BuildContext context, double shrink, bool overlaps) => LayoutBuilder(builder: (context, box) {
         final closed = (shrink / (maxExtent - minExtent)).clamp(0.0, 1.0), pulled = math.max(0.0, box.maxHeight - maxExtent);
-        if (!_root) return _at(context, Curves.easeInOut.transform(closed), pulled);
+        if (onBack != null) return _at(context, Curves.easeInOut.transform(closed), pulled);
         // Hardly any way to go, so the title goes by itself.
         return TweenAnimationBuilder<double>(tween: Tween(end: closed > .5 ? 1 : 0), duration: context.motion(Moves.quick), builder: (context, t, _) => _at(context, t, pulled));
       });
@@ -168,7 +173,7 @@ class _TitleBar extends SliverPersistentHeaderDelegate {
     final h = context.hues;
     final size = lerpDouble(32, 19, t)! + math.min(7, pulled * .05);
     // Out of the way of the back button by the time it reaches its line.
-    final left = _root ? 72.0 : lerpDouble(Gap.page, 66, Curves.easeOut.transform((t / .45).clamp(0, 1)))!;
+    final left = _root ? 72.0 : lerpDouble(Gap.page, front ? Gap.page : 66, Curves.easeOut.transform((t / .45).clamp(0, 1)))!;
     final buttons = 16 + actions.length * 52.0;
     final right = _root ? buttons : lerpDouble(Gap.page, buttons, t)!;
     final align = _root ? Alignment.centerLeft : Alignment.bottomLeft;
@@ -203,7 +208,7 @@ class _TitleBar extends SliverPersistentHeaderDelegate {
           right: 14,
           top: top + (_root ? 8 : (_bar - 44) / 2),
           child: Row(children: [
-            if (onBack == null) const MeButton() else RoundButton(Icons.arrow_back_rounded, label: 'Back', onTap: onBack, fill: Colors.transparent),
+            if (_root) const MeButton() else if (!front) RoundButton(Icons.arrow_back_rounded, label: 'Back', onTap: onBack, fill: Colors.transparent),
             const Spacer(),
             for (final a in actions) Padding(padding: const EdgeInsets.only(left: 8), child: a),
           ]),

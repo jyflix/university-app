@@ -23,7 +23,7 @@ void main() {
       final nav = Navigator.of(shell);
       final deeds = [...LinkScope.maybeOf(shell)!.deeds, ...sharedDeeds(role)];
       final dead = <String>[];
-      for (final d in deeds.where((d) => d.title != 'Be someone else')) {
+      for (final d in deeds.where((d) => d.title != 'Sign out')) {
         d.go(shell);
         await settle(tester, const Duration(milliseconds: 800));
         nav.canPop() ? nav.popUntil((r) => r.isFirst) : dead.add(d.title);

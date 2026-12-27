@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/core.dart';
+import '../roles/switch_page.dart';
 import '../solid_button.dart';
 import '../tones.dart';
 import 'card_faces.dart';
@@ -15,7 +16,7 @@ import 'strap_painter.dart';
 
 /// Your campus card, hanging from the top of the screen. Push it and it
 /// swings, tap it and it turns over, pull it off the clip and it becomes the
-/// large code for the gate. From here you can also become somebody else.
+/// large code for the gate. From here you can also switch to another role.
 class CardPage extends StatefulWidget {
   const CardPage({super.key});
 
@@ -287,13 +288,13 @@ class _CardPageState extends State<CardPage> with TickerProviderStateMixin {
                   icon: Icons.qr_code_rounded, onTap: _unclip, fill: h.dark ? h.bloom : const Color(0xFFFFF4E2), ink: h.dark ? h.onBloom : Hues.slipInk),
               const SizedBox(height: 4),
               Press(
-                onTap: () => context.leaveRole(),
+                onTap: () => context.push(const SwitchPage()),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.local_florist_rounded, size: 20, color: ink),
+                    Icon(Icons.switch_account_rounded, size: 20, color: ink),
                     const SizedBox(width: 8),
-                    Flexible(child: Text('Be someone else', style: T.style(16.5, 660, width: 102, height: 1.2).tint(ink))),
+                    Flexible(child: Text('Switch role', style: T.style(16.5, 660, width: 102, height: 1.2).tint(ink))),
                   ]),
                 ),
               ),

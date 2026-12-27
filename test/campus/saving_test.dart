@@ -167,7 +167,6 @@ void main() {
     test('lasts longer than the day', () async {
       final s = await open(null);
       s
-        ..finishWelcome()
         ..enter(Role.warden)
         ..look = ThemeMode.dark
         ..calm = true
@@ -178,15 +177,15 @@ void main() {
       final saved = (await SharedPreferences.getInstance()).getString(_session);
       at = at.add(const Duration(days: 40));
       final next = await open(saved);
-      expect((next.role, next.last, next.look, next.calm, next.haptics, next.live, next.welcomed, next.met), (Role.warden, Role.warden, ThemeMode.dark, true, false, false, true, true));
+      expect((next.role, next.last, next.look, next.calm, next.haptics, next.live, next.met), (Role.warden, Role.warden, ThemeMode.dark, true, false, false, true));
     });
 
     test('from an older app keeps what it knows', () async {
       final s = await open('{"role":"teacher","welcomed":true}');
-      expect((s.role, s.last, s.look, s.calm, s.haptics, s.live, s.welcomed), (Role.teacher, Role.teacher, ThemeMode.system, false, true, true, true));
+      expect((s.role, s.last, s.look, s.calm, s.haptics, s.live), (Role.teacher, Role.teacher, ThemeMode.system, false, true, true));
     });
 
-    test('that is damaged starts in the garden', () async {
+    test('that is damaged starts with nobody signed in', () async {
       for (final bad in ['', 7, '{', '[]', '{"role":5,"calm":"yes"}', '{"role":"juggler"}']) {
         final s = await open(bad);
         expect((s.role, s.calm, s.live), (null, false, true), reason: '$bad');

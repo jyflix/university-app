@@ -5,12 +5,11 @@ import 'package:material_ui/material_ui.dart' show IconData, Icons;
 import '../blossom/blossom_spec.dart';
 import '../campus/people.dart';
 
-/// How a role looks: its flower, its colours, and a line about the tree.
+/// How a role looks: its flower, its sign and its colours.
 class RoleLook {
   const RoleLook({
     required this.flower,
     required this.flowerName,
-    required this.why,
     required this.icon,
     required this.bloom,
     required this.bloomText,
@@ -23,8 +22,7 @@ class RoleLook {
   final BlossomSpec flower;
   final String flowerName;
 
-  /// Why this flower stands for this role.
-  final String why;
+  /// Its sign.
   final IconData icon;
 
   /// Filled controls and anything selected.
@@ -36,7 +34,7 @@ class RoleLook {
   /// The same hue, light enough to read on the night theme.
   final Color bloomNight;
 
-  /// Full-screen background behind the flower in the role picker.
+  /// A whole page or card in the colour of the role.
   final Color field;
 
   /// Second colour for small accents.
@@ -45,13 +43,8 @@ class RoleLook {
   /// True when text on [bloom] must be dark.
   final bool darkOnBloom;
 
-  bool get _nightField => field.computeLuminance() < .3;
-
-  /// Button colour on top of [field].
-  Color get onField => _nightField ? bloomNight : bloom;
-
-  /// True when text on [onField] must be dark.
-  bool get darkOnField => _nightField || darkOnBloom;
+  /// Its colour on top of [field].
+  Color get onField => field.computeLuminance() < .3 ? bloomNight : bloom;
 
   static RoleLook of(Role role) => _all[role]!;
 
@@ -59,7 +52,6 @@ class RoleLook {
     Role.student: RoleLook(
       flower: Flowers.gulmohar,
       flowerName: 'Gulmohar',
-      why: 'Flowers in exam season',
       icon: Icons.backpack_rounded,
       bloom: Color(0xFFDB3515),
       bloomText: Color(0xFFB3260C),
@@ -70,7 +62,6 @@ class RoleLook {
     Role.teacher: RoleLook(
       flower: Flowers.jacaranda,
       flowerName: 'Jacaranda',
-      why: 'Carpets the path to every classroom',
       icon: Icons.co_present_rounded,
       bloom: Color(0xFF5B4BC4),
       bloomText: Color(0xFF5242BB),
@@ -81,7 +72,6 @@ class RoleLook {
     Role.guardian: RoleLook(
       flower: Flowers.amaltas,
       flowerName: 'Amaltas',
-      why: 'Hangs low, always within reach',
       icon: Icons.family_restroom_rounded,
       bloom: Color(0xFFF5B400),
       bloomText: Color(0xFF855600),
@@ -93,7 +83,6 @@ class RoleLook {
     Role.cafeteria: RoleLook(
       flower: Flowers.genda,
       flowerName: 'Genda',
-      why: 'Never misses a feast',
       icon: Icons.soup_kitchen_rounded,
       bloom: Color(0xFFF2800F),
       bloomText: Color(0xFFA14900),
@@ -105,7 +94,6 @@ class RoleLook {
     Role.security: RoleLook(
       flower: Flowers.aparajita,
       flowerName: 'Aparajita',
-      why: 'Its name means undefeated',
       icon: Icons.shield_rounded,
       bloom: Color(0xFF2448C8),
       bloomText: Color(0xFF2245C0),
@@ -116,7 +104,6 @@ class RoleLook {
     Role.warden: RoleLook(
       flower: Flowers.parijat,
       flowerName: 'Parijat',
-      why: 'Opens at night, when everyone is in',
       icon: Icons.night_shelter_rounded,
       bloom: Color(0xFF0F6B6B),
       bloomText: Color(0xFF0F6666),
@@ -127,7 +114,6 @@ class RoleLook {
     Role.admin: RoleLook(
       flower: Flowers.kamal,
       flowerName: 'Kamal',
-      why: 'Calm on top, roots everywhere',
       icon: Icons.account_balance_rounded,
       bloom: Color(0xFFCB2F6F),
       bloomText: Color(0xFFB2235D),
@@ -138,7 +124,6 @@ class RoleLook {
     Role.admissions: RoleLook(
       flower: Flowers.bougainvillea,
       flowerName: 'Bougainvillea',
-      why: 'Climbs over every gate',
       icon: Icons.how_to_reg_rounded,
       bloom: Color(0xFFA8178F),
       bloomText: Color(0xFF9C1485),
@@ -149,7 +134,6 @@ class RoleLook {
     Role.librarian: RoleLook(
       flower: Flowers.champa,
       flowerName: 'Champa',
-      why: 'Still pressed between old pages',
       icon: Icons.local_library_rounded,
       bloom: Color(0xFF2C6E49),
       bloomText: Color(0xFF2A6945),
@@ -160,7 +144,6 @@ class RoleLook {
     Role.transport: RoleLook(
       flower: Flowers.morningGlory,
       flowerName: 'Morning glory',
-      why: 'Opens with the first bus',
       icon: Icons.directions_bus_rounded,
       bloom: Color(0xFF0A79AB),
       bloomText: Color(0xFF086A96),
@@ -171,7 +154,6 @@ class RoleLook {
     Role.accounts: RoleLook(
       flower: Flowers.kadamba,
       flowerName: 'Kadamba',
-      why: 'Round as a coin',
       icon: Icons.receipt_long_rounded,
       bloom: Color(0xFF93640E),
       bloomText: Color(0xFF7F560B),
@@ -182,7 +164,6 @@ class RoleLook {
     Role.health: RoleLook(
       flower: Flowers.neem,
       flowerName: 'Neem',
-      why: 'Bitter, and good for you',
       icon: Icons.medical_services_rounded,
       bloom: Color(0xFF128156),
       bloomText: Color(0xFF0F7049),
@@ -193,7 +174,6 @@ class RoleLook {
     Role.facilities: RoleLook(
       flower: Flowers.nagphani,
       flowerName: 'Nagphani',
-      why: 'Thrives where nothing else will',
       icon: Icons.handyman_rounded,
       bloom: Color(0xFF627B1C),
       bloomText: Color(0xFF546B14),

@@ -12,7 +12,7 @@ import '../motion/press.dart';
 import 'links.dart';
 
 /// Your face, in the upper left corner of every tab. It opens your card, and
-/// the card is where you become somebody else.
+/// from there you can switch to another role.
 class MeButton extends StatelessWidget {
   const MeButton({super.key});
 
@@ -79,7 +79,7 @@ class _MeHintState extends State<MeHint> {
             decoration: ShapeDecoration(color: widget.fill, shape: const StadiumBorder()),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-              child: Text('Tap to be someone else', maxLines: 1, style: T.label.tint(Hues.on(widget.fill))),
+              child: Text('Tap to switch role', maxLines: 1, style: T.label.tint(Hues.on(widget.fill))),
             ),
           ),
         ),

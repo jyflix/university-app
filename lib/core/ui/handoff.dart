@@ -7,6 +7,7 @@ import '../design/role_look.dart';
 import '../design/theme.dart';
 import '../design/type.dart';
 import '../face/face_avatar.dart';
+import '../motion/motion.dart';
 import '../motion/press.dart';
 import 'even_text.dart';
 import 'links.dart';
@@ -26,30 +27,58 @@ class Handoff extends StatelessWidget {
   final AppLink link;
 
   @override
+  Widget build(BuildContext context) => OpenAs(to, line: 'Waiting for ${context.campus.people.persona(to).styled.replaceAll(' ', '\u00A0')} $doing', link: link);
+}
+
+/// Leads to the same thing as somebody else sees it. Their face goes to the
+/// middle of the screen, and their flower fills it.
+class OpenAs extends StatefulWidget {
+  const OpenAs(this.role, {super.key, required this.line, required this.link});
+  final Role role;
+
+  /// Why anybody would want to.
+  final String line;
+  final AppLink link;
+
+  @override
+  State<OpenAs> createState() => _OpenAsState();
+}
+
+class _OpenAsState extends State<OpenAs> {
+  final _flower = GlobalKey(), _face = GlobalKey();
+
+  /// The face is on its way.
+  bool _gone = false;
+
+  void _go() {
+    final from = (flower: placeOnScreen(_flower), face: placeOnScreen(_face));
+    setState(() => _gone = !context.calm);
+    context.switchTo(widget.role, open: widget.link, from: from);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final h = context.hues;
-    final person = context.campus.people.persona(to);
-    final look = RoleLook.of(to);
+    final h = context.hues, role = widget.role;
     return Press(
-      onTap: () => context.switchTo(to, open: link),
+      onTap: _go,
       give: .98,
-      hint: 'Switches to ${to.label}',
+      hint: 'Switches to ${role.label}',
       child: DecoratedBox(
         decoration: ShapeDecoration(color: h.well, shape: Corners.soft(20)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 11, 14, 11),
           child: Row(children: [
-            FaceAvatar.of(person, size: 40),
+            SizedBox.square(key: _face, dimension: 40, child: _gone ? null : FaceAvatar.of(context.campus.people.persona(role), size: 40)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                EvenText('Waiting for ${person.styled.replaceAll(' ', '\u00A0')} $doing', style: T.small.weight(560).tint(h.ink)),
+                EvenText(widget.line, style: T.small.weight(560).tint(h.ink)),
                 const SizedBox(height: 2),
-                Text('Open as ${to.label.toLowerCase()}', style: T.label.tint(h.bloomText)),
+                Text('Open as ${role.label.toLowerCase()}', style: T.label.tint(h.bloomText)),
               ]),
             ),
             const SizedBox(width: 10),
-            Blossom(look.flower, size: 34, sway: true),
+            SizedBox.square(key: _flower, dimension: 34, child: Blossom(RoleLook.of(role).flower, size: 34, sway: true)),
           ]),
         ),
       ),

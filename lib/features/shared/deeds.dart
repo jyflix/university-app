@@ -1,4 +1,5 @@
 import '../../core/core.dart';
+import 'me/roles/switch_page.dart';
 import 'places/events/door_page.dart';
 import 'places/events/events_page.dart';
 import 'places/found/found_form.dart';
@@ -45,6 +46,7 @@ List<Deed> sharedDeeds(Role role) {
     }),
     link('Get help now', Icons.sos_rounded, LinkKind.sos, 'sos emergency help danger unsafe afraid scared followed fire accident ambulance police security'),
     link('Change how the app looks', Icons.palette_rounded, LinkKind.settings, 'settings dark light theme night motion animation vibration haptics time clock'),
-    Deed('Be someone else', icon: Icons.switch_account_rounded, words: 'role switch sign out log logout account student teacher', go: (row) => row.leaveRole()),
+    Deed('Switch role', icon: Icons.switch_account_rounded, words: 'change roles become be someone somebody else other person user account student teacher log login', go: (row) => row.push(const SwitchPage())),
+    Deed('Sign out', icon: Icons.logout_rounded, words: 'log out logout signout leave exit end quit', go: (row) => row.signOut()),
   ];
 }

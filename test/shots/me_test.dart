@@ -36,7 +36,6 @@ Future<_T> _app(WidgetTester tester, {Role role = Role.student, ThemeMode look =
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final t = testCampus(role: role);
   t.session
-    ..finishWelcome()
     ..look = look
     ..calm = calm;
   await tester.pumpWidget(RepaintBoundary(key: shotKey, child: CampusApp(campus: t.campus, session: t.session, alive: false)));

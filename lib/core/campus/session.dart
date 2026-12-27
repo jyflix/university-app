@@ -23,7 +23,6 @@ class Session extends ChangeNotifier {
   bool _calm = false;
   bool _haptics = true;
   bool _live = true;
-  bool _welcomed = false;
   bool _met = false;
   AppLink? _pending;
 
@@ -36,9 +35,6 @@ class Session extends ChangeNotifier {
   /// The person signed in. A page still on its way out after [leave] goes on
   /// showing whoever that was.
   Person get me => campus.people.persona((_role ?? _last)!);
-
-  /// True once the opening has been seen.
-  bool get welcomed => _welcomed;
 
   /// True once they know that their face opens the way to the other roles.
   bool get met => _met;
@@ -57,8 +53,6 @@ class Session extends ChangeNotifier {
   bool get live => _live;
   set live(bool v) => _set(() => _live = v);
 
-  void finishWelcome() => _set(() => _welcomed = true);
-
   void meet() {
     if (!_met) _set(() => _met = true);
   }
@@ -69,7 +63,7 @@ class Session extends ChangeNotifier {
         _pending = open;
       });
 
-  /// Back to the garden where you pick a role.
+  /// Signs out. The list of roles comes next.
   void leave() => _set(() {
         _role = null;
         _pending = null;
@@ -102,7 +96,6 @@ class Session extends ChangeNotifier {
       _calm = j['calm'] == true;
       _haptics = j['haptics'] != false;
       _live = j['live'] != false;
-      _welcomed = j['welcomed'] == true;
       _met = j['met'] == true;
       notifyListeners();
     } catch (e) {
@@ -123,7 +116,6 @@ class Session extends ChangeNotifier {
             'calm': _calm,
             'haptics': _haptics,
             'live': _live,
-            'welcomed': _welcomed,
             'met': _met,
           }));
     } catch (e) {

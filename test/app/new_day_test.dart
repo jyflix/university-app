@@ -122,7 +122,7 @@ void main() {
     expect(j.campus.jobs.byId('jb-4').open, isTrue);
   });
 
-  testWidgets('nobody hears about it in the garden', (tester) async {
+  testWidgets('while nobody is signed in, nobody hears about it', (tester) async {
     usePhone(tester);
     final t = testCampus(at: _late);
     await tester.pumpWidget(CampusApp(campus: t.campus, session: t.session, alive: false));

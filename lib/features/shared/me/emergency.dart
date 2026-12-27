@@ -85,7 +85,7 @@ class EmergencyHostState extends State<EmergencyHost> with TickerProviderStateMi
       _who = null;
       _over = true;
       if (who == null) {
-        // Out in the garden there is nobody to tell.
+        // While nobody is signed in there is nobody to tell.
         _fall.value = 0;
         _shown = null;
         return;

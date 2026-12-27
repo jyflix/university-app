@@ -2,7 +2,7 @@
 
 A campus app for Android and iOS, built with Flutter. One university, thirteen people who keep it running, and one phone you can use as any of them.
 
-![Five screens: the opening flower, a student's day, the gate, the kitchen, and the hostel at night](docs/pictures/people.png)
+![Five screens: the list of roles, a student's day, the gate, the kitchen, and the hostel at night](docs/pictures/people.png)
 
 Gulmohar University is invented. So are its students, its staff, its phone numbers and its bills. The app needs no server and no account: everything happens on the phone, and a fresh campus day starts every morning.
 
@@ -22,11 +22,11 @@ For Android, `flutter build apk --release` makes a file you can install. For iOS
 
 ## Three things to do first
 
-1. **Send one slip across the campus.** Enter as Ira, tap Outpass, fill it in and tear it off. Below the slip it says whose turn it is: open the app as that person. Sunil signs it with a finger, Meera stamps it, Harpreet punches it and the gate opens.
-2. **Order lunch, then cook it.** Order as Ira, watch the kitchen for a while, then become Joseph and pull the ticket off the rail.
+1. **Send one slip across the campus.** Choose Student, tap Outpass, fill it in and tear it off. Below the slip it says whose turn it is: open the app as that person. The guardian signs it with a finger, the warden stamps it, the guard punches it and the gate opens.
+2. **Order lunch, then cook it.** Order as the student, watch the kitchen for a while, then switch to Cafeteria and pull the ticket off the rail.
 3. **Change the time of day.** Tap your face, then the settings, and carry the sun across the sky. Every scene follows: the light, the lamps, the bus, the windows of the hostel.
 
-To become someone else at any time, tap your face in the top left corner. The search in the Campus tab understands whole sentences, such as "my fan is broken" or "I lost my umbrella".
+To switch roles at any time, tap your face in the top left corner, then **Switch role**. The search in the Campus tab understands whole sentences, such as "my fan is broken" or "I lost my umbrella".
 
 ## The people
 
@@ -38,13 +38,13 @@ To become someone else at any time, tap your face in the top left corner. The se
 | Cafeteria | Joseph D’Souza | Pulls tickets from the rail to the stove and on to the counter. Strikes dishes off the chalkboard, pins the special of the day, turns the sign when it gets too much, sees how much the mess has to cook, serves people without a phone. |
 | Security | Harpreet Singh | Punches outpasses, and the bar at Banyan Gate lifts. Lets visitors in, keeps the parcel shelf, checks tickets, walks the grounds with a torch, answers calls for help. |
 | Warden | Meera Kurup | Looks into Kaveri House window by window. Takes the roll call in one sweep, stamps outpasses, gives out beds, hands repairs to technicians, writes to the house or to one floor. |
-| Registrar | Dr. Farhan Naqvi | Stands behind the great clock and pulls slips out of its gears: papers to seal, offers to seal, leave to decide. Moves classes, finds cover, pins notices, rings the alarm. |
+| Admin | Dr. Farhan Naqvi | Stands behind the great clock and pulls slips out of its gears: papers to seal, offers to seal, leave to decide. Moves classes, finds cover, pins notices, rings the alarm. |
 | Admissions | Tashi Bhutia | Grows applicants from seed to flower in a greenhouse, calls numbers at the counter, signs offers that go to the registrar and then off as paper planes. |
 | Librarian | Leela Pinto | Stamps books out and takes them back, keeps the shelves and the waiting list, gets books that people miss, sees who sits at which lamp in the reading room. |
 | Transport | Ganesh Patil | Walks round the bus, turns the key and drives the route. Counts riders in, tells them when the bus is late, fills the tank. |
 | Facilities | Imran Sheikh | Follows a blueprint of the campus from fault to fault, turns the bolts, takes parts from the drawers, switches water, power or Wi-Fi off for a while and tells everyone it concerns. |
 | Accounts | Priya Bansal | Fills a jar with the fees of the semester, writes bills, reminds those who are late, takes cash, closes the day. |
-| Health | Dr. Samuel Ao | Opens the door for the next in line, takes a temperature, writes a mint slip for medicine and rest, finds anyone's file, keeps the jars full. |
+| Health centre | Dr. Samuel Ao | Opens the door for the next in line, takes a temperature, writes a mint slip for medicine and rest, finds anyone's file, keeps the jars full. |
 
 Everyone also has the Campus tab: a map to pinch and pan, notices, events with tickets, people, lost and found, search, an identity card on a lanyard, messages, calls, and a help button that alerts the gate, the warden and the doctor.
 
@@ -60,7 +60,7 @@ Everyone also has the Campus tab: a map to pinch and pan, notices, events with t
 
 ```
 lib/
-  app/        the opening, the garden of roles, tabs, the change between people
+  app/        the opening, the list of roles, tabs, the change between people
   core/
     campus/   the university itself: one store for each desk, clock, inbox, live campus
     design/   type, colours, themes, one look per role

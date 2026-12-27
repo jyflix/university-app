@@ -28,7 +28,7 @@ class ItemPage extends StatelessWidget {
         if (item.next case final next? when next != me.role)
           Handoff(to: next, doing: item.doing, link: link)
         else if (owner != null)
-          OpenAs(owner, link: link),
+          OpenAs(owner, line: _other, link: link),
         // Whoever hears that somebody is ill may want to ask how they are.
         if (kind == LinkKind.visit && !mine)
           if (item.whose case final who?) ...[const SizedBox(height: 10), CampusButton('Write to ${who.first}', icon: Icons.chat_bubble_rounded, tone: Tone.quiet, onTap: () => context.writeTo(who))],
@@ -77,7 +77,7 @@ class DeskPage extends StatelessWidget {
         child: SlipNote(paper: about.paper, icon: about.icon, title: keeper.styled, line: keeper.title),
       ),
       const SizedBox(height: 26),
-      for (final (i, r) in others.indexed) Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 10), child: OpenAs(r, link: AppLink(kind))),
+      for (final (i, r) in others.indexed) Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 10), child: OpenAs(r, line: _other, link: AppLink(kind))),
     ]);
   }
 }
@@ -127,38 +127,7 @@ class DeadEnd extends StatelessWidget {
       );
 }
 
-/// Changes into [role] and opens the same thing there.
-class OpenAs extends StatelessWidget {
-  const OpenAs(this.role, {super.key, required this.link});
-  final Role role;
-  final AppLink link;
-
-  @override
-  Widget build(BuildContext context) => Press(
-        onTap: () => context.switchTo(role, open: link),
-        give: .98,
-        hint: 'Switches to ${role.label}',
-        child: DecoratedBox(
-          decoration: ShapeDecoration(color: context.hues.well, shape: Corners.soft(20)),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 11, 14, 11),
-            child: Row(children: [
-              FaceAvatar.of(context.campus.people.persona(role), size: 40),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('See it with other eyes', style: T.small.weight(560).tint(context.hues.ink)),
-                  const SizedBox(height: 2),
-                  Text('Open as ${role.label.toLowerCase()}', style: T.label.tint(context.hues.bloomText)),
-                ]),
-              ),
-              const SizedBox(width: 10),
-              Blossom(RoleLook.of(role).flower, size: 34, sway: true),
-            ]),
-          ),
-        ),
-      );
-}
+const _other = 'See it with other eyes';
 
 /// The wall behind whoever holds the slip, never the colour of the slip.
 Color _wallOf(String kind) => switch (kind) {

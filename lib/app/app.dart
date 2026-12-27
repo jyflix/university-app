@@ -8,7 +8,7 @@ import 'curtain.dart';
 import 'dissolve.dart';
 import 'registry.dart';
 import 'role_shell.dart';
-import 'welcome/garden.dart';
+import 'welcome/roles_page.dart';
 import 'wide_frame.dart';
 
 class CampusApp extends StatefulWidget {
@@ -30,6 +30,7 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
   final _nav = GlobalKey<NavigatorState>();
   final _curtain = GlobalKey<CurtainState>();
   final _emergency = GlobalKey<EmergencyHostState>();
+  final _roles = GlobalKey<RolesPageState>();
   late final _live = LiveCampus(widget.campus, widget.session);
   late final _over = _OverTheTabs(_turnDay);
 
@@ -154,31 +155,23 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
     final page = (widget.campus.has(link) ? moduleFor(role).pageFor?.call(at, link) : null) ?? sharedPage(at, link);
     if (page == null) return;
     final news = widget.campus.inbox.markSeen(widget.session.me.id, link);
-    _nav.currentState!.push(MaterialPageRoute<void>(settings: RouteSettings(name: '$link'), builder: (_) => news ? Fresh(child: page) : page));
+    final settings = RouteSettings(name: '$link');
+    Widget build(BuildContext _) => news ? Fresh(child: page) : page;
+    _nav.currentState!.push(_curtain.currentState!.travelling ? _BehindTheCurtain(settings: settings, builder: build) : MaterialPageRoute<void>(settings: settings, builder: build));
   }
 
-  void _travel(Role? role, {AppLink? open, Offset? from, double radius = 0}) {
-    final session = widget.session;
-    if (role != null) {
-      _curtain.currentState!.travel(
-        flower: role,
-        from: from == null ? null : (from, radius),
-        change: () {
-          _over.clear();
-          session.enter(role, open: open);
-        },
-      );
-    } else {
-      _curtain.currentState!.travel(
-        flower: session.role ?? Role.student,
-        named: false,
-        into: Garden.flowerSpot(_nav.currentContext!),
-        change: () {
-          _over.clear();
-          session.leave();
-        },
-      );
-    }
+  void _travel(Role? role, {AppLink? open, TakeOff? from}) {
+    final session = widget.session, flower = role ?? session.role ?? Role.student;
+    _curtain.currentState!.travel(
+      flower: flower,
+      named: role != null,
+      from: from,
+      into: role == null ? () => _roles.currentState?.spotOf(flower) : null,
+      change: () {
+        _over.clear();
+        role == null ? session.leave() : session.enter(role, open: open);
+      },
+    );
   }
 
   @override
@@ -197,7 +190,7 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
             // A new role comes behind the curtain, a new look with [Dissolve].
             themeAnimationStyle: AnimationStyle.noAnimation,
             scrollBehavior: _pull,
-            home: const _Root(),
+            home: _Root(roles: _roles),
             builder: (context, page) {
               final media = MediaQuery.of(context);
               return MediaQuery(
@@ -213,7 +206,7 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
                     child: Dissolve(
                       look: Theme.brightnessOf(context),
                       child: WideFrame(
-                        role: session.role,
+                        role: session.role ?? session.last ?? Role.student,
                         child: Ambient(
                           child: LinkScope(
                             open: _open,
@@ -240,6 +233,15 @@ class _CampusAppState extends State<CampusApp> with WidgetsBindingObserver {
           ),
         ),
       );
+}
+
+/// A page that opens while nobody can see it. It is there when the curtain
+/// opens, and leaves like any other.
+class _BehindTheCurtain extends MaterialPageRoute<void> {
+  _BehindTheCurtain({required super.settings, required super.builder});
+
+  @override
+  Duration get transitionDuration => Duration.zero;
 }
 
 /// The pages that lie over the tabs.
@@ -285,11 +287,12 @@ class _OverTheTabs extends NavigatorObserver {
 }
 
 class _Root extends StatelessWidget {
-  const _Root();
+  const _Root({required this.roles});
+  final GlobalKey<RolesPageState> roles;
 
   @override
   Widget build(BuildContext context) {
     final role = context.select<Session, Role?>((s) => s.role);
-    return role == null ? const Garden() : RoleShell(key: ValueKey(role), role: role);
+    return role == null ? RolesPage(key: roles) : RoleShell(key: ValueKey(role), role: role);
   }
 }
