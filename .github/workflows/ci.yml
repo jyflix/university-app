@@ -66,9 +66,6 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      # Gradle would stay in memory after the build, and the emulator needs that.
-      GRADLE_OPTS: -Dorg.gradle.daemon=false
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
