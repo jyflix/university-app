@@ -350,7 +350,7 @@ void main() {
     c.work.withdraw('w-2', pile[6].studentId);
     await settle(tester);
     expect(top(1), closeTo(lay, 1));
-  });
+  }, moves: true);
 
   testWidgets('a mark counts also when the page is left at once, and only that page goes', (
     tester,

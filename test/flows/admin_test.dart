@@ -129,7 +129,7 @@ void main() {
     await settle(tester, const Duration(seconds: 2));
     expect(find.byType(LeaveDeskPage), findsNothing);
     expect(find.byType(CaughtSlip), findsNWidgets(3));
-  });
+  }, moves: true);
 
   testWidgets('more slips than the works hold wait on the desk', (tester) async {
     await open(

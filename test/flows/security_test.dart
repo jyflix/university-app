@@ -51,7 +51,7 @@ void main() {
     await tester.tap(said('Punch ${next.name} out'));
     await settle(tester);
     expect(campus.outpass.byId(next.link.id!).status, PassStatus.approved);
-  });
+  }, moves: true);
 
   testWidgets('calm: no walk, same result', (tester) async {
     final campus = await open(
@@ -65,6 +65,8 @@ void main() {
     await settle(tester, const Duration(milliseconds: 300));
     expect(campus.outpass.byId(first.link.id!).status, PassStatus.out);
     expect(find.text('${callersNow(campus).first.short} is early'), findsWidgets);
+    expect(find.textContaining('${first.short} is off. '), findsOneWidget);
+    await settle(tester, const Duration(seconds: 3));
   });
 
   testWidgets('calm on a small phone: a punch further down shows the gate again', (tester) async {

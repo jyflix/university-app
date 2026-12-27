@@ -19,6 +19,7 @@ The first public release.
 
 - Phone numbers, courier companies and one brand of noodles in the example campus are made up, so
   that none of them belongs to anybody. Some people have other names.
+- Android no longer keeps a copy of the example campus in its backups.
 - Every type in the source is documented, and the source is formatted with `dart format`.
 
 ### Fixed
@@ -26,6 +27,8 @@ The first public release.
 - On Android 15, a strip in the colour of the launch screen lay behind the three buttons at the bottom.
 - On an iPhone, the form of a notice, an event or a found thing could flash when it made way for the
   finished page.
+- With motion turned off, the library desk and the gate went on to the next person without saying what
+  had just been done.
 - When two messages came in at once, the first could vanish before anybody had read it.
 - A keyboard handed in at lost and found is no longer offered to people who miss their keys.
 - In the student's room, only a repair of the fan makes the fan turn unevenly, and the latest repair

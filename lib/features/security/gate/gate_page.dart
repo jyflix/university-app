@@ -55,11 +55,19 @@ class _GatePageState extends State<GatePage> {
     }
   }
 
-  void _through(Caller c) => setState(() {
-    _passing = null;
-    // Somebody else may have been called up in the meantime.
-    if (_picked == c.key) _picked = null;
-  });
+  void _through(Caller c) {
+    // Without motion nobody walks, and the headline is already about the next
+    // one. So a message says who has passed.
+    if (context.calm) {
+      final (words, _) = _say(context, c, context.campus.clock.now);
+      say(context, '${words.line}. ${words.below}.');
+    }
+    setState(() {
+      _passing = null;
+      // Somebody else may have been called up in the meantime.
+      if (_picked == c.key) _picked = null;
+    });
+  }
 
   /// The picture has room for one at the bar and two behind.
   static const _seen = 3;

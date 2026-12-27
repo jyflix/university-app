@@ -206,7 +206,7 @@ void main() {
       await settle(tester);
       expect(find.text('Back to the bay'), findsNothing);
       expect(find.text('Walk round the bus'), findsOneWidget);
-    });
+    }, moves: true);
 
     testWidgets('whoever parks a bus without having seen the last stop is told nothing false', (
       tester,
@@ -229,7 +229,7 @@ void main() {
       expect(c.transit.trip(_r).status, TripStatus.parked);
       expect(find.text('Everyone is off'), findsOneWidget);
       expect(find.text('Nobody rode along'), findsNothing);
-    });
+    }, moves: true);
 
     testWidgets('without motion the bus is back at once', (tester) async {
       final c = await _open(
@@ -283,7 +283,7 @@ void main() {
         findsNothing,
         reason: 'the Bus Bay is far behind',
       );
-    });
+    }, moves: true);
 
     testWidgets('nobody waits at the Bus Bay the evening before', (tester) async {
       await _open(tester, Role.transport, const TripView(_r), before: (c) => c.clock.jumpTo(23));

@@ -47,20 +47,23 @@ class _DeskPageState extends State<DeskPage> {
   void _lend(LendJob job) {
     final loan = context.campus.library.issue(job.book!.id, job.who!.id);
     if (loan != null) {
-      setState(
-        () => _news = (
-          'Due back ${Fmt.dayMonth(loan.dueAt)}',
-          '${job.who!.first} has ${shortTitle(job.book!.title, 28)}',
-        ),
+      _tell(
+        'Due back ${Fmt.dayMonth(loan.dueAt)}',
+        '${job.who!.first} has ${shortTitle(job.book!.title, 28)}',
       );
     }
   }
 
   void _takeBack(BackJob job) {
     context.campus.library.giveBack(job.loan.id);
-    setState(
-      () => _news = ('Back on the shelf', '${shortTitle(job.book!.title, 28)}, ${job.book!.shelf}'),
-    );
+    _tell('Back on the shelf', '${shortTitle(job.book!.title, 28)}, ${job.book!.shelf}');
+  }
+
+  /// Puts what was just done into the headline, until the next reader steps up.
+  /// Without motion they do so at once, and a message says it instead.
+  void _tell(String line, String below) {
+    setState(() => _news = (line, below));
+    if (context.calm) say(context, '$line. $below.');
   }
 
   /// Calls the reader of one reservation up to the desk. When no copy is kept

@@ -12,16 +12,21 @@ export 'package:flutter_test/flutter_test.dart' hide testWidgets;
 /// A test about one of the two names it as its [variant]:
 ///
 ///     testWidgets('…', (tester) async { … }, variant: onAndroid);
+///
+/// With [moves] a test is about motion, such as a slip in flight. It is left out
+/// when `LOOK=calm` turns motion off.
 void testWidgets(
   String description,
   flutter.WidgetTesterCallback callback, {
   flutter.Timeout? timeout,
   flutter.TestVariant<Object?>? variant,
+  bool moves = false,
 }) => flutter.testWidgets(
   description,
   callback,
   timeout: timeout,
   variant: variant ?? (looks.contains('iphone') ? onIPhone : const flutter.DefaultTestVariant()),
+  skip: moves && looks.contains('calm') ? true : null,
 );
 
 /// For what only Android has, such as its back button.

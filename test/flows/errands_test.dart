@@ -104,7 +104,7 @@ void main() {
     }
     expect((last - gap).distance, lessThan(12));
     expect(find.text('Put it back'), findsNothing);
-  });
+  }, moves: true);
 
   testWidgets('a book found by its name grows out of its row and shrinks back into it', (
     tester,
@@ -136,7 +136,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
     }
     expect((last - cover).distance, lessThan(12));
-  });
+  }, moves: true);
 
   testWidgets('a sign on the road becomes your stop, and boarding puts you on the bus', (
     tester,

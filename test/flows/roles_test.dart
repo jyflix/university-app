@@ -233,6 +233,7 @@ void main() {
       expect(find.text('Ira asks to go out'), findsNothing);
       expect(page.animation!.value, 0);
     },
+    moves: true,
   );
 
   testWidgets('without motion everything is there at once', (tester) async {
