@@ -119,7 +119,7 @@ void main() {
     c.grove.ripen();
     await j.later(const Duration(minutes: 1));
     // The line waits until the message about the food has gone.
-    await j.wait(6000);
+    await j.wait(4900);
     j.sees(_line);
     expect(c.canteen.liveOrderOf(Cast.student), isNull);
   });
