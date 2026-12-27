@@ -128,6 +128,7 @@ class OutpassStore extends CampusStore {
   final List<Outpass> all = [];
 
   Outpass byId(String id) => all.firstWhere((p) => p.id == id);
+
   /// Finds a pass by its code, with or without the `GP-`. Null when there is none.
   Outpass? byCode(String code) {
     final c = code.trim().toUpperCase();

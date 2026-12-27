@@ -23,6 +23,7 @@ class Hall extends StatefulWidget {
 
   /// Token at the counter, or null while nobody stands there.
   final int? serving;
+
   /// Where the headline ends, in pixels from the top.
   final double clear;
   final VoidCallback onCall;

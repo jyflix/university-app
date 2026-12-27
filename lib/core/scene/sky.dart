@@ -136,6 +136,7 @@ class SkyTone {
 
 /// Sunrise at Vanagiri in hours, near enough for the whole year.
 const sunrise = 6.0;
+
 /// Sunset at Vanagiri in hours, near enough for the whole year.
 const sunset = 18.6;
 

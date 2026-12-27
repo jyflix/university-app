@@ -163,6 +163,7 @@ class CanteenStore extends CampusStore {
     for (final o in orders)
       if (o.status == s) o,
   ]..sort((a, b) => a.placedAt.compareTo(b.placedAt));
+
   /// The orders that are not collected or cancelled, oldest first. In the kitchen
   /// they hang on a rail.
   List<Order> get rail => [
@@ -348,6 +349,7 @@ class CanteenStore extends CampusStore {
 
   /// How many the mess cooks for. Everybody is expected until they skip it.
   int headcount(Meal m) => (_baseCount[m] ?? 0) - _coming[m]!.values.where((eats) => !eats).length;
+
   /// Somebody says whether they eat in the mess.
   void rsvp(Meal m, String personId, {required bool yes}) {
     _coming[m]![personId] = yes;

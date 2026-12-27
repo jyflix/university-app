@@ -83,6 +83,27 @@ void main() {
     expect(find.text('Cooked'), findsNothing);
   });
 
+  testWidgets('two messages at once are shown one after the other', (tester) async {
+    usePhone(tester, dpr: 1);
+    final (:campus, :session) = testCampus(role: Role.student);
+    await tester.pumpWidget(CampusApp(campus: campus, session: session, alive: false));
+    await settle(tester);
+    final shell = tester.element(find.byType(RoleShell));
+
+    say(shell, 'Sent');
+    await settle(tester, const Duration(milliseconds: 800));
+    say(shell, 'Cooked');
+    await tester.pump(const Duration(milliseconds: 60));
+    say(shell, 'Paid');
+    await settle(tester, const Duration(milliseconds: 900));
+    expect(find.text('Cooked'), findsOneWidget);
+    expect(find.text('Paid'), findsNothing);
+    await settle(tester, const Duration(milliseconds: 2600));
+    expect(find.text('Cooked'), findsNothing);
+    expect(find.text('Paid'), findsOneWidget);
+    await settle(tester, const Duration(seconds: 3));
+  });
+
   testWidgets('a toast leaves when its time is over, also under a finger', (tester) async {
     usePhone(tester, dpr: 1);
     final (:campus, :session) = testCampus(role: Role.student);

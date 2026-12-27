@@ -20,6 +20,7 @@ class _OfferPageState extends State<OfferPage> {
 
   /// Whether the signature has dried. Only then can the letter be sent.
   bool _dry = false;
+
   /// From where to where the letter flies as a paper plane, or null while it
   /// has not been sent.
   (Rect, Offset)? _flight;

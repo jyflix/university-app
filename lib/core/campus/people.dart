@@ -131,6 +131,7 @@ class Person {
   int cardsLost = 0;
 
   String get first => name.split(' ').first;
+
   /// The name with the title in front of it, if there is one: `Dr. Menon`.
   String get styled => honorific == null ? name : '$honorific $name';
 
@@ -201,8 +202,10 @@ class PeopleStore extends CampusStore {
   ];
 
   Person byId(String id) => _byId[id]!;
+
   /// Like [byId], but null when there is nobody with that id.
   Person? find(String? id) => id == null ? null : _byId[id];
+
   /// The person you are when you sign in as [role].
   Person persona(Role role) => byId(Cast.byRole[role]!);
 

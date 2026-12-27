@@ -82,6 +82,7 @@ class Job {
 
   /// The spare parts that went into it, and how many of each.
   final Map<String, int> used;
+
   /// One to five petals, from whoever asked for the repair. Null until then.
   int? rating;
 

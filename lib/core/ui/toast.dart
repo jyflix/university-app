@@ -63,6 +63,10 @@ class _ToastHostState extends State<ToastHost> with SingleTickerProviderStateMix
   _Note? _now;
   Timer? _timer;
 
+  /// Whether the slip is on its way out. A second call must not send it away
+  /// again, or it would take the next slip along.
+  bool _leaves = false;
+
   /// How far a finger has moved the slip, and whether it still holds it.
   double _drag = 0;
   bool _held = false;
@@ -119,9 +123,11 @@ class _ToastHostState extends State<ToastHost> with SingleTickerProviderStateMix
 
   Future<void> _hide() async {
     _timer?.cancel();
-    if (_now == null) return;
+    if (_now == null || _leaves) return;
+    _leaves = true;
     context.calm ? _c.value = 0 : await _c.reverse().orCancel.catchError((_) {});
     if (!mounted) return;
+    _leaves = false;
     setState(() => _now = null);
     if (_waiting.isNotEmpty) _show(_waiting.removeAt(0));
   }

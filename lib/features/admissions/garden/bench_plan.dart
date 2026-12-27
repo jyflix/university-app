@@ -39,8 +39,10 @@ class BenchPlan {
 
   /// Where the headline ends. Nothing on the bench grows higher.
   final double clear;
+
   /// The ids of the applicants at each stage, from left to right.
   final Map<Stage, List<String>> stages;
+
   /// Where the pot of each applicant stands, by their id.
   final Map<String, PotSpot> spots = {};
   final List<Bay> bays = [];
@@ -48,6 +50,7 @@ class BenchPlan {
 
   /// How much higher the back row stands.
   static const _riser = 30.0;
+
   /// How far apart the pots of a stage stand, before [unit] is applied.
   static double pitch(Stage s) => switch (s) {
     Stage.enquiry || Stage.applied => 54,
@@ -58,14 +61,17 @@ class BenchPlan {
   /// The top of the bench. Its front and the floor are below, and the last 36
   /// pixels belong to the edge of the page.
   late final double top = size.height - 36 - (size.height * .1).clamp(34.0, 46.0);
+
   /// The scale of the pots and plants. A plant in flower fits under the
   /// headline with it.
   late final double unit = ((top - clear - 6) / (potTall + stemAt(4) + 22)).clamp(.6, 1.14);
 
   /// Soil level of the front row. Pots stand a little back from the edge.
   double get soil => top - potTall * unit - 1;
+
   /// The top of the step that carries the back row.
   double get riser => top - _riser * unit;
+
   /// Whether the pots of [b] stand in two rows.
   bool hasRiser(Bay b) => b.stage.index < 2 && (stages[b.stage]?.length ?? 0) > 3;
 

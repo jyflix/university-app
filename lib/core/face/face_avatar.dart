@@ -186,8 +186,10 @@ const _wears = [
 /// The colour of the skin of [f], for painting whatever else belongs to the
 /// same person.
 Color skinOf(Face f) => _skins[f.skin % _skins.length];
+
 /// The colour of the hair of [f].
 Color hairOf(Face f) => _hairs[f.hairTone % _hairs.length];
+
 /// The colour of the clothes of [f].
 Color wearOf(Face f) => _wears[f.wear % _wears.length];
 

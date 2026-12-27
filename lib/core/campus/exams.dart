@@ -39,6 +39,7 @@ class Term {
   final List<CourseGrade> grades;
 
   int get credits => grades.fold(0, (s, g) => s + g.credits);
+
   /// Grade average of this semester out of 10, weighted by credits.
   double get sgpa => grades.fold(0, (s, g) => s + g.credits * g.points) / credits;
 }

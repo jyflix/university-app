@@ -58,6 +58,7 @@ class ChatStore extends CampusStore {
     for (final t in threads)
       if (t.lines.isNotEmpty && t.members.contains(personId)) t,
   ]..sort((a, b) => b.lines.last.at.compareTo(a.lines.last.at));
+
   /// How many conversations have something new for [personId].
   int unread(String personId) =>
       of(personId).fold(0, (s, t) => s + (t.unread(personId) > 0 ? 1 : 0));

@@ -32,6 +32,7 @@ class _FilePageState extends State<FilePage> {
   final _scene = GlobalKey<PottingSceneState>();
   final _papers = GlobalKey(), _interview = GlobalKey();
   final _scroll = PageScroll();
+
   /// The stage of the file when the page was opened.
   late final Stage? _cameAs = context.campus.admissions.all
       .where((a) => a.id == widget.id)

@@ -13,6 +13,7 @@ import 'paper_route.dart';
 /// no [items] there is nothing at all, not even the heading.
 class SlipList extends StatelessWidget {
   const SlipList(this.kind, this.items, {super.key, required this.title, this.top = Gap.section});
+
   /// The kind of thing in the list, as an [AppLink] names it.
   final String kind;
 

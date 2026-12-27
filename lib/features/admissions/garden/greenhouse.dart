@@ -47,6 +47,7 @@ class Greenhouse extends StatefulWidget {
   /// Tries to move a file on. False when something is missing.
   final bool Function(String id) onMoveOn;
   final ValueChanged<String> onOpen;
+
   /// Called when somebody moves a file on. They do not need the [hint] again.
   final VoidCallback onLearned;
 

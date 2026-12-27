@@ -39,6 +39,7 @@ class _Call extends StatefulWidget {
 
 class _CallState extends State<_Call> {
   late final Timer _answers;
+
   /// Whether the applicant has picked up.
   bool _on = false;
 

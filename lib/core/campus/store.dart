@@ -85,6 +85,7 @@ int daysBetween(DateTime from, DateTime to) => DateTime.utc(
 
 /// A time as it is saved: milliseconds since 1970. [fromMs] reads it.
 int? toMs(DateTime? d) => d?.millisecondsSinceEpoch;
+
 /// The time that [toMs] wrote, or null.
 DateTime? fromMs(Object? v) => v == null ? null : DateTime.fromMillisecondsSinceEpoch(v as int);
 
