@@ -9,6 +9,11 @@ on:
   pull_request:
     paths-ignore: ['**.md', 'docs/**', 'LICENSE', '.github/ISSUE_TEMPLATE/**']
   workflow_dispatch:
+    inputs:
+      iphone:
+        description: Use the app on an iPhone too (minutes on a Mac count ten times in a private repository)
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -61,6 +66,9 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # Gradle would stay in memory after the build, and the emulator needs that.
+      GRADLE_OPTS: -Dorg.gradle.daemon=false
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -85,7 +93,7 @@ jobs:
           arch: x86_64
           profile: pixel_7
           disable-animations: false
-          # The emulator's own Vulkan crashes now and then when an app closes.
+          # Drawn by the processor, Vulkan is slow and not always stable.
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -feature -Vulkan
           script: bash .github/scripts/use_on_android.sh
       - uses: actions/upload-artifact@v5
@@ -98,6 +106,7 @@ jobs:
   ios:
     name: iPhone, build and use it
     needs: check
+    if: github.event_name != 'workflow_dispatch' || inputs.iphone
     runs-on: macos-26
     timeout-minutes: 60
     steps:
